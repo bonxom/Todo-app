@@ -368,7 +368,9 @@ describe("useAgentNavigation hook", () => {
     });
 
     await waitFor(() => {
-      expect(router.state.location.search).toContain("conversation=conv-target");
+      expect(router.state.location.search).toContain(
+        "conversation=conv-target",
+      );
     });
     expect(screen.getByTestId("form-session-count")).toHaveTextContent("0");
   });

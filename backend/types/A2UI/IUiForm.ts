@@ -24,11 +24,7 @@ export type FormFieldRole = TaskEditFieldRole | TasksPreviewFieldRole;
 
 export type TaskPriorityValue = "Low" | "Medium" | "High";
 export type TaskPreviewStatusFilter =
-  | "all"
-  | "pending"
-  | "in-progress"
-  | "completed"
-  | "given-up";
+  "all" | "pending" | "in-progress" | "completed" | "given-up";
 
 export type FormInputNode = {
   id: string;

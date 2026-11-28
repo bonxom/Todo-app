@@ -391,14 +391,20 @@ export function useUiForm({
         const updatedForm = editUiFormField(currentForm, fieldKey, value);
         updatedForm.errors = {
           ...updatedForm.errors,
-          ...validateFormValues(updatedForm.values, fieldMetaRef.current, formKey),
+          ...validateFormValues(
+            updatedForm.values,
+            fieldMetaRef.current,
+            formKey,
+          ),
         };
         const nextActionStates = { ...prev.actionStates };
         for (const binding of bindingsRef.current) {
           if (binding.formKey === formKey) {
-            nextActionStates[binding.key] = Object.keys(updatedForm.errors).length === 0 && (binding.name === "tasks.preview" || updatedForm.dirty)
-              ? { status: "ready", disabled: false }
-              : { status: "loading", disabled: true };
+            nextActionStates[binding.key] =
+              Object.keys(updatedForm.errors).length === 0 &&
+              (binding.name === "tasks.preview" || updatedForm.dirty)
+                ? { status: "ready", disabled: false }
+                : { status: "loading", disabled: true };
           }
         }
 
@@ -467,8 +473,10 @@ export function useUiForm({
           binding.name === "tasks.preview" &&
           (result.resultKey !== binding.resultKey ||
             !Object.hasOwn(
-              (uiFormSessions?.get(submitLocation.surfaceId) ?? stateRef.current)
-                .results,
+              (
+                uiFormSessions?.get(submitLocation.surfaceId) ??
+                stateRef.current
+              ).results,
               result.resultKey,
             ))
         ) {
@@ -758,7 +766,8 @@ export function useUiForm({
                 ...prev.actionStates,
                 [binding.key]: {
                   status: "ready",
-                  disabled: binding.name === "task.update" ? !curr.dirty : false,
+                  disabled:
+                    binding.name === "task.update" ? !curr.dirty : false,
                 },
               },
               statusMessage: null,
@@ -929,7 +938,10 @@ export function useUiForm({
               (error.status === 404 || error.status === 403)
                 ? i18n.t("agent:uiActionTargetUnavailable")
                 : error instanceof ApiError
-                  ? getApiErrorMessage(error, i18n.t("agent:uiActionLoadFailed"))
+                  ? getApiErrorMessage(
+                      error,
+                      i18n.t("agent:uiActionLoadFailed"),
+                    )
                   : i18n.t("agent:uiActionLoadFailed");
             commitState((prev) =>
               prev.forms[formKey] === current

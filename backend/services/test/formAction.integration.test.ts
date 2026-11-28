@@ -725,7 +725,9 @@ describe.skipIf(!uri)(
 
       // Assert zero receipts, unchanged foreign task, unchanged stats before delete
       expect(await McpWriteReceipt.countDocuments()).toBe(0);
-      expect((await Task.findById(foreignTask._id))?.title).toBe("Foreign task");
+      expect((await Task.findById(foreignTask._id))?.title).toBe(
+        "Foreign task",
+      );
       const statsBeforeDelete = await statService.getStats(userA);
       expect(statsBeforeDelete.completedTasks).toBe(statsBefore.completedTasks);
       expect(statsBeforeDelete.pendingTasks).toBe(statsBefore.pendingTasks);
@@ -747,7 +749,9 @@ describe.skipIf(!uri)(
 
       // Still zero receipts and unchanged foreign task after deleted-target rejection
       expect(await McpWriteReceipt.countDocuments()).toBe(0);
-      expect((await Task.findById(foreignTask._id))?.title).toBe("Foreign task");
+      expect((await Task.findById(foreignTask._id))?.title).toBe(
+        "Foreign task",
+      );
     });
 
     it("includes saved task.update edits in recentOutcomes while excluding tasks.preview and verifying real DB filter/limit", async () => {
@@ -956,7 +960,9 @@ describe.skipIf(!uri)(
       );
       expect(givenUpPreview).toMatchObject({
         kind: "tasks.preview",
-        rows: [{ id: String(t2._id), title: "Match given-up", status: "given-up" }],
+        rows: [
+          { id: String(t2._id), title: "Match given-up", status: "given-up" },
+        ],
         pageInfo: { pageNo: 1, pageSize: 10, totalCount: 1, totalPage: 1 },
       });
 

@@ -24,8 +24,7 @@ export type UiFormSession = {
 };
 
 export type UiFormSessionEntry =
-  | UiFormSession
-  | { forms: Record<string, UiFormSession> };
+  UiFormSession | { forms: Record<string, UiFormSession> };
 
 const sessionConversationIndex = new WeakMap<
   Map<string, unknown>,

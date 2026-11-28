@@ -162,16 +162,25 @@ describe("useUiForm", () => {
     expect(result.current.forms.edit.conflict).toBeTruthy();
 
     vi.spyOn(taskService, "getTaskById").mockResolvedValueOnce({
-      _id: formFixture.taskId, title: "Latest server title", priority: "High",
-      status: "pending", categoryId: null, projectId: null, startDate: "",
+      _id: formFixture.taskId,
+      title: "Latest server title",
+      priority: "High",
+      status: "pending",
+      categoryId: null,
+      projectId: null,
+      startDate: "",
       updatedAt: "2026-11-28T03:00:00.000Z",
     });
     await act(async () => {
       await result.current.discardFormChanges("edit");
     });
-    expect(result.current.forms.edit.values.taskTitle).toBe("Latest server title");
+    expect(result.current.forms.edit.values.taskTitle).toBe(
+      "Latest server title",
+    );
     expect(result.current.forms.edit.values.taskPriority).toBe("High");
-    expect(result.current.forms.edit.baseUpdatedAt).toBe("2026-11-28T03:00:00.000Z");
+    expect(result.current.forms.edit.baseUpdatedAt).toBe(
+      "2026-11-28T03:00:00.000Z",
+    );
     expect(result.current.forms.edit.dirty).toBe(false);
     expect(result.current.forms.edit.conflict).toBeNull();
 
@@ -223,30 +232,53 @@ describe("useUiForm", () => {
     ["taskTitle", "   "],
     ["taskTitle", "x".repeat(201)],
     ["taskPriority", "Urgent"],
-  ])("blocks invalid %s values locally before sending a request", async (field, value) => {
-    const { Wrapper } = makeWrapper();
-    const { result } = renderHook(() => useUiForm({ surface: envelope, location, bindings }), { wrapper: Wrapper });
-    const submit = vi.spyOn(uiActionService, "submitForm");
-    act(() => result.current.onFieldChange("edit", field, value));
-    expect(result.current.actionStates.saveEdit.disabled).toBe(true);
-    expect(result.current.forms.edit.errors[field]).toBeTruthy();
-    await act(async () => { await result.current.submitForm(bindings[0].id, "edit"); });
-    expect(submit).not.toHaveBeenCalled();
-  });
+  ])(
+    "blocks invalid %s values locally before sending a request",
+    async (field, value) => {
+      const { Wrapper } = makeWrapper();
+      const { result } = renderHook(
+        () => useUiForm({ surface: envelope, location, bindings }),
+        { wrapper: Wrapper },
+      );
+      const submit = vi.spyOn(uiActionService, "submitForm");
+      act(() => result.current.onFieldChange("edit", field, value));
+      expect(result.current.actionStates.saveEdit.disabled).toBe(true);
+      expect(result.current.forms.edit.errors[field]).toBeTruthy();
+      await act(async () => {
+        await result.current.submitForm(bindings[0].id, "edit");
+      });
+      expect(submit).not.toHaveBeenCalled();
+    },
+  );
 
   it("maps 422 errors only to declared fields and retains edits", async () => {
     const { Wrapper } = makeWrapper();
-    const { result } = renderHook(() => useUiForm({ surface: envelope, location, bindings }), { wrapper: Wrapper });
+    const { result } = renderHook(
+      () => useUiForm({ surface: envelope, location, bindings }),
+      { wrapper: Wrapper },
+    );
     act(() => result.current.onFieldChange("edit", "taskTitle", "Draft"));
-    vi.spyOn(uiActionService, "submitForm").mockRejectedValueOnce(new ApiError(
-      "Invalid", 422, "http", undefined, undefined, "VALIDATION_FAILED", [
-        { fieldName: "values.taskTitle", message: "Title rejected" },
-        { fieldName: "values.foreignField", message: "Ignore this" },
-        { fieldName: "taskPriority", message: "Not a values path" },
-      ],
-    ));
-    await act(async () => { await result.current.submitForm(bindings[0].id, "edit"); });
-    expect(result.current.forms.edit.errors).toEqual({ taskTitle: "Title rejected" });
+    vi.spyOn(uiActionService, "submitForm").mockRejectedValueOnce(
+      new ApiError(
+        "Invalid",
+        422,
+        "http",
+        undefined,
+        undefined,
+        "VALIDATION_FAILED",
+        [
+          { fieldName: "values.taskTitle", message: "Title rejected" },
+          { fieldName: "values.foreignField", message: "Ignore this" },
+          { fieldName: "taskPriority", message: "Not a values path" },
+        ],
+      ),
+    );
+    await act(async () => {
+      await result.current.submitForm(bindings[0].id, "edit");
+    });
+    expect(result.current.forms.edit.errors).toEqual({
+      taskTitle: "Title rejected",
+    });
     expect(result.current.forms.edit.values.taskTitle).toBe("Draft");
     expect(result.current.forms.edit.pending).toBeNull();
     expect(result.current.actionStates.saveEdit.disabled).toBe(true);
@@ -254,12 +286,32 @@ describe("useUiForm", () => {
 
   it("retains draft and conflict when loading latest fails", async () => {
     const { Wrapper } = makeWrapper();
-    const { result } = renderHook(() => useUiForm({ surface: envelope, location, bindings }), { wrapper: Wrapper });
-    act(() => result.current.onFieldChange("edit", "taskTitle", "Keep this draft"));
-    vi.spyOn(uiActionService, "submitForm").mockRejectedValueOnce(new ApiError("Conflict", 409, "http", undefined, undefined, "TASK_VERSION_CONFLICT"));
-    await act(async () => { await result.current.submitForm(bindings[0].id, "edit"); });
-    vi.spyOn(taskService, "getTaskById").mockRejectedValueOnce(new ApiError("Offline", undefined, "network"));
-    await act(async () => { await result.current.discardFormChanges("edit"); });
+    const { result } = renderHook(
+      () => useUiForm({ surface: envelope, location, bindings }),
+      { wrapper: Wrapper },
+    );
+    act(() =>
+      result.current.onFieldChange("edit", "taskTitle", "Keep this draft"),
+    );
+    vi.spyOn(uiActionService, "submitForm").mockRejectedValueOnce(
+      new ApiError(
+        "Conflict",
+        409,
+        "http",
+        undefined,
+        undefined,
+        "TASK_VERSION_CONFLICT",
+      ),
+    );
+    await act(async () => {
+      await result.current.submitForm(bindings[0].id, "edit");
+    });
+    vi.spyOn(taskService, "getTaskById").mockRejectedValueOnce(
+      new ApiError("Offline", undefined, "network"),
+    );
+    await act(async () => {
+      await result.current.discardFormChanges("edit");
+    });
     expect(result.current.forms.edit.values.taskTitle).toBe("Keep this draft");
     expect(result.current.forms.edit.conflict).toBeTruthy();
     expect(result.current.errorMessage).toBeTruthy();
@@ -913,7 +965,14 @@ describe("useUiForm", () => {
 
     act(() => result.current.onFieldChange("edit", "taskTitle", "My edit"));
     vi.spyOn(uiActionService, "submitForm").mockRejectedValueOnce(
-      new ApiError("Conflict", 409, "http", undefined, undefined, "TASK_VERSION_CONFLICT"),
+      new ApiError(
+        "Conflict",
+        409,
+        "http",
+        undefined,
+        undefined,
+        "TASK_VERSION_CONFLICT",
+      ),
     );
     await act(async () => {
       await result.current.submitForm(bindings[0].id, "edit");
@@ -923,17 +982,29 @@ describe("useUiForm", () => {
     act(() => result.current.keepEditing("edit"));
     expect(result.current.forms.edit.conflict).toBeNull();
     expect(result.current.forms.edit.values.taskTitle).toBe("My edit");
-    expect(result.current.forms.edit.baseUpdatedAt).toBe(formFixture.baseUpdatedAt);
+    expect(result.current.forms.edit.baseUpdatedAt).toBe(
+      formFixture.baseUpdatedAt,
+    );
 
     // Re-trigger conflict, then edit DURING discard read -> newer edit must win
     vi.spyOn(uiActionService, "submitForm").mockRejectedValueOnce(
-      new ApiError("Conflict", 409, "http", undefined, undefined, "TASK_VERSION_CONFLICT"),
+      new ApiError(
+        "Conflict",
+        409,
+        "http",
+        undefined,
+        undefined,
+        "TASK_VERSION_CONFLICT",
+      ),
     );
     await act(async () => {
       await result.current.submitForm(bindings[0].id, "edit");
     });
 
-    let rejectOrResolve!: { resolve: (t: never) => void; reject: (e: unknown) => void };
+    let rejectOrResolve!: {
+      resolve: (t: never) => void;
+      reject: (e: unknown) => void;
+    };
     vi.spyOn(taskService, "getTaskById").mockImplementationOnce(
       () =>
         new Promise((resolve, reject) => {
@@ -943,7 +1014,11 @@ describe("useUiForm", () => {
 
     await act(async () => {
       const discardPromise = result.current.discardFormChanges("edit");
-      result.current.onFieldChange("edit", "taskTitle", "Newer edit during read");
+      result.current.onFieldChange(
+        "edit",
+        "taskTitle",
+        "Newer edit during read",
+      );
       rejectOrResolve.resolve({
         _id: formFixture.taskId,
         title: "Server title",
@@ -961,11 +1036,20 @@ describe("useUiForm", () => {
       "Newer edit during read",
     );
     expect(result.current.forms.edit.dirty).toBe(true);
-    expect(result.current.forms.edit.baseUpdatedAt).toBe(formFixture.baseUpdatedAt);
+    expect(result.current.forms.edit.baseUpdatedAt).toBe(
+      formFixture.baseUpdatedAt,
+    );
 
     // Also: if read fails AFTER user already edited during read, errorMessage from failed read does not clobber newer edit
     vi.spyOn(uiActionService, "submitForm").mockRejectedValueOnce(
-      new ApiError("Conflict", 409, "http", undefined, undefined, "TASK_VERSION_CONFLICT"),
+      new ApiError(
+        "Conflict",
+        409,
+        "http",
+        undefined,
+        undefined,
+        "TASK_VERSION_CONFLICT",
+      ),
     );
     await act(async () => {
       await result.current.submitForm(bindings[0].id, "edit");
@@ -978,7 +1062,11 @@ describe("useUiForm", () => {
     );
     await act(async () => {
       const discardPromise = result.current.discardFormChanges("edit");
-      result.current.onFieldChange("edit", "taskTitle", "Fresh edit before 404");
+      result.current.onFieldChange(
+        "edit",
+        "taskTitle",
+        "Fresh edit before 404",
+      );
       rejectOrResolve.reject(new ApiError("Not found", 404, "http"));
       await discardPromise;
     });
@@ -997,9 +1085,15 @@ describe("useUiForm", () => {
 
     act(() => result.current.onFieldChange("edit", "taskTitle", "Draft"));
     vi.spyOn(uiActionService, "submitForm").mockRejectedValueOnce(
-      new ApiError("Bad request", 400, "http", "ERR_BAD_REQUEST", undefined, "COMMON_INVALID_PAYLOAD", [
-        { fieldName: "baseUpdatedAt", message: "Invalid timestamp" },
-      ]),
+      new ApiError(
+        "Bad request",
+        400,
+        "http",
+        "ERR_BAD_REQUEST",
+        undefined,
+        "COMMON_INVALID_PAYLOAD",
+        [{ fieldName: "baseUpdatedAt", message: "Invalid timestamp" }],
+      ),
     );
     await act(async () => {
       await result.current.submitForm(bindings[0].id, "edit");
@@ -1018,7 +1112,9 @@ describe("useUiForm", () => {
       { wrapper: Wrapper },
     );
 
-    act(() => result.current.onFieldChange("edit", "taskTitle", "Double click"));
+    act(() =>
+      result.current.onFieldChange("edit", "taskTitle", "Double click"),
+    );
     let rejectDeferred!: (err: unknown) => void;
     const submitSpy = vi
       .spyOn(uiActionService, "submitForm")
@@ -1079,7 +1175,11 @@ describe("useUiForm", () => {
     );
 
     act(() => {
-      firstMount.result.current.onFieldChange("edit", "taskTitle", "Handoff edit");
+      firstMount.result.current.onFieldChange(
+        "edit",
+        "taskTitle",
+        "Handoff edit",
+      );
     });
 
     let resolveSubmit!: (val: unknown) => void;
@@ -1094,7 +1194,10 @@ describe("useUiForm", () => {
 
     let pendingPromise!: Promise<void>;
     act(() => {
-      pendingPromise = firstMount.result.current.submitForm(bindings[0].id, "edit");
+      pendingPromise = firstMount.result.current.submitForm(
+        bindings[0].id,
+        "edit",
+      );
     });
 
     // Unmount first view (popup) while request is in flight, then mount second view (full page)
@@ -1105,7 +1208,9 @@ describe("useUiForm", () => {
       { wrapper: Wrapper },
     );
     expect(secondMount.result.current.forms.edit.pending).not.toBeNull();
-    expect(secondMount.result.current.actionStates.saveEdit.status).toBe("pending");
+    expect(secondMount.result.current.actionStates.saveEdit.status).toBe(
+      "pending",
+    );
 
     const sentRequestId = submitSpy.mock.calls[0][1].requestId;
     await act(async () => {
@@ -1135,11 +1240,15 @@ describe("useUiForm", () => {
 
     expect(secondMount.result.current.forms.edit.pending).toBeNull();
     expect(secondMount.result.current.forms.edit.dirty).toBe(false);
-    expect(secondMount.result.current.forms.edit.values.taskTitle).toBe("Handoff edit");
+    expect(secondMount.result.current.forms.edit.values.taskTitle).toBe(
+      "Handoff edit",
+    );
     expect(secondMount.result.current.forms.edit.baseUpdatedAt).toBe(
       "2026-11-28T06:00:00.000Z",
     );
-    expect(secondMount.result.current.actionStates.saveEdit.status).toBe("succeeded");
+    expect(secondMount.result.current.actionStates.saveEdit.status).toBe(
+      "succeeded",
+    );
   });
 
   it("discards an uncertain draft cleanly without sending a new write and refuses oversized session storage", async () => {

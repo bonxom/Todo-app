@@ -84,7 +84,9 @@ describe("FormSurfaceMessage", () => {
     const saveBtn = screen.getByRole("button", { name: "Save changes" });
     await user.click(saveBtn);
 
-    expect(await screen.findByText("Server rejected title")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Server rejected title"),
+    ).toBeInTheDocument();
     expect(titleInput).toHaveValue("Draft title");
     await waitFor(() => {
       expect(document.activeElement).toBe(titleInput);

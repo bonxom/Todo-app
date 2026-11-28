@@ -370,7 +370,10 @@ describe("formUiValidation", () => {
             "q",
             "st",
             "lim",
-            ...Array.from({ length: count }, (_, i) => [`b${i}`, `t${i}`]).flat(),
+            ...Array.from({ length: count }, (_, i) => [
+              `b${i}`,
+              `t${i}`,
+            ]).flat(),
           ],
         },
         {

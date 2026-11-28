@@ -142,7 +142,9 @@ test.describe("Live Interactive v2 Forms", () => {
     await titleInput.fill("");
     await titleInput.evaluate((el) => {
       const input = el as HTMLInputElement;
-      input.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+      input.dispatchEvent(
+        new CompositionEvent("compositionstart", { bubbles: true }),
+      );
       const setter = Object.getOwnPropertyDescriptor(
         HTMLInputElement.prototype,
         "value",
@@ -189,9 +191,7 @@ test.describe("Live Interactive v2 Forms", () => {
     expect(task.priority).toBe("High");
 
     await page.goto("/dashboard");
-    await expect(
-      page.getByText("Công việc tiếng Việt").first(),
-    ).toBeVisible();
+    await expect(page.getByText("Công việc tiếng Việt").first()).toBeVisible();
   });
 
   test("2. Handles 409 TASK_VERSION_CONFLICT keep-editing vs discard-and-load-latest and succeeds after refresh", async ({
@@ -352,18 +352,14 @@ test.describe("Live Interactive v2 Forms", () => {
     await titleInput.fill("Consecutive step 1");
     await prioritySelect.selectOption("Low");
     await saveBtn.click();
-    await expect(
-      page.getByText(/Updated "Consecutive step 1"/i),
-    ).toBeVisible();
+    await expect(page.getByText(/Updated "Consecutive step 1"/i)).toBeVisible();
     await expect(saveBtn).toBeDisabled();
 
     await titleInput.fill("Consecutive step 2");
     await prioritySelect.selectOption("High");
     await expect(saveBtn).toBeEnabled();
     await saveBtn.click();
-    await expect(
-      page.getByText(/Updated "Consecutive step 2"/i),
-    ).toBeVisible();
+    await expect(page.getByText(/Updated "Consecutive step 2"/i)).toBeVisible();
 
     expect(requests).toHaveLength(2);
     expect(requests[1].requestId).not.toBe(requests[0].requestId);
@@ -422,9 +418,9 @@ test.describe("Live Interactive v2 Forms", () => {
     // Limit=1 returns at most 1 row and never returns foreign user's task
     await findBtn.click();
     await expect(page.getByText(/1 matching task/i)).toBeVisible();
-    await expect(
-      page.getByText("Preview Foreign matching task"),
-    ).toHaveCount(0);
+    await expect(page.getByText("Preview Foreign matching task")).toHaveCount(
+      0,
+    );
 
     // Filter status=given-up finds Preview Gamma task
     for (let i = 0; i < 9; i++) {
@@ -599,7 +595,9 @@ test.describe("Live Interactive v2 Forms", () => {
       .getByRole("button", { name: "Discard changes" })
       .click();
     await expect(
-      page.getByText(/Form edit target|Công việc tiếng Việt|Edit task/i).first(),
+      page
+        .getByText(/Form edit target|Công việc tiếng Việt|Edit task/i)
+        .first(),
     ).toBeVisible();
 
     // Account switch resets session & clears primary user's form drafts

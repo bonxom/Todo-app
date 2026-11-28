@@ -105,9 +105,20 @@ describe("uiFormSession pure helpers and bounded draft cache", () => {
   });
 
   it("accounts for frozen pending payloads and results in the 64 KiB cap and never evicts active or pending sessions", () => {
-    const map = new Map<string, ReturnType<typeof createUiFormSession> | { forms: Record<string, ReturnType<typeof createUiFormSession>>; results: Record<string, unknown[]> }>();
+    const map = new Map<
+      string,
+      | ReturnType<typeof createUiFormSession>
+      | {
+          forms: Record<string, ReturnType<typeof createUiFormSession>>;
+          results: Record<string, unknown[]>;
+        }
+    >();
     const bigTitle = "y".repeat(34 * 1024);
-    const dirty = editUiFormField(createUiFormSession({ title: "a" }), "title", bigTitle);
+    const dirty = editUiFormField(
+      createUiFormSession({ title: "a" }),
+      "title",
+      bigTitle,
+    );
     expect(storeUiFormSession(map, "conv-cap", "s1", dirty).ok).toBe(true);
 
     // Freezing doubles serialized size (values + baseline + pending.values) -> exceeds 64 KiB
@@ -121,7 +132,10 @@ describe("uiFormSession pure helpers and bounded draft cache", () => {
     expect(map.get("s1")).toBe(dirty);
 
     // Active clean session must not be evicted when activeSurfaceIds marks it active
-    const surfaceMap = new Map<string, ReturnType<typeof createUiFormSession>>();
+    const surfaceMap = new Map<
+      string,
+      ReturnType<typeof createUiFormSession>
+    >();
     for (let i = 0; i < MAX_FORM_SURFACE_SESSIONS; i++) {
       const base = createUiFormSession({ title: `T${i}` });
       const entry =
