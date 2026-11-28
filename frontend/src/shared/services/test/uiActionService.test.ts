@@ -64,4 +64,128 @@ describe("uiActionService", () => {
 
     await expect(uiActionService.submit(location, input)).rejects.toThrow();
   });
+
+  it("rejects mismatched requestId or actionId on v1 submit", async () => {
+    vi.spyOn(axiosInstance, "post").mockResolvedValueOnce({
+      data: {
+        ...validResult,
+        requestId: "99999999-9999-4999-8999-999999999999",
+      },
+    });
+    await expect(uiActionService.submit(location, input)).rejects.toThrow();
+
+    vi.spyOn(axiosInstance, "post").mockResolvedValueOnce({
+      data: {
+        ...validResult,
+        actionId: "99999999-9999-4999-8999-999999999999",
+      },
+    });
+    await expect(uiActionService.submit(location, input)).rejects.toThrow();
+  });
+
+  it("validates discriminated task.update and tasks.preview responses and rejects mismatched identity or malformed payloads", async () => {
+    const validUpdate = {
+      requestId: input.requestId,
+      actionId: input.actionId,
+      outcome: "succeeded" as const,
+      kind: "task.update" as const,
+      task: validResult.task,
+      updatedAt: "2026-11-27T01:00:00.000Z",
+    };
+
+    const postSpy = vi
+      .spyOn(axiosInstance, "post")
+      .mockResolvedValueOnce({ data: validUpdate });
+
+    const editRes = await uiActionService.submitForm(location, {
+      ...input,
+      values: { taskTitle: "Demo task", taskPriority: "Medium" },
+      baseUpdatedAt: "2026-11-26T01:00:00.000Z",
+    });
+    expect(postSpy).toHaveBeenCalledWith(
+      `/api/ai/conversations/${location.conversationId}/turns/${location.turnId}/surfaces/${location.surfaceId}/actions`,
+      {
+        requestId: input.requestId,
+        actionId: input.actionId,
+        values: { taskTitle: "Demo task", taskPriority: "Medium" },
+        baseUpdatedAt: "2026-11-26T01:00:00.000Z",
+      },
+    );
+    expect(editRes).toEqual(validUpdate);
+
+    const validPreview = {
+      requestId: input.requestId,
+      actionId: input.actionId,
+      outcome: "succeeded" as const,
+      kind: "tasks.preview" as const,
+      resultKey: "matches",
+      rows: [
+        {
+          id: "0123456789abcdef01234567",
+          title: "Demo task",
+          status: "pending",
+          priority: "Medium",
+        },
+      ],
+      pageInfo: { pageNo: 1, pageSize: 10, totalCount: 1, totalPage: 1 },
+    };
+    postSpy.mockResolvedValueOnce({ data: validPreview });
+    const previewRes = await uiActionService.submitForm(location, {
+      ...input,
+      values: { q: "", st: "all", lim: 10 },
+    });
+    expect(previewRes).toEqual(validPreview);
+
+    // Mismatched requestId
+    postSpy.mockResolvedValueOnce({
+      data: {
+        ...validUpdate,
+        requestId: "99999999-9999-4999-8999-999999999999",
+      },
+    });
+    await expect(
+      uiActionService.submitForm(location, {
+        ...input,
+        values: { taskTitle: "Demo", taskPriority: "Low" },
+        baseUpdatedAt: "2026-11-26T01:00:00.000Z",
+      }),
+    ).rejects.toThrow();
+
+    // Mismatched actionId
+    postSpy.mockResolvedValueOnce({
+      data: {
+        ...validPreview,
+        actionId: "99999999-9999-4999-8999-999999999999",
+      },
+    });
+    await expect(
+      uiActionService.submitForm(location, {
+        ...input,
+        values: { q: "", st: "all", lim: 10 },
+      }),
+    ).rejects.toThrow();
+
+    // Malformed preview response (missing resultKey)
+    postSpy.mockResolvedValueOnce({
+      data: { ...validPreview, resultKey: "" },
+    });
+    await expect(
+      uiActionService.submitForm(location, {
+        ...input,
+        values: { q: "", st: "all", lim: 10 },
+      }),
+    ).rejects.toThrow();
+
+    // Malformed update response (missing kind)
+    const withoutKind = { ...validUpdate } as Record<string, unknown>;
+    delete withoutKind.kind;
+    postSpy.mockResolvedValueOnce({ data: withoutKind });
+    await expect(
+      uiActionService.submitForm(location, {
+        ...input,
+        values: { taskTitle: "Demo", taskPriority: "Low" },
+        baseUpdatedAt: "2026-11-26T01:00:00.000Z",
+      }),
+    ).rejects.toThrow();
+  });
 });

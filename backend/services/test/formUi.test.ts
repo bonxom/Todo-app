@@ -157,4 +157,17 @@ describe("formUiService", () => {
     });
     expect(dataMsg.updateDataModel.value.results.found).toEqual([]);
   });
+
+  it("rejects incomplete task.edit specs before reading tasks", async () => {
+    const readSpy = vi.spyOn(taskService, "getReadableById");
+    const incomplete = structuredClone(validEditSpec);
+    delete incomplete.forms.edit.fields.priority;
+    incomplete.components = incomplete.components.filter(
+      (c: { id: string }) => c.id !== "prioritySelect",
+    );
+    incomplete.components[0].children = ["titleInput", "saveButton"];
+
+    await expect(formUiService.prepare(incomplete, user)).rejects.toThrow();
+    expect(readSpy).not.toHaveBeenCalled();
+  });
 });

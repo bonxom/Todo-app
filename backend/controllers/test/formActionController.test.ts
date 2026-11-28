@@ -153,4 +153,17 @@ describe("POST /actions (v2 form submissions)", () => {
       { fieldName: "values.taskTitle", message: "Title is required" },
     ]);
   });
+
+  it("rejects unauthenticated requests with 401 before calling uiActionService", async () => {
+    const executeSpy = vi.spyOn(uiActionService, "execute");
+    const res = await request(app).post(url).send({
+      requestId,
+      actionId,
+      values: { taskTitle: "Renamed", taskPriority: "High" },
+      baseUpdatedAt: "2026-11-28T01:00:00.000Z",
+    });
+
+    expect(res.status).toBe(401);
+    expect(executeSpy).not.toHaveBeenCalled();
+  });
 });

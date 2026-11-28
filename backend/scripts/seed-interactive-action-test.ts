@@ -816,7 +816,7 @@ async function runServe(): Promise<void> {
             id: "root",
             component: "Card",
             title: "Edit stale task",
-            children: ["titleInput", "saveBtn"],
+            children: ["titleInput", "prioritySelect", "saveBtn"],
           },
           {
             id: "titleInput",
@@ -824,6 +824,13 @@ async function runServe(): Promise<void> {
             label: "Task title",
             formKey: "staleEdit",
             fieldKey: "taskTitle",
+          },
+          {
+            id: "prioritySelect",
+            component: "Select",
+            label: "Priority",
+            formKey: "staleEdit",
+            fieldKey: "taskPriority",
           },
           {
             id: "saveBtn",
@@ -836,7 +843,7 @@ async function runServe(): Promise<void> {
         forms: {
           staleEdit: {
             purpose: "task.edit",
-            fields: { title: "taskTitle" },
+            fields: { title: "taskTitle", priority: "taskPriority" },
           },
         },
         actions: {
@@ -930,7 +937,7 @@ async function runServe(): Promise<void> {
             id: "editCard",
             component: "Card",
             title: "Quick edit",
-            children: ["eTitle", "eSave"],
+            children: ["eTitle", "ePriority", "eSave"],
           },
           {
             id: "eTitle",
@@ -938,6 +945,13 @@ async function runServe(): Promise<void> {
             label: "Edit title",
             formKey: "quickEdit",
             fieldKey: "taskTitle",
+          },
+          {
+            id: "ePriority",
+            component: "Select",
+            label: "Edit priority",
+            formKey: "quickEdit",
+            fieldKey: "taskPriority",
           },
           {
             id: "eSave",
@@ -949,7 +963,7 @@ async function runServe(): Promise<void> {
             id: "previewCard",
             component: "Card",
             title: "Live search",
-            children: ["pSearch", "pBtn", "pTbl"],
+            children: ["pSearch", "pStatus", "pLimit", "pBtn", "pTbl"],
           },
           {
             id: "pSearch",
@@ -957,6 +971,20 @@ async function runServe(): Promise<void> {
             label: "Filter text",
             formKey: "quickPreview",
             fieldKey: "q",
+          },
+          {
+            id: "pStatus",
+            component: "Select",
+            label: "Filter status",
+            formKey: "quickPreview",
+            fieldKey: "st",
+          },
+          {
+            id: "pLimit",
+            component: "Slider",
+            label: "Filter limit",
+            formKey: "quickPreview",
+            fieldKey: "lim",
           },
           {
             id: "pBtn",
@@ -975,11 +1003,11 @@ async function runServe(): Promise<void> {
         forms: {
           quickEdit: {
             purpose: "task.edit",
-            fields: { title: "taskTitle" },
+            fields: { title: "taskTitle", priority: "taskPriority" },
           },
           quickPreview: {
             purpose: "tasks.preview",
-            fields: { search: "q" },
+            fields: { search: "q", status: "st", limit: "lim" },
           },
         },
         actions: {
