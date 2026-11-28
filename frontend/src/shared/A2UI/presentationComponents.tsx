@@ -100,18 +100,18 @@ const statApi = {
     .strict(),
 };
 
-const tableApi = {
-  name: "Table",
+const createTableApi = (rowsPathSchema: z.ZodType<string>) => ({
+  name: "Table" as const,
   schema: z
     .object({
       columns: z
         .array(tableColumnSchema)
         .min(1)
         .max(UI_COMPOSITION_LIMITS.MAX_TABLE_COLUMNS),
-      rows: z.object({ path: displayPathSchema }).strict(),
+      rows: z.object({ path: rowsPathSchema }).strict(),
     })
     .strict(),
-};
+});
 
 const chartApi = {
   name: "Chart",
@@ -314,68 +314,75 @@ export const statComponent = createBinderlessComponentImplementation(
   },
 );
 
-export const tableComponent = createBinderlessComponentImplementation(
-  tableApi,
-  ({ context }) => {
-    useTranslation("agent");
-    const props = tableApi.schema.parse(context.componentModel.properties);
-    const signal = context.dataContext.dataModel.getSignal<
-      Record<string, DisplayScalar>[]
-    >(props.rows.path);
-    const rows = useSignalValue(signal);
-    if (!Array.isArray(rows)) {
-      throw new Error("Invalid table rows binding");
-    }
+export function createTableComponent(rowsPathSchema: z.ZodType<string>) {
+  const scopedTableApi = createTableApi(rowsPathSchema);
+  return createBinderlessComponentImplementation(
+    scopedTableApi,
+    ({ context }) => {
+      useTranslation("agent");
+      const props = scopedTableApi.schema.parse(
+        context.componentModel.properties,
+      );
+      const signal = context.dataContext.dataModel.getSignal<
+        Record<string, DisplayScalar>[]
+      >(props.rows.path);
+      const rows = useSignalValue(signal);
+      if (!Array.isArray(rows)) {
+        throw new Error("Invalid table rows binding");
+      }
 
-    return (
-      <div
-        className="a2ui-table-wrap w-full max-w-full min-w-[0] overflow-x-auto [border:1px_solid_var(--color-line,#d9dee5)]
-        rounded-[var(--radius-lg,10px)] [background:var(--color-surface,#ffffff)]
-        [box-shadow:var(--shadow-xs,0_1px_2px_rgba(16,24,40,0.06))]"
-      >
-        <table
-          className="a2ui-table w-full [border-collapse:collapse] text-[0.825rem] text-left [&_th]:p-[0.55rem_0.75rem]
-          [&_th]:[border-bottom:1px_solid_var(--color-line,#d9dee5)] [&_th]:align-middle [&_th]:wrap-anywhere
-          [&_th]:text-[0.7rem] [&_th]:[font-weight:650] [&_th]:uppercase [&_th]:[letter-spacing:0.045em]
-          [&_th]:text-[var(--color-text-muted,#667085)] [&_th]:whitespace-nowrap [&_td]:p-[0.55rem_0.75rem]
-          [&_td]:[border-bottom:1px_solid_var(--color-line,#d9dee5)] [&_td]:align-middle [&_td]:wrap-anywhere
-          [&_tbody_tr:last-child_td]:[border-bottom:none]"
+      return (
+        <div
+          className="a2ui-table-wrap w-full max-w-full min-w-[0] overflow-x-auto [border:1px_solid_var(--color-line,#d9dee5)]
+          rounded-[var(--radius-lg,10px)] [background:var(--color-surface,#ffffff)]
+          [box-shadow:var(--shadow-xs,0_1px_2px_rgba(16,24,40,0.06))]"
         >
-          <thead>
-            <tr>
-              {props.columns.map((column) => (
-                <th key={column.key} scope="col">
-                  {column.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, rowIndex) => (
-              <tr key={rowIndex}>
-                {props.columns.map((column) => {
-                  const cellVal = row[column.key];
-                  return (
-                    <td
-                      key={column.key}
-                      className={
-                        typeof cellVal === "number"
-                          ? "a2ui-table-num [font-variant-numeric:tabular-nums] [font-weight:550]"
-                          : undefined
-                      }
-                    >
-                      {formatDisplayScalar(cellVal)}
-                    </td>
-                  );
-                })}
+          <table
+            className="a2ui-table w-full [border-collapse:collapse] text-[0.825rem] text-left [&_th]:p-[0.55rem_0.75rem]
+            [&_th]:[border-bottom:1px_solid_var(--color-line,#d9dee5)] [&_th]:align-middle [&_th]:wrap-anywhere
+            [&_th]:text-[0.7rem] [&_th]:[font-weight:650] [&_th]:uppercase [&_th]:[letter-spacing:0.045em]
+            [&_th]:text-[var(--color-text-muted,#667085)] [&_th]:whitespace-nowrap [&_td]:p-[0.55rem_0.75rem]
+            [&_td]:[border-bottom:1px_solid_var(--color-line,#d9dee5)] [&_td]:align-middle [&_td]:wrap-anywhere
+            [&_tbody_tr:last-child_td]:[border-bottom:none]"
+          >
+            <thead>
+              <tr>
+                {props.columns.map((column) => (
+                  <th key={column.key} scope="col">
+                    {column.label}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
-  },
-);
+            </thead>
+            <tbody>
+              {rows.map((row, rowIndex) => (
+                <tr key={rowIndex}>
+                  {props.columns.map((column) => {
+                    const cellVal = row[column.key];
+                    return (
+                      <td
+                        key={column.key}
+                        className={
+                          typeof cellVal === "number"
+                            ? "a2ui-table-num [font-variant-numeric:tabular-nums] [font-weight:550]"
+                            : undefined
+                        }
+                      >
+                        {formatDisplayScalar(cellVal)}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    },
+  );
+}
+
+export const tableComponent = createTableComponent(displayPathSchema);
 
 export const chartComponent = createBinderlessComponentImplementation(
   chartApi,

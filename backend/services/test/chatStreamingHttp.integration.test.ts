@@ -39,6 +39,18 @@ describe.skipIf(!hasChatTestMongo())(
     let backendUrl: string;
     let release = deferred();
     let useTool = false;
+    let customProviderHandler:
+      | ((
+          request: {
+            messages: Array<{
+              role: string;
+              tool_call_id?: string;
+              content?: string;
+            }>;
+          },
+          res: http.ServerResponse,
+        ) => Promise<boolean>)
+      | null = null;
     let lastProviderRequest: any = null;
 
     beforeAll(async () => {
@@ -48,6 +60,12 @@ describe.skipIf(!hasChatTestMongo())(
         for await (const chunk of req) body += chunk;
         const request = JSON.parse(body);
         lastProviderRequest = request;
+        if (
+          customProviderHandler &&
+          (await customProviderHandler(request, res))
+        ) {
+          return;
+        }
         res.writeHead(200, { "Content-Type": "text/event-stream" });
         const send = (delta: object, finish_reason: string | null = null) =>
           res.write(
@@ -263,6 +281,204 @@ describe.skipIf(!hasChatTestMongo())(
       );
       expect(systemMessage).toContain("stream-task-1");
       expect(systemMessage).toContain("Stream task");
+    });
+
+    it("delivers readonly reply.block.committed before final barrier release and preserves identical IDs at completion", async () => {
+      vi.stubEnv("A2UI_COMPOSITION_ENABLED", "true");
+      vi.stubEnv("A2UI_INTERACTIVE_ENABLED", "true");
+      vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", "true");
+      vi.stubEnv("A2UI_PROGRESSIVE_ENABLED", "true");
+
+      release = deferred();
+      useTool = false;
+      customProviderHandler = async (request, res) => {
+        res.writeHead(200, { "Content-Type": "text/event-stream" });
+        const send = (delta: object, finish_reason: string | null = null) =>
+          res.write(
+            `data: ${JSON.stringify({ id: "prog-http", object: "chat.completion.chunk", created: 1, model: "fixture", choices: [{ index: 0, delta, finish_reason, logprobs: null }] })}\n\n`,
+          );
+        const loadedSkill = request.messages.some(
+          (m) => m.role === "tool" && m.tool_call_id === "load-skill-prog",
+        );
+        const emittedBlock = request.messages.some(
+          (m) => m.role === "tool" && m.tool_call_id === "emit-readonly-prog",
+        );
+
+        if (!loadedSkill) {
+          send(
+            {
+              tool_calls: [
+                {
+                  index: 0,
+                  id: "load-skill-prog",
+                  type: "function",
+                  function: {
+                    name: "load_skill",
+                    arguments: JSON.stringify({ skillId: "ui-composition" }),
+                  },
+                },
+              ],
+            },
+            "tool_calls",
+          );
+        } else if (!emittedBlock) {
+          send(
+            {
+              tool_calls: [
+                {
+                  index: 0,
+                  id: "emit-readonly-prog",
+                  type: "function",
+                  function: {
+                    name: "emit_reply_block",
+                    arguments: JSON.stringify({
+                      kind: "readonly",
+                      spec: {
+                        fallbackText: "Early study metrics",
+                        components: [
+                          {
+                            id: "root",
+                            component: "Text",
+                            value: { literal: "Early live block" },
+                            emphasis: "heading",
+                          },
+                        ],
+                        displayData: {},
+                      },
+                    }),
+                  },
+                },
+              ],
+            },
+            "tool_calls",
+          );
+        } else {
+          res.on("close", () => release.resolve());
+          await release.promise;
+          if (res.destroyed) return true;
+          send({ content: "Closing after barrier." }, "stop");
+        }
+        res.end("data: [DONE]\n\n");
+        return true;
+      };
+
+      try {
+        const { userId, conversationIds } = await createUserAndConversations(1);
+        const token = jwt.sign({ id: userId }, "fixture-only-jwt-secret", {
+          expiresIn: "1h",
+        });
+        const headers = {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        };
+        const convId = conversationIds[0];
+        const base = `${backendUrl}/api/ai/conversations/${convId}/turns`;
+        const initial = await fetch(base, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            requestId: randomUUID(),
+            userInput: "Show progressive reply",
+          }),
+        }).then((r) => r.json());
+        const turnId = initial.data.turnId;
+
+        const streamRes = await fetch(`${base}/${turnId}/events?after=0`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        expect(streamRes.ok).toBe(true);
+        const reader = streamRes.body!.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let earlyCommit: {
+          blockId: string;
+          block?: { id: string; surface?: { a2ui?: { surfaceId: string } } };
+        } | null = null;
+        let terminalStatus = "";
+
+        const readUntilCommit = async () => {
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const frames = buffer.split("\n\n");
+            buffer = frames.pop() ?? "";
+            for (const frame of frames) {
+              const eventLine = frame
+                .split("\n")
+                .find((l) => l.startsWith("event: "));
+              const dataLine = frame
+                .split("\n")
+                .find((l) => l.startsWith("data: "));
+              if (!eventLine || !dataLine) continue;
+              const eventName = eventLine.slice(7).trim();
+              const parsedData = JSON.parse(dataLine.slice(6));
+              if (eventName === "reply.block.committed") {
+                earlyCommit = parsedData.payload;
+                return;
+              }
+              if (eventName === "turn.finished") {
+                terminalStatus = parsedData.payload.status;
+                return;
+              }
+            }
+          }
+        };
+
+        await Promise.race([
+          readUntilCommit(),
+          new Promise((_, rej) =>
+            setTimeout(
+              () => rej(new Error("Timed out waiting for early commit")),
+              3500,
+            ),
+          ),
+        ]);
+
+        // Must have arrived BEFORE release (while turn is still processing)
+        expect(earlyCommit).not.toBeNull();
+        expect(terminalStatus).toBe("");
+        const midSnap = await fetch(`${base}/${turnId}`, { headers }).then(
+          (r) => r.json(),
+        );
+        expect(midSnap.data.status).toBe("processing");
+
+        // Premature action execution rejected while processing
+        const earlySurfaceId =
+          earlyCommit!.block?.surface?.a2ui?.surfaceId ?? randomUUID();
+        const actionRes = await fetch(
+          `${backendUrl}/api/ai/conversations/${convId}/turns/${turnId}/surfaces/${earlySurfaceId}/actions`,
+          {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              requestId: randomUUID(),
+              actionId: randomUUID(),
+            }),
+          },
+        );
+        expect(actionRes.status).toBe(409);
+
+        // Release barrier and confirm completion uses identical block & surface IDs
+        release.resolve();
+        await reader.cancel().catch(() => {});
+
+        await vi.waitFor(async () => {
+          const done = await fetch(`${base}/${turnId}`, { headers }).then((r) =>
+            r.json(),
+          );
+          expect(done.data.status).toBe("completed");
+          expect(done.data.result.reply.blocks[0].id).toBe(
+            earlyCommit!.blockId,
+          );
+          expect(done.data.result.reply.blocks[0].surface.a2ui.surfaceId).toBe(
+            earlySurfaceId,
+          );
+        });
+      } finally {
+        customProviderHandler = null;
+        release.resolve();
+      }
     });
   },
 );

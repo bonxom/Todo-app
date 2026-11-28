@@ -1,13 +1,20 @@
 import { A2uiHost } from "@/shared/A2UI/A2uiHost";
+import { useAuthStore } from "@/stores/useAuthStore";
 import type { ProposalEnvelope } from "@/shared/types/A2UI/taskProposal";
 import {
   UI_INTERACTIVE_CATALOG_ID,
   type UiActionBinding,
   type UiActionOutcome,
 } from "@/shared/types/A2UI/uiAction";
+import {
+  UI_INTERACTIVE_V2_CATALOG_ID,
+  type AnyActionBinding,
+  type FormActionBinding,
+} from "@/shared/types/A2UI/uiForm";
 import type { UiSurfaceEnvelope } from "@/shared/types/A2UI/uiSurface";
 import MarkdownText from "../MarkdownText";
 import { compositionReadonlyRegistry } from "./compositionCatalog";
+import { FormSurfaceMessage } from "./FormSurfaceMessage";
 import { InteractiveSurfaceMessage } from "./InteractiveSurfaceMessage";
 import { TaskProposalMessage } from "./TaskProposalMessage";
 
@@ -15,7 +22,7 @@ export interface UiSurfaceMessageProps {
   surface: UiSurfaceEnvelope;
   conversationId?: string;
   turnId?: string;
-  actionBindings?: UiActionBinding[];
+  actionBindings?: AnyActionBinding[];
   uiActionOutcomes?: UiActionOutcome[];
   proposalEnvelope?: ProposalEnvelope;
   disabled?: boolean;
@@ -32,6 +39,8 @@ export function UiSurfaceMessage({
   disabled,
   onDirtyChange,
 }: UiSurfaceMessageProps) {
+  const sessionRevision = useAuthStore((s) => s.sessionRevision);
+
   if (proposalEnvelope) {
     return (
       <TaskProposalMessage
@@ -45,10 +54,39 @@ export function UiSurfaceMessage({
     );
   }
 
+  if (surface.a2ui.catalogId === UI_INTERACTIVE_V2_CATALOG_ID) {
+    if (!conversationId || !turnId || !actionBindings?.length) {
+      return <MarkdownText text={surface.text} />;
+    }
+    const formBindings = actionBindings.filter(
+      (b): b is FormActionBinding =>
+        b.name === "task.update" || b.name === "tasks.preview",
+    );
+    if (!formBindings.length) {
+      return <MarkdownText text={surface.text} />;
+    }
+    return (
+      <FormSurfaceMessage
+        surface={surface}
+        location={{
+          conversationId,
+          turnId,
+          surfaceId: surface.a2ui.surfaceId,
+        }}
+        bindings={formBindings}
+        disabled={disabled}
+        onDirtyChange={onDirtyChange}
+      />
+    );
+  }
+
   if (surface.a2ui.catalogId === UI_INTERACTIVE_CATALOG_ID) {
     if (!conversationId || !turnId || !actionBindings?.length) {
       return <MarkdownText text={surface.text} />;
     }
+    const v1Bindings = actionBindings.filter(
+      (b): b is UiActionBinding => b.name === "task.complete",
+    );
     return (
       <InteractiveSurfaceMessage
         surface={surface}
@@ -57,7 +95,7 @@ export function UiSurfaceMessage({
           turnId,
           surfaceId: surface.a2ui.surfaceId,
         }}
-        bindings={actionBindings}
+        bindings={v1Bindings}
         outcomes={uiActionOutcomes}
         disabled={disabled}
       />
@@ -66,6 +104,7 @@ export function UiSurfaceMessage({
 
   return (
     <A2uiHost
+      identityKey={`${sessionRevision}:${turnId ?? "saved"}:${surface.a2ui.surfaceId}:${surface.a2ui.catalogId}`}
       payload={surface.a2ui}
       registry={compositionReadonlyRegistry}
       fallback={<MarkdownText text={surface.text} />}

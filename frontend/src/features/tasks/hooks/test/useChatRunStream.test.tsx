@@ -1,6 +1,9 @@
 import { renderHook, act } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useChatRunStream } from "../useChatRunStream";
+import * as replyTransfer from "../replyTransferReducer";
+import type { ChatStreamEvent } from "@/shared/types/chatStream";
+import type { PublicReplyBlock } from "@/shared/types/replyBlocks";
 import { chatStreamService } from "@/shared/services/chatStreamService";
 import type { TurnSnapshot } from "@/shared/types/chatStream";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -367,4 +370,146 @@ it("reconciles a terminal cancel response even when its event is subsequently a 
     hook.unmount();
     vi.restoreAllMocks();
   }
+});
+
+describe("chunk verification ordering", () => {
+  const snapshot: TurnSnapshot = {
+    turnId: "verification",
+    conversationId: "conv",
+    requestId: "req",
+    status: "processing",
+    partialResponse: "",
+    lastEventSeq: 0,
+    toolProgress: [],
+    deadlineAt: "2026-11-28T00:00:00.000Z",
+  };
+  const event = (
+    seq: number,
+    name: string,
+    payload: unknown,
+  ): ChatStreamEvent => ({
+    id: String(seq),
+    event: name,
+    data: {
+      version: 1,
+      turnId: snapshot.turnId,
+      seq,
+      occurredAt: snapshot.deadlineAt,
+      payload,
+    },
+  });
+  afterEach(() => vi.restoreAllMocks());
+  it.each([false, true])(
+    "keeps later blocks and terminal status behind verification (finish=%s)",
+    async (finish) => {
+      let deliver!: Parameters<
+        typeof chatStreamService.subscribeTurn
+      >[0]["onEvent"];
+      vi.spyOn(chatStreamService, "subscribeTurn").mockImplementation(
+        async ({ onEvent, signal }) => {
+          deliver = onEvent;
+          await new Promise<void>((resolve) =>
+            signal.addEventListener("abort", () => resolve(), { once: true }),
+          );
+        },
+      );
+      let resolveVerification!: (
+        value: Awaited<ReturnType<typeof replyTransfer.commitReplyTransfer>>,
+      ) => void;
+      vi.spyOn(replyTransfer, "commitReplyTransfer").mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolveVerification = resolve;
+          }),
+      );
+      const hook = renderHook(() =>
+        useChatRunStream({ conversationId: snapshot.conversationId, snapshot }),
+      );
+      const first: PublicReplyBlock = {
+        id: "first",
+        kind: "text",
+        text: "First",
+      };
+      const large: PublicReplyBlock = {
+        id: "large",
+        kind: "text",
+        text: "Large block",
+      };
+      const last: PublicReplyBlock = { id: "last", kind: "text", text: "Last" };
+      try {
+        await act(async () => {
+          deliver(
+            event(1, "reply.block.committed", {
+              blockId: "first",
+              kind: "text",
+              revision: 1,
+              inline: true,
+              sha256: "a".repeat(64),
+              block: first,
+            }),
+          );
+          deliver(
+            event(2, "reply.part", {
+              transferId: "tx",
+              blockId: "large",
+              revision: 2,
+              partIndex: 0,
+              totalParts: 1,
+              chunk: "AA==",
+            }),
+          );
+          deliver(
+            event(3, "reply.block.committed", {
+              blockId: "large",
+              kind: "text",
+              revision: 2,
+              inline: false,
+              transferId: "tx",
+              totalParts: 1,
+              sha256: "a".repeat(64),
+            }),
+          );
+          deliver(
+            event(4, "reply.block.committed", {
+              blockId: "last",
+              kind: "text",
+              revision: 3,
+              inline: true,
+              sha256: "a".repeat(64),
+              block: last,
+            }),
+          );
+          if (finish)
+            deliver(
+              event(5, "turn.finished", {
+                status: "completed",
+                result: {
+                  data: "Done",
+                  success: true,
+                  message: "Chat response",
+                },
+              }),
+            );
+        });
+        expect(hook.result.current.snapshot?.status).toBe("processing");
+        await act(async () => {
+          resolveVerification({
+            verified: true,
+            state: replyTransfer.createInitialReplyTransferState(),
+            block: large,
+          });
+        });
+        expect(
+          hook.result.current.messages[0].reply?.blocks.map(
+            (block) => block.id,
+          ),
+        ).toEqual(["first", "large", "last"]);
+        expect(hook.result.current.snapshot?.status).toBe(
+          finish ? "completed" : "processing",
+        );
+      } finally {
+        hook.unmount();
+      }
+    },
+  );
 });

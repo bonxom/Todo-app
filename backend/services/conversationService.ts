@@ -15,11 +15,15 @@ import {
 import { chatTurnRepository } from "../repositories/chatTurnRepository.js";
 import { taskProposalRepository } from "../repositories/A2UI/taskProposalRepository.js";
 import { toProposalView } from "./A2UI/taskProposalGenerationService.js";
-import { uiPresentationService } from "./A2UI/uiPresentationService.js";
+import { replyPresentationService } from "./replyPresentationService.js";
 import { uiActionService } from "./A2UI/uiActionService.js";
 import { isTaskProposalsEnabled } from "../config/A2UI/a2ui.js";
 import {
+  isBlockMessagesEnabled,
+  isProgressiveUiEnabled,
+  isSurfaceUpdatesEnabled,
   isUiCompositionEnabled,
+  isUiFormsEnabled,
   isUiInteractiveEnabled,
 } from "../config/A2UI/composition.js";
 import {
@@ -79,6 +83,9 @@ export const conversationService = {
       uiActionService.recentOutcomes(userId, conversation._id),
     ]);
     const proposalsByTurn = new Map(proposals.map((p) => [p.turnId, p]));
+    const proposalsById = new Map(
+      proposals.map((p) => [p.proposalId, toProposalView(p)]),
+    );
     const activeTurn = await chatTurnRepository.active(
       userId,
       conversation._id,
@@ -129,11 +136,19 @@ export const conversationService = {
     }
 
     const interactiveUi = isUiCompositionEnabled() && isUiInteractiveEnabled();
+    const uiForms = interactiveUi && isUiFormsEnabled();
     return {
       capabilities: {
         taskProposals: isTaskProposalsEnabled(),
         interactiveUi,
-        uiActions: interactiveUi ? ["task.complete"] : [],
+        uiForms,
+        blockMessages: isBlockMessagesEnabled(),
+        progressiveUi: isProgressiveUiEnabled(),
+        surfaceUpdates: isSurfaceUpdatesEnabled(),
+        uiActions: [
+          ...(interactiveUi ? ["task.complete"] : []),
+          ...(uiForms ? ["task.update", "tasks.preview"] : []),
+        ],
       },
       conversationId: conversation._id,
       title: conversation.title,
@@ -154,11 +169,8 @@ export const conversationService = {
       messages: visible.flatMap((turn) => {
         const proposal = proposalsByTurn.get(turn._id);
         const envelope =
-          proposal || turn.uiSurface
-            ? uiPresentationService.forTurn(
-                turn,
-                proposal ? toProposalView(proposal) : undefined,
-              )
+          proposal || turn.uiSurface || turn.reply != null
+            ? replyPresentationService.forTurn(turn, proposalsById)
             : undefined;
         const turnOutcomes = uiActionOutcomes.filter(
           (o) => o.turnId === turn._id,
@@ -169,6 +181,7 @@ export const conversationService = {
             ? {
                 ...(envelope
                   ? {
+                      reply: envelope.reply,
                       surface: envelope.surface,
                       actionBindings: envelope.actionBindings,
                       proposal: envelope.proposal,
@@ -359,12 +372,12 @@ export const conversationService = {
         turn._id,
       );
       const turnObject = turn.toObject();
+      const proposalsById = new Map(
+        proposal ? [[proposal.proposalId, toProposalView(proposal)]] : [],
+      );
       const envelope =
-        proposal || turnObject.uiSurface
-          ? uiPresentationService.forTurn(
-              turnObject,
-              proposal ? toProposalView(proposal) : undefined,
-            )
+        proposal || turnObject.uiSurface || turnObject.reply != null
+          ? replyPresentationService.forTurn(turnObject, proposalsById)
           : undefined;
       return resultFor(
         {
@@ -376,6 +389,7 @@ export const conversationService = {
         },
         envelope
           ? {
+              reply: envelope.reply,
               surface: envelope.surface,
               actionBindings: envelope.actionBindings,
               proposal: envelope.proposal,

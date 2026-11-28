@@ -3,6 +3,14 @@ import type { AgentInteraction, AgentMode } from "./IAgent.js";
 import type { SkillReadMetadata } from "./IChatTurn.js";
 import type { StoredUiSurface } from "./A2UI/IUiSurface.js";
 import type { UiActionBinding, UiActionOutcome } from "./A2UI/IUiAction.js";
+import type { FormActionBinding } from "./A2UI/IUiForm.js";
+import type {
+  PublicReply,
+  ReplyBlockCommittedPayload,
+  ReplyPartPayload,
+  StoredReply,
+  TerminalResultRef,
+} from "./IReplyBlock.js";
 
 export type TerminalStatus =
   "completed" | "failed" | "cancelled" | "timed_out" | "interrupted";
@@ -40,10 +48,12 @@ export interface PublicChatResult {
   skillsRead?: SkillReadMetadata[];
   uiSurface?: StoredUiSurface | null;
   surface?: unknown;
-  actionBindings?: UiActionBinding[];
+  actionBindings?: (UiActionBinding | FormActionBinding)[];
   uiActionOutcomes?: UiActionOutcome[];
   proposal?: unknown;
   proposalId?: string;
+  reply?: PublicReply;
+  resultRef?: TerminalResultRef;
   terminalReason?: string;
 }
 
@@ -82,11 +92,29 @@ export type ChatEventInput =
       payload: { reason: "user" | "deadline" };
     }
   | {
+      type: "reply.part";
+      payload: ReplyPartPayload;
+    }
+  | {
+      type: "reply.block.committed";
+      payload: ReplyBlockCommittedPayload;
+    }
+  | {
+      type: "surface.updated";
+      payload: {
+        blockId: string;
+        surfaceId: string;
+        revision: number;
+        baseRevision: number;
+      };
+    }
+  | {
       type: "turn.finished";
       payload: {
         status: TerminalStatus;
         terminalReason?: string;
         result: PublicChatResult;
+        resultRef?: TerminalResultRef;
       };
     };
 
@@ -110,6 +138,8 @@ export interface TurnOutcome {
   result: PublicChatResult;
   interaction?: AgentInteraction;
   uiSurface?: StoredUiSurface | null;
+  reply?: StoredReply | null;
+  replyEmissions?: Record<string, string>;
   proposalId?: string;
 }
 
@@ -124,5 +154,7 @@ export interface TurnSnapshot {
   reasoningBlocks?: ReasoningBlock[];
   deadlineAt: string;
   terminalReason?: string;
+  replyRevision?: number;
+  reply?: PublicReply;
   result?: PublicChatResult;
 }

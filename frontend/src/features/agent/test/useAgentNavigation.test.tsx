@@ -49,12 +49,14 @@ function NavigationTestComponent() {
     confirmDiscard,
     cancelDiscard,
     activeConversationId,
+    resolving,
   } = useAgentNavigation();
 
   return (
     <div>
       <div data-testid="active-conv">{activeConversationId || "none"}</div>
       <div data-testid="chat-conv">{chat.conversationId || "none"}</div>
+      <div data-testid="resolving">{String(resolving)}</div>
       <div data-testid="draft-text">{draft.text}</div>
       <button
         type="button"
@@ -197,6 +199,7 @@ describe("useAgentNavigation hook", () => {
 
     render(<RouterProvider router={router} />);
     await waitFor(() => {
+      expect(screen.getByTestId("resolving")).toHaveTextContent("false");
       expect(screen.getByTestId("chat-conv")).toHaveTextContent("none");
     });
 

@@ -32,10 +32,13 @@ import type { UiActionOutcome } from "./A2UI/IUiAction.js";
 import type { SkillReadMetadata } from "./IChatTurn.js";
 import type { PersonalSkillSnapshot } from "../services/agentPersonalSkillService.js";
 import type { ChatEventInput } from "./IChatStream.js";
+import type { StoredReply } from "./IReplyBlock.js";
+import type { DurableChatEventWriter } from "../services/durableChatEventWriter.js";
 
 export type AgentStreamHooks = {
   signal: AbortSignal;
   emit(event: ChatEventInput): Promise<void>;
+  writer?: DurableChatEventWriter;
 };
 
 export interface ConfirmedProposalTask {
@@ -70,6 +73,7 @@ export interface AgentMemory {
   cancelledProposals?: CancelledProposalContext[];
   uiActionOutcomes?: UiActionOutcome[];
   proposalResolution?: ProposalResolution;
+  replyRevision?: number;
   history?: ChatCompletionMessageParam[];
   personalSnapshot?: PersonalSkillSnapshot;
   stream?: AgentStreamHooks;
@@ -78,5 +82,7 @@ export interface AgentMemory {
     messages: ChatCompletionMessageParam[],
     activities?: AgentActivity[],
     skillsRead?: SkillReadMetadata[],
+    reply?: StoredReply | null,
+    replyEmissions?: Record<string, string>,
   ) => Promise<void>;
 }

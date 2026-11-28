@@ -6,7 +6,7 @@ import axios, {
 } from "axios";
 import { env } from "../../config/env";
 import { useAuthStore } from "../../stores/useAuthStore";
-import { ApiError } from "./apiError";
+import { ApiError, type ValidationIssueDetail } from "./apiError";
 import {
   handleTerminalAuthFailure,
   isExpired,
@@ -32,9 +32,27 @@ const normalizeToApiError = (error: unknown): ApiError => {
   }
 
   if (axios.isAxiosError(error)) {
-    const axiosErr = error as AxiosError<{ message?: string }>;
+    const axiosErr = error as AxiosError<{
+      message?: string;
+      code?: unknown;
+      details?: unknown;
+    }>;
     const status = axiosErr.response?.status;
-    const backendMessage = axiosErr.response?.data?.message;
+    const data = axiosErr.response?.data;
+    const backendMessage =
+      typeof data?.message === "string" ? data.message : undefined;
+    const serverCode = typeof data?.code === "string" ? data.code : undefined;
+    const details = Array.isArray(data?.details)
+      ? data.details.filter(
+          (item): item is ValidationIssueDetail =>
+            typeof item === "object" &&
+            item !== null &&
+            "fieldName" in item &&
+            typeof (item as { fieldName?: unknown }).fieldName === "string" &&
+            "message" in item &&
+            typeof (item as { message?: unknown }).message === "string",
+        )
+      : undefined;
 
     if (
       axiosErr.code === "ECONNABORTED" ||
@@ -46,6 +64,8 @@ const normalizeToApiError = (error: unknown): ApiError => {
         "timeout",
         axiosErr.code,
         axiosErr,
+        serverCode,
+        details?.length ? details : undefined,
       );
     }
 
@@ -74,6 +94,8 @@ const normalizeToApiError = (error: unknown): ApiError => {
       "http",
       axiosErr.code,
       axiosErr,
+      serverCode,
+      details?.length ? details : undefined,
     );
   }
 

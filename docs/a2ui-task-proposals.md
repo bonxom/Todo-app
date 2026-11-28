@@ -97,11 +97,19 @@ The shared fixture lives inside the frontend package so its tests can be type-ch
 
 ---
 
-## Interactive Task Action Surfaces (`urn:orbit:a2ui:interactive:v1`)
-
-Specification: [`2026-11-27-a2ui-task-actions.md`](superpowers/specs/2026-11-27-a2ui-task-actions.md)
-
+- **Interactive Task Action Surfaces (`urn:orbit:a2ui:interactive:v1`)**
+- Specification: [`2026-11-27-a2ui-task-actions.md`](superpowers/specs/2026-11-27-a2ui-task-actions.md)
 - **Catalog & Fixture**: `urn:orbit:a2ui:interactive:v1` (`interactiveCatalog.ts` / `interactiveComponents.tsx`) adds a bounded `Button` component alongside presentation components and is verified against the canonical fixture [`a2ui-interactive-v09.json`](../frontend/src/test/fixtures/a2ui-interactive-v09.json).
 - **Action Lifecycle (`useUiAction`)**: Button state (`loading | ready | pending | uncertain | succeeded | unavailable`) is bound via `/actionState/<key>` patches into `A2uiHost`. Surfaces initialize targets in `loading` (disabled) until live `taskService.getTaskById` reads confirm status and ownership, preventing stale pre-click activations.
 - **Retry & Cache Consistency**: Lost/5xx responses freeze the button as `uncertain` and permit only exact `(requestId, actionId)` retries. Confirmed commits validate `TaskDto` without casting into frontend `Task` caches and invalidate dependent task/stats and conversation queries gated by the active session revision.
-- **Live Verification Harness**: Backend script `backend/scripts/seed-interactive-action-test.ts serve` spins up an isolated loopback server (`127.0.0.1:4011`) backed by a uniquely named disposable `orbit_ui_actions_test_*` database for `frontend/playwright.interactive.config.ts` (`frontend/e2e/interactive-task-actions-live.spec.ts`), cleaning up and dropping its database on `SIGINT`/`SIGTERM`.
+- **Live Verification Harness**: Backend script `backend/scripts/seed-interactive-action-test.ts serve` (plus guarded `resume` mode for crash recovery) spins up an isolated loopback server (`127.0.0.1:4011`) backed by a uniquely named disposable `orbit_ui_actions_test_*` database for `frontend/playwright.interactive.config.ts`, `playwright.blocks.config.ts`, `playwright.forms.config.ts`, and `playwright.progressive.config.ts`, cleaning up and dropping its database on `SIGINT`/`SIGTERM`.
+
+---
+
+## Multi-Block Replies, v2 Forms & Progressive Rendering (Milestones 2–4)
+
+- **Environment Flags & Defaults**:
+  - `CHAT_BLOCK_MESSAGES_ENABLED` (default `false`): enables versioned `blocks` assistant replies, `emit_reply_block`, and multi-surface persistence/hydration across snapshots and history (`playwright.blocks.config.ts`).
+  - `A2UI_FORMS_ENABLED` (default `false`, requires `A2UI_INTERACTIVE_ENABLED=true`): enables `urn:orbit:a2ui:interactive:v2` accessible controls (`Input`, `Select`, `Slider`) and receipt-backed `task.update` (with `expectedUpdatedAt` `409 TASK_VERSION_CONFLICT` detection) plus read-only `tasks.preview` queries (`playwright.forms.config.ts`).
+  - `A2UI_PROGRESSIVE_ENABLED` (default `false`, requires `CHAT_BLOCK_MESSAGES_ENABLED=true`): enables Stage P-A single-sequence durable SSE commits, `<= 16 KiB` SHA-256 verified `reply.part` / `reply.block.committed` block transfers, and pre-completion block visibility (`reply-provider-fixture.ts`).
+  - `A2UI_SURFACE_UPDATES_ENABLED` (default `false`, requires `A2UI_PROGRESSIVE_ENABLED=true`): enables Stage P-B `update_reply_surface` / `surface.updated` presentation updates over a persistent `A2uiHost` `MessageProcessor` with shadow validation, baseline retention on invalid patches, apply-error quarantine, and dirty form value/focus preservation (`playwright.progressive.config.ts`).

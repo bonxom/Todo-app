@@ -7,7 +7,11 @@ import { conversationContextService } from "../services/conversationContextServi
 import { aiService } from "../services/aiService.js";
 import { isTaskProposalsEnabled } from "../config/A2UI/a2ui.js";
 import {
+  isBlockMessagesEnabled,
+  isProgressiveUiEnabled,
+  isSurfaceUpdatesEnabled,
   isUiCompositionEnabled,
+  isUiFormsEnabled,
   isUiInteractiveEnabled,
 } from "../config/A2UI/composition.js";
 
@@ -125,10 +129,18 @@ export const getConversationCapabilities = async (
   res: Response,
 ): Promise<void> => {
   const interactiveUi = isUiCompositionEnabled() && isUiInteractiveEnabled();
+  const uiForms = interactiveUi && isUiFormsEnabled();
   res.json({
     taskProposals: isTaskProposalsEnabled(),
     interactiveUi,
-    uiActions: interactiveUi ? ["task.complete"] : [],
+    uiForms,
+    blockMessages: isBlockMessagesEnabled(),
+    progressiveUi: isProgressiveUiEnabled(),
+    surfaceUpdates: isSurfaceUpdatesEnabled(),
+    uiActions: [
+      ...(interactiveUi ? ["task.complete"] : []),
+      ...(uiForms ? ["task.update", "tasks.preview"] : []),
+    ],
   });
 };
 

@@ -167,8 +167,10 @@ export interface ChatAttachment {
   size: number;
 }
 import type { ProposalEnvelope, ProposalView } from "./A2UI/taskProposal";
-import type { UiActionBinding, UiActionOutcome } from "./A2UI/uiAction";
+import type { UiActionOutcome } from "./A2UI/uiAction";
+import type { AnyActionBinding } from "./A2UI/uiForm";
 import type { UiSurfaceEnvelope } from "./A2UI/uiSurface";
+import type { PublicReply, TerminalResultRef } from "./replyBlocks";
 
 export interface ChatPayload {
   attachmentIds?: string[];
@@ -242,8 +244,10 @@ export interface ChatResponse extends ApiEnvelope<string> {
   proposal?: ProposalView;
   a2ui?: ProposalEnvelope["a2ui"];
   surface?: UiSurfaceEnvelope;
-  actionBindings?: UiActionBinding[];
+  actionBindings?: AnyActionBinding[];
   uiActionOutcomes?: UiActionOutcome[];
+  reply?: PublicReply;
+  resultRef?: TerminalResultRef;
   activities?: AgentActivity[];
 }
 
@@ -259,8 +263,11 @@ export interface ConversationMessage {
   proposal?: ProposalView;
   a2ui?: ProposalEnvelope["a2ui"];
   surface?: UiSurfaceEnvelope;
-  actionBindings?: UiActionBinding[];
+  actionBindings?: AnyActionBinding[];
   uiActionOutcomes?: UiActionOutcome[];
+  reply?: PublicReply;
+  resultRef?: TerminalResultRef;
+  replyLoadFailed?: boolean;
   id: string;
   sender: string;
   text: string;
@@ -284,6 +291,9 @@ export interface ConversationSnapshot {
     taskProposals?: boolean;
     uiComposition?: boolean;
     interactiveUi?: boolean;
+    uiForms?: boolean;
+    blockMessages?: boolean;
+    progressiveUi?: boolean;
     uiActions?: string[];
   };
   activeRun?: TurnSnapshot | null;

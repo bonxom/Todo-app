@@ -213,4 +213,25 @@ describe("httpClient", () => {
     expect(useAuthStore.getState().token).toBeNull();
     expect(localStorage.getItem("refreshToken")).toBeNull();
   });
+
+  it("extracts serverCode and valid field details onto ApiError without altering existing behavior", async () => {
+    useAuthStore.getState().setSession({ accessToken: "token-abc" });
+    mock.onPost("/api/tasks").reply(400, {
+      code: "COMMON_INVALID_PAYLOAD",
+      message: "Invalid input",
+      details: [
+        { fieldName: "values.taskTitle", message: "Title is required" },
+        { bad: "ignored" },
+      ],
+    });
+
+    await expect(axiosInstance.post("/api/tasks", {})).rejects.toMatchObject({
+      name: "ApiError",
+      status: 400,
+      serverCode: "COMMON_INVALID_PAYLOAD",
+      details: [
+        { fieldName: "values.taskTitle", message: "Title is required" },
+      ],
+    });
+  });
 });

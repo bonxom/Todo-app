@@ -1,4 +1,5 @@
 import type { ChatResponse } from "./domain";
+import type { PublicReply, PublicReplyBlock } from "./replyBlocks";
 
 export type TurnStatus =
   | "processing"
@@ -37,7 +38,29 @@ export interface TurnSnapshot {
   reasoningBlocks?: ReasoningBlock[];
   deadlineAt: string;
   terminalReason?: string;
+  replyRevision?: number;
+  reply?: PublicReply;
   result?: ChatResponse;
+}
+
+export interface ReplyPartPayload {
+  transferId: string;
+  blockId: string;
+  revision: number;
+  partIndex: number;
+  totalParts: number;
+  chunk: string;
+}
+
+export interface ReplyBlockCommittedPayload {
+  blockId: string;
+  kind: "text" | "ui";
+  revision: number;
+  sha256: string;
+  inline: boolean;
+  transferId?: string;
+  totalParts?: number;
+  block?: PublicReplyBlock;
 }
 
 export interface ChatStreamEventData {

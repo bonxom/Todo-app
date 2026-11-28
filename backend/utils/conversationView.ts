@@ -6,6 +6,8 @@ import type {
   UiActionBinding,
   UiActionOutcome,
 } from "../types/A2UI/IUiAction.js";
+import type { FormActionBinding } from "../types/A2UI/IUiForm.js";
+import type { PublicReply, TerminalResultRef } from "../types/IReplyBlock.js";
 import type { AgentActivity } from "../types/IAgentActivity.js";
 import { interruptedReply } from "./interruptedReply.js";
 import { decodeFilename } from "./attachmentFile.js";
@@ -48,8 +50,10 @@ export function resultFor(
     skillsRead?: ChatTurn["skillsRead"];
   },
   envelope?: {
+    reply?: PublicReply;
+    resultRef?: TerminalResultRef;
     surface?: UiSurfaceEnvelope;
-    actionBindings?: UiActionBinding[];
+    actionBindings?: (UiActionBinding | FormActionBinding)[];
     uiActionOutcomes?: UiActionOutcome[];
     proposal?: ProposalView;
     a2ui?: unknown;
@@ -60,12 +64,13 @@ export function resultFor(
   const expired =
     turn.status === "processing" && turn.expiresAt.getTime() <= Date.now();
   const interaction = turn.interactions?.find((i) => i.status === "pending");
+  const hasCanonicalReply = envelope?.reply !== undefined;
   return {
     ...(turn._id ? { turnId: turn._id } : {}),
     data: expired
       ? interruptedReply(turn.messages)
       : (envelope?.text ?? turn.response),
-    ...(envelope?.companionText
+    ...(!hasCanonicalReply && envelope?.companionText
       ? { companionText: envelope.companionText }
       : {}),
     conversationId: turn.conversationId,
@@ -81,23 +86,30 @@ export function resultFor(
     interaction
       ? { interaction: publicInteraction(interaction) }
       : {}),
-    ...(envelope?.surface ? { surface: envelope.surface } : {}),
-    ...(envelope?.actionBindings
+    ...(hasCanonicalReply ? { reply: envelope.reply } : {}),
+    ...(envelope?.resultRef ? { resultRef: envelope.resultRef } : {}),
+    ...(!hasCanonicalReply && envelope?.surface
+      ? { surface: envelope.surface }
+      : {}),
+    ...(!hasCanonicalReply && envelope?.actionBindings
       ? { actionBindings: envelope.actionBindings }
       : {}),
     ...(envelope?.uiActionOutcomes?.length
       ? { uiActionOutcomes: envelope.uiActionOutcomes }
       : {}),
-    ...(envelope?.proposal ? { proposal: envelope.proposal } : {}),
-    ...(envelope?.a2ui ? { a2ui: envelope.a2ui } : {}),
+    ...(!hasCanonicalReply && envelope?.proposal
+      ? { proposal: envelope.proposal }
+      : {}),
+    ...(!hasCanonicalReply && envelope?.a2ui ? { a2ui: envelope.a2ui } : {}),
   };
 }
 
 export function turnMessages(
   turn: ChatTurn,
   envelope?: {
+    reply?: PublicReply;
     surface?: UiSurfaceEnvelope;
-    actionBindings?: UiActionBinding[];
+    actionBindings?: (UiActionBinding | FormActionBinding)[];
     uiActionOutcomes?: UiActionOutcome[];
     proposal?: ProposalView;
     a2ui?: unknown;
@@ -113,6 +125,15 @@ export function turnMessages(
   ].includes(turn.status);
   const expired =
     turn.status === "processing" && turn.expiresAt.getTime() < Date.now();
+  const hasCanonicalReply = envelope?.reply !== undefined;
+  const hasReplyBlocks = Boolean(envelope?.reply?.blocks.length);
+  const emitBotMessage =
+    hasReplyBlocks ||
+    (turn.response && !turn.interactions?.length) ||
+    incomplete ||
+    expired;
+  const interactions = turn.interactions ?? [];
+
   return [
     ...(!turn.proposalResolution
       ? [
@@ -135,20 +156,7 @@ export function turnMessages(
           },
         ]
       : []),
-    ...(turn.interactions ?? []).map((i) => ({
-      id: `${turn._id}:${i.id}`,
-      turnId: turn._id,
-      sender: "bot",
-      text: i.question,
-      timestamp: turn.updatedAt.toISOString(),
-      interaction: publicInteraction(i),
-      skillsRead: turn.skillsRead ?? [],
-      ...(turn.toolProgress?.length ? { toolProgress: turn.toolProgress } : {}),
-      ...(turn.reasoningBlocks?.length
-        ? { reasoningBlocks: turn.reasoningBlocks }
-        : {}),
-    })),
-    ...((turn.response && !turn.interactions?.length) || incomplete || expired
+    ...(emitBotMessage && interactions.length > 0
       ? [
           {
             id: `${turn._id}:bot`,
@@ -166,16 +174,63 @@ export function turnMessages(
             ...(turn.reasoningBlocks?.length
               ? { reasoningBlocks: turn.reasoningBlocks }
               : {}),
-            ...(envelope?.surface ? { surface: envelope.surface } : {}),
-            ...(envelope?.actionBindings
+            ...(hasCanonicalReply ? { reply: envelope.reply } : {}),
+            ...(envelope?.uiActionOutcomes?.length
+              ? { uiActionOutcomes: envelope.uiActionOutcomes }
+              : {}),
+          },
+        ]
+      : []),
+    ...interactions.map((i) => ({
+      id: `${turn._id}:${i.id}`,
+      turnId: turn._id,
+      sender: "bot",
+      text: i.question,
+      timestamp: turn.updatedAt.toISOString(),
+      interaction: publicInteraction(i),
+      skillsRead: emitBotMessage ? [] : (turn.skillsRead ?? []),
+      ...(!emitBotMessage && turn.toolProgress?.length
+        ? { toolProgress: turn.toolProgress }
+        : {}),
+      ...(!emitBotMessage && turn.reasoningBlocks?.length
+        ? { reasoningBlocks: turn.reasoningBlocks }
+        : {}),
+    })),
+    ...(emitBotMessage && interactions.length === 0
+      ? [
+          {
+            id: `${turn._id}:bot`,
+            turnId: turn._id,
+            sender: "bot",
+            ...(incomplete ? { turnStatus: turn.status } : {}),
+            text:
+              envelope?.text ??
+              (turn.response || interruptedReply(turn.messages)),
+            timestamp: turn.updatedAt.toISOString(),
+            skillsRead: turn.skillsRead ?? [],
+            ...(turn.toolProgress?.length
+              ? { toolProgress: turn.toolProgress }
+              : {}),
+            ...(turn.reasoningBlocks?.length
+              ? { reasoningBlocks: turn.reasoningBlocks }
+              : {}),
+            ...(hasCanonicalReply ? { reply: envelope.reply } : {}),
+            ...(!hasCanonicalReply && envelope?.surface
+              ? { surface: envelope.surface }
+              : {}),
+            ...(!hasCanonicalReply && envelope?.actionBindings
               ? { actionBindings: envelope.actionBindings }
               : {}),
             ...(envelope?.uiActionOutcomes?.length
               ? { uiActionOutcomes: envelope.uiActionOutcomes }
               : {}),
-            ...(envelope?.proposal ? { proposal: envelope.proposal } : {}),
-            ...(envelope?.a2ui ? { a2ui: envelope.a2ui } : {}),
-            ...(envelope?.companionText
+            ...(!hasCanonicalReply && envelope?.proposal
+              ? { proposal: envelope.proposal }
+              : {}),
+            ...(!hasCanonicalReply && envelope?.a2ui
+              ? { a2ui: envelope.a2ui }
+              : {}),
+            ...(!hasCanonicalReply && envelope?.companionText
               ? { companionText: envelope.companionText }
               : {}),
           },

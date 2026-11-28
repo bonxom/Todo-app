@@ -244,4 +244,52 @@ describe("taskCommandService", () => {
       taskCommandService.update(input, makeContext({ origin: undefined })),
     ).rejects.toMatchObject({ code: "IDEMPOTENCY_CONFLICT" });
   });
+
+  it("rejects stale expectedUpdatedAt before mutation and preserves historical fingerprints when omitted", async () => {
+    const task = makeTask("in-progress");
+    vi.spyOn(taskService, "getById").mockResolvedValue(task);
+    const updateSpy = vi.spyOn(taskService, "update");
+
+    // Stale expectedUpdatedAt rejects with TASK_VERSION_CONFLICT before any mutation
+    await expect(
+      taskCommandService.update(
+        {
+          taskId: String(taskId),
+          changes: { title: "Stale edit" },
+          expectedUpdatedAt: "2026-11-20T09:00:00.000Z",
+          idempotencyKey: randomUUID(),
+        },
+        makeContext(),
+      ),
+    ).rejects.toMatchObject({ code: "TASK_VERSION_CONFLICT", statusCode: 409 });
+    expect(updateSpy).not.toHaveBeenCalled();
+    expect(taskCommandRepository.saveReceipt).not.toHaveBeenCalled();
+
+    // Omitting expectedUpdatedAt vs undefined produces identical fingerprint
+    vi.spyOn(taskService, "update").mockResolvedValue(task);
+    const key = randomUUID();
+    await taskCommandService.update(
+      {
+        taskId: String(taskId),
+        changes: { title: "No pre" },
+        idempotencyKey: key,
+      },
+      makeContext(),
+    );
+    const fpWithout = vi.mocked(taskCommandRepository.saveReceipt).mock
+      .calls[0]![0].fingerprint;
+    vi.mocked(taskCommandRepository.saveReceipt).mockClear();
+    await taskCommandService.update(
+      {
+        taskId: String(taskId),
+        changes: { title: "No pre" },
+        expectedUpdatedAt: undefined,
+        idempotencyKey: key,
+      },
+      makeContext(),
+    );
+    const fpUndefined = vi.mocked(taskCommandRepository.saveReceipt).mock
+      .calls[0]![0].fingerprint;
+    expect(fpUndefined).toBe(fpWithout);
+  });
 });

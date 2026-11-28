@@ -196,6 +196,20 @@
   "uiActionConflict": "Trạng thái thao tác đã thay đổi. Đang cập nhật lại trạng thái hiện tại.",
   "uiActionPending": "Đang hoàn thành công việc…",
   "uiActionRetry": "Thử lại",
+  "uiFormSaveSuccess": "Đã cập nhật \"{{title}}\".",
+  "uiFormPreviewSuccess": "{{count}} công việc phù hợp.",
+  "uiFormPreviewEmpty": "Không có công việc nào khớp bộ lọc hiện tại.",
+  "uiFormSaving": "Đang lưu thay đổi…",
+  "uiFormSearching": "Đang tìm công việc…",
+  "uiFormUncertain": "Chưa xác nhận được kết quả lưu. Bạn có thể thử lại an toàn.",
+  "uiFormConflict": "Công việc này đã thay đổi ở nơi khác từ khi mở biểu mẫu.",
+  "uiFormKeepMine": "Tiếp tục chỉnh sửa",
+  "uiFormDiscardDraft": "Bỏ bản nháp",
+  "uiFormTitleRequired": "Tiêu đề công việc là bắt buộc.",
+  "uiFormDraftCapacity": "Quá nhiều biểu mẫu nháp chưa lưu. Hãy lưu hoặc bỏ một biểu mẫu trước khi sửa tiếp.",
+  "uiFormValidationFailed": "Vui lòng kiểm tra lại các trường được đánh dấu.",
+  "replyLoadFailed": "Không thể tải đầy đủ phản hồi tương tác.",
+  "replyLoadRetry": "Thử tải lại phản hồi",
   "reloadProposal": "Tải lại đề xuất",
   "discardUnsavedChanges": "Bỏ thay đổi chưa lưu?",
   "reloadingWillDiscardUnsavedChanges": "Tải lại sẽ bỏ các thay đổi chưa lưu.",
@@ -502,6 +516,11 @@
       "running": "Đang chuẩn bị nút thao tác",
       "succeeded": "Đã chuẩn bị nút thao tác",
       "failed": "Chuẩn bị nút thao tác không thành công"
+    },
+    "emit_reply_block": {
+      "running": "Đang tạo khối nội dung",
+      "succeeded": "Đã thêm khối nội dung",
+      "failed": "Tạo khối nội dung không thành công"
     },
     "analyze_image": {
       "running": "Đang phân tích hình ảnh",

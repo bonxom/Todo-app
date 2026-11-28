@@ -2069,6 +2069,10 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
     expect(reloadRes.body.data.capabilities).toEqual({
       taskProposals: false,
       interactiveUi: true,
+      uiForms: false,
+      blockMessages: false,
+      progressiveUi: false,
+      surfaceUpdates: false,
       uiActions: ["task.complete"],
     });
     expect(reloadRes.body.data.messages[1].uiActionOutcomes).toHaveLength(3);

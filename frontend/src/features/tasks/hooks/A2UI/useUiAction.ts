@@ -1,5 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { AgentSessionContext } from "@/features/agent/agentSessionContext";
 import { conversationKeys } from "@/features/agent/useInfiniteConversations";
 import i18n from "@/shared/i18n";
 import { ApiError, getApiErrorMessage } from "@/shared/services/apiError";
@@ -104,6 +112,7 @@ export function useUiAction({
   onCommitted,
 }: UseUiActionOptions) {
   const queryClient = useQueryClient();
+  const agentSession = useContext(AgentSessionContext);
   const sessionRevision = useAuthStore((state) => state.sessionRevision);
 
   const boundedBindings = useMemo(
@@ -126,19 +135,47 @@ export function useUiAction({
   const identity = `${sessionRevision}:${location.conversationId}:${location.turnId}:${location.surfaceId}`;
   const currentIdentity = useRef(identity);
   const active = useRef(true);
+  const savedSession = agentSession?.uiActionSessions?.get(identity);
 
   const [states, setStates] = useState<Record<string, UiActionState>>(() =>
-    Object.fromEntries(
-      boundedBindings.map((b) => [b.id, { status: "loading", disabled: true }]),
-    ),
+    savedSession?.states
+      ? savedSession.states
+      : Object.fromEntries(
+          boundedBindings.map((b) => [
+            b.id,
+            { status: "loading", disabled: true },
+          ]),
+        ),
   );
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(
+    savedSession?.statusMessage ?? null,
+  );
+  const [errorMessage, setErrorMessage] = useState<string | null>(
+    savedSession?.errorMessage ?? null,
+  );
 
-  const frozenRequestsRef = useRef<Map<string, UiActionInput>>(new Map());
+  const frozenRequestsRef = useRef<Map<string, UiActionInput>>(
+    savedSession?.frozenRequests ?? new Map(),
+  );
   const inFlightRef = useRef<Set<string>>(new Set());
   const statesRef = useRef(states);
   statesRef.current = states;
+
+  useEffect(() => {
+    if (!agentSession?.uiActionSessions) return;
+    agentSession.uiActionSessions.set(identity, {
+      states,
+      frozenRequests: frozenRequestsRef.current,
+      statusMessage,
+      errorMessage,
+    });
+  }, [
+    agentSession?.uiActionSessions,
+    identity,
+    states,
+    statusMessage,
+    errorMessage,
+  ]);
 
   const isCurrent = useCallback(
     () =>
@@ -164,20 +201,35 @@ export function useUiAction({
   useEffect(() => {
     currentIdentity.current = identity;
     active.current = true;
-    frozenRequestsRef.current.clear();
+    const restored = agentSession?.uiActionSessions?.get(identity);
+    if (restored) {
+      frozenRequestsRef.current = restored.frozenRequests;
+      setStatusMessage(restored.statusMessage);
+      setErrorMessage(restored.errorMessage);
+    } else {
+      frozenRequestsRef.current = new Map();
+      setStatusMessage(null);
+      setErrorMessage(null);
+    }
     inFlightRef.current.clear();
-    setStatusMessage(null);
-    setErrorMessage(null);
 
     const activeBindings = bindingsRef.current;
-    setStates(
-      Object.fromEntries(
-        activeBindings.map((b) => [
-          b.id,
-          { status: "loading", disabled: true },
-        ]),
-      ),
+    const hasUncertainRestored = Boolean(
+      restored &&
+      Object.values(restored.states).some((s) => s.status === "uncertain"),
     );
+    if (restored && hasUncertainRestored) {
+      setStates(restored.states);
+    } else {
+      setStates(
+        Object.fromEntries(
+          activeBindings.map((b) => [
+            b.id,
+            { status: "loading", disabled: true },
+          ]),
+        ),
+      );
+    }
 
     if (activeBindings.length === 0) {
       return () => {
@@ -205,6 +257,14 @@ export function useUiAction({
       const byTaskId = new Map(results.map((r) => [r.taskId, r]));
       const nextStates: Record<string, UiActionState> = {};
       for (const binding of bindingsRef.current) {
+        const prevRestored = restored?.states[binding.id];
+        if (
+          prevRestored?.status === "uncertain" &&
+          frozenRequestsRef.current.has(binding.id)
+        ) {
+          nextStates[binding.id] = prevRestored;
+          continue;
+        }
         const loaded = byTaskId.get(binding.taskId);
         nextStates[binding.id] = mapTaskToActionState(
           loaded?.task ?? null,
@@ -220,7 +280,14 @@ export function useUiAction({
       active.current = false;
       controller.abort();
     };
-  }, [identity, bindingsKey, disabled, hasAttribution, isCurrent]);
+  }, [
+    identity,
+    bindingsKey,
+    disabled,
+    hasAttribution,
+    isCurrent,
+    agentSession?.uiActionSessions,
+  ]);
 
   // Reflect newly loaded conversation outcomes onto completed targets without clearing pending requests
   useEffect(() => {

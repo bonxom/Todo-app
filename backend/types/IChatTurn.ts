@@ -9,6 +9,7 @@ import type {
   ProposalResolution,
 } from "./A2UI/ITaskProposal.js";
 import type { StoredUiSurface } from "./A2UI/IUiSurface.js";
+import type { ReplyTransferRecord, StoredReply } from "./IReplyBlock.js";
 import type { AgentActivity } from "./IAgentActivity.js";
 import type { ReasoningBlock, ToolProgress } from "./IChatStream.js";
 
@@ -42,6 +43,10 @@ export interface ChatTurn {
   proposalId?: string;
   proposalResolution?: ProposalResolution;
   uiSurface?: StoredUiSurface | null;
+  reply?: StoredReply | null;
+  replyEmissions?: Record<string, string>;
+  replyRevision?: number;
+  replyTransfers?: Record<string, ReplyTransferRecord>;
   contextProjectId?: mongoose.Types.ObjectId | null;
   executionToken: string;
   interactions: AgentInteraction[];

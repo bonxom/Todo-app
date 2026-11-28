@@ -41,11 +41,13 @@ export function useConversationSession(options?: ConversationSessionOptions) {
     taskProposals?: boolean;
     uiComposition?: boolean;
     interactiveUi?: boolean;
+    blockMessages?: boolean;
     uiActions?: string[];
   }>({
     taskProposals: false,
     uiComposition: false,
     interactiveUi: false,
+    blockMessages: false,
     uiActions: [],
   });
   const [error, setError] = useState<string | null>(null);
@@ -281,7 +283,7 @@ export function useConversationSession(options?: ConversationSessionOptions) {
         return [...previous, ...newOnes];
       });
     }
-    if (result.data || result.interaction)
+    if (result.data || result.interaction || result.reply)
       setMessages((previous) => [
         ...previous.filter((message) => message.id !== `${requestId}:bot`),
         {
@@ -290,15 +292,20 @@ export function useConversationSession(options?: ConversationSessionOptions) {
           sender: "bot",
           skillsRead: result.skillsRead ?? [],
           text: result.interaction?.question ?? result.data,
-          ...(result.companionText
+          ...(result.reply ? { reply: result.reply } : {}),
+          ...(!result.reply && result.companionText
             ? { companionText: result.companionText }
             : {}),
           interaction: result.interaction,
-          proposal: result.proposal,
-          a2ui: result.a2ui,
-          surface: result.surface,
-          ...(result.actionBindings
-            ? { actionBindings: result.actionBindings }
+          ...(!result.reply
+            ? {
+                proposal: result.proposal,
+                a2ui: result.a2ui,
+                surface: result.surface,
+                ...(result.actionBindings
+                  ? { actionBindings: result.actionBindings }
+                  : {}),
+              }
             : {}),
           ...(result.uiActionOutcomes
             ? { uiActionOutcomes: result.uiActionOutcomes }

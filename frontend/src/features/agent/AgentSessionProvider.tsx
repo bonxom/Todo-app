@@ -11,6 +11,8 @@ import { useConversationChat } from "@/features/tasks/hooks/useConversationChat"
 import {
   AgentSessionContext,
   type ProposalSessionState,
+  type UiActionSessionState,
+  type UiFormSessionState,
   type AgentDraft,
   type AgentSessionOptions,
   type AgentSessionContextValue,
@@ -74,6 +76,12 @@ function SessionState({
   const chat = useConversationChat(initialOptions);
   const [proposalSessions] = useState(
     () => new Map<string, ProposalSessionState>(),
+  );
+  const [uiActionSessions] = useState(
+    () => new Map<string, UiActionSessionState>(),
+  );
+  const [uiFormSessions] = useState(
+    () => new Map<string, UiFormSessionState>(),
   );
 
   const conversationKey = chat.conversationId || "new";
@@ -146,11 +154,17 @@ function SessionState({
     [chat.conversationId],
   );
 
+  const hasDirtyFormDraft = () =>
+    Array.from(uiFormSessions.values()).some((entry) =>
+      Object.values(entry.forms).some((f) => f.dirty || f.pending !== null),
+    );
+
   const hasDraft =
     Boolean(draft.text.trim()) ||
     draft.files.length > 0 ||
     Object.keys(draft.proposalDrafts).length > 0 ||
-    chat.proposalDirty;
+    chat.proposalDirty ||
+    hasDirtyFormDraft();
 
   useEffect(() => {
     if (!hasDraft) return;
@@ -177,14 +191,20 @@ function SessionState({
             (Boolean(current.text.trim()) ||
               current.files.length > 0 ||
               Object.keys(current.proposalDrafts).length > 0)) ||
-          chat.proposalDirty,
+          chat.proposalDirty ||
+          Array.from(uiFormSessions.values()).some((entry) =>
+            Object.values(entry.forms).some(
+              (f) => f.dirty || f.pending !== null,
+            ),
+          ),
         );
       },
       () => {
         clearDraft();
+        uiFormSessions.clear();
       },
     );
-  }, [chat, clearDraft]);
+  }, [chat, clearDraft, uiFormSessions]);
 
   const value = useMemo(
     () => ({
@@ -194,8 +214,19 @@ function SessionState({
       setProposalDraft,
       clearDraft,
       proposalSessions,
+      uiActionSessions,
+      uiFormSessions,
     }),
-    [chat, draft, setDraft, setProposalDraft, clearDraft, proposalSessions],
+    [
+      chat,
+      draft,
+      setDraft,
+      setProposalDraft,
+      clearDraft,
+      proposalSessions,
+      uiActionSessions,
+      uiFormSessions,
+    ],
   );
 
   return (

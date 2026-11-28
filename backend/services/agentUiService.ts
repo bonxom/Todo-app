@@ -3,13 +3,21 @@ import type { ChatCompletionTool } from "openai/resources/chat/completions.js";
 import { A2UI_CONFIG } from "../config/A2UI/a2ui.js";
 import {
   UI_SKILL_IDS,
+  isBlockMessagesEnabled,
+  isSurfaceUpdatesEnabled,
   isUiCompositionEnabled,
+  isUiFormsEnabled,
   isUiInteractiveEnabled,
 } from "../config/A2UI/composition.js";
 import type { RequiredSkillDocument } from "../skills/policy.js";
 import { SkillError, type SkillRegistry } from "../skills/types.js";
 import type { InteractiveSurfaceSpec } from "../types/A2UI/IUiAction.js";
+import type { FormSurfaceSpec } from "../types/A2UI/IUiForm.js";
 import type { SurfaceSpec, UiSurfaceMode } from "../types/A2UI/IUiSurface.js";
+import {
+  formSurfaceSpecSchema,
+  parseFormSpec,
+} from "../validations/A2UI/formUiValidation.js";
 import {
   interactiveSurfaceSpecBaseSchema,
   parseInteractiveSpec,
@@ -18,6 +26,11 @@ import {
   parseSurfaceSpec,
   surfaceSpecBaseSchema,
 } from "../validations/A2UI/uiSurfaceValidation.js";
+import {
+  parseSurfaceUpdateInput,
+  surfaceUpdateInputSchema,
+  type SurfaceUpdateInput,
+} from "./replySurfaceUpdateService.js";
 
 export const MAX_UI_TOOL_ARGUMENT_BYTES = A2UI_CONFIG.MAX_PAYLOAD_BYTES;
 
@@ -76,6 +89,9 @@ export function buildUiSkillRequirements(
     ["present_ui", requiredDocs],
     ["present_interactive_ui", requiredDocs],
     ["propose_tasks_presentation", requiredDocs],
+    ["emit_reply_block_readonly", requiredDocs],
+    ["emit_reply_block_interactive", requiredDocs],
+    ["update_reply_surface", requiredDocs],
   ]);
 }
 
@@ -96,11 +112,24 @@ export function formatDeveloperUiSkillContext(
     ? `\nInteractive task action surfaces (present_interactive_ui) are also enabled for existing owned tasks (currently action "task.complete"). Only use present_interactive_ui when showing or acting on existing tasks—never during task proposals or proposal continuations. Resolve task IDs first via read tools, load the ui-composition skill, and never call task write tools merely to render an interactive Button.`
     : "";
 
+  const formGuidance =
+    isUiInteractiveEnabled() && isUiFormsEnabled()
+      ? `\nInteractive v2 form surfaces (catalog "urn:orbit:a2ui:interactive:v2" via present_interactive_ui or emit_reply_block) are also enabled: use bounded Input, Select, and Slider controls with Button actions "task.update" (purpose "task.edit" for existing owned tasks) and "tasks.preview" (purpose "tasks.preview" with Table rowsPath "/results/<resultKey>"). Resolve task IDs first via read tools, never invent options/validators/endpoints, never mutate tasks during form generation, and never use forms during task proposals or proposal continuations.`
+      : "";
+
+  const blockGuidance = isBlockMessagesEnabled()
+    ? `\nMulti-block replies (emit_reply_block) are enabled: use emit_reply_block to interleave text blocks and multiple validated readonly/interactive UI blocks in one assistant reply before writing your final closing text. Load ui-composition before emitting readonly or interactive blocks.`
+    : "";
+
+  const surfaceUpdateGuidance = isSurfaceUpdatesEnabled()
+    ? `\nCoherent surface updates (update_reply_surface) are enabled: update presentation components or /display values on an already emitted surface using surfaceId and baseRevision without mutating forms, controls, or actions.`
+    : "";
+
   return `Developer UI composition guidance is enabled. Available code-owned developer UI skills: ${JSON.stringify(summaries)}.
 When the user asks for statistics, a summary, a progress report, comparisons, a schedule, or an explanation of a process, proactively consider A2UI if a visual layout makes the answer easier to understand. Do not wait for an explicit request for a chart or dashboard.
 When a visual response is useful, call load_skill for the available developer UI skill and read its guidance before calling present_ui or passing presentation to propose_tasks.
 Write the user-facing answer in the tool's top-level companionText field. Explain the key takeaway in the user's language and let the visual carry the detail.
-Gather the required data before presenting; never invent numbers to create a chart. Use plain text for brief answers or when the user requests text only. Do not ask for permission merely to choose a visual format.${interactiveGuidance}`;
+Gather the required data before presenting; never invent numbers to create a chart. Use plain text for brief answers or when the user requests text only. Do not ask for permission merely to choose a visual format.${interactiveGuidance}${formGuidance}${blockGuidance}${surfaceUpdateGuidance}`;
 }
 
 const uiCompanionTextSchema = z
@@ -153,6 +182,247 @@ export const presentInteractiveUiTool: ChatCompletionTool = {
   },
 };
 
+const presentFormUiTool: Extract<ChatCompletionTool, { type: "function" }> = {
+  type: "function",
+  function: {
+    name: "present_interactive_ui",
+    description:
+      "Answer in companionText, then present a validated interactive v1 action card (task.complete) or v2 form surface (Input, Select, Slider with task.update or tasks.preview). Does not mutate tasks during generation; ends the turn.",
+    parameters: z.toJSONSchema(
+      z.union([
+        interactiveSurfaceSpecBaseSchema.extend({
+          companionText: uiCompanionTextSchema,
+        }),
+        z.strictObject({
+          companionText: uiCompanionTextSchema,
+          fallbackText: z.string().trim().min(1).max(8000),
+          components: z
+            .array(z.record(z.string(), z.unknown()))
+            .min(1)
+            .max(100),
+          displayData: z.record(z.string(), z.unknown()),
+          forms: z.record(z.string(), z.unknown()),
+          actions: z.record(z.string(), z.unknown()),
+        }),
+      ]),
+      { unrepresentable: "any" },
+    ),
+  },
+};
+
+export function buildPresentInteractiveUiTool(
+  includeForms: boolean,
+): ChatCompletionTool {
+  if (!includeForms) {
+    return presentInteractiveUiTool;
+  }
+  const v1Schema = z.toJSONSchema(
+    interactiveSurfaceSpecBaseSchema.extend({
+      companionText: uiCompanionTextSchema,
+    }),
+    { unrepresentable: "any" },
+  );
+  const v2Schema = {
+    type: "object",
+    additionalProperties: false,
+    required: [
+      "companionText",
+      "fallbackText",
+      "components",
+      "displayData",
+      "forms",
+      "actions",
+    ],
+    properties: {
+      companionText: uiCompanionTextParameter,
+      fallbackText: { type: "string", minLength: 1, maxLength: 8000 },
+      components: {
+        type: "array",
+        description:
+          "Layout nodes (Column, Row, Card, Text, Stat, Table, Chart, Diagram), Button, and form controls (Input, Select, Slider).",
+        items: { type: "object" },
+      },
+      displayData: { type: "object" },
+      forms: {
+        type: "object",
+        description:
+          "Map of formKey -> { purpose: 'task.edit' | 'tasks.preview', fields: ... }.",
+      },
+      actions: {
+        type: "object",
+        description:
+          "Map of actionKey -> { name: 'task.update', taskId, formKey } | { name: 'tasks.preview', formKey, resultKey }.",
+      },
+    },
+  };
+  return {
+    type: "function",
+    function: {
+      ...presentFormUiTool.function,
+      parameters: {
+        anyOf: [v1Schema, v2Schema],
+      },
+    },
+  };
+}
+
+export const emitReplyBlockInputSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("text"),
+    text: z
+      .string()
+      .trim()
+      .min(1)
+      .max(16000)
+      .refine((v) => v.trim().length > 0, "Text block must not be blank"),
+  }),
+  z.strictObject({
+    kind: z.literal("readonly"),
+    spec: surfaceSpecBaseSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("interactive"),
+    spec: interactiveSurfaceSpecBaseSchema,
+  }),
+]);
+
+export const emitReplyBlockWithFormsInputSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("text"),
+    text: z
+      .string()
+      .trim()
+      .min(1)
+      .max(16000)
+      .refine((v) => v.trim().length > 0, "Text block must not be blank"),
+  }),
+  z.strictObject({
+    kind: z.literal("readonly"),
+    spec: surfaceSpecBaseSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("interactive"),
+    spec: z.union([interactiveSurfaceSpecBaseSchema, formSurfaceSpecSchema]),
+  }),
+]);
+
+export type EmitReplyBlockInput =
+  | z.infer<typeof emitReplyBlockInputSchema>
+  | z.infer<typeof emitReplyBlockWithFormsInputSchema>;
+
+const emitReplyBlockReadonlySchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("text"),
+    text: z.string().trim().min(1).max(16000),
+  }),
+  z.strictObject({
+    kind: z.literal("readonly"),
+    spec: surfaceSpecBaseSchema,
+  }),
+]);
+
+export function buildEmitReplyBlockTool(
+  includeInteractive: boolean,
+  includeForms = false,
+): ChatCompletionTool {
+  if (!includeInteractive) {
+    return {
+      type: "function",
+      function: {
+        name: "emit_reply_block",
+        description:
+          "Emit one validated text or readonly UI block into the current reply and continue generating further text or blocks.",
+        parameters: z.toJSONSchema(emitReplyBlockReadonlySchema, {
+          unrepresentable: "any",
+        }),
+      },
+    };
+  }
+  if (!includeForms) {
+    return {
+      type: "function",
+      function: {
+        name: "emit_reply_block",
+        description:
+          "Emit one validated text, readonly UI, or (when enabled) interactive UI block into the current reply and continue generating further text or blocks.",
+        parameters: z.toJSONSchema(emitReplyBlockInputSchema, {
+          unrepresentable: "any",
+        }),
+      },
+    };
+  }
+  const baseParams = z.toJSONSchema(emitReplyBlockInputSchema, {
+    unrepresentable: "any",
+  }) as { anyOf?: unknown[] };
+  const formBlockParams = {
+    type: "object",
+    additionalProperties: false,
+    required: ["kind", "spec"],
+    properties: {
+      kind: { const: "interactive" },
+      spec: {
+        type: "object",
+        description:
+          "Interactive v2 form spec supporting Input, Select, Slider, and task.update / tasks.preview actions.",
+        required: [
+          "fallbackText",
+          "components",
+          "displayData",
+          "forms",
+          "actions",
+        ],
+        properties: {
+          fallbackText: { type: "string" },
+          components: { type: "array", items: { type: "object" } },
+          displayData: { type: "object" },
+          forms: { type: "object" },
+          actions: { type: "object" },
+        },
+      },
+    },
+  };
+  return {
+    type: "function",
+    function: {
+      name: "emit_reply_block",
+      description:
+        "Emit one validated text, readonly UI, or interactive v1/v2 form UI block into the current reply and continue generating further text or blocks.",
+      parameters: baseParams.anyOf
+        ? { anyOf: [...baseParams.anyOf, formBlockParams] }
+        : { anyOf: [baseParams, formBlockParams] },
+    },
+  };
+}
+
+export function parseEmitReplyBlockInput(
+  input: unknown,
+  includeForms = false,
+): EmitReplyBlockInput {
+  return includeForms
+    ? emitReplyBlockWithFormsInputSchema.parse(input)
+    : emitReplyBlockInputSchema.parse(input);
+}
+
+export function buildUpdateReplySurfaceTool(): ChatCompletionTool {
+  return {
+    type: "function",
+    function: {
+      name: "update_reply_surface",
+      description:
+        "Coherently update presentation nodes or displayData entries on an already emitted reply UI surface using surfaceId and current baseRevision, leaving forms, controls, and actions immutable.",
+      parameters: z.toJSONSchema(surfaceUpdateInputSchema, {
+        unrepresentable: "any",
+      }),
+    },
+  };
+}
+
+export function parseUpdateReplySurfaceInput(
+  input: unknown,
+): SurfaceUpdateInput {
+  return parseSurfaceUpdateInput(input);
+}
+
 export function buildProposeTasksTool(
   baseTool: ChatCompletionTool,
   includePresentation: boolean,
@@ -194,6 +464,25 @@ export function parseUiToolInput(
 export function parseInteractiveUiToolInput(
   input: unknown,
 ): InteractiveSurfaceSpec {
+  return parseInteractiveSpec(input);
+}
+
+export function isFormSurfaceSpecInput(input: unknown): boolean {
+  return (
+    input !== null &&
+    typeof input === "object" &&
+    !Array.isArray(input) &&
+    "forms" in input
+  );
+}
+
+export function parseInteractiveOrFormUiToolInput(
+  input: unknown,
+  includeForms: boolean,
+): InteractiveSurfaceSpec | FormSurfaceSpec {
+  if (includeForms && isFormSurfaceSpecInput(input)) {
+    return parseFormSpec(input);
+  }
   return parseInteractiveSpec(input);
 }
 

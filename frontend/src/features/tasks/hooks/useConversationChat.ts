@@ -68,6 +68,8 @@ export function useConversationChat(options?: ConversationChatOptions) {
 
   if (
     runStream.streamingMessage?.text ||
+    runStream.streamingMessage?.reply ||
+    runStream.streamingMessage?.replyLoadFailed ||
     runStream.streamingMessage?.toolProgress?.length ||
     runStream.streamingMessage?.reasoningBlocks?.length
   ) {

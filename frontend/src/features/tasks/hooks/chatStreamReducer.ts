@@ -3,9 +3,23 @@ import type {
   TurnStatus,
   ChatStreamEvent,
   ReasoningBlock,
+  ReplyBlockCommittedPayload,
+  ReplyPartPayload,
   ToolProgress,
 } from "@/shared/types/chatStream";
 import type { ConversationMessage } from "@/shared/types/domain";
+import type {
+  PublicReply,
+  PublicReplyBlock,
+  TerminalResultRef,
+} from "@/shared/types/replyBlocks";
+import {
+  createInitialReplyTransferState,
+  reduceInlineBlockCommitted,
+  reduceReplyPart,
+  upsertCommittedBlock,
+  type ReplyTransferState,
+} from "./replyTransferReducer";
 
 export type ConnectionState =
   "idle" | "connecting" | "live" | "reconnecting" | "offline" | "error";
@@ -15,6 +29,9 @@ export interface ChatRunState {
   connection: ConnectionState;
   reconnectAttempts: number;
   messages: ConversationMessage[];
+  replyLoadFailed?: boolean;
+  transfer?: ReplyTransferState;
+  committedDeltaLengths?: Record<string, number>;
 }
 
 export type ChatRunAction =
@@ -22,6 +39,19 @@ export type ChatRunAction =
   | { type: "SET_SNAPSHOT"; snapshot: TurnSnapshot }
   | { type: "SET_CONNECTION"; connection: ConnectionState }
   | { type: "SET_RECONNECT_ATTEMPTS"; attempts: number }
+  | { type: "HYDRATE_REPLY_SUCCESS"; turnId: string; reply: PublicReply }
+  | { type: "HYDRATE_REPLY_FAILED"; turnId: string }
+  | {
+      type: "COMMIT_REPLY_BLOCK";
+      turnId: string;
+      block: PublicReplyBlock;
+      revision: number;
+    }
+  | {
+      type: "MARK_REPLY_TRANSFER_FAILED";
+      turnId: string;
+      transferId: string;
+    }
   | { type: "EVENT"; event: ChatStreamEvent };
 
 interface ResultEnvelope {
@@ -34,6 +64,8 @@ interface ResultEnvelope {
   surface?: ConversationMessage["surface"];
   actionBindings?: ConversationMessage["actionBindings"];
   uiActionOutcomes?: ConversationMessage["uiActionOutcomes"];
+  reply?: PublicReply;
+  resultRef?: TerminalResultRef;
 }
 
 interface EventPayload {
@@ -46,17 +78,38 @@ interface EventPayload {
   summary?: string;
   terminalReason?: string;
   result?: TurnSnapshot["result"];
+  resultRef?: TerminalResultRef;
 }
 
 export function projectMessage(
   snapshot: TurnSnapshot | null,
+  replyLoadFailed = false,
+  transfer?: ReplyTransferState,
+  committedDeltaLengths?: Record<string, number>,
 ): ConversationMessage[] {
   if (!snapshot) return [];
   const res = snapshot.result as ResultEnvelope | undefined;
   const terminal = !["processing", "stopping"].includes(snapshot.status);
+
+  const streamedBlocks = transfer?.blocks.length
+    ? { version: 1 as const, blocks: transfer.blocks }
+    : undefined;
+  const effectiveReply = res?.reply ?? snapshot.reply ?? streamedBlocks;
+
+  const botMessageId = `${snapshot.turnId}:bot`;
+  // Entries are offsets in the shared partialResponse, keyed by provider round.
+  const consumedLen = Math.max(
+    0,
+    ...Object.values(committedDeltaLengths ?? {}),
+  );
+  const remainingPartial =
+    consumedLen > 0
+      ? (snapshot.partialResponse ?? "").slice(consumedLen)
+      : (snapshot.partialResponse ?? "");
+
   const text = terminal
     ? (res?.data ?? res?.response ?? snapshot.partialResponse ?? "")
-    : snapshot.partialResponse || "";
+    : remainingPartial;
   const streamedCompanion =
     terminal && (res?.surface || res?.proposal)
       ? snapshot.partialResponse?.trim() || undefined
@@ -68,7 +121,7 @@ export function projectMessage(
       : undefined);
 
   const botMessage: ConversationMessage = {
-    id: `${snapshot.turnId}:bot`,
+    id: botMessageId,
     turnId: res?.turnId ?? snapshot.turnId,
     sender: "bot",
     ...(["failed", "cancelled", "timed_out", "interrupted"].includes(
@@ -86,9 +139,14 @@ export function projectMessage(
     ...(companionText ? { companionText } : {}),
     timestamp: snapshot.deadlineAt || new Date().toISOString(),
     ...(res?.interaction ? { interaction: res.interaction } : {}),
-    ...(res?.proposal ? { proposal: res.proposal } : {}),
-    ...(res?.surface ? { surface: res.surface } : {}),
-    ...(res?.actionBindings ? { actionBindings: res.actionBindings } : {}),
+    ...(effectiveReply ? { reply: effectiveReply } : {}),
+    ...(res?.resultRef ? { resultRef: res.resultRef } : {}),
+    ...(replyLoadFailed ? { replyLoadFailed: true } : {}),
+    ...(!effectiveReply && res?.proposal ? { proposal: res.proposal } : {}),
+    ...(!effectiveReply && res?.surface ? { surface: res.surface } : {}),
+    ...(!effectiveReply && res?.actionBindings
+      ? { actionBindings: res.actionBindings }
+      : {}),
     ...(res?.uiActionOutcomes
       ? { uiActionOutcomes: res.uiActionOutcomes }
       : {}),
@@ -96,9 +154,26 @@ export function projectMessage(
   return [botMessage];
 }
 
+function syncTransferFromSnapshot(
+  snapshot: TurnSnapshot | null,
+): ReplyTransferState {
+  const initial = createInitialReplyTransferState();
+  const blocks = snapshot?.result?.reply?.blocks ?? snapshot?.reply?.blocks;
+  if (!blocks?.length) return initial;
+  const rev = snapshot?.replyRevision ?? 1;
+  return {
+    ...initial,
+    blocks: [...blocks],
+    replyRevision: rev,
+    committedBlockRevisions: Object.fromEntries(blocks.map((b) => [b.id, rev])),
+  };
+}
+
 export function createInitialChatRunState(
   snapshot: TurnSnapshot | null,
 ): ChatRunState {
+  const transfer = syncTransferFromSnapshot(snapshot);
+  const committedDeltaLengths = snapshotPreviewOffsets(snapshot);
   return {
     snapshot,
     connection:
@@ -106,8 +181,28 @@ export function createInitialChatRunState(
         ? "connecting"
         : "idle",
     reconnectAttempts: 0,
-    messages: projectMessage(snapshot),
+    transfer,
+    committedDeltaLengths,
+    messages: projectMessage(snapshot, false, transfer, committedDeltaLengths),
   };
+}
+
+function snapshotPreviewOffsets(
+  snapshot: TurnSnapshot | null,
+): Record<string, number> {
+  if (!snapshot) return {};
+  const partial = snapshot.partialResponse ?? "";
+  const blocks = snapshot.result?.reply?.blocks ?? snapshot.reply?.blocks ?? [];
+  let prefix = 0;
+  for (const block of blocks) {
+    if (block.kind !== "text" || !block.sourceMessageId) continue;
+    const remaining = partial.slice(prefix);
+    // Provider content is trimmed when committed, while deltas preserve whitespace.
+    const leadingWhitespace = remaining.length - remaining.trimStart().length;
+    if (!remaining.startsWith(block.text, leadingWhitespace)) break;
+    prefix += leadingWhitespace + block.text.length;
+  }
+  return prefix ? { [`${snapshot.turnId}:snapshot`]: prefix } : {};
 }
 
 export function reduceChatRun(
@@ -119,10 +214,20 @@ export function reduceChatRun(
       return createInitialChatRunState(action.snapshot ?? null);
     }
     case "SET_SNAPSHOT": {
+      const transfer = syncTransferFromSnapshot(action.snapshot);
+      const committedDeltaLengths = snapshotPreviewOffsets(action.snapshot);
       return {
         ...state,
         snapshot: action.snapshot,
-        messages: projectMessage(action.snapshot),
+        replyLoadFailed: false,
+        transfer,
+        committedDeltaLengths,
+        messages: projectMessage(
+          action.snapshot,
+          false,
+          transfer,
+          committedDeltaLengths,
+        ),
       };
     }
     case "SET_CONNECTION": {
@@ -135,6 +240,98 @@ export function reduceChatRun(
       return {
         ...state,
         reconnectAttempts: action.attempts,
+      };
+    }
+    case "HYDRATE_REPLY_SUCCESS": {
+      if (!state.snapshot || state.snapshot.turnId !== action.turnId) {
+        return state;
+      }
+      const nextSnapshot: TurnSnapshot = {
+        ...state.snapshot,
+        reply: action.reply,
+        result: {
+          ...(state.snapshot.result ?? {
+            success: state.snapshot.status === "completed",
+            message: "Chat response",
+            data: state.snapshot.partialResponse ?? "",
+          }),
+          reply: action.reply,
+        },
+      };
+      const transfer = syncTransferFromSnapshot(nextSnapshot);
+      return {
+        ...state,
+        snapshot: nextSnapshot,
+        replyLoadFailed: false,
+        transfer,
+        messages: projectMessage(
+          nextSnapshot,
+          false,
+          transfer,
+          state.committedDeltaLengths,
+        ),
+      };
+    }
+    case "HYDRATE_REPLY_FAILED": {
+      if (!state.snapshot || state.snapshot.turnId !== action.turnId) {
+        return state;
+      }
+      return {
+        ...state,
+        replyLoadFailed: true,
+        messages: projectMessage(
+          state.snapshot,
+          true,
+          state.transfer,
+          state.committedDeltaLengths,
+        ),
+      };
+    }
+    case "COMMIT_REPLY_BLOCK": {
+      if (!state.snapshot || state.snapshot.turnId !== action.turnId) {
+        return state;
+      }
+      const nextTransfer = upsertCommittedBlock(
+        state.transfer ?? createInitialReplyTransferState(),
+        action.block,
+        action.revision,
+      );
+      const nextDeltas = { ...(state.committedDeltaLengths ?? {}) };
+      if (action.block.kind === "text" && action.block.sourceMessageId) {
+        nextDeltas[action.block.sourceMessageId] = (
+          state.snapshot.partialResponse ?? ""
+        ).length;
+      }
+      const nextSnapshot: TurnSnapshot = {
+        ...state.snapshot,
+        replyRevision: nextTransfer.replyRevision,
+        reply: { version: 1, blocks: nextTransfer.blocks },
+      };
+      return {
+        ...state,
+        snapshot: nextSnapshot,
+        transfer: nextTransfer,
+        committedDeltaLengths: nextDeltas,
+        messages: projectMessage(
+          nextSnapshot,
+          Boolean(state.replyLoadFailed),
+          nextTransfer,
+          nextDeltas,
+        ),
+      };
+    }
+    case "MARK_REPLY_TRANSFER_FAILED": {
+      if (!state.snapshot || state.snapshot.turnId !== action.turnId) {
+        return state;
+      }
+      const curTransfer = state.transfer ?? createInitialReplyTransferState();
+      const nextTransfer: ReplyTransferState = {
+        ...curTransfer,
+        failedTransfers: [...curTransfer.failedTransfers, action.transferId],
+      };
+      return {
+        ...state,
+        transfer: nextTransfer,
       };
     }
     case "EVENT": {
@@ -181,7 +378,84 @@ export function reduceChatRun(
         return {
           ...baseNextState,
           snapshot: updatedSnapshot,
-          messages: projectMessage(updatedSnapshot),
+          messages: projectMessage(
+            updatedSnapshot,
+            Boolean(state.replyLoadFailed),
+            state.transfer,
+            state.committedDeltaLengths,
+          ),
+        };
+      }
+
+      if (event.event === "reply.part") {
+        const partPayload = event.data.payload as ReplyPartPayload;
+        const nextTransfer = reduceReplyPart(
+          state.transfer ?? createInitialReplyTransferState(),
+          partPayload,
+        );
+        return {
+          ...baseNextState,
+          snapshot: updatedSnapshot,
+          transfer: nextTransfer,
+        };
+      }
+
+      if (event.event === "reply.block.committed") {
+        const commitPayload = event.data.payload as ReplyBlockCommittedPayload;
+        const curTransfer = state.transfer ?? createInitialReplyTransferState();
+        if (commitPayload.inline && commitPayload.block) {
+          const nextTransfer = reduceInlineBlockCommitted(
+            curTransfer,
+            commitPayload,
+          );
+          const nextDeltas = { ...(state.committedDeltaLengths ?? {}) };
+          if (
+            commitPayload.block.kind === "text" &&
+            commitPayload.block.sourceMessageId
+          ) {
+            nextDeltas[commitPayload.block.sourceMessageId] = (
+              updatedSnapshot.partialResponse ?? ""
+            ).length;
+          }
+          updatedSnapshot.replyRevision = nextTransfer.replyRevision;
+          updatedSnapshot.reply = {
+            version: 1,
+            blocks: nextTransfer.blocks,
+          };
+          return {
+            ...baseNextState,
+            snapshot: updatedSnapshot,
+            transfer: nextTransfer,
+            committedDeltaLengths: nextDeltas,
+            messages: projectMessage(
+              updatedSnapshot,
+              Boolean(state.replyLoadFailed),
+              nextTransfer,
+              nextDeltas,
+            ),
+          };
+        }
+        return {
+          ...baseNextState,
+          snapshot: updatedSnapshot,
+        };
+      }
+
+      if (event.event === "surface.updated") {
+        const updatePayload = event.data.payload as
+          { revision?: number } | undefined;
+        if (
+          typeof updatePayload?.revision === "number" &&
+          Number.isInteger(updatePayload.revision)
+        ) {
+          updatedSnapshot.replyRevision = Math.max(
+            updatedSnapshot.replyRevision ?? 0,
+            updatePayload.revision,
+          );
+        }
+        return {
+          ...baseNextState,
+          snapshot: updatedSnapshot,
         };
       }
 
@@ -215,7 +489,12 @@ export function reduceChatRun(
         return {
           ...baseNextState,
           snapshot: updatedSnapshot,
-          messages: projectMessage(updatedSnapshot),
+          messages: projectMessage(
+            updatedSnapshot,
+            Boolean(state.replyLoadFailed),
+            state.transfer,
+            state.committedDeltaLengths,
+          ),
         };
       }
 
@@ -257,7 +536,12 @@ export function reduceChatRun(
         return {
           ...baseNextState,
           snapshot: updatedSnapshot,
-          messages: projectMessage(updatedSnapshot),
+          messages: projectMessage(
+            updatedSnapshot,
+            Boolean(state.replyLoadFailed),
+            state.transfer,
+            state.committedDeltaLengths,
+          ),
         };
       }
 
@@ -280,7 +564,12 @@ export function reduceChatRun(
         return {
           ...baseNextState,
           snapshot: updatedSnapshot,
-          messages: projectMessage(updatedSnapshot),
+          messages: projectMessage(
+            updatedSnapshot,
+            Boolean(state.replyLoadFailed),
+            state.transfer,
+            state.committedDeltaLengths,
+          ),
         };
       }
 
@@ -296,14 +585,27 @@ export function reduceChatRun(
         const terminalStatus = (payload?.status as TurnStatus) || "completed";
         updatedSnapshot.status = terminalStatus;
         updatedSnapshot.terminalReason = payload?.terminalReason;
-        if (payload?.result) {
-          updatedSnapshot.result = payload.result;
+        if (payload?.result || payload?.resultRef) {
+          updatedSnapshot.result = {
+            ...(payload?.result ?? {
+              success: terminalStatus === "completed",
+              message: "Chat response",
+              data: updatedSnapshot.partialResponse ?? "",
+            }),
+            ...(payload?.resultRef ? { resultRef: payload.resultRef } : {}),
+          };
         }
         return {
           ...baseNextState,
           snapshot: updatedSnapshot,
+          replyLoadFailed: false,
           connection: "idle",
-          messages: projectMessage(updatedSnapshot),
+          messages: projectMessage(
+            updatedSnapshot,
+            false,
+            state.transfer,
+            state.committedDeltaLengths,
+          ),
         };
       }
 

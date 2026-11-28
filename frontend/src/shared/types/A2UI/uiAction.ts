@@ -1,7 +1,8 @@
 export const UI_INTERACTIVE_CATALOG_ID =
   "urn:orbit:a2ui:interactive:v1" as const;
 
-export type UiActionName = "task.complete";
+export const UI_ACTION_NAMES = ["task.complete"] as const;
+export type UiActionName = (typeof UI_ACTION_NAMES)[number];
 
 export interface UiActionBinding {
   id: string;

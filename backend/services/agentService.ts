@@ -1,5 +1,11 @@
 import { isTaskProposalsEnabled } from "../config/A2UI/a2ui.js";
-import { isUiInteractiveEnabled } from "../config/A2UI/composition.js";
+import {
+  isBlockMessagesEnabled,
+  isProgressiveUiEnabled,
+  isSurfaceUpdatesEnabled,
+  isUiFormsEnabled,
+  isUiInteractiveEnabled,
+} from "../config/A2UI/composition.js";
 import { randomUUID } from "node:crypto";
 import { createAgentTimeContext } from "../utils/agentTimeContext.js";
 import { readWebSearchConfig } from "../config/webSearch.js";
@@ -13,23 +19,43 @@ import {
 } from "./agentSkillService.js";
 import {
   MAX_UI_TOOL_ARGUMENT_BYTES,
+  buildEmitReplyBlockTool,
+  buildPresentInteractiveUiTool,
   buildProposeTasksTool,
   buildUiSkillRequirements,
+  buildUpdateReplySurfaceTool,
   formatDeveloperUiSkillContext,
   formatUiValidationIssues,
-  parseInteractiveUiToolInput,
+  isFormSurfaceSpecInput,
+  parseEmitReplyBlockInput,
+  parseInteractiveOrFormUiToolInput,
   parseUiToolInput,
-  presentInteractiveUiTool,
+  parseUpdateReplySurfaceInput,
   presentUiTool,
   readUiCompanionText,
   resolveUiCapability,
   uiCompanionTextParameter,
 } from "./agentUiService.js";
+import { formUiService } from "./A2UI/formUiService.js";
 import { interactiveUiService } from "./A2UI/interactiveUiService.js";
+import { uiPresentationService } from "./A2UI/uiPresentationService.js";
+import { createReplyBuilder } from "./replyBuilder.js";
+import { concatenateReplyFallbackText } from "./replyPresentationService.js";
+import { commitReplyBlock } from "./replyTransferService.js";
+import {
+  commitSurfaceUpdate,
+  MAX_SURFACE_UPDATES_PER_TURN,
+  replySurfaceUpdateService,
+} from "./replySurfaceUpdateService.js";
+import type { StoredReply, StoredReplyBlock } from "../types/IReplyBlock.js";
 import type {
   InteractiveSurfaceSpec,
   StoredInteractiveSurface,
 } from "../types/A2UI/IUiAction.js";
+import type {
+  FormSurfaceSpec,
+  StoredFormSurface,
+} from "../types/A2UI/IUiForm.js";
 import type { SurfaceSpec } from "../types/A2UI/IUiSurface.js";
 import {
   createPersonalSkillSession,
@@ -90,6 +116,10 @@ function getToolLabel(name: string): string {
       return "Đang hiển thị giao diện";
     case "present_interactive_ui":
       return "Đang hiển thị thẻ thao tác công việc";
+    case "emit_reply_block":
+      return "Đang tạo khối nội dung";
+    case "update_reply_surface":
+      return "Đang cập nhật giao diện";
     case "analyze_image":
       return "Đang phân tích hình ảnh";
     case "load_skill":
@@ -131,6 +161,10 @@ function getToolSummary(
       return "Đã hiển thị giao diện";
     case "present_interactive_ui":
       return "Đã hiển thị thẻ thao tác công việc";
+    case "emit_reply_block":
+      return "Đã thêm khối nội dung";
+    case "update_reply_surface":
+      return "Đã cập nhật giao diện";
     case "analyze_image":
       return "Đã phân tích hình ảnh";
     default:
@@ -244,14 +278,29 @@ export const agentService = {
     memory: AgentMemory = {},
   ): Promise<
     | string
-    | { interaction: AgentInteraction }
+    | {
+        interaction: AgentInteraction;
+        reply?: StoredReply;
+        replyEmissions?: Record<string, string>;
+      }
     | { surfaceSpec: SurfaceSpec; companionText?: string }
-    | { interactiveSurface: StoredInteractiveSurface; companionText?: string }
+    | {
+        interactiveSurface: StoredInteractiveSurface | StoredFormSurface;
+        companionText?: string;
+      }
+    | {
+        reply: StoredReply;
+        replyEmissions: Record<string, string>;
+        response: string;
+      }
     | {
         proposalItems: Omit<ProposalItem, "id">[];
         text?: string;
         presentation?: SurfaceSpec;
         companionText?: string;
+        partialReply?: StoredReply;
+        replyEmissions?: Record<string, string>;
+        proposalToolCallId?: string;
       }
   > {
     const budget = memory.budget ?? createAgentBudget();
@@ -281,6 +330,10 @@ export const agentService = {
       const uiCapability = resolveUiCapability(registry);
       const interactiveUiEnabled =
         uiCapability.enabled && isUiInteractiveEnabled();
+      const uiFormsEnabled = interactiveUiEnabled && isUiFormsEnabled();
+      const blockMessagesEnabled = isBlockMessagesEnabled();
+      const progressiveUiEnabled = isProgressiveUiEnabled();
+      const surfaceUpdatesEnabled = isSurfaceUpdatesEnabled();
       const uiRequirements = buildUiSkillRequirements(registry, uiCapability);
       const session = createAgentSkillSession(registry, uiRequirements);
       server = createOrbitMcpServer(context, registry, { budget });
@@ -486,12 +539,35 @@ ${webSearchInstruction}`,
         );
 
       const activities: AgentActivity[] = [];
+      const replyBuilder = createReplyBuilder();
+      let hasEmittedReplyBlock = false;
+      let replyRevision = memory.replyRevision ?? 0;
+      const commitBlockProgressive = async (
+        storedBlock: StoredReplyBlock,
+        toolCallId: string,
+        prevReply: StoredReply,
+        prevEmissions: Record<string, string>,
+      ) => {
+        if (!progressiveUiEnabled || !memory.stream?.writer) {
+          return;
+        }
+        await commitReplyBlock({
+          writer: memory.stream.writer,
+          storedBlock,
+          toolCallId,
+          currentReply: prevReply,
+          currentEmissions: prevEmissions,
+          nextRevision: ++replyRevision,
+        });
+      };
       const historyLength = 1 + (memory.history?.length ?? 0);
       const checkpoint = () =>
         memory.checkpoint?.(
           messages.slice(historyLength),
           activities,
           personalSession.reads(),
+          hasEmittedReplyBlock ? replyBuilder.reply : undefined,
+          hasEmittedReplyBlock ? replyBuilder.emissions : undefined,
         );
       const showMenu = async (interaction: AgentInteraction) => {
         const completed = completeMenuMessages(
@@ -504,7 +580,13 @@ ${webSearchInstruction}`,
           ...completed,
         );
         await checkpoint();
-        return { interaction };
+        return hasEmittedReplyBlock
+          ? {
+              interaction,
+              reply: replyBuilder.reply,
+              replyEmissions: replyBuilder.emissions,
+            }
+          : { interaction };
       };
       // Old persisted confirmations become context for the model, never synthetic tool calls.
       if (memory.approvedInteraction?.approval) {
@@ -580,6 +662,8 @@ ${webSearchInstruction}`,
           const propose = name === "propose_tasks";
           const present = name === "present_ui";
           const presentInteractive = name === "present_interactive_ui";
+          const isEmitBlock = name === "emit_reply_block";
+          const isSurfaceUpdate = name === "update_reply_surface";
           if (loader || name === "read_skill") metrics.skill_load_count++;
           if (!budget.canStartAction()) {
             metrics.blocked_tool_count++;
@@ -594,9 +678,12 @@ ${webSearchInstruction}`,
             (proposal &&
               !PROPOSAL_ALLOWED_TOOLS.has(name) &&
               !present &&
-              !presentInteractive) ||
+              !presentInteractive &&
+              !isEmitBlock) ||
             (createRequiresProposal && name === "orbit_create_task") ||
-            (!presentInteractive && !allowsContinuationTool(name))
+            (!presentInteractive &&
+              !isEmitBlock &&
+              !allowsContinuationTool(name))
           ) {
             metrics.blocked_tool_count++;
             await rejectCall(
@@ -611,7 +698,7 @@ ${webSearchInstruction}`,
           let menu: AgentInteraction | undefined;
           try {
             const rawArgs = toolCall.function.arguments || "{}";
-            if (present || presentInteractive || propose) {
+            if (present || presentInteractive || propose || isEmitBlock) {
               if (
                 Buffer.byteLength(rawArgs, "utf8") > MAX_UI_TOOL_ARGUMENT_BYTES
               ) {
@@ -724,6 +811,27 @@ ${webSearchInstruction}`,
               }),
             });
             await checkpoint();
+            if (hasEmittedReplyBlock) {
+              try {
+                const storedSurface = uiPresentationService.toStoredUiSurface(
+                  surfaceSpec,
+                  "readonly",
+                );
+                replyBuilder.appendSurface(storedSurface, toolCall.id);
+                await checkpoint();
+                return {
+                  reply: replyBuilder.reply,
+                  replyEmissions: replyBuilder.emissions,
+                  response: concatenateReplyFallbackText(replyBuilder.reply),
+                };
+              } catch {
+                return {
+                  reply: replyBuilder.reply,
+                  replyEmissions: replyBuilder.emissions,
+                  response: concatenateReplyFallbackText(replyBuilder.reply),
+                };
+              }
+            }
             const companionText =
               readUiCompanionText(suppliedCompanionText) ??
               extractCompanionText(messages.slice(historyLength));
@@ -769,14 +877,20 @@ ${webSearchInstruction}`,
             });
             const { companionText: suppliedCompanionText, ...surfaceArgs } =
               args;
-            let interactiveSpec: InteractiveSurfaceSpec;
-            let interactiveSurface: StoredInteractiveSurface;
+            let interactiveSpec: InteractiveSurfaceSpec | FormSurfaceSpec;
+            let interactiveSurface:
+              StoredInteractiveSurface | StoredFormSurface;
             try {
-              interactiveSpec = parseInteractiveUiToolInput(surfaceArgs);
-              interactiveSurface = await interactiveUiService.prepare(
-                interactiveSpec,
-                context.user,
+              interactiveSpec = parseInteractiveOrFormUiToolInput(
+                surfaceArgs,
+                uiFormsEnabled,
               );
+              interactiveSurface = isFormSurfaceSpecInput(interactiveSpec)
+                ? await formUiService.prepare(interactiveSpec, context.user)
+                : await interactiveUiService.prepare(
+                    interactiveSpec as InteractiveSurfaceSpec,
+                    context.user,
+                  );
             } catch (error) {
               await memory.stream?.emit({
                 type: "tool.finished",
@@ -812,12 +926,374 @@ ${webSearchInstruction}`,
               }),
             });
             await checkpoint();
+            if (hasEmittedReplyBlock) {
+              try {
+                replyBuilder.appendSurface(interactiveSurface, toolCall.id);
+                await checkpoint();
+              } catch {
+                // Keep prior validated blocks if appending exceeds reply limits
+              }
+              return {
+                reply: replyBuilder.reply,
+                replyEmissions: replyBuilder.emissions,
+                response: concatenateReplyFallbackText(replyBuilder.reply),
+              };
+            }
             const companionText =
               readUiCompanionText(suppliedCompanionText) ??
               extractCompanionText(messages.slice(historyLength));
             return companionText
               ? { interactiveSurface, companionText }
               : { interactiveSurface };
+          }
+          if (isEmitBlock) {
+            if (!blockMessagesEnabled || !sourceRequestId) {
+              metrics.blocked_tool_count++;
+              await rejectCall(
+                toolCall.id,
+                "TOOL_NOT_ALLOWED",
+                "This tool is not available to this request.",
+              );
+              continue;
+            }
+            let parsedBlock;
+            try {
+              parsedBlock = parseEmitReplyBlockInput(
+                args,
+                interactiveUiEnabled &&
+                  !proposal &&
+                  !resolution &&
+                  uiFormsEnabled,
+              );
+            } catch (error) {
+              await rejectCall(
+                toolCall.id,
+                "INVALID_TOOL_ARGUMENTS",
+                "Return valid JSON matching emit_reply_block schema.",
+                { issues: formatUiValidationIssues(error) },
+              );
+              continue;
+            }
+
+            if (parsedBlock.kind === "readonly") {
+              if (!uiCapability.enabled || proposal) {
+                metrics.blocked_tool_count++;
+                await rejectCall(
+                  toolCall.id,
+                  "TOOL_NOT_ALLOWED",
+                  "Readonly UI emission is not available to this request.",
+                );
+                continue;
+              }
+              if (
+                !session.canExecute(
+                  "emit_reply_block_readonly",
+                  sourceRequestId,
+                )
+              ) {
+                metrics.blocked_tool_count++;
+                const required =
+                  uiRequirements.get("emit_reply_block_readonly") ?? [];
+                await rejectCall(
+                  toolCall.id,
+                  "SKILL_REQUIRED",
+                  "Load the required skill and make a new call after receiving its content.",
+                  { requiredDocuments: required },
+                );
+                continue;
+              }
+            } else if (parsedBlock.kind === "interactive") {
+              if (!interactiveUiEnabled || proposal || Boolean(resolution)) {
+                metrics.blocked_tool_count++;
+                await rejectCall(
+                  toolCall.id,
+                  "TOOL_NOT_ALLOWED",
+                  "Interactive UI emission is not available to this request.",
+                );
+                continue;
+              }
+              if (
+                !session.canExecute(
+                  "emit_reply_block_interactive",
+                  sourceRequestId,
+                )
+              ) {
+                metrics.blocked_tool_count++;
+                const required =
+                  uiRequirements.get("emit_reply_block_interactive") ?? [];
+                await rejectCall(
+                  toolCall.id,
+                  "SKILL_REQUIRED",
+                  "Load the required skill and make a new call after receiving its content.",
+                  { requiredDocuments: required },
+                );
+                continue;
+              }
+            } else if (proposal) {
+              metrics.blocked_tool_count++;
+              await rejectCall(
+                toolCall.id,
+                "TOOL_NOT_ALLOWED",
+                "Block emission is not available during explicit task proposal requests.",
+              );
+              continue;
+            }
+
+            await memory.stream?.emit({
+              type: "tool.started",
+              payload: {
+                toolCallId: toolCall.id,
+                toolName: name,
+                label: getToolLabel(name),
+              },
+            });
+
+            let emittedSurfaceId: string | undefined;
+            const prevReply = replyBuilder.reply;
+            const prevEmissions = replyBuilder.emissions;
+            try {
+              if (parsedBlock.kind === "text") {
+                replyBuilder.appendText(parsedBlock.text, toolCall.id);
+              } else if (parsedBlock.kind === "readonly") {
+                const surfaceSpec = parseUiToolInput(
+                  parsedBlock.spec,
+                  "readonly",
+                );
+                const storedSurface = uiPresentationService.toStoredUiSurface(
+                  surfaceSpec,
+                  "readonly",
+                );
+                replyBuilder.appendSurface(storedSurface, toolCall.id);
+                emittedSurfaceId = storedSurface.surfaceId;
+              } else {
+                const interactiveSpec = parseInteractiveOrFormUiToolInput(
+                  parsedBlock.spec,
+                  uiFormsEnabled,
+                );
+                const interactiveSurface = isFormSurfaceSpecInput(
+                  interactiveSpec,
+                )
+                  ? await formUiService.prepare(interactiveSpec, context.user)
+                  : await interactiveUiService.prepare(
+                      interactiveSpec as InteractiveSurfaceSpec,
+                      context.user,
+                    );
+                replyBuilder.appendSurface(interactiveSurface, toolCall.id);
+                emittedSurfaceId = interactiveSurface.surfaceId;
+              }
+            } catch (error) {
+              await memory.stream?.emit({
+                type: "tool.finished",
+                payload: {
+                  toolCallId: toolCall.id,
+                  toolName: name,
+                  status: "failed",
+                  summary: getToolSummary(name, "failed"),
+                },
+              });
+              await rejectCall(
+                toolCall.id,
+                "INVALID_UI_SPEC",
+                "Reply block failed validation or exceeded limits. Earlier blocks remain intact.",
+                { issues: formatUiValidationIssues(error) },
+              );
+              continue;
+            }
+
+            hasEmittedReplyBlock = true;
+            const emittedBlockId = replyBuilder.getBlockId(toolCall.id)!;
+            const emittedBlock = replyBuilder.reply.blocks.at(-1);
+            const alreadyCommitted = Boolean(prevEmissions[toolCall.id]);
+            if (emittedBlock && !alreadyCommitted) {
+              await commitBlockProgressive(
+                emittedBlock,
+                toolCall.id,
+                prevReply,
+                prevEmissions,
+              );
+            }
+            await memory.stream?.emit({
+              type: "tool.finished",
+              payload: {
+                toolCallId: toolCall.id,
+                toolName: name,
+                status: "succeeded",
+                summary: getToolSummary(name, "succeeded"),
+              },
+            });
+            messages.push({
+              role: "tool",
+              tool_call_id: toolCall.id,
+              content: JSON.stringify({
+                status: "emitted",
+                blockId: emittedBlockId,
+                revision: replyRevision,
+                ...(emittedSurfaceId ? { surfaceId: emittedSurfaceId } : {}),
+              }),
+            });
+            await checkpoint();
+            continue;
+          }
+          if (isSurfaceUpdate) {
+            if (!surfaceUpdatesEnabled || proposal || Boolean(resolution)) {
+              metrics.blocked_tool_count++;
+              await rejectCall(
+                toolCall.id,
+                "TOOL_NOT_ALLOWED",
+                "Surface update is not available to this request.",
+              );
+              continue;
+            }
+            if (
+              !sourceRequestId ||
+              !session.canExecute("update_reply_surface", sourceRequestId)
+            ) {
+              metrics.blocked_tool_count++;
+              const required = uiRequirements.get("update_reply_surface") ?? [];
+              await rejectCall(
+                toolCall.id,
+                "SKILL_REQUIRED",
+                "Load the required skill and make a new call after receiving its content.",
+                { requiredDocuments: required },
+              );
+              continue;
+            }
+            if (
+              Object.prototype.hasOwnProperty.call(
+                replyBuilder.emissions,
+                toolCall.id,
+              )
+            ) {
+              metrics.blocked_tool_count++;
+              await rejectCall(
+                toolCall.id,
+                "DUPLICATE_TOOL_CALL",
+                "This surface update tool call was already processed.",
+              );
+              continue;
+            }
+            if (replyRevision >= MAX_SURFACE_UPDATES_PER_TURN) {
+              metrics.blocked_tool_count++;
+              await rejectCall(
+                toolCall.id,
+                "REVISION_LIMIT_EXCEEDED",
+                "Surface update revision limit reached for this turn.",
+              );
+              continue;
+            }
+
+            let parsedUpdate;
+            try {
+              parsedUpdate = parseUpdateReplySurfaceInput(
+                JSON.parse(toolCall.function.arguments || "{}"),
+              );
+            } catch (error) {
+              await rejectCall(
+                toolCall.id,
+                "INVALID_UI_SPEC",
+                "Invalid update_reply_surface input.",
+                { issues: formatUiValidationIssues(error) },
+              );
+              continue;
+            }
+
+            await memory.stream?.emit({
+              type: "tool.started",
+              payload: {
+                toolCallId: toolCall.id,
+                toolName: name,
+                label: getToolLabel(name),
+              },
+            });
+
+            const prevReply = replyBuilder.reply;
+            const prevEmissions = replyBuilder.emissions;
+            const targetBlock = prevReply.blocks.find(
+              (block) =>
+                block.kind === "ui" &&
+                block.surface.surfaceId === parsedUpdate.surfaceId,
+            );
+            if (!targetBlock) {
+              await memory.stream?.emit({
+                type: "tool.finished",
+                payload: {
+                  toolCallId: toolCall.id,
+                  toolName: name,
+                  status: "failed",
+                  summary: getToolSummary(name, "failed"),
+                },
+              });
+              await rejectCall(
+                toolCall.id,
+                "INVALID_UI_SPEC",
+                `Surface '${parsedUpdate.surfaceId}' was not emitted in this turn.`,
+              );
+              continue;
+            }
+
+            let updatedBlock: Extract<StoredReplyBlock, { kind: "ui" }>;
+            try {
+              updatedBlock = replySurfaceUpdateService.prepare(
+                targetBlock,
+                parsedUpdate,
+                { currentRevision: replyRevision },
+              );
+              replyBuilder.replaceSurface(updatedBlock, toolCall.id);
+            } catch (error) {
+              await memory.stream?.emit({
+                type: "tool.finished",
+                payload: {
+                  toolCallId: toolCall.id,
+                  toolName: name,
+                  status: "failed",
+                  summary: getToolSummary(name, "failed"),
+                },
+              });
+              await rejectCall(
+                toolCall.id,
+                "INVALID_UI_SPEC",
+                "Surface update failed validation. Earlier surface remains intact.",
+                { issues: formatUiValidationIssues(error) },
+              );
+              continue;
+            }
+
+            const baseRevision = parsedUpdate.baseRevision;
+            const nextRevision = ++replyRevision;
+            if (memory.stream?.writer) {
+              await commitSurfaceUpdate({
+                writer: memory.stream.writer,
+                updatedBlock,
+                toolCallId: toolCall.id,
+                currentReply: prevReply,
+                currentEmissions: prevEmissions,
+                baseRevision,
+                nextRevision,
+              });
+            }
+
+            hasEmittedReplyBlock = true;
+            await memory.stream?.emit({
+              type: "tool.finished",
+              payload: {
+                toolCallId: toolCall.id,
+                toolName: name,
+                status: "succeeded",
+                summary: getToolSummary(name, "succeeded"),
+              },
+            });
+            messages.push({
+              role: "tool",
+              tool_call_id: toolCall.id,
+              content: JSON.stringify({
+                status: "updated",
+                blockId: updatedBlock.id,
+                surfaceId: updatedBlock.surface.surfaceId,
+                revision: nextRevision,
+              }),
+            });
+            await checkpoint();
+            continue;
           }
           if (propose) {
             if (!proposalsEnabled) {
@@ -894,6 +1370,13 @@ ${webSearchInstruction}`,
                 ? { text: presentation.fallbackText, presentation }
                 : {}),
               ...(companionText ? { companionText } : {}),
+              ...(hasEmittedReplyBlock
+                ? {
+                    partialReply: replyBuilder.reply,
+                    replyEmissions: replyBuilder.emissions,
+                    proposalToolCallId: toolCall.id,
+                  }
+                : {}),
             };
           }
           if (isVision) {
@@ -1235,7 +1718,24 @@ ${webSearchInstruction}`,
           !proposal &&
           !resolution &&
           session.canExpose("present_interactive_ui", snapshot)
-            ? [presentInteractiveUiTool]
+            ? [buildPresentInteractiveUiTool(uiFormsEnabled)]
+            : []),
+          ...(blockMessagesEnabled && !proposal
+            ? [
+                buildEmitReplyBlockTool(
+                  interactiveUiEnabled && !proposal && !resolution,
+                  interactiveUiEnabled &&
+                    !proposal &&
+                    !resolution &&
+                    uiFormsEnabled,
+                ),
+              ]
+            : []),
+          ...(surfaceUpdatesEnabled &&
+          !proposal &&
+          !resolution &&
+          session.canExpose("update_reply_surface", snapshot)
+            ? [buildUpdateReplySurfaceTool()]
             : []),
           ...openAiTools.filter(
             (t) =>
@@ -1292,9 +1792,13 @@ ${webSearchInstruction}`,
           });
 
           stage = "provider_response";
-          const messageId = memory.turnId
-            ? `${memory.turnId}:bot`
-            : `${context.requestId}:bot`;
+          const messageId = blockMessagesEnabled
+            ? memory.turnId
+              ? `${memory.turnId}:m${step}`
+              : `${context.requestId}:m${step}`
+            : memory.turnId
+              ? `${memory.turnId}:bot`
+              : `${context.requestId}:bot`;
           const reasoningBlockId = `${memory.turnId ?? context.requestId}:r${step}`;
           let reasoningBuffer = "";
           let lastReasoningFlushAt = Date.now();
@@ -1361,13 +1865,55 @@ ${webSearchInstruction}`,
           );
         }
         messages.push(message);
+        if (blockMessagesEnabled) {
+          const roundSourceId = `round-${step}-content`;
+          const roundMessageId = memory.turnId
+            ? `${memory.turnId}:m${step}`
+            : `${context.requestId}:m${step}`;
+          if (typeof message.content === "string" && message.content.trim()) {
+            const prevReply = replyBuilder.reply;
+            const prevEmissions = replyBuilder.emissions;
+            const alreadyCommitted = Boolean(prevEmissions[roundSourceId]);
+            try {
+              replyBuilder.appendText(
+                message.content.trim(),
+                roundSourceId,
+                roundMessageId,
+              );
+            } catch {
+              // Preserve previously validated blocks if text exceeds reply limits
+            }
+            const roundBlock = replyBuilder.reply.blocks.at(-1);
+            if (
+              !alreadyCommitted &&
+              roundBlock &&
+              replyBuilder.getBlockId(roundSourceId) === roundBlock.id
+            ) {
+              await commitBlockProgressive(
+                roundBlock,
+                roundSourceId,
+                prevReply,
+                prevEmissions,
+              );
+            }
+          }
+        }
         await checkpoint();
         session.acceptProviderContext(snapshot);
         for (const call of message.tool_calls ?? []) {
           seenIds.add(call.id);
           sourceRequests.set(call.id, providerRequestId);
         }
-        if (!message.tool_calls?.length) return message.content!;
+        if (!message.tool_calls?.length) {
+          if (hasEmittedReplyBlock) {
+            return {
+              reply: replyBuilder.reply,
+              replyEmissions: replyBuilder.emissions,
+              response: concatenateReplyFallbackText(replyBuilder.reply),
+            };
+          }
+          return message.content!;
+        }
       }
 
       throw new AppError(AI_ERROR.PROVIDER_ERROR, {

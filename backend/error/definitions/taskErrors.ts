@@ -52,4 +52,9 @@ export const TASK_ERROR = {
     message: "No fields to update",
     statusCode: 422,
   },
+  VERSION_CONFLICT: {
+    code: "TASK_VERSION_CONFLICT",
+    message: "Task has been modified since it was loaded",
+    statusCode: 409,
+  },
 } as const satisfies Record<string, ErrorDefinition>;

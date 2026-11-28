@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { AlertCircle, CheckCircle2, RotateCcw } from "lucide-react";
 import { A2uiHost } from "@/shared/A2UI/A2uiHost";
 import { interactiveRegistry } from "@/shared/A2UI/interactiveCatalog";
+import { useAuthStore } from "@/stores/useAuthStore";
 import type {
   UiActionBinding,
   UiActionLocation,
@@ -62,6 +63,8 @@ export function InteractiveSurfaceMessage({
     return patches;
   }, [bindings, states]);
 
+  const sessionRevision = useAuthStore((s) => s.sessionRevision);
+
   if (!bindings.length || !location.conversationId || !location.turnId) {
     return <MarkdownText text={surface.text} />;
   }
@@ -70,9 +73,12 @@ export function InteractiveSurfaceMessage({
     .slice(0, 10)
     .filter((b) => states[b.id]?.status === "uncertain");
 
+  const identityKey = `${sessionRevision}:${location.turnId ?? "saved"}:${surface.a2ui.surfaceId}:${surface.a2ui.catalogId}`;
+
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <A2uiHost
+        identityKey={identityKey}
         payload={surface.a2ui}
         registry={interactiveRegistry}
         dataPatches={dataPatches}

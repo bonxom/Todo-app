@@ -6,10 +6,25 @@ export const uiActionParamsSchema = z.strictObject({
   surfaceId: z.uuid(),
 });
 
-export const uiActionBodySchema = z.strictObject({
+export const v1UiActionBodySchema = z.strictObject({
   requestId: z.uuid(),
   actionId: z.uuid(),
 });
+
+export const v2UiActionRawBodySchema = z.strictObject({
+  requestId: z.uuid(),
+  actionId: z.uuid(),
+  values: z.record(
+    z.string().min(1).max(64),
+    z.union([z.string().max(500), z.number().finite()]),
+  ),
+  baseUpdatedAt: z.iso.datetime({ offset: true }).optional(),
+});
+
+export const uiActionBodySchema = z.union([
+  v1UiActionBodySchema,
+  v2UiActionRawBodySchema,
+]);
 
 export type UiActionParams = z.infer<typeof uiActionParamsSchema>;
 export type UiActionBody = z.infer<typeof uiActionBodySchema>;

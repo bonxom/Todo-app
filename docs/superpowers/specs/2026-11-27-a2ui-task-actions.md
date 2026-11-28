@@ -1,6 +1,6 @@
 # A2UI task actions: shared commands and Button
 
-Status: draft for review; no implementation started.
+Status: milestone 1 implementation is present in the repository and the user has handed it off as complete. This document records the original design; its initial problem statement describes the pre-implementation baseline. Later milestones are specified separately in the roadmap. This status update does not claim a new verification run.
 
 Related: [roadmap](2026-11-27-a2ui-evolution-roadmap.md), [implementation plan](../plans/2026-11-27-a2ui-task-actions.md).
 
