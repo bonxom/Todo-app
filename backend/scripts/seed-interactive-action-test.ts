@@ -688,33 +688,80 @@ async function runServe(): Promise<void> {
     }
 
     const primaryCatId = primaryCategory!._id;
-    const [editTask, staleFormTask, previewAlpha, previewBeta] =
-      await Task.create([
-        {
-          title: "Form edit target",
-          priority: "Medium",
-          status: "pending",
-          categoryId: primaryCatId,
-        },
-        {
-          title: "Stale form target",
-          priority: "Low",
-          status: "pending",
-          categoryId: primaryCatId,
-        },
-        {
-          title: "Preview Alpha task",
-          priority: "High",
-          status: "pending",
-          categoryId: primaryCatId,
-        },
-        {
-          title: "Preview Beta task",
-          priority: "Low",
-          status: "completed",
-          categoryId: primaryCatId,
-        },
-      ]);
+    const foreignCatId = foreignCategory!._id;
+    const [
+      editTask,
+      staleFormTask,
+      retryFormTask,
+      consecutiveFormTask,
+      handoffFormTask,
+      blockCompleteTask,
+      previewAlpha,
+      previewBeta,
+      previewGamma,
+      previewForeign,
+    ] = await Task.create([
+      {
+        title: "Form edit target",
+        priority: "Medium",
+        status: "pending",
+        categoryId: primaryCatId,
+      },
+      {
+        title: "Stale form target",
+        priority: "Low",
+        status: "pending",
+        categoryId: primaryCatId,
+      },
+      {
+        title: "Form retry target",
+        priority: "Low",
+        status: "pending",
+        categoryId: primaryCatId,
+      },
+      {
+        title: "Form consecutive target",
+        priority: "Medium",
+        status: "pending",
+        categoryId: primaryCatId,
+      },
+      {
+        title: "Form handoff target",
+        priority: "Low",
+        status: "pending",
+        categoryId: primaryCatId,
+      },
+      {
+        title: "Form block v1 complete target",
+        priority: "Medium",
+        status: "in-progress",
+        categoryId: primaryCatId,
+      },
+      {
+        title: "Preview Alpha task",
+        priority: "High",
+        status: "pending",
+        categoryId: primaryCatId,
+      },
+      {
+        title: "Preview Beta task",
+        priority: "Low",
+        status: "completed",
+        categoryId: primaryCatId,
+      },
+      {
+        title: "Preview Gamma task",
+        priority: "Medium",
+        status: "given-up",
+        categoryId: primaryCatId,
+      },
+      {
+        title: "Preview Foreign matching task",
+        priority: "High",
+        status: "pending",
+        categoryId: foreignCatId,
+      },
+    ]);
 
     const saveSimpleFormConv = async (
       title: string,
@@ -1026,25 +1073,177 @@ async function runServe(): Promise<void> {
       primaryUser,
     );
 
-    const [formEdit, formStale, formPreview, formDual] = await Promise.all([
+    const buildEditSurface = (taskId: string, cardTitle: string) =>
+      formUiService.prepare(
+        {
+          fallbackText: cardTitle,
+          components: [
+            {
+              id: "root",
+              component: "Card",
+              title: cardTitle,
+              children: ["titleInput", "prioritySelect", "saveBtn"],
+            },
+            {
+              id: "titleInput",
+              component: "Input",
+              label: "Task title",
+              formKey: "edit",
+              fieldKey: "taskTitle",
+            },
+            {
+              id: "prioritySelect",
+              component: "Select",
+              label: "Priority",
+              formKey: "edit",
+              fieldKey: "taskPriority",
+            },
+            {
+              id: "saveBtn",
+              component: "Button",
+              label: "Save changes",
+              actionKey: "saveEdit",
+            },
+          ],
+          displayData: {},
+          forms: {
+            edit: {
+              purpose: "task.edit",
+              fields: { title: "taskTitle", priority: "taskPriority" },
+            },
+          },
+          actions: {
+            saveEdit: {
+              name: "task.update",
+              taskId,
+              formKey: "edit",
+            },
+          },
+        },
+        primaryUser,
+      );
+
+    const [retrySurface, consecutiveSurface, handoffSurface, blockEditSurface] =
+      await Promise.all([
+        buildEditSurface(String(retryFormTask._id), "Retry task edit"),
+        buildEditSurface(
+          String(consecutiveFormTask._id),
+          "Consecutive task edit",
+        ),
+        buildEditSurface(String(handoffFormTask._id), "Handoff task edit"),
+        buildEditSurface(String(editTask._id), "Block form edit"),
+      ]);
+
+    const blockV1CompleteSurface = await interactiveUiService.prepare(
+      {
+        fallbackText: "Complete block v1 task",
+        components: [
+          {
+            id: "root",
+            component: "Card",
+            title: "Coexisting v1 action",
+            children: ["doneBtn"],
+          },
+          {
+            id: "doneBtn",
+            component: "Button",
+            label: "Complete v1 sibling",
+            actionKey: "completeSibling",
+          },
+        ],
+        displayData: {},
+        actions: {
+          completeSibling: {
+            name: "task.complete",
+            taskId: String(blockCompleteTask._id),
+          },
+        },
+      },
+      primaryUser,
+    );
+
+    const blockMixedConvId = randomUUID();
+    const blockMixedTurnId = randomUUID();
+    await Conversation.create({
+      _id: blockMixedConvId,
+      userId: primaryUser._id,
+      title: "19 Forms Block Reply",
+      sequence: 1,
+    });
+    await ChatTurn.create({
+      _id: blockMixedTurnId,
+      conversationId: blockMixedConvId,
+      userId: primaryUser._id,
+      requestId: randomUUID(),
+      executionToken: randomUUID(),
+      sequence: 1,
+      status: "completed",
+      userInput: "Mixed blocks",
+      response: "Mixed blocks",
+      mode: "auto",
+      interactions: [],
+      reply: {
+        version: 1,
+        blocks: [
+          { id: "mx-1", kind: "text", text: "Mixed block intro" },
+          { id: "mx-2", kind: "ui", surface: blockEditSurface },
+          { id: "mx-3", kind: "ui", surface: blockV1CompleteSurface },
+        ],
+      },
+      messages: [],
+      activities: [],
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    const [
+      formEdit,
+      formStale,
+      formPreview,
+      formDual,
+      formRetry,
+      formConsecutive,
+      formHandoff,
+    ] = await Promise.all([
       saveSimpleFormConv("12 Forms Edit", "Edit task", editSurface),
       saveSimpleFormConv("13 Forms Stale Conflict", "Stale task", staleSurface),
       saveSimpleFormConv("14 Forms Preview", "Find tasks", previewSurface),
       saveSimpleFormConv("15 Forms Dual", "Edit and search", dualSurface),
+      saveSimpleFormConv("16 Forms Retry", "Retry edit", retrySurface),
+      saveSimpleFormConv(
+        "17 Forms Consecutive",
+        "Consecutive edit",
+        consecutiveSurface,
+      ),
+      saveSimpleFormConv("18 Forms Handoff", "Handoff edit", handoffSurface),
     ]);
 
     return {
       tasks: {
         formEditTaskId: String(editTask._id),
         formStaleTaskId: String(staleFormTask._id),
+        formRetryTaskId: String(retryFormTask._id),
+        formConsecutiveTaskId: String(consecutiveFormTask._id),
+        formHandoffTaskId: String(handoffFormTask._id),
+        formBlockCompleteTaskId: String(blockCompleteTask._id),
         previewAlphaId: String(previewAlpha._id),
         previewBetaId: String(previewBeta._id),
+        previewGammaId: String(previewGamma._id),
+        previewForeignId: String(previewForeign._id),
       },
       conversations: {
         formEdit,
         formStale,
         formPreview,
         formDual,
+        formRetry,
+        formConsecutive,
+        formHandoff,
+        formBlockMixed: {
+          conversationId: blockMixedConvId,
+          turnId: blockMixedTurnId,
+          surfaceId: blockEditSurface.surfaceId,
+          bindings: blockEditSurface.actionBindings,
+        },
       },
     };
   }
