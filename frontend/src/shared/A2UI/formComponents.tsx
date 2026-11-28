@@ -143,6 +143,8 @@ export function createFormComponents(options?: {
           <input
             id={inputId}
             type="text"
+            data-form-key={props.formKey}
+            data-field-key={props.fieldKey}
             value={localValue}
             disabled={isFrozen}
             maxLength={props.rules.maxLength}
@@ -210,6 +212,8 @@ export function createFormComponents(options?: {
           </label>
           <select
             id={selectId}
+            data-form-key={props.formKey}
+            data-field-key={props.fieldKey}
             value={String(currentValue)}
             disabled={isFrozen}
             aria-invalid={errorText ? true : undefined}
@@ -276,6 +280,8 @@ export function createFormComponents(options?: {
           <input
             id={sliderId}
             type="range"
+            data-form-key={props.formKey}
+            data-field-key={props.fieldKey}
             min={props.min}
             max={props.max}
             step={props.step}

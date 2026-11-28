@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertCircle, CheckCircle2, RotateCcw } from "lucide-react";
 import { A2uiHost } from "@/shared/A2UI/A2uiHost";
@@ -32,6 +32,7 @@ export function FormSurfaceMessage({
     statusMessage,
     errorMessage,
     sessionRevision,
+    invalidFocusTarget,
     dataPatches,
     onFieldChange,
     submitForm,
@@ -45,6 +46,34 @@ export function FormSurfaceMessage({
     disabled,
     onDirtyChange,
   });
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!invalidFocusTarget) return;
+    const timer = window.setTimeout(() => {
+      const root = containerRef.current;
+      if (!root) return;
+      const candidates = Array.from(
+        root.querySelectorAll<HTMLElement>("[data-form-key][data-field-key]"),
+      );
+      const exactMatch = invalidFocusTarget.fieldKey
+        ? candidates.find(
+            (el) =>
+              el.dataset.formKey === invalidFocusTarget.formKey &&
+              el.dataset.fieldKey === invalidFocusTarget.fieldKey,
+          )
+        : undefined;
+      const invalidMatch =
+        exactMatch ??
+        candidates.find(
+          (el) =>
+            el.dataset.formKey === invalidFocusTarget.formKey &&
+            el.getAttribute("aria-invalid") === "true",
+        );
+      invalidMatch?.focus();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [invalidFocusTarget]);
 
   const registry = useMemo(
     () => createFormRegistry({ onFieldChange }),
@@ -66,7 +95,10 @@ export function FormSurfaceMessage({
     .map(([formKey]) => formKey);
 
   return (
-    <div className="a2ui-form-surface flex min-w-0 flex-col gap-2">
+    <div
+      ref={containerRef}
+      className="a2ui-form-surface flex min-w-0 flex-col gap-2"
+    >
       <A2uiHost
         identityKey={identityKey}
         payload={surface.a2ui}

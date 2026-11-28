@@ -205,6 +205,7 @@
   "uiFormConflict": "This task changed elsewhere since the form opened.",
   "uiFormKeepMine": "Keep editing",
   "uiFormDiscardDraft": "Discard draft",
+  "uiFormFieldInvalid": "Enter a valid value.",
   "uiFormTitleRequired": "Task title is required.",
   "uiFormDraftCapacity": "Too many unsaved form drafts. Save or discard an open draft before editing another form.",
   "uiFormValidationFailed": "Please review the highlighted fields.",

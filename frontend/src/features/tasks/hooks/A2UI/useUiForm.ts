@@ -16,6 +16,7 @@ import { conversationKeys } from "@/features/agent/useInfiniteConversations";
 import i18n from "@/shared/i18n";
 import { ApiError, getApiErrorMessage } from "@/shared/services/apiError";
 import { uiActionService } from "@/shared/services/uiActionService";
+import { taskService } from "@/shared/services/taskService";
 import type {
   UiActionLocation,
   UiActionState,
@@ -39,6 +40,13 @@ import {
   storeUiFormSession,
   type UiFormSession,
 } from "./uiFormSession";
+import {
+  buildBaselineFromTask,
+  extractDeclaredFieldErrors,
+  findFirstInvalidFieldKey,
+  validateFormValues,
+  type FieldMetadata,
+} from "./uiFormValidation";
 
 export interface UseUiFormOptions {
   surface: UiSurfaceEnvelope;
@@ -48,10 +56,10 @@ export interface UseUiFormOptions {
   onDirtyChange?: (surfaceId: string, dirty: boolean) => void;
 }
 
-type FieldMetadata = {
+export type InvalidFocusTarget = {
   formKey: string;
-  fieldKey: string;
-  requiredTitle?: boolean;
+  fieldKey?: string;
+  seq: number;
 };
 
 type ParsedInitialFormData = {
@@ -115,13 +123,23 @@ function parseInitialFormData(
       typeof comp.formKey === "string" &&
       typeof comp.fieldKey === "string"
     ) {
+      const rules = comp.rules as { maxLength?: number } | undefined;
+      const options = Array.isArray(comp.options)
+        ? (comp.options as Array<{ value?: unknown }>)
+            .map((o) => o.value)
+            .filter((v): v is string => typeof v === "string")
+        : undefined;
       fieldMeta.push({
         formKey: comp.formKey,
         fieldKey: comp.fieldKey,
-        requiredTitle:
-          comp.component === "Input" &&
-          comp.fieldRole === "title" &&
-          Boolean((comp.rules as { required?: boolean } | undefined)?.required),
+        fieldRole:
+          typeof comp.fieldRole === "string" ? comp.fieldRole : undefined,
+        ...(typeof rules?.maxLength === "number"
+          ? { maxLength: rules.maxLength }
+          : {}),
+        ...(options?.length ? { options } : {}),
+        ...(typeof comp.min === "number" ? { min: comp.min } : {}),
+        ...(typeof comp.max === "number" ? { max: comp.max } : {}),
       });
     }
   }
@@ -198,6 +216,27 @@ export function useUiForm({
       disabled,
     ),
   );
+  const [invalidFocusTarget, setInvalidFocusTarget] =
+    useState<InvalidFocusTarget | null>(null);
+  const invalidFocusSeqRef = useRef(0);
+
+  const requestFocusInvalid = useCallback(
+    (formKey: string, errors: Record<string, string>) => {
+      const fieldKey = findFirstInvalidFieldKey(
+        fieldMetaRef.current,
+        formKey,
+        errors,
+      );
+      if (!fieldKey) return;
+      invalidFocusSeqRef.current += 1;
+      setInvalidFocusTarget({
+        formKey,
+        fieldKey,
+        seq: invalidFocusSeqRef.current,
+      });
+    },
+    [],
+  );
 
   const stateRef = useRef(state);
 
@@ -268,11 +307,16 @@ export function useUiForm({
           return prev;
         }
 
+        if (!Object.hasOwn(currentForm.values, fieldKey)) return prev;
         const updatedForm = editUiFormField(currentForm, fieldKey, value);
+        updatedForm.errors = {
+          ...updatedForm.errors,
+          ...validateFormValues(updatedForm.values, fieldMetaRef.current, formKey),
+        };
         const nextActionStates = { ...prev.actionStates };
         for (const binding of bindingsRef.current) {
-          if (binding.formKey === formKey && binding.name === "task.update") {
-            nextActionStates[binding.key] = updatedForm.dirty
+          if (binding.formKey === formKey) {
+            nextActionStates[binding.key] = Object.keys(updatedForm.errors).length === 0 && (binding.name === "tasks.preview" || updatedForm.dirty)
               ? { status: "ready", disabled: false }
               : { status: "loading", disabled: true };
           }
@@ -321,11 +365,32 @@ export function useUiForm({
         );
         if (!isCurrent()) return;
 
+        if (
+          result.requestId !== frozenRequest.requestId ||
+          result.actionId !== binding.id ||
+          result.kind !== binding.name
+        ) {
+          throw new Error(i18n.t("agent:uiActionFailed"));
+        }
+        if (
+          result.kind === "tasks.preview" &&
+          binding.name === "tasks.preview" &&
+          (result.resultKey !== binding.resultKey ||
+            !Object.hasOwn(stateRef.current.results, result.resultKey))
+        ) {
+          throw new Error(i18n.t("agent:uiActionFailed"));
+        }
+
         if (result.kind === "task.update") {
           commitState((prev) => {
             const curr = prev.forms[formKey];
             if (!curr || curr.generation !== submitGeneration) return prev;
-            const nextBaseline: FormValues = { ...frozenRequest.values };
+            const nextBaseline = buildBaselineFromTask(
+              frozenRequest.values,
+              fieldMetaRef.current,
+              formKey,
+              result.task,
+            );
             const refreshedSession = createUiFormSession(
               nextBaseline,
               result.updatedAt,
@@ -424,12 +489,16 @@ export function useUiForm({
           return;
         }
 
-        if (apiErr?.status === 400 && apiErr.details?.length) {
-          const nextErrors: Record<string, string> = {};
-          for (const detail of apiErr.details) {
-            const stripped = detail.fieldName.replace(/^values\./, "");
-            nextErrors[stripped] = detail.message;
-          }
+        if (apiErr?.status === 400 || apiErr?.status === 422) {
+          const nextErrors = apiErr.details?.length
+            ? extractDeclaredFieldErrors(
+                apiErr.details,
+                fieldMetaRef.current,
+                formKey,
+                frozenRequest.values,
+              )
+            : {};
+          const hasFieldErrors = Object.keys(nextErrors).length > 0;
           commitState((prev) => {
             const curr = prev.forms[formKey];
             if (!curr) return prev;
@@ -448,14 +517,23 @@ export function useUiForm({
                 [binding.key]: {
                   status: "ready",
                   disabled:
-                    binding.name === "task.update" ? !curr.dirty : false,
+                    hasFieldErrors ||
+                    (binding.name === "task.update" && !curr.dirty),
                 },
               },
               statusMessage: null,
-              errorMessage: i18n.t("agent:uiFormValidationFailed"),
+              errorMessage: hasFieldErrors
+                ? i18n.t("agent:uiFormValidationFailed")
+                : getApiErrorMessage(
+                    apiErr,
+                    i18n.t("agent:uiFormValidationFailed"),
+                  ),
               lastPendingFormKey: undefined,
             };
           });
+          if (hasFieldErrors) {
+            requestFocusInvalid(formKey, nextErrors);
+          }
           return;
         }
 
@@ -483,7 +561,10 @@ export function useUiForm({
           return;
         }
 
-        const genericMsg = getApiErrorMessage(failure);
+        const genericMsg =
+          failure instanceof ApiError
+            ? getApiErrorMessage(failure, i18n.t("agent:uiActionFailed"))
+            : i18n.t("agent:uiActionFailed");
         commitState((prev) => {
           const curr = prev.forms[formKey];
           if (!curr) return prev;
@@ -507,7 +588,7 @@ export function useUiForm({
         });
       }
     },
-    [commitState, location, queryClient],
+    [commitState, location, queryClient, requestFocusInvalid],
   );
 
   const submitForm = useCallback(
@@ -520,18 +601,10 @@ export function useUiForm({
 
       const currentForm = stateRef.current.forms[formKey];
       if (!currentForm || currentForm.pending !== null) return;
+      if (binding.name === "task.update" && !currentForm.dirty) return;
 
-      // Client-side required title validation before dispatching task.update
-      if (binding.name === "task.update") {
-        const localErrors: Record<string, string> = {};
-        for (const meta of fieldMetaRef.current) {
-          if (meta.formKey === formKey && meta.requiredTitle) {
-            const val = currentForm.values[meta.fieldKey];
-            if (typeof val !== "string" || val.trim().length === 0) {
-              localErrors[meta.fieldKey] = i18n.t("agent:uiFormTitleRequired");
-            }
-          }
-        }
+      {
+        const localErrors = { ...currentForm.errors, ...validateFormValues(currentForm.values, fieldMetaRef.current, formKey) };
         if (Object.keys(localErrors).length > 0) {
           commitState((prev) => ({
             ...prev,
@@ -544,6 +617,7 @@ export function useUiForm({
             },
             errorMessage: i18n.t("agent:uiFormValidationFailed"),
           }));
+          requestFocusInvalid(formKey, localErrors);
           return;
         }
       }
@@ -564,7 +638,7 @@ export function useUiForm({
         currentForm.generation,
       );
     },
-    [commitState, disabled, executeFrozenRequest],
+    [commitState, disabled, executeFrozenRequest, requestFocusInvalid],
   );
 
   const retryForm = useCallback(
@@ -604,14 +678,57 @@ export function useUiForm({
   );
 
   const discardFormChanges = useCallback(
-    (formKey: string) => {
+    async (formKey: string) => {
+      const current = stateRef.current.forms[formKey];
+      if (!current || current.pending) return;
+      const binding = bindingsRef.current.find(b => b.formKey === formKey && b.name === "task.update");
+      let baseline = current.baseline;
+      let baseUpdatedAt = current.baseUpdatedAt;
+      const revision = useAuthStore.getState().sessionRevision;
+      if (current.conflict && binding?.name === "task.update") {
+        try {
+          const latest = await taskService.getTaskById(binding.taskId);
+          if (
+            useAuthStore.getState().sessionRevision !== revision ||
+            stateRef.current.forms[formKey] !== current
+          ) {
+            return;
+          }
+          if (!latest.updatedAt) {
+            throw new ApiError(i18n.t("agent:uiActionLoadFailed"), 500);
+          }
+          baseline = buildBaselineFromTask(
+            current.baseline,
+            fieldMetaRef.current,
+            formKey,
+            { title: latest.title, priority: latest.priority },
+          );
+          baseUpdatedAt = latest.updatedAt;
+        } catch (error) {
+          if (useAuthStore.getState().sessionRevision === revision) {
+            const msg =
+              error instanceof ApiError &&
+              (error.status === 404 || error.status === 403)
+                ? i18n.t("agent:uiActionTargetUnavailable")
+                : error instanceof ApiError
+                  ? getApiErrorMessage(error, i18n.t("agent:uiActionLoadFailed"))
+                  : i18n.t("agent:uiActionLoadFailed");
+            commitState((prev) =>
+              prev.forms[formKey] === current
+                ? { ...prev, errorMessage: msg }
+                : prev,
+            );
+          }
+          return;
+        }
+      }
       commitState((prev) => {
         const curr = prev.forms[formKey];
-        if (!curr) return prev;
+        if (!curr || curr !== current) return prev;
         const resetSession = createUiFormSession(
-          curr.baseline,
-          curr.baseUpdatedAt,
-          curr.generation,
+          baseline,
+          baseUpdatedAt,
+          curr.generation + 1,
         );
         const nextActionStates = { ...prev.actionStates };
         for (const b of bindingsRef.current) {
@@ -662,6 +779,7 @@ export function useUiForm({
     statusMessage: state.statusMessage,
     errorMessage: state.errorMessage,
     sessionRevision,
+    invalidFocusTarget,
     dataPatches,
     onFieldChange,
     submitForm,
