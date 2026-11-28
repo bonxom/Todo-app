@@ -93,6 +93,12 @@ export function FormSurfaceMessage({
       );
     })
     .map(([formKey]) => formKey);
+  const uncertainSet = new Set(uncertainFormKeys);
+  const dirtyNonConflictEntries = Object.entries(forms).filter(
+    ([formKey, sess]) =>
+      sess.conflict === null &&
+      ((sess.dirty && !sess.pending) || uncertainSet.has(formKey)),
+  );
 
   return (
     <div
@@ -153,6 +159,22 @@ export function FormSurfaceMessage({
         </div>
       )}
 
+      {dirtyNonConflictEntries.length > 0 && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {dirtyNonConflictEntries.map(([formKey]) => (
+            <button
+              key={formKey}
+              type="button"
+              data-discard-form={formKey}
+              onClick={() => void discardFormChanges(formKey)}
+              className="min-h-[32px] cursor-pointer rounded-full border border-[var(--color-line,#d0d7de)] bg-[var(--color-surface,#ffffff)] px-3 py-1 text-xs font-semibold text-[var(--color-text-muted,#57606a)] hover:text-[var(--color-text,#1f2328)]"
+            >
+              {t("uiFormDiscardDraft")}
+            </button>
+          ))}
+        </div>
+      )}
+
       {conflictEntries.map(([formKey, sess]) => (
         <div
           key={formKey}
@@ -170,7 +192,7 @@ export function FormSurfaceMessage({
             </button>
             <button
               type="button"
-              onClick={() => discardFormChanges(formKey)}
+              onClick={() => void discardFormChanges(formKey)}
               className="min-h-[32px] cursor-pointer rounded-full border border-[var(--color-danger,#b25547)] bg-[var(--color-surface,#ffffff)] px-3 py-1 text-xs font-semibold text-[var(--color-danger,#b25547)] hover:bg-[var(--color-danger-soft,#fdf2f0)]"
             >
               {t("uiFormDiscardDraft")}

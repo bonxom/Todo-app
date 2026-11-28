@@ -12,6 +12,11 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { AgentSessionProvider } from "../AgentSessionProvider";
 import { useAgentSession } from "../agentSessionContext";
 import { useAgentNavigation } from "../useAgentNavigation";
+import {
+  createUiFormSession,
+  editUiFormField,
+  storeUiFormSession,
+} from "@/features/tasks/hooks/A2UI/uiFormSession";
 
 vi.mock("@/shared/services/aiService", () => ({
   aiService: {
@@ -41,7 +46,7 @@ vi.mock("@/features/tasks/api/aiMutations", () => ({
 }));
 
 function NavigationTestComponent() {
-  const { chat, draft, setDraft } = useAgentSession();
+  const { chat, draft, setDraft, uiFormSessions } = useAgentSession();
   const {
     selectConversation,
     startNewChat,
@@ -58,11 +63,34 @@ function NavigationTestComponent() {
       <div data-testid="chat-conv">{chat.conversationId || "none"}</div>
       <div data-testid="resolving">{String(resolving)}</div>
       <div data-testid="draft-text">{draft.text}</div>
+      <div data-testid="form-session-count">{uiFormSessions?.size ?? 0}</div>
       <button
         type="button"
         onClick={() => setDraft((d) => ({ ...d, text: "Unsaved text" }))}
       >
         Set Draft
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          if (!uiFormSessions) return;
+          storeUiFormSession(uiFormSessions, "conv-1", "surf-nav-1", {
+            forms: {
+              edit: editUiFormField(
+                createUiFormSession({ taskTitle: "Old" }),
+                "taskTitle",
+                "Dirty form draft",
+              ),
+            },
+            actionStates: {},
+            results: {},
+            previewMeta: {},
+            statusMessage: null,
+            errorMessage: null,
+          });
+        }}
+      >
+        Set Form Draft
       </button>
       <button type="button" onClick={() => selectConversation("conv-target")}>
         Select Target
@@ -301,5 +329,47 @@ describe("useAgentNavigation hook", () => {
       expect(screen.getByTestId("chat-conv")).toHaveTextContent("none");
       expect(aiService.createConversation).not.toHaveBeenCalled();
     });
+  });
+
+  it("blocks conversation switch when a dirty form draft exists and clears uiFormSessions on confirmDiscard", async () => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/agent",
+          element: (
+            <QueryClientProvider client={queryClient}>
+              <AgentSessionProvider>
+                <NavigationTestComponent />
+              </AgentSessionProvider>
+            </QueryClientProvider>
+          ),
+        },
+      ],
+      { initialEntries: ["/agent?conversation=conv-1"] },
+    );
+
+    render(<RouterProvider router={router} />);
+    await waitFor(() => {
+      expect(screen.getByTestId("chat-conv")).toHaveTextContent("conv-1");
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Set Form Draft" }));
+    });
+    expect(screen.getByTestId("form-session-count")).toHaveTextContent("1");
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Select Target" }));
+    });
+    expect(screen.getByTestId("discard-dialog")).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Confirm Discard" }));
+    });
+
+    await waitFor(() => {
+      expect(router.state.location.search).toContain("conversation=conv-target");
+    });
+    expect(screen.getByTestId("form-session-count")).toHaveTextContent("0");
   });
 });

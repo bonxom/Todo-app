@@ -1010,4 +1010,283 @@ describe("useUiForm", () => {
     expect(result.current.errorMessage).toBe("Bad request");
     expect(result.current.actionStates.saveEdit.disabled).toBe(false);
   });
+
+  it("prevents two submits in the same event turn and compares full retry payload", async () => {
+    const { Wrapper } = makeWrapper();
+    const { result } = renderHook(
+      () => useUiForm({ surface: envelope, location, bindings }),
+      { wrapper: Wrapper },
+    );
+
+    act(() => result.current.onFieldChange("edit", "taskTitle", "Double click"));
+    let rejectDeferred!: (err: unknown) => void;
+    const submitSpy = vi
+      .spyOn(uiActionService, "submitForm")
+      .mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectDeferred = reject;
+          }),
+      );
+
+    await act(async () => {
+      const p1 = result.current.submitForm(bindings[0].id, "edit");
+      const p2 = result.current.submitForm(bindings[0].id, "edit");
+      rejectDeferred(new ApiError("timeout", undefined, "timeout"));
+      await Promise.all([p1, p2]);
+    });
+
+    expect(submitSpy).toHaveBeenCalledTimes(1);
+    const original = structuredClone(submitSpy.mock.calls[0][1]);
+
+    submitSpy.mockResolvedValueOnce({
+      requestId: original.requestId,
+      actionId: bindings[0].id,
+      outcome: "succeeded",
+      kind: "task.update",
+      updatedAt: "2026-11-28T03:00:00.000Z",
+      task: {
+        id: formFixture.taskId,
+        title: "Double click",
+        description: null,
+        status: "pending",
+        priority: "Medium",
+        categoryId: null,
+        projectId: null,
+        startDate: null,
+        dueDate: null,
+        completedAt: null,
+        createdAt: "2026-11-28T01:00:00.000Z",
+        updatedAt: "2026-11-28T03:00:00.000Z",
+      },
+    });
+
+    await act(async () => {
+      await result.current.retryForm("edit");
+    });
+
+    expect(submitSpy).toHaveBeenCalledTimes(2);
+    expect(submitSpy.mock.calls[1][1]).toEqual(original);
+  });
+
+  it("persists delayed completion across unmount/remount popup-to-full-page handoff without leaving form stranded", async () => {
+    const sharedMap = new Map<string, UiFormSessionState>();
+    const { Wrapper } = makeWrapper(sharedMap);
+
+    const firstMount = renderHook(
+      () => useUiForm({ surface: envelope, location, bindings }),
+      { wrapper: Wrapper },
+    );
+
+    act(() => {
+      firstMount.result.current.onFieldChange("edit", "taskTitle", "Handoff edit");
+    });
+
+    let resolveSubmit!: (val: unknown) => void;
+    const submitSpy = vi
+      .spyOn(uiActionService, "submitForm")
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveSubmit = resolve as (val: unknown) => void;
+          }),
+      );
+
+    let pendingPromise!: Promise<void>;
+    act(() => {
+      pendingPromise = firstMount.result.current.submitForm(bindings[0].id, "edit");
+    });
+
+    // Unmount first view (popup) while request is in flight, then mount second view (full page)
+    firstMount.unmount();
+
+    const secondMount = renderHook(
+      () => useUiForm({ surface: envelope, location, bindings }),
+      { wrapper: Wrapper },
+    );
+    expect(secondMount.result.current.forms.edit.pending).not.toBeNull();
+    expect(secondMount.result.current.actionStates.saveEdit.status).toBe("pending");
+
+    const sentRequestId = submitSpy.mock.calls[0][1].requestId;
+    await act(async () => {
+      resolveSubmit({
+        requestId: sentRequestId,
+        actionId: bindings[0].id,
+        outcome: "succeeded",
+        kind: "task.update",
+        updatedAt: "2026-11-28T06:00:00.000Z",
+        task: {
+          id: formFixture.taskId,
+          title: "Handoff edit",
+          description: null,
+          status: "pending",
+          priority: "Medium",
+          categoryId: null,
+          projectId: null,
+          startDate: null,
+          dueDate: null,
+          completedAt: null,
+          createdAt: "2026-11-28T01:00:00.000Z",
+          updatedAt: "2026-11-28T06:00:00.000Z",
+        },
+      });
+      await pendingPromise;
+    });
+
+    expect(secondMount.result.current.forms.edit.pending).toBeNull();
+    expect(secondMount.result.current.forms.edit.dirty).toBe(false);
+    expect(secondMount.result.current.forms.edit.values.taskTitle).toBe("Handoff edit");
+    expect(secondMount.result.current.forms.edit.baseUpdatedAt).toBe(
+      "2026-11-28T06:00:00.000Z",
+    );
+    expect(secondMount.result.current.actionStates.saveEdit.status).toBe("succeeded");
+  });
+
+  it("discards an uncertain draft cleanly without sending a new write and refuses oversized session storage", async () => {
+    const sharedMap = new Map<string, UiFormSessionState>();
+    const { Wrapper } = makeWrapper(sharedMap);
+    const { result } = renderHook(
+      () => useUiForm({ surface: envelope, location, bindings }),
+      { wrapper: Wrapper },
+    );
+
+    const submitSpy = vi
+      .spyOn(uiActionService, "submitForm")
+      .mockRejectedValueOnce(new ApiError("timeout", undefined, "timeout"));
+
+    act(() => {
+      result.current.onFieldChange("edit", "taskTitle", "Uncertain draft");
+    });
+    await act(async () => {
+      await result.current.submitForm(bindings[0].id, "edit");
+    });
+    expect(result.current.actionStates.saveEdit.status).toBe("uncertain");
+    expect(result.current.forms.edit.pending).not.toBeNull();
+
+    // Discarding an uncertain (non-in-flight) write clears pending & dirty with zero extra writes
+    await act(async () => {
+      await result.current.discardFormChanges("edit");
+    });
+    expect(submitSpy).toHaveBeenCalledTimes(1);
+    expect(result.current.forms.edit.pending).toBeNull();
+    expect(result.current.forms.edit.dirty).toBe(false);
+    expect(result.current.forms.edit.values.taskTitle).toBe("Original");
+
+    // Fill conversation draft capacity near 64 KiB, then confirm oversized edit/submit is refused
+    sharedMap.set("other-surf", {
+      forms: {
+        other: {
+          values: { k: "z".repeat(63 * 1024) },
+          baseline: { k: "a" },
+          dirty: true,
+          errors: {},
+          pending: null,
+          conflict: null,
+          generation: 0,
+        },
+      },
+      actionStates: {},
+      results: {},
+      previewMeta: {},
+      statusMessage: null,
+      errorMessage: null,
+    });
+    // Seed conversation index via store
+    const { storeUiFormSession } = await import("../uiFormSession");
+    storeUiFormSession(
+      sharedMap,
+      location.conversationId,
+      "other-surf",
+      sharedMap.get("other-surf")!,
+    );
+
+    act(() => {
+      result.current.onFieldChange("edit", "taskTitle", "x".repeat(200));
+    });
+    // Wait until a cap-exceeding state (e.g. submit freezing >64KiB or adding large draft) hits cap
+    sharedMap.get("other-surf")!.forms.other.values.k = "z".repeat(64 * 1024);
+    act(() => {
+      result.current.onFieldChange("edit", "taskTitle", "Exceeds cap");
+    });
+    expect(result.current.errorMessage).toMatch(/too many|draft/i);
+  });
+
+  it("ignores old-generation responses after generation advances and never writes drafts to localStorage", async () => {
+    localStorage.clear();
+    const sharedMap = new Map<string, UiFormSessionState>();
+    const { Wrapper, invalidateSpy } = makeWrapper(sharedMap);
+    const { result } = renderHook(
+      () => useUiForm({ surface: envelope, location, bindings }),
+      { wrapper: Wrapper },
+    );
+
+    act(() => {
+      result.current.onFieldChange("edit", "taskTitle", "Gen 0 draft");
+    });
+
+    let resolveGen0!: (val: unknown) => void;
+    const submitSpy = vi
+      .spyOn(uiActionService, "submitForm")
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveGen0 = resolve as (val: unknown) => void;
+          }),
+      );
+
+    let p0!: Promise<void>;
+    act(() => {
+      p0 = result.current.submitForm(bindings[0].id, "edit");
+    });
+    const sentReqId = submitSpy.mock.calls[0][1].requestId;
+    expect(localStorage.length).toBe(0);
+
+    // Advance stored generation to 1 before gen 0 resolves
+    const curEntry = sharedMap.get(location.surfaceId)!;
+    sharedMap.set(location.surfaceId, {
+      ...curEntry,
+      forms: {
+        ...curEntry.forms,
+        edit: {
+          ...curEntry.forms.edit,
+          values: { taskTitle: "Gen 1 clean", taskPriority: "Low" },
+          baseline: { taskTitle: "Gen 1 clean", taskPriority: "Low" },
+          pending: null,
+          dirty: false,
+          generation: 1,
+        },
+      },
+    });
+
+    await act(async () => {
+      resolveGen0({
+        requestId: sentReqId,
+        actionId: bindings[0].id,
+        outcome: "succeeded",
+        kind: "task.update",
+        updatedAt: "2026-11-28T09:00:00.000Z",
+        task: {
+          id: formFixture.taskId,
+          title: "Gen 0 stale overwrite",
+          description: null,
+          status: "pending",
+          priority: "High",
+          categoryId: null,
+          projectId: null,
+          startDate: null,
+          dueDate: null,
+          completedAt: null,
+          createdAt: "2026-11-28T01:00:00.000Z",
+          updatedAt: "2026-11-28T09:00:00.000Z",
+        },
+      });
+      await p0;
+    });
+
+    expect(sharedMap.get(location.surfaceId)?.forms.edit.values.taskTitle).toBe(
+      "Gen 1 clean",
+    );
+    expect(invalidateSpy).toHaveBeenCalled(); // side effect invalidation runs after commit or check
+    expect(localStorage.length).toBe(0);
+  });
 });
