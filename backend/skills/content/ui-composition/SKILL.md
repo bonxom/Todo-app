@@ -6,7 +6,7 @@ The versioned catalog schema defines the available A2UI components and permissio
 
 - **Plain text:** brief answers and simple follow-ups.
 - **Read-only UI (`present_ui`):** plans, schedules, metrics, diagrams, comparisons.
-- **Interactive UI (`present_interactive_ui`):** existing owned tasks (`Button` -> `task.complete`; when forms enabled, `Input`/`Select`/`Slider` + `task.update` or `tasks.preview` with `/results/<key>`). Never in proposals/continuations.
+- **Interactive UI (`present_interactive_ui`):** existing owned tasks (`Button` -> `task.complete`; when forms enabled, `Input`/`Select` + `task.update`; ordinary reads use text/Markdown). Never in proposals/continuations.
 - **Multi-block (`emit_reply_block`, when enabled):** ordered `text`, `readonly`, `interactive` blocks before finishing. Load `ui-composition` first.
 - **Task proposal (`propose_tasks`):** drafts for review. Omit `presentation` unless visuals aid confirmation.
 
@@ -22,14 +22,13 @@ The versioned catalog schema defines the available A2UI components and permissio
 - **`Button`** (`label` 1–120 chars, `actionKey`): Triggers `actions[actionKey]`.
 - **Forms (when enabled):** `Input`, `Select`, `Slider` accept ONLY `{id, component, label, formKey, fieldKey}` — **never** `options`, `value`, `defaultValue`, `placeholder`, `min`, `max`, or `rows` (server supplies seeds/options/validators and rejects extra props).
   - `task.edit` (`task.update`, `taskId`, `formKey`): **MUST** include BOTH `fields: {title, priority}` AND render BOTH `Input` (`title`) + `Select` (`priority`) in the form, even when editing only priority or title.
-  - `tasks.preview` (`tasks.preview`, `formKey`, `resultKey`): **MUST** include `fields: {search, status, limit}`, render `Input` + `Select` + `Slider`, AND a `Table` with `rowsPath: "/results/<resultKey>"`.
 - **Proposal domain only:** `TaskProposalForm` or `TaskList` + `TaskProposalActions`.
 
 ## 3. How to select components
 
 ### Common patterns
 
-- **Fact:** plain text. **KPI:** `Row` of `Stat`s + `Chart`. **Workflow:** `Card` + `Diagram`. **Simple tasks:** `propose_tasks`. **Rich tasks:** visuals + `TaskList` + `TaskProposalActions`. **Interactive:** `Button` (`task.complete`), or `v2` form when editing/filtering.
+- **Fact:** plain text. **KPI:** `Row` of `Stat`s + `Chart`. **Workflow:** `Card` + `Diagram`. **Simple tasks:** `propose_tasks`. **Rich tasks:** visuals + `TaskList` + `TaskProposalActions`. **Interactive:** `Button` (`task.complete`), or `v2` form when editing.
 
 ## 4. Authoring contract and safety
 
@@ -204,69 +203,6 @@ UI tools take top-level `companionText` (1–600 chars) + `fallbackText` (1–8,
 }
 ```
 
-### F. Interactive task preview filter + table (`present_interactive_ui`, v2 forms enabled)
+### F. Read and search results
 
-```json
-{
-  "companionText": "Filter and preview tasks below.",
-  "fallbackText": "Task preview filter and table.",
-  "components": [
-    {
-      "id": "root",
-      "component": "Column",
-      "gap": "md",
-      "children": ["q", "st", "lim", "go", "tbl"]
-    },
-    {
-      "id": "q",
-      "component": "Input",
-      "label": "Search",
-      "formKey": "f",
-      "fieldKey": "search"
-    },
-    {
-      "id": "st",
-      "component": "Select",
-      "label": "Status",
-      "formKey": "f",
-      "fieldKey": "status"
-    },
-    {
-      "id": "lim",
-      "component": "Slider",
-      "label": "Limit",
-      "formKey": "f",
-      "fieldKey": "limit"
-    },
-    {
-      "id": "go",
-      "component": "Button",
-      "label": "Preview",
-      "actionKey": "pre"
-    },
-    {
-      "id": "tbl",
-      "component": "Table",
-      "columns": [
-        { "key": "title", "label": "Title" },
-        { "key": "priority", "label": "Priority" }
-      ],
-      "rowsPath": "/results/rows"
-    }
-  ],
-  "displayData": {},
-  "forms": {
-    "f": {
-      "purpose": "tasks.preview",
-      "fields": { "search": "search", "status": "status", "limit": "limit" }
-    }
-  },
-  "actions": {
-    "pre": { "name": "tasks.preview", "formKey": "f", "resultKey": "rows" }
-  }
-}
-```
-
-## 6. Before submitting a UI tool call
-
-Check: nodes connected, paths resolve, `task.edit` binds both `title`+`priority` (`Input`+`Select`), `tasks.preview` binds `search`+`status`+`limit`+`/results/<key>` `Table`, control nodes omit extra props, and `update_reply_surface` mutates only presentation/`displayData`.
+Use ordinary read tools to obtain actual data. Respond directly in natural text or a Markdown table. Search/filter forms have been removed; never generate a tasks.preview form, query Slider, prerequisite filtering UI, or a fixed result grid. Use present_workspace_actions only when useful action controls are explicitly needed; it binds typed workspace commands for a direct user click without mutating during preparation.

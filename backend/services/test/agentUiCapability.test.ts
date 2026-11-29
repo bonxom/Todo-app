@@ -226,7 +226,8 @@ describe("agentUiCapability", () => {
     const jsonBlocks = [
       ...skillDoc.text.matchAll(/```json\r?\n([\s\S]*?)```/g),
     ].map((m) => JSON.parse(m[1]));
-    expect(jsonBlocks).toHaveLength(6);
+    expect(jsonBlocks).toHaveLength(5);
+    expect(JSON.stringify(jsonBlocks)).not.toContain("tasks.preview");
     const { companionText, ...readOnlySpec } = jsonBlocks[0];
     expect(readUiCompanionText(companionText)).toBe(companionText);
     expect(() => parseUiToolInput(readOnlySpec, "readonly")).not.toThrow();
@@ -243,13 +244,12 @@ describe("agentUiCapability", () => {
       interactiveCompanionText,
     );
     expect(() => parseInteractiveUiToolInput(interactiveSpec)).not.toThrow();
-    for (const formBlock of [jsonBlocks[4], jsonBlocks[5]]) {
-      const { companionText: formCompanionText, ...formSpec } = formBlock;
-      expect(readUiCompanionText(formCompanionText)).toBe(formCompanionText);
-      expect(() =>
-        parseInteractiveOrFormUiToolInput(formSpec, true),
-      ).not.toThrow();
-    }
+    const { companionText: formCompanionText, ...formSpec } = jsonBlocks[4];
+    expect(readUiCompanionText(formCompanionText)).toBe(formCompanionText);
+    expect(formSpec.forms.f.purpose).toBe("task.edit");
+    expect(() =>
+      parseInteractiveOrFormUiToolInput(formSpec, true),
+    ).not.toThrow();
   });
 
   it("defaults CHAT_BLOCK_MESSAGES_ENABLED to false and gates emit_reply_block skill requirements by emitted kind", async () => {
@@ -295,16 +295,22 @@ describe("agentUiCapability", () => {
     vi.stubEnv("A2UI_FORMS_ENABLED", "true");
     const enabledContext = formatDeveloperUiSkillContext(registry, capability);
     expect(enabledContext).toContain("task.update");
-    expect(enabledContext).toContain("tasks.preview");
+    expect(enabledContext).toContain("task.edit");
+    expect(enabledContext).not.toContain("tasks.preview");
     expect(enabledContext).toContain("Input");
     expect(enabledContext).toContain("Select");
-    expect(enabledContext).toContain("Slider");
+    expect(enabledContext).not.toContain("Slider");
 
     const enabledInteractiveTool = buildPresentInteractiveUiTool(true);
     expect(JSON.stringify(enabledInteractiveTool)).toContain("task.update");
-    expect(JSON.stringify(enabledInteractiveTool)).toContain("tasks.preview");
+    expect(JSON.stringify(enabledInteractiveTool)).toContain("task.edit");
+    expect(JSON.stringify(enabledInteractiveTool)).not.toContain(
+      "tasks.preview",
+    );
     const enabledBlockTool = buildEmitReplyBlockTool(true, true);
-    expect(JSON.stringify(enabledBlockTool)).toContain("tasks.preview");
+    expect(JSON.stringify(enabledBlockTool)).toContain("task.edit");
+    expect(JSON.stringify(enabledBlockTool)).toContain("task.update");
+    expect(JSON.stringify(enabledBlockTool)).not.toContain("tasks.preview");
   });
 
   it("defaults A2UI_PROGRESSIVE_ENABLED to false and requires CHAT_BLOCK_MESSAGES_ENABLED=true", () => {
@@ -391,9 +397,12 @@ describe("agentUiCapability", () => {
     for (const schemaText of [interactiveSchemaText, blockSchemaText]) {
       expect(schemaText).toContain("title");
       expect(schemaText).toContain("priority");
-      expect(schemaText).toContain("search");
-      expect(schemaText).toContain("status");
-      expect(schemaText).toContain("limit");
+      expect(schemaText).toContain("task.edit");
+      expect(schemaText).toContain("task.update");
+      expect(schemaText).not.toContain("tasks.preview");
+      for (const field of ["search", "status", "limit"]) {
+        expect(schemaText).not.toContain(`"${field}"`);
+      }
       expect(schemaText).toContain("formKey");
       expect(schemaText).toContain("fieldKey");
     }
@@ -401,7 +410,9 @@ describe("agentUiCapability", () => {
     const registry = await getSkillRegistry();
     const skillDoc = registry.read("ui-composition", "SKILL.md").text;
     expect(skillDoc).toContain('"purpose": "task.edit"');
-    expect(skillDoc).toContain('"purpose": "tasks.preview"');
-    expect(skillDoc).toContain('"rowsPath": "/results/');
+    expect(skillDoc).not.toContain('"purpose": "tasks.preview"');
+    expect(skillDoc).not.toContain('"rowsPath": "/results/');
+    expect(skillDoc).toContain("natural text or a Markdown table");
+    expect(skillDoc).toContain("Search/filter forms have been removed");
   });
 });

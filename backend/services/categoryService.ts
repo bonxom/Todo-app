@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { referenceId } from "../utils/entitySerialization.js";
 import { categoryRepository } from "../repositories/categoryRepository.js";
 import { userRepository } from "../repositories/userRepository.js";
 import { AppError } from "../error/AppError.js";
@@ -12,7 +13,7 @@ const verifyOwnership = (
   user: IUserDocument,
 ): void => {
   if (user.role === "ADMIN") return;
-  if (category.userId.toString() !== user._id.toString()) {
+  if (referenceId(category.userId) !== user._id.toString()) {
     throw new AppError(CATEGORY_ERROR.ACCESS_DENIED);
   }
 };

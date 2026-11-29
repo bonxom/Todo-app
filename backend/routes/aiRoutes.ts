@@ -1,3 +1,4 @@
+import { handleWorkspaceAction } from "../controllers/A2UI/workspaceController.js";
 import attachmentRoutes from "./attachmentRoutes.js";
 import skillRoutes from "./skillRoutes.js";
 import express from "express";
@@ -160,6 +161,14 @@ router.post(
     body: uiActionBodySchema,
   }),
   handleUiAction,
+);
+
+router.post(
+  "/conversations/:conversationId/turns/:turnId/surfaces/:surfaceId/workspace-actions",
+  protect,
+  express.json({ limit: "64kb" }),
+  validate({ params: uiActionParamsSchema }),
+  handleWorkspaceAction,
 );
 
 export default router;

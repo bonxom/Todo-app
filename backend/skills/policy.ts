@@ -19,6 +19,15 @@ const businessTools = new Set([
   "orbit_update_task",
   "orbit_delete_task",
   "orbit_web_search",
+  "orbit_get_project",
+  "orbit_get_category",
+  "orbit_create_project",
+  "orbit_update_project",
+  "orbit_delete_project",
+  "orbit_create_category",
+  "orbit_update_category",
+  "orbit_delete_category",
+  "orbit_apply_workspace",
 ]);
 
 const specialistTools = new Map<string, readonly RequiredSkillDocument[]>([

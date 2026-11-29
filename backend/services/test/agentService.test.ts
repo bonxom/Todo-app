@@ -17,6 +17,7 @@ vi.mock("../../config/env.js", () => ({
 
 import { AI_ERROR } from "../../error/definitions/aiErrors.js";
 import { categoryService } from "../categoryService.js";
+import { projectService } from "../projectService.js";
 import type { McpContext } from "../../mcp/context.js";
 import { agentService } from "../agentService.js";
 
@@ -113,7 +114,7 @@ const createArgs = {
   idempotencyKey: "1234567890abcdef",
 };
 
-describe("Ask runner", () => {
+describe("agent mode runner", () => {
   beforeEach(() => vi.stubEnv("A2UI_TASK_PROPOSALS_ENABLED", "false"));
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -194,7 +195,7 @@ describe("Ask runner", () => {
       .mockResolvedValueOnce(done);
     expect(
       await agentService.chatWithMcp("Create a ten-task plan", askContext, {
-        mode: "ask",
+        mode: "auto",
       }),
     ).toBe("Done");
     expect(write).toHaveBeenCalledTimes(10);
@@ -228,12 +229,17 @@ describe("Ask runner", () => {
       return response(call("fixed-menu", "grill_user", menu));
     });
     const result = await agentService.chatWithMcp("Help", askContext, {
-      mode: "ask",
+      mode: "auto",
     });
     expect(result).toMatchObject({ interaction: { question: menu.question } });
     expect(write).toHaveBeenCalledOnce();
   });
-  it("executes requested writes in Ask and returns the model response without a forced menu", async () => {
+  it("prepares requested writes in Ask for Apply without executing them", async () => {
+    vi.spyOn(categoryService, "getAll").mockResolvedValue([]);
+    vi.spyOn(projectService, "getAll").mockResolvedValue([]);
+    vi.spyOn(categoryService, "getById").mockResolvedValue({
+      _id: createArgs.categoryId,
+    } as never);
     const write = vi
       .spyOn(taskWriteService, "create")
       .mockResolvedValue({ task: {} } as never);
@@ -242,11 +248,31 @@ describe("Ask runner", () => {
         response(call("write", "orbit_create_task", createArgs)),
       )
       .mockResolvedValueOnce(done);
-    expect(
-      await agentService.chatWithMcp("Create", askContext, { mode: "ask" }),
-    ).toBe("Done");
-    expect(write).toHaveBeenCalledOnce();
-    expect(write.mock.calls[0][0]).toEqual(createArgs);
+    const result = await agentService.chatWithMcp("Create", askContext, {
+      mode: "ask",
+    });
+    expect(result).toMatchObject({
+      interactiveSurface: {
+        catalogId: "urn:orbit:a2ui:workspace:v1",
+        spec: {
+          workspace: {
+            resource: "changes",
+            state: "ready",
+            commands: [
+              {
+                action: "task.create",
+                data: {
+                  title: createArgs.title,
+                  categoryId: createArgs.categoryId,
+                },
+              },
+            ],
+          },
+        },
+      },
+    });
+    expect(write).not.toHaveBeenCalled();
+    expect(completionCreate).toHaveBeenCalledOnce();
   });
   it("lets the model summarize after the final tool round instead of interrupting it", async () => {
     const write = vi
@@ -263,7 +289,7 @@ describe("Ask runner", () => {
       )
       .mockResolvedValueOnce(done);
     expect(
-      await agentService.chatWithMcp("Create", askContext, { mode: "ask" }),
+      await agentService.chatWithMcp("Create", askContext, { mode: "auto" }),
     ).toBe("Done");
     expect(write).toHaveBeenCalledOnce();
     expect(completionCreate.mock.calls[5][0].tool_choice).toBe("none");
@@ -431,7 +457,7 @@ describe("Automatic task proposal selection", () => {
     expect(autoToolNames).toContain("orbit_delete_task");
   });
 
-  it("filters orbit_create_task in ask mode", async () => {
+  it("exposes write tools in Ask for server-side preview interception", async () => {
     completionCreate.mockResolvedValueOnce(
       response(
         call("proposal", "propose_tasks", {
@@ -448,7 +474,8 @@ describe("Automatic task proposal selection", () => {
       (tool: { function: { name: string } }) => tool.function.name,
     );
     expect(askToolNames).toContain("propose_tasks");
-    expect(askToolNames).not.toContain("orbit_create_task");
+    expect(askToolNames).toContain("orbit_create_task");
+    expect(askToolNames).toContain("orbit_apply_workspace");
   });
 
   it("keeps ordinary chat textual", async () => {
@@ -460,36 +487,36 @@ describe("Automatic task proposal selection", () => {
     );
   });
 
-  it("rejects a hallucinated create call before accepting a proposal", async () => {
+  it("intercepts direct Ask creation into a workspace preview when legacy proposals are enabled", async () => {
     const create = vi.spyOn(taskWriteService, "create");
-    let rejectedAskCall: unknown;
-    completionCreate
-      .mockResolvedValueOnce(
-        response(call("bypass", "orbit_create_task", createArgs)),
-      )
-      .mockImplementationOnce(async ({ messages }) => {
-        const rejected = messages.find(
-          (m: { tool_call_id?: string }) => m.tool_call_id === "bypass",
-        );
-        rejectedAskCall = JSON.parse(rejected.content);
-        expect(rejectedAskCall).toMatchObject({
-          code: "WRITE_FORBIDDEN",
-          executed: false,
-        });
-        return response(
-          call("proposal", "propose_tasks", { items: [{ title: "Read" }] }),
-        );
-      });
-    await expect(
-      agentService.chatWithMcp("Create a reading task", askContext, {
-        mode: "ask",
-      }),
-    ).resolves.toEqual({ proposalItems: [{ title: "Read" }] });
-    expect(create).not.toHaveBeenCalled();
-    expect(rejectedAskCall).toMatchObject({
-      code: "WRITE_FORBIDDEN",
-      executed: false,
+    vi.spyOn(categoryService, "getAll").mockResolvedValue([]);
+    vi.spyOn(projectService, "getAll").mockResolvedValue([]);
+    vi.spyOn(categoryService, "getById").mockResolvedValue({
+      _id: createArgs.categoryId,
+    } as never);
+    completionCreate.mockResolvedValueOnce(
+      response(call("create-preview", "orbit_create_task", createArgs)),
+    );
+    const result = await agentService.chatWithMcp(
+      "Create a reading task",
+      askContext,
+      { mode: "ask" },
+    );
+    expect(result).toMatchObject({
+      interactiveSurface: {
+        catalogId: "urn:orbit:a2ui:workspace:v1",
+        spec: {
+          workspace: {
+            commands: [
+              { action: "task.create", data: { title: createArgs.title } },
+            ],
+            state: "ready",
+          },
+        },
+      },
     });
+    expect(create).not.toHaveBeenCalled();
+    expect(completionCreate).toHaveBeenCalledOnce();
   });
 
   it("allows clarification in Auto without client intent", async () => {

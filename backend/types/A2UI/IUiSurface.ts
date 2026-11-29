@@ -1,3 +1,4 @@
+import type { StoredWorkspaceSurface } from "../../validations/A2UI/workspaceUiValidation.js";
 import type { ProposalView } from "./ITaskProposal.js";
 import type { StoredInteractiveSurface } from "./IUiAction.js";
 import type { StoredFormSurface } from "./IUiForm.js";
@@ -107,7 +108,10 @@ export type StoredCompositionSurface = {
 };
 
 export type StoredUiSurface =
-  StoredCompositionSurface | StoredInteractiveSurface | StoredFormSurface;
+  | StoredCompositionSurface
+  | StoredInteractiveSurface
+  | StoredFormSurface
+  | StoredWorkspaceSurface;
 
 export type UiSurfaceEnvelope = {
   text: string;

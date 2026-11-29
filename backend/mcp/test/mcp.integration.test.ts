@@ -170,10 +170,10 @@ describe.skipIf(!uri)("MCP HTTP + MongoDB integration", () => {
       vi.unstubAllEnvs();
     }
   });
-  it("P2-03: negotiates protocol, discovers four schemas and calls all tools", async () => {
+  it("P2-03: negotiates protocol, discovers seven tools and calls all tools", async () => {
     const client = await connect("a");
     const tools = (await client.listTools()).tools;
-    expect(tools).toHaveLength(5);
+    expect(tools).toHaveLength(7);
     expect(
       tools.every(
         (t) => t.inputSchema && t.outputSchema && t.annotations?.readOnlyHint,

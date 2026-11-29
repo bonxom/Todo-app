@@ -1,3 +1,5 @@
+import { workspaceUiService } from "./workspaceUiService.js";
+import { UI_WORKSPACE_CATALOG_ID } from "../../validations/A2UI/workspaceUiValidation.js";
 import { randomUUID } from "node:crypto";
 import { isTaskProposalsEnabled } from "../../config/A2UI/a2ui.js";
 import {
@@ -187,6 +189,18 @@ export const uiPresentationService = {
         };
       }
       try {
+        if (uiSurface.catalogId === UI_WORKSPACE_CATALOG_ID) {
+          const surface = workspaceUiService.compile(uiSurface);
+          return {
+            surface,
+            text: surface.text,
+            companionText: resolveCompanionText(
+              turn.response,
+              [surface.text],
+              turn.messages,
+            ),
+          };
+        }
         if (uiSurface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID) {
           const compiled = formUiService.compile(uiSurface);
           const companionText = resolveCompanionText(

@@ -1,3 +1,4 @@
+import { WorkspaceSurfaceMessage } from "./WorkspaceSurfaceMessage";
 import { A2uiHost } from "@/shared/A2UI/A2uiHost";
 import { useAuthStore } from "@/stores/useAuthStore";
 import type { ProposalEnvelope } from "@/shared/types/A2UI/taskProposal";
@@ -40,6 +41,18 @@ export function UiSurfaceMessage({
   onDirtyChange,
 }: UiSurfaceMessageProps) {
   const sessionRevision = useAuthStore((s) => s.sessionRevision);
+
+  if (surface.a2ui.catalogId === "urn:orbit:a2ui:workspace:v1") {
+    if (!conversationId || !turnId) return <MarkdownText text={surface.text} />;
+    return (
+      <WorkspaceSurfaceMessage
+        surface={surface}
+        conversationId={conversationId}
+        turnId={turnId}
+        disabled={disabled}
+      />
+    );
+  }
 
   if (proposalEnvelope) {
     return (

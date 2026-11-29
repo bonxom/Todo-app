@@ -1,3 +1,5 @@
+import { workspaceUiService } from "./A2UI/workspaceUiService.js";
+import { UI_WORKSPACE_CATALOG_ID } from "../validations/A2UI/workspaceUiValidation.js";
 import { createHash } from "node:crypto";
 import { isTaskProposalsEnabled } from "../config/A2UI/a2ui.js";
 import {
@@ -264,6 +266,12 @@ export function presentReplyBlock(
   }
 
   try {
+    if (block.surface.catalogId === UI_WORKSPACE_CATALOG_ID)
+      return {
+        id: block.id,
+        kind: "ui",
+        surface: workspaceUiService.compile(block.surface),
+      };
     if (block.surface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID) {
       const compiled = formUiService.compile(block.surface);
       return {

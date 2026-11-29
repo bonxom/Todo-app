@@ -375,109 +375,32 @@ test.describe("Live Interactive v2 Forms", () => {
     expect(finalTask.priority).toBe("High");
   });
 
-  test("5. Runs tasks.preview without requests on typing/selecting/sliding, enforces limit/status/ownership, and handles empty & error states", async ({
+  test("5. Removes historical preview filters without hidden query requests", async ({
     page,
-    request,
   }) => {
+    const actionRequests: string[] = [];
+    page.on("request", (req) => {
+      if (req.method() === "POST" && req.url().endsWith("/actions"))
+        actionRequests.push(req.url());
+    });
     await openConversation(page, "14 Forms Preview");
-
     const chatRegion = page.getByRole("region", { name: "Assistant chat" });
-    const searchInput = chatRegion.getByLabel("Search tasks");
-    const statusSelect = chatRegion.getByLabel("Status");
-    const limitSlider = chatRegion.getByLabel("Max results");
-    const findBtn = chatRegion.getByRole("button", { name: "Find tasks" });
-
-    let liveQueryRequests = 0;
-    const listener = (req: import("@playwright/test").Request) => {
-      if (
-        req.url().includes("/actions") ||
-        (req.url().includes("/api/tasks") && req.method() === "GET")
-      ) {
-        liveQueryRequests += 1;
-      }
-    };
-    page.on("request", listener);
-
-    await searchInput.fill("Preview");
-    await statusSelect.selectOption("all");
-    await limitSlider.focus();
-    // Move slider from 10 down to 1 via keyboard
-    for (let i = 0; i < 9; i++) {
-      await limitSlider.press("ArrowLeft");
-    }
-    await expect(limitSlider).toHaveValue("1");
-    expect(liveQueryRequests).toBe(0);
-    page.off("request", listener);
-
-    const statsBefore = await (
-      await request.get(`${seed.baseUrl}/api/stats`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-    ).json();
-
-    // Limit=1 returns at most 1 row and never returns foreign user's task
-    await findBtn.click();
-    await expect(page.getByText(/1 matching task/i)).toBeVisible();
-    await expect(page.getByText("Preview Foreign matching task")).toHaveCount(
+    await expect(
+      chatRegion.getByText("Preview tasks form", { exact: true }),
+    ).toBeVisible();
+    await expect(chatRegion.getByLabel("Search tasks")).toHaveCount(0);
+    await expect(chatRegion.getByLabel("Status", { exact: true })).toHaveCount(
       0,
     );
-
-    // Filter status=given-up finds Preview Gamma task
-    for (let i = 0; i < 9; i++) {
-      await limitSlider.press("ArrowRight");
-    }
-    await statusSelect.selectOption("given-up");
-    await findBtn.click();
+    await expect(chatRegion.getByRole("slider")).toHaveCount(0);
     await expect(
-      page.getByRole("cell", { name: "Preview Gamma task" }),
-    ).toBeVisible();
-
-    // Empty state
-    await statusSelect.selectOption("all");
-    await searchInput.fill("NoSuchTaskXYZ999");
-    await findBtn.click();
-    await expect(
-      page.getByText(/No tasks matched the current filters/i),
-    ).toBeVisible();
-
-    // Error state (transient 500 on one preview attempt)
-    await page.route("**/actions", (route) =>
-      route.fulfill({
-        status: 500,
-        contentType: "application/json",
-        body: JSON.stringify({ message: "Search unavailable" }),
-      }),
-    );
-    await searchInput.fill("Preview");
-    await findBtn.click();
-    await expect(page.getByRole("alert")).toBeVisible();
-    await page.unroute("**/actions");
-
-    const statsAfter = await (
-      await request.get(`${seed.baseUrl}/api/stats`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-    ).json();
-    const pickStatTotals = (s: Record<string, unknown>) => ({
-      totalTasks: s.totalTasks,
-      completedTasks: s.completedTasks,
-      inProgressTasks: s.inProgressTasks,
-      pendingTasks: s.pendingTasks,
-      givenUpTasks: s.givenUpTasks,
-    });
-    expect(pickStatTotals(statsAfter)).toEqual(pickStatTotals(statsBefore));
-
-    const convJson = await (
-      await request.get(
-        `${seed.baseUrl}/api/ai/conversations/${seed.conversations.formPreview.conversationId}`,
-        { headers: { Authorization: `Bearer ${token}` } },
-      )
-    ).json();
-    const convData = convJson.data ?? convJson;
-    expect(convData.uiActionOutcomes ?? []).toEqual([]);
+      chatRegion.getByRole("button", { name: "Find tasks" }),
+    ).toHaveCount(0);
+    await expect(chatRegion.getByRole("table")).toHaveCount(0);
+    expect(actionRequests).toEqual([]);
   });
 
-  test("6. Isolates dual forms on 422 feedback, focuses invalid field, and keeps sibling form working", async ({
+  test("6. Preserves edit validation in mixed history while removing sibling filter controls", async ({
     page,
   }) => {
     await openConversation(page, "15 Forms Dual");
@@ -513,13 +436,20 @@ test.describe("Live Interactive v2 Forms", () => {
     await expect(editTitle).toHaveValue("Server invalid draft");
     await expect(editTitle).toBeFocused();
 
-    // Sibling preview form on same surface continues working
-    await page.getByLabel("Filter text").fill("Preview Beta");
-    await page.getByRole("button", { name: "Preview matching" }).click();
+    // The query sibling is removed; genuine editing remains usable.
+    await expect(page.getByLabel("Filter text")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Preview matching" }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("slider")).toHaveCount(0);
     await expect(
       page.getByRole("cell", { name: "Preview Beta task" }),
-    ).toBeVisible();
-    await expect(editTitle).toHaveValue("Server invalid draft");
+    ).toHaveCount(0);
+    await editTitle.fill("Corrected mixed draft");
+    await expect(
+      page.getByRole("button", { name: "Update task" }),
+    ).toBeEnabled();
+    await expect(editTitle).toHaveValue("Corrected mixed draft");
   });
 
   test("7. Completes pending submission across popup-to-full-page handoff without leaving form stranded", async ({
@@ -616,31 +546,32 @@ test.describe("Live Interactive v2 Forms", () => {
   test("9. Verifies keyboard navigation, 390px mobile and dark theme layout without overflow or hidden controls", async ({
     page,
   }) => {
-    // Desktop dark theme preview + edit check
-    await page.addInitScript(() => {
-      localStorage.setItem("orbit-theme", "dark");
-    });
+    await page.addInitScript(() => localStorage.setItem("orbit-theme", "dark"));
     await page.setViewportSize({ width: 1440, height: 900 });
-    await openConversation(page, "14 Forms Preview");
+    await openConversation(page, "17 Forms Consecutive");
     const chatRegion = page.getByRole("region", { name: "Assistant chat" });
-    const searchInput = chatRegion.getByLabel("Search tasks");
-    const statusSelect = chatRegion.getByLabel("Status");
-    const limitSlider = chatRegion.getByLabel("Max results");
-    const findBtn = chatRegion.getByRole("button", { name: "Find tasks" });
-
-    await expect(findBtn).toBeEnabled();
-    await searchInput.click();
-    await expect(searchInput).toBeFocused();
+    const titleInput = chatRegion.getByLabel("Task title");
+    const prioritySelect = chatRegion.getByLabel("Priority", { exact: true });
+    const saveBtn = chatRegion.getByRole("button", { name: "Save changes" });
+    const initialTitle = await titleInput.inputValue();
+    const initialPriority = await prioritySelect.inputValue();
+    await titleInput.fill("Keyboard editing check");
+    await titleInput.focus();
     await page.keyboard.press("Tab");
-    await expect(statusSelect).toBeFocused();
+    await expect(prioritySelect).toBeFocused();
+    await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Tab");
-    await expect(limitSlider).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(findBtn).toBeFocused();
-    await findBtn.press("Enter");
-    await expect(page.getByText(/matching task/i)).toBeVisible();
+    await expect(saveBtn).toBeFocused();
+    await expect(saveBtn).toBeEnabled();
+    await titleInput.fill(initialTitle);
+    await prioritySelect.selectOption(initialPriority);
+    await expect(saveBtn).toBeDisabled();
+    if ((await page.locator("html").getAttribute("data-theme")) !== "dark")
+      await page.getByRole("button", { name: "Switch to dark mode" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(chatRegion.getByRole("slider")).toHaveCount(0);
     await page.screenshot({
-      path: `${SCREENSHOT_DIR}/forms-preview-dark-desktop.png`,
+      path: `${SCREENSHOT_DIR}/forms-edit-dark-desktop.png`,
     });
 
     // 390px mobile viewport

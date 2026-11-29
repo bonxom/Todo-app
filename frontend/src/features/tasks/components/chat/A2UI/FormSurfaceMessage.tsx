@@ -17,7 +17,114 @@ export interface FormSurfaceMessageProps {
   onDirtyChange?: (surfaceId: string, dirty: boolean) => void;
 }
 
-export function FormSurfaceMessage({
+function record(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function removePreviewControls(
+  surface: UiSurfaceEnvelope,
+  bindings: FormActionBinding[],
+): UiSurfaceEnvelope {
+  const previews = bindings.filter(
+    (binding) => binding.name === "tasks.preview",
+  );
+  if (previews.length === 0) return surface;
+  const forms = new Set(previews.map((binding) => binding.formKey));
+  const actions = new Set(previews.map((binding) => binding.id));
+  const results = new Set(
+    previews.map((binding) => `/results/${binding.resultKey}`),
+  );
+  const copy = structuredClone(surface);
+  for (const message of copy.a2ui.messages) {
+    const update = record(message.updateComponents);
+    if (update && Array.isArray(update.components)) {
+      const components = update.components
+        .map(record)
+        .filter((node) => node !== undefined);
+      const removed = new Set<unknown>();
+      for (const node of components) {
+        const context = record(record(record(node.action)?.event)?.context);
+        if (
+          ((node.component === "Input" ||
+            node.component === "Select" ||
+            node.component === "Slider") &&
+            forms.has(String(node.formKey))) ||
+          (node.component === "Button" &&
+            (actions.has(String(context?.actionId)) ||
+              forms.has(String(context?.formKey)))) ||
+          (node.component === "Table" &&
+            results.has(String(record(node.rows)?.path)))
+        )
+          removed.add(node.id);
+      }
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const node of components) {
+          if (
+            !removed.has(node.id) &&
+            Array.isArray(node.children) &&
+            node.children.length > 0 &&
+            node.children.every((id) => removed.has(id))
+          ) {
+            removed.add(node.id);
+            changed = true;
+          }
+        }
+      }
+      update.components = components
+        .filter((node) => !removed.has(node.id))
+        .map((node) =>
+          Array.isArray(node.children)
+            ? {
+                ...node,
+                children: node.children.filter((id) => !removed.has(id)),
+              }
+            : node,
+        );
+    }
+    const value = record(record(message.updateDataModel)?.value);
+    if (value) {
+      for (const binding of previews) {
+        const formData = record(value.forms);
+        const formState = record(value.formState);
+        const actionState = record(value.actionState);
+        const resultData = record(value.results);
+        if (formData) delete formData[binding.formKey];
+        if (formState) delete formState[binding.formKey];
+        if (actionState) delete actionState[binding.key];
+        if (resultData) delete resultData[binding.resultKey];
+      }
+    }
+  }
+  return copy;
+}
+
+export function FormSurfaceMessage(props: FormSurfaceMessageProps) {
+  const editSurface = useMemo(
+    () => removePreviewControls(props.surface, props.bindings),
+    [props.surface, props.bindings],
+  );
+  if (
+    props.bindings.length > 0 &&
+    props.bindings.every((binding) => binding.name === "tasks.preview")
+  ) {
+    return <MarkdownText text={props.surface.text} />;
+  }
+  return (
+    <EditableFormSurfaceMessage
+      {...props}
+      surface={editSurface}
+      bindings={props.bindings.filter(
+        (binding) => binding.name === "task.update",
+      )}
+    />
+  );
+}
+
+function EditableFormSurfaceMessage({
   surface,
   location,
   bindings,
@@ -127,22 +234,22 @@ export function FormSurfaceMessage({
 
       {statusMessage && (
         <div
-          className="flex items-center gap-2 rounded-[var(--radius-md,8px)] border border-[color-mix(in_srgb,var(--color-success,#2f7d5a)_30%,transparent)] bg-[var(--color-success-soft,#eaf5ef)] px-3 py-2 text-xs font-medium text-[var(--color-success,#2f7d5a)]"
+          className="flex items-center gap-2 rounded-[10px] border border-[color-mix(in_srgb,var(--v2-success,var(--color-success,#2f7d5a))_30%,transparent)] bg-[var(--color-success-soft,#eaf4ef)] px-3 py-2 text-[0.78rem] font-medium text-[var(--v2-success,var(--color-success,#2f7d5a))]"
           role="status"
           aria-live="polite"
         >
-          <CheckCircle2 size={14} aria-hidden="true" />
+          <CheckCircle2 size={14} className="shrink-0" aria-hidden="true" />
           <span>{statusMessage}</span>
         </div>
       )}
 
       {errorMessage && (
         <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md,8px)] border border-[color-mix(in_srgb,var(--color-danger,#b25547)_35%,transparent)] bg-[var(--color-danger-soft,#fdf2f0)] px-3 py-2 text-xs font-medium text-[var(--color-danger,#b25547)]"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[color-mix(in_srgb,var(--color-danger,#b25547)_32%,transparent)] bg-[var(--color-danger-soft,#f9ecea)] px-3 py-2 text-[0.78rem] font-medium text-[var(--color-danger,#b25547)]"
           role="alert"
         >
           <div className="flex items-center gap-2">
-            <AlertCircle size={14} aria-hidden="true" />
+            <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
             <span>{errorMessage}</span>
           </div>
           {uncertainFormKeys.map((formKey) => (
@@ -150,7 +257,7 @@ export function FormSurfaceMessage({
               key={formKey}
               type="button"
               onClick={() => void retryForm(formKey)}
-              className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--color-danger,#b25547)_40%,transparent)] bg-[var(--color-surface,#ffffff)] px-3 py-1 text-xs font-semibold text-[var(--color-danger,#b25547)] hover:bg-[var(--color-danger-soft,#fdf2f0)]"
+              className="task-proposal-glass-btn relative inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[linear-gradient(145deg,var(--v2-glass-fill,var(--color-surface,#ffffff)),var(--v2-shell-fill,var(--color-surface-muted,#f1f3f5)))] px-3 py-1 text-[0.76rem] font-semibold !text-[var(--v2-ink,var(--color-text,#1f2328))] shadow-[inset_0_1px_0_var(--v2-glass-border,rgb(255_255_255_/_85%)),0_3px_10px_-6px_rgb(16_45_55_/_18%)] backdrop-blur-[12px]"
             >
               <RotateCcw size={12} aria-hidden="true" />
               <span>{t("uiActionRetry")}</span>
@@ -167,7 +274,7 @@ export function FormSurfaceMessage({
               type="button"
               data-discard-form={formKey}
               onClick={() => void discardFormChanges(formKey)}
-              className="min-h-[32px] cursor-pointer rounded-full border border-[var(--color-line,#d0d7de)] bg-[var(--color-surface,#ffffff)] px-3 py-1 text-xs font-semibold text-[var(--color-text-muted,#57606a)] hover:text-[var(--color-text,#1f2328)]"
+              className="task-proposal-glass-btn relative inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[linear-gradient(145deg,var(--v2-glass-fill,var(--color-surface,#ffffff)),var(--v2-shell-fill,var(--color-surface-muted,#f1f3f5)))] px-3 py-1 text-[0.76rem] font-semibold !text-[var(--v2-muted,var(--color-text-muted,#667085))] shadow-[inset_0_1px_0_var(--v2-glass-border,rgb(255_255_255_/_85%))] backdrop-blur-[12px] hover:!text-[var(--v2-ink,var(--color-text,#1f2328))]"
             >
               {t("uiFormDiscardDraft")}
             </button>
@@ -178,7 +285,7 @@ export function FormSurfaceMessage({
       {conflictEntries.map(([formKey, sess]) => (
         <div
           key={formKey}
-          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md,8px)] border border-[var(--color-warning,#a46a2a)] bg-[var(--color-surface-muted,#fffbeb)] px-3 py-2 text-xs text-[var(--color-text,#1f2328)]"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[color-mix(in_srgb,var(--v2-warning,var(--color-warning,#a46a2a))_45%,transparent)] bg-[var(--color-warning-soft,#faf0df)] px-3 py-2.5 text-[0.78rem] text-[var(--v2-ink,var(--color-text,#1f2328))]"
           role="alert"
         >
           <span>{sess.conflict?.message}</span>
@@ -186,14 +293,14 @@ export function FormSurfaceMessage({
             <button
               type="button"
               onClick={() => keepEditing(formKey)}
-              className="min-h-[32px] cursor-pointer rounded-full border border-[var(--color-line,#d0d7de)] bg-[var(--color-surface,#ffffff)] px-3 py-1 text-xs font-semibold hover:brightness-95"
+              className="task-proposal-glass-btn relative inline-flex min-h-[34px] cursor-pointer items-center overflow-hidden rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[linear-gradient(145deg,var(--v2-glass-fill,var(--color-surface,#ffffff)),var(--v2-shell-fill,var(--color-surface-muted,#f1f3f5)))] px-3 py-1 text-[0.76rem] font-semibold !text-[var(--v2-ink,var(--color-text,#1f2328))] shadow-[inset_0_1px_0_var(--v2-glass-border,rgb(255_255_255_/_85%))] backdrop-blur-[12px]"
             >
               {t("uiFormKeepMine")}
             </button>
             <button
               type="button"
               onClick={() => void discardFormChanges(formKey)}
-              className="min-h-[32px] cursor-pointer rounded-full border border-[var(--color-danger,#b25547)] bg-[var(--color-surface,#ffffff)] px-3 py-1 text-xs font-semibold text-[var(--color-danger,#b25547)] hover:bg-[var(--color-danger-soft,#fdf2f0)]"
+              className="task-proposal-glass-btn relative inline-flex min-h-[34px] cursor-pointer items-center overflow-hidden rounded-full border border-[color-mix(in_srgb,var(--color-danger,#b25547)_35%,transparent)] bg-[var(--color-danger-soft,#f9ecea)] px-3 py-1 text-[0.76rem] font-semibold text-[var(--color-danger,#b25547)] backdrop-blur-[12px] hover:brightness-95"
             >
               {t("uiFormDiscardDraft")}
             </button>

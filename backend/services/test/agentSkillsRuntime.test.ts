@@ -68,6 +68,7 @@ describe("request-bound skill gate", () => {
     completion
       .mockImplementationOnce(async (payload) => {
         expect(toolNames(payload)).toEqual([
+          "present_workspace_actions",
           "list_skills",
           "read_skill",
           "load_skill",
@@ -179,12 +180,12 @@ describe("request-bound skill gate", () => {
       await agentService.chatWithMcp("Act", context);
     },
   );
-  it("blocks direct orbit_create_task in ask mode with WRITE_FORBIDDEN", async () => {
+  it("blocks ungranted orbit_create_task in Ask mode with TOOL_NOT_ALLOWED", async () => {
     completion
       .mockResolvedValueOnce(response(call("denied", "orbit_create_task")))
       .mockImplementationOnce(async (payload) => {
         expect(results(payload.messages).at(-1)).toMatchObject({
-          code: "WRITE_FORBIDDEN",
+          code: "TOOL_NOT_ALLOWED",
           executed: false,
         });
         return done;

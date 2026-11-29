@@ -544,5 +544,56 @@
       "failed": "Action failed",
       "unknown": "Action outcome unknown"
     }
-  }
+  },
+  "workspaceFields": {
+    "title": "Title",
+    "name": "Name",
+    "description": "Description",
+    "color": "Color",
+    "priority": "Priority",
+    "status": "Status",
+    "startDate": "Start date",
+    "dueDate": "Due date",
+    "projectId": "Project",
+    "categoryId": "Category"
+  },
+  "workspaceStatuses": {
+    "pending": "Pending",
+    "in-progress": "In progress",
+    "completed": "Completed",
+    "given-up": "Given up",
+    "active": "Active",
+    "Low": "Low",
+    "Medium": "Medium",
+    "High": "High"
+  },
+  "workspaceOperations": {
+    "task_create": "Create task",
+    "task_update": "Update task",
+    "task_delete": "Delete task",
+    "project_create": "Create project",
+    "project_update": "Update project",
+    "project_delete": "Delete project",
+    "category_create": "Create category",
+    "category_update": "Update category",
+    "category_delete": "Delete category"
+  },
+  "workspaceStates": {
+    "ready": "Pending review",
+    "applied": "Changes applied.",
+    "cancelled": "Changes cancelled.",
+    "partial": "Changes are incomplete."
+  },
+  "workspaceNone": "None",
+  "workspaceApply": "Apply changes",
+  "workspaceCancel": "Cancel",
+  "workspaceSaving": "Saving…",
+  "workspaceCommitted": "{{count}} changes applied.",
+  "workspacePartial": "Changes are incomplete. Retry to check and continue.",
+  "workspaceUncertain": "The result is uncertain. Retry this exact action to check and continue.",
+  "workspaceLinkedItem": "Linked item",
+  "workspacePreviousStep": "Previous step",
+  "workspaceNextStep": "Next step",
+  "workspaceGoToStep": "Go to step {{index}}",
+  "workspaceSlideNavigation": "Workspace step navigation"
 }

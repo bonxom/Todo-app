@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { storedWorkspaceSurfaceSchema } from "./A2UI/workspaceUiValidation.js";
 import type {
   PublicReply,
   PublicReplyBlock,
@@ -91,6 +92,7 @@ const storedUiSurfaceUnionSchema: z.ZodType<
   storedCompositionSurfaceWithModeSchema,
   storedInteractiveSurfaceSchema,
   storedFormSurfaceSchema,
+  storedWorkspaceSurfaceSchema,
 ]);
 
 const storedUiBlockSchema = z

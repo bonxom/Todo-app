@@ -107,7 +107,7 @@ describe.skipIf(!uri)("Phase 4 MongoDB replica-set writes", () => {
     expect(await Task.findById(created.task.id)).not.toBeNull();
   });
 
-  it("discovers eight tools for internal chat and executes a write over the real SDK", async () => {
+  it("discovers seventeen tools for internal chat and executes a write over the real SDK", async () => {
     const server = createOrbitMcpServer(context(userB));
     const client = new Client({ name: "write-test", version: "1" });
     const [s, c] = InMemoryTransport.createLinkedPair();
@@ -115,7 +115,7 @@ describe.skipIf(!uri)("Phase 4 MongoDB replica-set writes", () => {
       await server.connect(s);
       await client.connect(c);
       const tools = (await client.listTools()).tools;
-      expect(tools).toHaveLength(8);
+      expect(tools).toHaveLength(17);
       expect(tools.map((tool) => tool.name)).not.toEqual(
         expect.arrayContaining(["orbit_start_task"]),
       );
@@ -127,7 +127,7 @@ describe.skipIf(!uri)("Phase 4 MongoDB replica-set writes", () => {
       );
       expect(
         tools.filter((t) => t.annotations?.readOnlyHint === false),
-      ).toHaveLength(3);
+      ).toHaveLength(10);
       const result = await client.callTool({
         name: "orbit_create_task",
         arguments: { idempotencyKey: randomUUID(), title: "SDK task" },
