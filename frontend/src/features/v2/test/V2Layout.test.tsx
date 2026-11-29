@@ -158,6 +158,47 @@ describe("V2Layout shell", () => {
     });
   });
 
+  it("renders a 5-tab bottom navigation bar and drawer utilities on mobile viewports", async () => {
+    const originalMatchMedia = window.matchMedia;
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query === "(max-width: 1023px)",
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
+    try {
+      const user = userEvent.setup();
+      renderLayout();
+
+      const bottomNav = screen.getByTestId("v2-mobile-bottom-nav");
+      expect(bottomNav).toBeInTheDocument();
+      const navLinks = bottomNav.querySelectorAll("a");
+      expect(navLinks).toHaveLength(5);
+      expect(bottomNav.querySelector('a[aria-current="page"]')).toHaveAttribute(
+        "href",
+        "/v2/dashboard",
+      );
+
+      // Mobile drawer surfaces quick utilities (language, theme, version switcher).
+      await user.click(
+        screen.getByRole("button", { name: /Open navigation menu/i }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      expect(
+        dialog.querySelector('[data-testid="v2-drawer-utilities"]'),
+      ).toBeInTheDocument();
+    } finally {
+      vi.stubGlobal("matchMedia", originalMatchMedia);
+    }
+  });
+
   it("renders user avatar settings link next to Sign out in V2Sidebar", () => {
     useAuthStore.getState().setSession({
       accessToken: "test-token",

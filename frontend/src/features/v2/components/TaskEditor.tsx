@@ -352,7 +352,7 @@ export default function TaskEditor({
             </button>
           </div>
         )}
-        <div className="v2-form-actions flex justify-end flex-wrap gap-[10px] [border-top:1px_solid_var(--v2-border)] pt-[18px]">
+        <div className="v2-form-actions flex justify-end flex-wrap gap-[10px] [border-top:1px_solid_var(--v2-border)] pt-[18px] [@media(max-width:767px)]:sticky [@media(max-width:767px)]:bottom-[-16px] [@media(max-width:767px)]:z-5 [@media(max-width:767px)]:-mx-[24px] [@media(max-width:767px)]:px-[24px] [@media(max-width:767px)]:-mb-[16px] [@media(max-width:767px)]:[background:var(--v2-surface-solid)] [@media(max-width:767px)]:pt-[12px] [@media(max-width:767px)]:pb-[max(16px,env(safe-area-inset-bottom))]">
           <button
             type="button"
             className="v2-btn"

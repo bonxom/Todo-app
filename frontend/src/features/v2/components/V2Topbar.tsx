@@ -43,35 +43,35 @@ export default function V2Topbar({
   return (
     <header
       className="v2-topbar rounded-[var(--v2-radius-card)] items-center justify-between relative z-5
-      [@media(max-width:767px)]:rounded-[20px] [@media(max-width:767px)]:[&_>_div:last-child]:ml-auto
+      [@media(max-width:767px)]:rounded-[20px] [@media(max-width:767px)]:flex-nowrap [@media(max-width:767px)]:gap-[8px]
       [@media(forced-colors:active)]:text-[CanvasText] [&::before]:absolute [&::before]:top-[0]
       [&::before]:left-[4%] [&::before]:right-[4%] [&::before]:h-[1px] [&::before]:pointer-events-none
       [&_>_div:first-child_>_div_>_p:first-child]:items-center"
     >
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
         <button
           type="button"
           onClick={onOpenNavigation}
-          className="v2-btn v2-mobile-menu p-2"
+          className="v2-btn v2-mobile-menu shrink-0 p-2"
           aria-label={t("v2:openMenu")}
         >
           <Menu size={20} aria-hidden="true" />
         </button>
-        <div>
-          <p className="text-base sm:text-lg font-semibold text-[var(--v2-ink)] leading-tight">
+        <div className="min-w-0">
+          <p className="truncate text-base sm:text-lg font-semibold text-[var(--v2-ink)] leading-tight">
             <span className="v2-breadcrumb-root inline-flex items-center gap-[8px] text-[var(--v2-muted)] [font-weight:400] [@media(max-width:767px)]:[display:none]">
               Orbit <ChevronRight size={14} aria-hidden="true" />
             </span>
             {sectionTitle}
           </p>
-          <p className="text-xs text-[var(--v2-muted)] font-normal">
+          <p className="truncate text-xs text-[var(--v2-muted)] font-normal">
             {formattedDate}
           </p>
         </div>
       </div>
 
-      <div className="v2-topbar-actions flex items-center ml-auto flex-wrap">
-        <div className="v2-topbar-utilities flex items-center gap-[10px] [@media(max-width:767px)]:gap-[8px]">
+      <div className="v2-topbar-actions flex shrink-0 items-center ml-auto flex-wrap [@media(max-width:767px)]:flex-nowrap">
+        <div className="v2-topbar-utilities flex items-center gap-[10px] [@media(max-width:767px)]:hidden">
           {/* Language switch */}
           <button
             type="button"

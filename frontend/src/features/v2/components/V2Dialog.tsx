@@ -100,7 +100,8 @@ export default function V2Dialog({
     <div
       className="v2-dialog-backdrop fixed inset-[0] [background:rgb(14_34_39_/_38%)] [backdrop-filter:blur(8px)]
         [-webkit-backdrop-filter:blur(8px)] z-2000 flex items-center justify-center p-[20px]
-        [@media(max-width:767px)]:p-[12px] [@media(prefers-reduced-transparency:reduce)]:[backdrop-filter:none]
+        [@media(max-width:767px)]:items-end [@media(max-width:767px)]:p-0
+        [@media(prefers-reduced-transparency:reduce)]:[backdrop-filter:none]
         [@media(prefers-reduced-transparency:reduce)]:[-webkit-backdrop-filter:none]"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
@@ -115,6 +116,10 @@ export default function V2Dialog({
         aria-labelledby={titleId}
         className={`v2-dialog-panel ${className}`.trim()}
       >
+        <div
+          className="v2-dialog-grabber mx-auto mb-3 hidden h-[4px] w-[38px] rounded-full bg-[var(--v2-border)] [@media(max-width:767px)]:block"
+          aria-hidden="true"
+        />
         <div className="flex items-center justify-between pb-3 mb-4 border-b border-[var(--v2-border)]">
           <h2
             id={titleId}
@@ -125,7 +130,7 @@ export default function V2Dialog({
           <button
             type="button"
             onClick={onClose}
-            className="v2-btn p-1.5 min-h-0 border-0 bg-transparent text-[var(--v2-muted)] hover:text-[var(--v2-ink)]"
+            className="v2-btn p-1.5 min-h-[36px] min-w-[36px] border-0 bg-transparent text-[var(--v2-muted)] hover:text-[var(--v2-ink)]"
             aria-label={t("close")}
           >
             <X size={18} aria-hidden="true" />
