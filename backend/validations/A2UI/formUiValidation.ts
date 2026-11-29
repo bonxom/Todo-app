@@ -95,33 +95,16 @@ export const formComponentNodeSchema = z.discriminatedUnion("component", [
   ...presentationNodesWithoutTable,
 ]);
 
-const taskEditFieldsSchema = z
-  .strictObject({
-    title: safeKeySchema.optional(),
-    priority: safeKeySchema.optional(),
-  })
-  .refine(
-    (fields) => fields.title !== undefined || fields.priority !== undefined,
-    {
-      message: "task.edit form must include at least one allowed field",
-    },
-  );
+const taskEditFieldsSchema = z.strictObject({
+  title: safeKeySchema,
+  priority: safeKeySchema,
+});
 
-const tasksPreviewFieldsSchema = z
-  .strictObject({
-    search: safeKeySchema.optional(),
-    status: safeKeySchema.optional(),
-    limit: safeKeySchema.optional(),
-  })
-  .refine(
-    (fields) =>
-      fields.search !== undefined ||
-      fields.status !== undefined ||
-      fields.limit !== undefined,
-    {
-      message: "tasks.preview form must include at least one allowed field",
-    },
-  );
+const tasksPreviewFieldsSchema = z.strictObject({
+  search: safeKeySchema,
+  status: safeKeySchema,
+  limit: safeKeySchema,
+});
 
 export const formDefinitionSchema = z.discriminatedUnion("purpose", [
   z.strictObject({
@@ -256,6 +239,7 @@ const validateFormDisplayBindings = (
     Object.values(value).forEach(inspectDisplayPaths);
   };
 
+  const tableResultKeys = new Set<string>();
   for (const node of components) {
     if (node.component === "Table" && node.rowsPath.startsWith("/results/")) {
       const resultKey = node.rowsPath.slice("/results/".length);
@@ -264,6 +248,8 @@ const validateFormDisplayBindings = (
           code: "custom",
           message: `Missing preview action resultKey for table rowsPath ${node.rowsPath}`,
         });
+      } else {
+        tableResultKeys.add(resultKey);
       }
       continue;
     }
@@ -278,6 +264,14 @@ const validateFormDisplayBindings = (
       continue;
     }
     inspectDisplayPaths(node);
+  }
+  for (const resultKey of allowedResultKeys) {
+    if (!tableResultKeys.has(resultKey)) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Preview action resultKey ${resultKey} must identify a Table in the same surface`,
+      });
+    }
   }
   validateResultsDisplayPaths(components, allowedResultKeys, ctx);
 };
@@ -592,6 +586,23 @@ const validateFormActionBindings = (
           code: "custom",
           message: `tasks.preview formSeed ${formKey} must not include baseUpdatedAt`,
         });
+      }
+      const declaredFieldKeys = new Set(Object.values(formDef.fields));
+      for (const fieldKey of declaredFieldKeys) {
+        if (!Object.prototype.hasOwnProperty.call(seed.values, fieldKey)) {
+          ctx.addIssue({
+            code: "custom",
+            message: `formSeed ${formKey} is missing value for field ${fieldKey}`,
+          });
+        }
+      }
+      for (const seedKey of Object.keys(seed.values)) {
+        if (!declaredFieldKeys.has(seedKey)) {
+          ctx.addIssue({
+            code: "custom",
+            message: `formSeed ${formKey} contains undeclared field ${seedKey}`,
+          });
+        }
       }
     }
   }

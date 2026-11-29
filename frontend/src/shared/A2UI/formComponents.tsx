@@ -27,10 +27,10 @@ export type FormFieldChangeHandler = (
 ) => void;
 
 const FIELD_LABEL_CLASS =
-  "text-xs font-semibold tracking-[0.02em] text-[var(--color-text,#1f2328)]";
+  "text-[0.72rem] font-medium text-[var(--v2-muted,var(--color-text-muted,#667085))]";
 
 const CONTROL_INPUT_CLASS =
-  "min-h-[44px] w-full rounded-[var(--radius-md,8px)] border border-[var(--color-line,#d0d7de)] bg-[var(--color-surface,#ffffff)] px-3 py-2 text-sm text-[var(--color-text,#1f2328)] transition-[border-color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--v2-accent,var(--color-accent,#456b8c))] disabled:cursor-not-allowed disabled:opacity-60";
+  "box-border min-h-[44px] w-full min-w-0 rounded-[9px] border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-input-fill,var(--color-surface,#ffffff))] px-2.5 py-2 text-[0.835rem] text-[var(--v2-ink,var(--color-text,#1f2328))] transition-[border-color,box-shadow] duration-150 focus:border-[var(--v2-accent,var(--color-accent,#456b8c))] focus:outline-none focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_16%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--v2-accent,var(--color-accent,#456b8c))] disabled:cursor-not-allowed disabled:opacity-60";
 
 const ERROR_TEXT_CLASS =
   "m-0 text-xs font-medium text-[var(--color-danger,#b25547)]";
@@ -77,9 +77,9 @@ export function createFormComponents(options?: {
               });
               void context.dispatchAction(resolved as Record<string, unknown>);
             }}
-            className={`a2ui-button box-border inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-[filter,transform,opacity,background-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--v2-accent,var(--color-accent,#456b8c))] ${
+            className={`a2ui-button task-proposal-glass-btn relative box-border inline-flex min-h-[44px] items-center justify-center gap-2 overflow-hidden rounded-full border px-4 py-1.5 text-[0.8rem] font-semibold backdrop-blur-[12px] backdrop-saturate-150 transition-[filter,transform,opacity,background-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--v2-accent,var(--color-accent,#456b8c))] ${
               isSucceeded
-                ? "border-[color-mix(in_srgb,var(--color-success,#2f7d5a)_45%,transparent)] bg-[var(--color-success-soft,#eaf5ef)] text-[var(--color-success,#2f7d5a)]"
+                ? "border-[color-mix(in_srgb,var(--v2-success,var(--color-success,#2f7d5a))_45%,transparent)] bg-[var(--color-success-soft,#eaf5ef)] text-[var(--v2-success,var(--color-success,#2f7d5a))]"
                 : "border-[color-mix(in_srgb,var(--v2-glass-border,rgb(255_255_255_/_50%))_45%,transparent)] bg-[linear-gradient(155deg,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_86%,#ffffff),var(--v2-accent,var(--color-accent,#456b8c))_58%,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_88%,#000000))] !text-[var(--v2-accent-ink,var(--color-primary-text,#ffffff))] shadow-[inset_0_1px_0_rgb(255_255_255_/_46%),0_6px_16px_-8px_var(--v2-accent,var(--color-accent,#456b8c))]"
             } ${
               isDisabled
@@ -143,6 +143,8 @@ export function createFormComponents(options?: {
           <input
             id={inputId}
             type="text"
+            data-form-key={props.formKey}
+            data-field-key={props.fieldKey}
             value={localValue}
             disabled={isFrozen}
             maxLength={props.rules.maxLength}
@@ -210,6 +212,8 @@ export function createFormComponents(options?: {
           </label>
           <select
             id={selectId}
+            data-form-key={props.formKey}
+            data-field-key={props.fieldKey}
             value={String(currentValue)}
             disabled={isFrozen}
             aria-invalid={errorText ? true : undefined}
@@ -276,6 +280,8 @@ export function createFormComponents(options?: {
           <input
             id={sliderId}
             type="range"
+            data-form-key={props.formKey}
+            data-field-key={props.fieldKey}
             min={props.min}
             max={props.max}
             step={props.step}

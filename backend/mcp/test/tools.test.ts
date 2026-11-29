@@ -8,7 +8,7 @@ import { authService } from "../../services/authService.js";
 import { taskService } from "../../services/taskService.js";
 import type { IUserDocument } from "../../types/IUser.js";
 afterEach(() => vi.restoreAllMocks());
-it("discovers five tools, rejects extra arguments, keeps concurrent contexts separate and sanitizes failures", async () => {
+it("discovers seven tools, rejects extra arguments, keeps concurrent contexts separate and sanitizes failures", async () => {
   const users = [0, 1].map(
     () => ({ _id: new Types.ObjectId(), role: "USER" }) as IUserDocument,
   );
@@ -44,7 +44,9 @@ it("discovers five tools, rejects extra arguments, keeps concurrent contexts sep
     }
     const tools = (await clients[0].listTools()).tools;
     expect(tools.map((t) => t.name).sort()).toEqual([
+      "orbit_get_category",
       "orbit_get_me",
+      "orbit_get_project",
       "orbit_get_task",
       "orbit_list_categories",
       "orbit_list_projects",

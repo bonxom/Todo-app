@@ -9,6 +9,10 @@ import { useInRouterContext, useLocation } from "react-router-dom";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useConversationChat } from "@/features/tasks/hooks/useConversationChat";
 import {
+  clearUiFormSessions,
+  subscribeUiFormSessionMap,
+} from "@/features/tasks/hooks/A2UI/uiFormSession";
+import {
   AgentSessionContext,
   type ProposalSessionState,
   type UiActionSessionState,
@@ -82,6 +86,15 @@ function SessionState({
   );
   const [uiFormSessions] = useState(
     () => new Map<string, UiFormSessionState>(),
+  );
+  const [, setFormSessionTick] = useState(0);
+
+  useEffect(
+    () =>
+      subscribeUiFormSessionMap(uiFormSessions, () =>
+        setFormSessionTick((t) => t + 1),
+      ),
+    [uiFormSessions],
   );
 
   const conversationKey = chat.conversationId || "new";
@@ -201,7 +214,7 @@ function SessionState({
       },
       () => {
         clearDraft();
-        uiFormSessions.clear();
+        clearUiFormSessions(uiFormSessions);
       },
     );
   }, [chat, clearDraft, uiFormSessions]);

@@ -92,7 +92,14 @@ export const uiActionService = {
         actionId: input.actionId,
       },
     );
-    return uiActionResultSchema.parse(response.data);
+    const parsed = uiActionResultSchema.parse(response.data);
+    if (
+      parsed.requestId !== input.requestId ||
+      parsed.actionId !== input.actionId
+    ) {
+      throw new Error("Mismatched UI action response identity");
+    }
+    return parsed;
   },
 
   async submitForm(
@@ -110,6 +117,13 @@ export const uiActionService = {
           : {}),
       },
     );
-    return uiFormResultSchema.parse(response.data);
+    const parsed = uiFormResultSchema.parse(response.data);
+    if (
+      parsed.requestId !== input.requestId ||
+      parsed.actionId !== input.actionId
+    ) {
+      throw new Error("Mismatched UI form response identity");
+    }
+    return parsed;
   },
 };

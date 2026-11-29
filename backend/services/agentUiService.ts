@@ -114,7 +114,7 @@ export function formatDeveloperUiSkillContext(
 
   const formGuidance =
     isUiInteractiveEnabled() && isUiFormsEnabled()
-      ? `\nInteractive v2 form surfaces (catalog "urn:orbit:a2ui:interactive:v2" via present_interactive_ui or emit_reply_block) are also enabled: use bounded Input, Select, and Slider controls with Button actions "task.update" (purpose "task.edit" for existing owned tasks) and "tasks.preview" (purpose "tasks.preview" with Table rowsPath "/results/<resultKey>"). Resolve task IDs first via read tools, never invent options/validators/endpoints, never mutate tasks during form generation, and never use forms during task proposals or proposal continuations.`
+      ? `\nInteractive v2 form surfaces (catalog "urn:orbit:a2ui:interactive:v2" via present_interactive_ui or emit_reply_block) are also enabled: use bounded Input and Select controls with Button action "task.update" (purpose "task.edit" for existing owned tasks). Search/filter forms have been removed; use read tools and natural text or Markdown tables. Resolve task IDs first via read tools, never invent options/validators/endpoints, never mutate tasks during form generation, and never use forms during task proposals or proposal continuations.`
       : "";
 
   const blockGuidance = isBlockMessagesEnabled()
@@ -187,7 +187,7 @@ const presentFormUiTool: Extract<ChatCompletionTool, { type: "function" }> = {
   function: {
     name: "present_interactive_ui",
     description:
-      "Answer in companionText, then present a validated interactive v1 action card (task.complete) or v2 form surface (Input, Select, Slider with task.update or tasks.preview). Does not mutate tasks during generation; ends the turn.",
+      "Answer in companionText, then present a validated interactive v1 action card (task.complete) or v2 edit surface (Input/Select with task.update; no search/filter forms). Does not mutate tasks during generation; ends the turn.",
     parameters: z.toJSONSchema(
       z.union([
         interactiveSurfaceSpecBaseSchema.extend({
@@ -209,6 +209,40 @@ const presentFormUiTool: Extract<ChatCompletionTool, { type: "function" }> = {
     ),
   },
 };
+
+const v2FormSurfaceProperties = {
+  fallbackText: { type: "string", minLength: 1, maxLength: 8000 },
+  components: {
+    type: "array",
+    description:
+      "Layout nodes (Column, Row, Card, Text, Stat, Table, Chart, Diagram), Button ({ id, component: 'Button', label, actionKey }), and form controls ({ id, component: 'Input' | 'Select' | 'Slider', label, formKey, fieldKey }). Control nodes accept ONLY id, component, label, formKey, fieldKey (never pass options, value, min, max, or placeholder—the server injects them). Do not create search/filter forms. Read tools return data for natural text or Markdown tables.",
+    items: { type: "object" },
+  },
+  displayData: { type: "object" },
+  forms: {
+    type: "object",
+    description:
+      "Map of formKey -> { purpose, fields }. For purpose 'task.edit': fields MUST include BOTH { title: '<titleFieldKey>', priority: '<priorityFieldKey>' } with an Input for title and Select for priority (even if only editing priority). Search/filter forms are removed.",
+    additionalProperties: {
+      type: "object",
+      required: ["purpose", "fields"],
+      properties: {
+        purpose: { type: "string", enum: ["task.edit"] },
+        fields: {
+          type: "object",
+          description:
+            "task.edit requires { title, priority }. Read queries must not create forms.",
+        },
+      },
+    },
+  },
+  actions: {
+    type: "object",
+    description:
+      "Map of actionKey -> { name: 'task.update', taskId, formKey }. No read/filter action forms.",
+    additionalProperties: { type: "object" },
+  },
+} as const;
 
 export function buildPresentInteractiveUiTool(
   includeForms: boolean,
@@ -235,24 +269,7 @@ export function buildPresentInteractiveUiTool(
     ],
     properties: {
       companionText: uiCompanionTextParameter,
-      fallbackText: { type: "string", minLength: 1, maxLength: 8000 },
-      components: {
-        type: "array",
-        description:
-          "Layout nodes (Column, Row, Card, Text, Stat, Table, Chart, Diagram), Button, and form controls (Input, Select, Slider).",
-        items: { type: "object" },
-      },
-      displayData: { type: "object" },
-      forms: {
-        type: "object",
-        description:
-          "Map of formKey -> { purpose: 'task.edit' | 'tasks.preview', fields: ... }.",
-      },
-      actions: {
-        type: "object",
-        description:
-          "Map of actionKey -> { name: 'task.update', taskId, formKey } | { name: 'tasks.preview', formKey, resultKey }.",
-      },
+      ...v2FormSurfaceProperties,
     },
   };
   return {
@@ -283,6 +300,26 @@ export const emitReplyBlockInputSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("interactive"),
     spec: interactiveSurfaceSpecBaseSchema,
+  }),
+]);
+
+export const emitReplyBlockFormOnlyInputSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("text"),
+    text: z
+      .string()
+      .trim()
+      .min(1)
+      .max(16000)
+      .refine((v) => v.trim().length > 0, "Text block must not be blank"),
+  }),
+  z.strictObject({
+    kind: z.literal("readonly"),
+    spec: surfaceSpecBaseSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("interactive"),
+    spec: formSurfaceSpecSchema,
   }),
 ]);
 
@@ -363,7 +400,7 @@ export function buildEmitReplyBlockTool(
       spec: {
         type: "object",
         description:
-          "Interactive v2 form spec supporting Input, Select, Slider, and task.update / tasks.preview actions.",
+          "Interactive v2 edit spec supporting Input, Select and task.update. Search/filter forms are removed. Control nodes take ONLY { id, component, label, formKey, fieldKey }.",
         required: [
           "fallbackText",
           "components",
@@ -371,13 +408,7 @@ export function buildEmitReplyBlockTool(
           "forms",
           "actions",
         ],
-        properties: {
-          fallbackText: { type: "string" },
-          components: { type: "array", items: { type: "object" } },
-          displayData: { type: "object" },
-          forms: { type: "object" },
-          actions: { type: "object" },
-        },
+        properties: v2FormSurfaceProperties,
       },
     },
   };
@@ -398,9 +429,21 @@ export function parseEmitReplyBlockInput(
   input: unknown,
   includeForms = false,
 ): EmitReplyBlockInput {
-  return includeForms
-    ? emitReplyBlockWithFormsInputSchema.parse(input)
-    : emitReplyBlockInputSchema.parse(input);
+  if (!includeForms) {
+    return emitReplyBlockInputSchema.parse(input);
+  }
+  if (
+    input !== null &&
+    typeof input === "object" &&
+    !Array.isArray(input) &&
+    "kind" in input &&
+    input.kind === "interactive" &&
+    "spec" in input &&
+    isFormSurfaceSpecInput(input.spec)
+  ) {
+    return emitReplyBlockFormOnlyInputSchema.parse(input);
+  }
+  return emitReplyBlockInputSchema.parse(input);
 }
 
 export function buildUpdateReplySurfaceTool(): ChatCompletionTool {
@@ -481,19 +524,55 @@ export function parseInteractiveOrFormUiToolInput(
   includeForms: boolean,
 ): InteractiveSurfaceSpec | FormSurfaceSpec {
   if (includeForms && isFormSurfaceSpecInput(input)) {
+    const forms = (input as { forms?: Record<string, { purpose?: string }> })
+      .forms;
+    if (
+      forms &&
+      Object.values(forms).some((form) => form?.purpose === "tasks.preview")
+    ) {
+      throw new Error(
+        "Search filter form has been removed. Read tasks with tools and return text or a Markdown table.",
+      );
+    }
     return parseFormSpec(input);
   }
   return parseInteractiveSpec(input);
+}
+
+function collectZodIssues(
+  issues: readonly z.core.$ZodIssue[],
+  out: { path: string; message: string }[],
+): void {
+  for (const issue of issues) {
+    if (out.length >= 10) break;
+    if (
+      issue.code === "invalid_union" &&
+      "errors" in issue &&
+      Array.isArray(issue.errors) &&
+      issue.errors.length > 0
+    ) {
+      const nestedIssues = (
+        issue.errors as readonly (readonly z.core.$ZodIssue[])[]
+      ).flat();
+      if (nestedIssues.length > 0) {
+        collectZodIssues(nestedIssues, out);
+        continue;
+      }
+    }
+    out.push({
+      path: issue.path.join("."),
+      message: issue.message,
+    });
+  }
 }
 
 export function formatUiValidationIssues(
   error: unknown,
 ): { path: string; message: string }[] {
   if (error instanceof z.ZodError) {
-    return error.issues.slice(0, 10).map((issue) => ({
-      path: issue.path.join("."),
-      message: issue.message,
-    }));
+    const formatted: { path: string; message: string }[] = [];
+    collectZodIssues(error.issues, formatted);
+    return formatted;
   }
   return [
     {

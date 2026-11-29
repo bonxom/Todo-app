@@ -12,7 +12,7 @@ export const UI_INTERACTIVE_V2_CATALOG_ID =
 export const UI_FORM_LIMITS = {
   MAX_FORMS: 4,
   MAX_FIELDS_PER_FORM: 8,
-  MAX_ACTIONS: 4,
+  MAX_ACTIONS: 10,
   MAX_PAYLOAD_BYTES: 128 * 1024,
 } as const;
 
@@ -24,7 +24,7 @@ export type FormFieldRole = TaskEditFieldRole | TasksPreviewFieldRole;
 
 export type TaskPriorityValue = "Low" | "Medium" | "High";
 export type TaskPreviewStatusFilter =
-  "all" | "todo" | "in-progress" | "completed";
+  "all" | "pending" | "in-progress" | "completed" | "given-up";
 
 export type FormInputNode = {
   id: string;
@@ -74,12 +74,19 @@ export type FormComponentNode =
 
 export type TaskEditFormDefinition = {
   purpose: "task.edit";
-  fields: Partial<Record<TaskEditFieldRole, string>>;
+  fields: {
+    title: string;
+    priority: string;
+  };
 };
 
 export type TasksPreviewFormDefinition = {
   purpose: "tasks.preview";
-  fields: Partial<Record<TasksPreviewFieldRole, string>>;
+  fields: {
+    search: string;
+    status: string;
+    limit: string;
+  };
 };
 
 export type FormDefinition =

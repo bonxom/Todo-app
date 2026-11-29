@@ -17,6 +17,9 @@ import {
   buildPresentInteractiveUiTool,
   buildUiSkillRequirements,
   formatDeveloperUiSkillContext,
+  formatUiValidationIssues,
+  parseEmitReplyBlockInput,
+  parseInteractiveOrFormUiToolInput,
   parseInteractiveUiToolInput,
   parseUiToolInput,
   presentInteractiveUiTool,
@@ -223,7 +226,8 @@ describe("agentUiCapability", () => {
     const jsonBlocks = [
       ...skillDoc.text.matchAll(/```json\r?\n([\s\S]*?)```/g),
     ].map((m) => JSON.parse(m[1]));
-    expect(jsonBlocks).toHaveLength(4);
+    expect(jsonBlocks).toHaveLength(5);
+    expect(JSON.stringify(jsonBlocks)).not.toContain("tasks.preview");
     const { companionText, ...readOnlySpec } = jsonBlocks[0];
     expect(readUiCompanionText(companionText)).toBe(companionText);
     expect(() => parseUiToolInput(readOnlySpec, "readonly")).not.toThrow();
@@ -240,6 +244,12 @@ describe("agentUiCapability", () => {
       interactiveCompanionText,
     );
     expect(() => parseInteractiveUiToolInput(interactiveSpec)).not.toThrow();
+    const { companionText: formCompanionText, ...formSpec } = jsonBlocks[4];
+    expect(readUiCompanionText(formCompanionText)).toBe(formCompanionText);
+    expect(formSpec.forms.f.purpose).toBe("task.edit");
+    expect(() =>
+      parseInteractiveOrFormUiToolInput(formSpec, true),
+    ).not.toThrow();
   });
 
   it("defaults CHAT_BLOCK_MESSAGES_ENABLED to false and gates emit_reply_block skill requirements by emitted kind", async () => {
@@ -285,16 +295,22 @@ describe("agentUiCapability", () => {
     vi.stubEnv("A2UI_FORMS_ENABLED", "true");
     const enabledContext = formatDeveloperUiSkillContext(registry, capability);
     expect(enabledContext).toContain("task.update");
-    expect(enabledContext).toContain("tasks.preview");
+    expect(enabledContext).toContain("task.edit");
+    expect(enabledContext).not.toContain("tasks.preview");
     expect(enabledContext).toContain("Input");
     expect(enabledContext).toContain("Select");
-    expect(enabledContext).toContain("Slider");
+    expect(enabledContext).not.toContain("Slider");
 
     const enabledInteractiveTool = buildPresentInteractiveUiTool(true);
     expect(JSON.stringify(enabledInteractiveTool)).toContain("task.update");
-    expect(JSON.stringify(enabledInteractiveTool)).toContain("tasks.preview");
+    expect(JSON.stringify(enabledInteractiveTool)).toContain("task.edit");
+    expect(JSON.stringify(enabledInteractiveTool)).not.toContain(
+      "tasks.preview",
+    );
     const enabledBlockTool = buildEmitReplyBlockTool(true, true);
-    expect(JSON.stringify(enabledBlockTool)).toContain("tasks.preview");
+    expect(JSON.stringify(enabledBlockTool)).toContain("task.edit");
+    expect(JSON.stringify(enabledBlockTool)).toContain("task.update");
+    expect(JSON.stringify(enabledBlockTool)).not.toContain("tasks.preview");
   });
 
   it("defaults A2UI_PROGRESSIVE_ENABLED to false and requires CHAT_BLOCK_MESSAGES_ENABLED=true", () => {
@@ -308,5 +324,95 @@ describe("agentUiCapability", () => {
 
     vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", "true");
     expect(isProgressiveUiEnabled()).toBe(true);
+  });
+
+  it("surfaces specific form validation issues for emit_reply_block instead of opaque union errors", () => {
+    let capturedError: unknown;
+    try {
+      parseEmitReplyBlockInput(
+        {
+          kind: "interactive",
+          spec: {
+            fallbackText: "Edit priority",
+            components: [
+              {
+                id: "root",
+                component: "Column",
+                children: ["prioritySel", "saveBtn"],
+                gap: "md",
+              },
+              {
+                id: "prioritySel",
+                component: "Select",
+                label: "Priority",
+                formKey: "editForm",
+                fieldKey: "priority",
+                options: ["Low", "Medium", "High"],
+              },
+              {
+                id: "saveBtn",
+                component: "Button",
+                label: "Save",
+                actionKey: "saveAction",
+              },
+            ],
+            displayData: {},
+            forms: {
+              editForm: {
+                purpose: "task.edit",
+                fields: { priority: "priority" },
+              },
+            },
+            actions: {
+              saveAction: {
+                name: "task.update",
+                taskId: "0123456789abcdef01234567",
+                formKey: "editForm",
+              },
+            },
+          },
+        },
+        true,
+      );
+    } catch (error) {
+      capturedError = error;
+    }
+
+    expect(capturedError).toBeDefined();
+    const issues = formatUiValidationIssues(capturedError);
+    expect(issues.length).toBeGreaterThan(0);
+    expect(issues.every((issue) => issue.message !== "Invalid input")).toBe(
+      true,
+    );
+    const joined = issues.map((i) => `${i.path}:${i.message}`).join(" | ");
+    expect(joined).toContain("title");
+  });
+
+  it("documents exact v2 form control props and fields in tools and ui-composition skill", async () => {
+    const interactiveSchemaText = JSON.stringify(
+      buildPresentInteractiveUiTool(true),
+    );
+    const blockSchemaText = JSON.stringify(buildEmitReplyBlockTool(true, true));
+
+    for (const schemaText of [interactiveSchemaText, blockSchemaText]) {
+      expect(schemaText).toContain("title");
+      expect(schemaText).toContain("priority");
+      expect(schemaText).toContain("task.edit");
+      expect(schemaText).toContain("task.update");
+      expect(schemaText).not.toContain("tasks.preview");
+      for (const field of ["search", "status", "limit"]) {
+        expect(schemaText).not.toContain(`"${field}"`);
+      }
+      expect(schemaText).toContain("formKey");
+      expect(schemaText).toContain("fieldKey");
+    }
+
+    const registry = await getSkillRegistry();
+    const skillDoc = registry.read("ui-composition", "SKILL.md").text;
+    expect(skillDoc).toContain('"purpose": "task.edit"');
+    expect(skillDoc).not.toContain('"purpose": "tasks.preview"');
+    expect(skillDoc).not.toContain('"rowsPath": "/results/');
+    expect(skillDoc).toContain("natural text or a Markdown table");
+    expect(skillDoc).toContain("Search/filter forms have been removed");
   });
 });

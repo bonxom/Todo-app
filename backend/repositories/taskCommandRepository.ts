@@ -19,6 +19,19 @@ export interface TaskCommandReceipt {
   createdAt: Date;
 }
 
+export interface ResourceCommandReceipt {
+  _id: string;
+  userId: string;
+  operation: string;
+  fingerprint: string;
+  requestId: string;
+  resourceKind: "project" | "category" | "workspace";
+  resourceId: string;
+  resourceOutput: Record<string, unknown>;
+  origin?: UiCommandOrigin;
+  createdAt: Date;
+}
+
 const originSchema = new Schema<UiCommandOrigin>(
   {
     channel: { type: String, enum: ["a2ui"], required: true },
@@ -30,15 +43,36 @@ const originSchema = new Schema<UiCommandOrigin>(
   { _id: false },
 );
 
-const receiptSchema = new Schema<TaskCommandReceipt>(
+type StoredReceipt = Omit<TaskCommandReceipt, "taskId" | "output"> & {
+  taskId?: string;
+  output?: TaskCommandOutput;
+  resourceKind?: ResourceCommandReceipt["resourceKind"];
+  resourceId?: string;
+  resourceOutput?: Record<string, unknown>;
+};
+
+const receiptSchema = new Schema<StoredReceipt>(
   {
     _id: String,
     userId: { type: String, required: true, index: true },
     operation: { type: String, required: true },
     fingerprint: { type: String, required: true },
     requestId: { type: String, required: true },
-    taskId: { type: String, required: true },
-    output: { type: Schema.Types.Mixed, required: true },
+    taskId: {
+      type: String,
+      required: function (this: StoredReceipt): boolean {
+        return !this.resourceKind;
+      },
+    },
+    output: {
+      type: Schema.Types.Mixed,
+      required: function (this: StoredReceipt): boolean {
+        return !this.resourceKind;
+      },
+    },
+    resourceKind: { type: String, enum: ["project", "category", "workspace"] },
+    resourceId: String,
+    resourceOutput: Schema.Types.Mixed,
     origin: { type: originSchema, required: false },
     createdAt: { type: Date, default: Date.now },
   },
@@ -53,7 +87,7 @@ receiptSchema.index({
   _id: -1,
 });
 
-export const McpWriteReceipt = mongoose.model<TaskCommandReceipt>(
+export const McpWriteReceipt = mongoose.model<StoredReceipt>(
   "McpWriteReceipt",
   receiptSchema,
 );
@@ -96,9 +130,34 @@ export const taskCommandRepository = {
     );
   },
 
-  findReceipt: (id: string) => McpWriteReceipt.findById(id).lean().exec(),
+  findReceipt: (id: string) =>
+    McpWriteReceipt.findOne({ _id: id, taskId: { $exists: true } })
+      .lean<TaskCommandReceipt>()
+      .exec(),
 
   saveReceipt: (receipt: Omit<TaskCommandReceipt, "createdAt">) =>
+    McpWriteReceipt.create(receipt),
+
+  findResourceReceipt: (id: string) =>
+    McpWriteReceipt.findOne({ _id: id, resourceKind: { $exists: true } })
+      .lean<ResourceCommandReceipt>()
+      .exec(),
+
+  findResourceDeletion: (
+    resourceKind: string,
+    resourceId: string,
+    userId: string,
+  ) =>
+    McpWriteReceipt.findOne({
+      resourceKind,
+      resourceId,
+      userId,
+      operation: `${resourceKind}.delete`,
+    })
+      .lean()
+      .exec(),
+
+  saveResourceReceipt: (receipt: Omit<ResourceCommandReceipt, "createdAt">) =>
     McpWriteReceipt.create(receipt),
 
   findRecentByUiOrigin: async (

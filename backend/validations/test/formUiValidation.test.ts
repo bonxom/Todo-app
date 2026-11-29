@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  formSurfaceSpecSchema,
   parseFormSpec,
   parseFormSurfaceEnvelope,
   storedFormSurfaceSchema,
@@ -207,5 +208,230 @@ describe("formUiValidation", () => {
       ),
     };
     expect(() => parseFormSpec(fiveForms)).toThrow();
+  });
+
+  it("rejects incomplete purpose field maps, missing preview Table destination, and forged stored bindings", () => {
+    // Incomplete task.edit (missing priority)
+    const incompleteEdit = structuredClone(validEditSpec);
+    delete incompleteEdit.forms.edit.fields.priority;
+    incompleteEdit.components = incompleteEdit.components.filter(
+      (c: { id: string }) => c.id !== "prioritySelect",
+    );
+    incompleteEdit.components[0].children = ["titleInput", "saveButton"];
+    expect(formSurfaceSpecSchema.safeParse(incompleteEdit).success).toBe(false);
+
+    // Incomplete tasks.preview (missing limit)
+    const incompletePreview = structuredClone(validPreviewSpec) as {
+      forms: { find: { fields: { limit?: string } } };
+      components: Array<{ id: string; children?: string[] }>;
+    };
+    delete incompletePreview.forms.find.fields.limit;
+    incompletePreview.components = incompletePreview.components.filter(
+      (c: { id: string }) => c.id !== "limitSlider",
+    );
+    incompletePreview.components[0].children = [
+      "searchInput",
+      "statusSelect",
+      "findBtn",
+      "resultsTable",
+    ];
+    expect(formSurfaceSpecSchema.safeParse(incompletePreview).success).toBe(
+      false,
+    );
+
+    // Preview resultKey without matching Table in same surface
+    const previewNoTable = structuredClone(validPreviewSpec);
+    previewNoTable.components = previewNoTable.components.filter(
+      (c: { id: string }) => c.id !== "resultsTable",
+    );
+    previewNoTable.components[0].children = [
+      "searchInput",
+      "statusSelect",
+      "limitSlider",
+      "findBtn",
+    ];
+    expect(formSurfaceSpecSchema.safeParse(previewNoTable).success).toBe(false);
+
+    // Mismatched control role (Select for title)
+    const wrongRoleControl = structuredClone(validEditSpec);
+    wrongRoleControl.components[1].component = "Select";
+    expect(formSurfaceSpecSchema.safeParse(wrongRoleControl).success).toBe(
+      false,
+    );
+
+    // Duplicate control binding for same field
+    const dupControl = structuredClone(validEditSpec);
+    dupControl.components.push({
+      id: "titleInputDup",
+      component: "Input",
+      label: "Dup",
+      formKey: "edit",
+      fieldKey: "taskTitle",
+    });
+    dupControl.components[0].children.push("titleInputDup");
+    expect(formSurfaceSpecSchema.safeParse(dupControl).success).toBe(false);
+
+    // Prototype keys in forms / actions / resultKey
+    const protoAction = structuredClone(validPreviewSpec);
+    protoAction.actions.runPreview.resultKey = "constructor";
+    protoAction.components[5].rowsPath = "/results/constructor";
+    expect(formSurfaceSpecSchema.safeParse(protoAction).success).toBe(false);
+
+    // Forged stored actionBinding taskId mismatch
+    const forgedTaskBinding = structuredClone(formsV09Fixture.stored);
+    forgedTaskBinding.actionBindings[0].taskId = "aaaaaaaaaaaaaaaaaaaaaaaa";
+    expect(storedFormSurfaceSchema.safeParse(forgedTaskBinding).success).toBe(
+      false,
+    );
+
+    // Stored formSeed missing a declared field
+    const incompleteSeed = structuredClone(formsV09Fixture.stored);
+    delete incompleteSeed.formSeeds.edit.values.taskPriority;
+    expect(storedFormSurfaceSchema.safeParse(incompleteSeed).success).toBe(
+      false,
+    );
+  });
+
+  it("allows up to 10 actions across <= 4 forms and rejects 11 actions", () => {
+    const buildActionsSpec = (count: number) => ({
+      fallbackText: "Multi-action preview",
+      components: [
+        {
+          id: "root",
+          component: "Column",
+          gap: "sm",
+          children: [
+            "q",
+            "st",
+            "lim",
+            "tbl",
+            ...Array.from({ length: count }, (_, i) => `b${i}`),
+          ],
+        },
+        {
+          id: "q",
+          component: "Input",
+          label: "Search",
+          formKey: "find",
+          fieldKey: "q",
+        },
+        {
+          id: "st",
+          component: "Select",
+          label: "Status",
+          formKey: "find",
+          fieldKey: "st",
+        },
+        {
+          id: "lim",
+          component: "Slider",
+          label: "Limit",
+          formKey: "find",
+          fieldKey: "lim",
+        },
+        {
+          id: "tbl",
+          component: "Table",
+          columns: [{ key: "title", label: "Title" }],
+          rowsPath: "/results/r0",
+        },
+        ...Array.from({ length: count }, (_, i) => ({
+          id: `b${i}`,
+          component: "Button",
+          label: `Run ${i}`,
+          actionKey: `a${i}`,
+        })),
+      ],
+      displayData: {},
+      forms: {
+        find: {
+          purpose: "tasks.preview",
+          fields: { search: "q", status: "st", limit: "lim" },
+        },
+      },
+      actions: Object.fromEntries(
+        Array.from({ length: count }, (_, i) => [
+          `a${i}`,
+          { name: "tasks.preview", formKey: "find", resultKey: "r0" },
+        ]),
+      ),
+    });
+
+    // Duplicate resultKey is still forbidden across distinct preview actions;
+    // test 10 actions with 10 distinct resultKeys and 10 tables
+    const buildDistinctSpec = (count: number) => ({
+      fallbackText: "Multi-action preview",
+      components: [
+        {
+          id: "root",
+          component: "Column",
+          gap: "sm",
+          children: [
+            "q",
+            "st",
+            "lim",
+            ...Array.from({ length: count }, (_, i) => [
+              `b${i}`,
+              `t${i}`,
+            ]).flat(),
+          ],
+        },
+        {
+          id: "q",
+          component: "Input",
+          label: "Search",
+          formKey: "find",
+          fieldKey: "q",
+        },
+        {
+          id: "st",
+          component: "Select",
+          label: "Status",
+          formKey: "find",
+          fieldKey: "st",
+        },
+        {
+          id: "lim",
+          component: "Slider",
+          label: "Limit",
+          formKey: "find",
+          fieldKey: "lim",
+        },
+        ...Array.from({ length: count }, (_, i) => [
+          {
+            id: `b${i}`,
+            component: "Button",
+            label: `Run ${i}`,
+            actionKey: `a${i}`,
+          },
+          {
+            id: `t${i}`,
+            component: "Table",
+            columns: [{ key: "title", label: "Title" }],
+            rowsPath: `/results/r${i}`,
+          },
+        ]).flat(),
+      ],
+      displayData: {},
+      forms: {
+        find: {
+          purpose: "tasks.preview",
+          fields: { search: "q", status: "st", limit: "lim" },
+        },
+      },
+      actions: Object.fromEntries(
+        Array.from({ length: count }, (_, i) => [
+          `a${i}`,
+          { name: "tasks.preview", formKey: "find", resultKey: `r${i}` },
+        ]),
+      ),
+    });
+    void buildActionsSpec;
+    expect(formSurfaceSpecSchema.safeParse(buildDistinctSpec(10)).success).toBe(
+      true,
+    );
+    expect(formSurfaceSpecSchema.safeParse(buildDistinctSpec(11)).success).toBe(
+      false,
+    );
   });
 });

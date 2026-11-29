@@ -6,6 +6,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { useAgentSession } from "./agentSessionContext";
+import { clearUiFormSessions } from "@/features/tasks/hooks/A2UI/uiFormSession";
 
 export function useAgentNavigation() {
   const { chat, draft, clearDraft, uiFormSessions } = useAgentSession();
@@ -132,6 +133,9 @@ export function useAgentNavigation() {
 
   const confirmDiscard = () => {
     clearDraft();
+    if (uiFormSessions) {
+      clearUiFormSessions(uiFormSessions);
+    }
     const action = pendingAction;
     setPendingAction(null);
     if (blocker.state === "blocked") blocker.proceed();

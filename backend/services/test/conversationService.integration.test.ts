@@ -541,7 +541,7 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
     selection: { interactionId: interaction.id, ...selection },
   });
 
-  it("lets Ask write directly and uses the model's final response", async () => {
+  it("prepares an idempotent Ask preview without writing or claiming model-authored success", async () => {
     const conversationId = await create();
     completion
       .mockResolvedValueOnce(
@@ -559,14 +559,17 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
     };
     const result = await post("chat-mcp", payload);
     expect(result.body.status).toBe("completed");
-    expect(result.body.data).toBe("Đã thêm task cho bạn.");
+    expect(result.body.surface).toMatchObject({
+      a2ui: { catalogId: "urn:orbit:a2ui:workspace:v1" },
+    });
+    expect(JSON.stringify(result.body.surface)).toContain("Ask direct");
     expect(result.body.interaction).toBeUndefined();
-    expect(await Task.countDocuments({ title: "Ask direct" })).toBe(1);
+    expect(await Task.countDocuments({ title: "Ask direct" })).toBe(0);
     expect((await post("chat-mcp", payload)).body).toEqual(result.body);
-    expect(completion).toHaveBeenCalledTimes(2);
+    expect(completion).toHaveBeenCalledTimes(1);
   });
 
-  it("passes clarification as user input and lets the model continue writing without another gate", async () => {
+  it("passes clarification as user input and prepares Ask changes for Apply", async () => {
     const conversationId = await create();
     completion.mockResolvedValueOnce(
       tool("grill_user", {
@@ -615,9 +618,12 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
     completion.mockResolvedValueOnce(answer("Đã tạo công việc đọc sách."));
     const result = await post("chat-mcp", selected);
     expect(result.body.status).toBe("completed");
-    expect(result.body.data).toBe("Đã tạo công việc đọc sách.");
+    expect(result.body.surface).toMatchObject({
+      a2ui: { catalogId: "urn:orbit:a2ui:workspace:v1" },
+    });
+    expect(JSON.stringify(result.body.surface)).toContain("Clarified task");
     expect(result.body.interaction).toBeUndefined();
-    expect(await Task.countDocuments({ title: "Clarified task" })).toBe(1);
+    expect(await Task.countDocuments({ title: "Clarified task" })).toBe(0);
     expect(await ChatTurn.countDocuments({ conversationId })).toBe(2);
   });
 
@@ -701,8 +707,11 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
       userInput: "Create New request",
       mode: "ask",
     });
-    expect(result.body.data).toBe("Created");
-    expect(await Task.countDocuments({ title: "New request" })).toBe(1);
+    expect(result.body.surface).toMatchObject({
+      a2ui: { catalogId: "urn:orbit:a2ui:workspace:v1" },
+    });
+    expect(JSON.stringify(result.body.surface)).toContain("New request");
+    expect(await Task.countDocuments({ title: "New request" })).toBe(0);
     expect(
       (
         await post(
@@ -823,10 +832,10 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
         idempotencyKey: randomUUID(),
       }),
     );
-    const result = await post(
-      "chat-mcp",
-      choose(conversationId, menu.body.interaction, { optionId: "confirm" }),
-    );
+    const result = await post("chat-mcp", {
+      ...choose(conversationId, menu.body.interaction, { optionId: "confirm" }),
+      mode: "auto",
+    });
     expect(result.body.status).toBe("failed");
     expect(await Task.countDocuments({ title: "Expired worker write" })).toBe(
       0,
@@ -912,9 +921,12 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
         }),
       )
       .mockRejectedValueOnce(new Error("Provider down"));
-    const payload = choose(conversationId, menu.body.interaction, {
-      optionId: "confirm",
-    });
+    const payload = {
+      ...choose(conversationId, menu.body.interaction, {
+        optionId: "confirm",
+      }),
+      mode: "auto",
+    };
     const result = await post("chat-mcp", payload);
     expect(result.body.status).toBe("failed");
     expect((await post("chat-mcp", payload)).body).toEqual(result.body);
@@ -926,7 +938,7 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
     ).toBe(1);
   });
 
-  it("automatically persists proposals and prohibits direct creation without client intent", async () => {
+  it("persists explicit legacy proposals, rejects their direct writes, and allows ordinary Auto creation", async () => {
     vi.stubEnv("A2UI_TASK_PROPOSALS_ENABLED", "true");
     const conversationId = await create();
     const writeSpy = vi.spyOn(taskWriteService, "create");
@@ -950,6 +962,7 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
       requestId: randomUUID(),
       userInput: "Draft reading plan",
       mode: "ask",
+      intent: "task_proposal",
     });
 
     expect(proposalTurn.body.status).toBe("completed");
@@ -976,7 +989,7 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
       ),
     ).toBe(true);
 
-    // 2. Repeat after a clarification answer that omits intent
+    // 2. Preserve the explicit legacy proposal contract after clarification.
     completion.mockResolvedValueOnce(
       tool("grill_user", {
         question: "Select focus area",
@@ -991,10 +1004,11 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
       requestId: randomUUID(),
       userInput: "Plan subjects",
       mode: "ask",
+      intent: "task_proposal",
     });
     expect(menuResult.body.interaction).toBeDefined();
 
-    // Client answers menu without specifying intent
+    // Client keeps the explicit legacy proposal intent.
     completion
       .mockResolvedValueOnce(
         tool("orbit_create_task", {
@@ -1008,15 +1022,15 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
         }),
       );
 
-    const answerTurn = await post(
-      "chat-mcp",
-      choose(
+    const answerTurn = await post("chat-mcp", {
+      ...choose(
         conversationId,
         menuResult.body.interaction,
         { optionId: "opt-2" },
         "Science",
       ),
-    );
+      intent: "task_proposal",
+    });
 
     expect(answerTurn.body.status).toBe("completed");
     expect(answerTurn.body.proposal).toBeDefined();
@@ -1039,6 +1053,7 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
       conversationId,
       requestId: randomUUID(),
       userInput: "Create ordinary task",
+      mode: "auto",
     });
 
     expect(normalTurn.body.status).toBe("completed");

@@ -69,7 +69,7 @@ function makeFormBlock(): Extract<StoredReplyBlock, { kind: "ui" }> {
           {
             id: "root",
             component: "Column",
-            children: ["banner", "titleInput", "saveBtn"],
+            children: ["banner", "titleInput", "prioritySelect", "saveBtn"],
             gap: "md",
           },
           {
@@ -86,6 +86,13 @@ function makeFormBlock(): Extract<StoredReplyBlock, { kind: "ui" }> {
             fieldKey: "taskTitle",
           },
           {
+            id: "prioritySelect",
+            component: "Select",
+            label: "Priority",
+            formKey: "edit",
+            fieldKey: "taskPriority",
+          },
+          {
             id: "saveBtn",
             component: "Button",
             label: "Save changes",
@@ -100,6 +107,7 @@ function makeFormBlock(): Extract<StoredReplyBlock, { kind: "ui" }> {
             purpose: "task.edit",
             fields: {
               title: "taskTitle",
+              priority: "taskPriority",
             },
           },
         },
@@ -124,6 +132,7 @@ function makeFormBlock(): Extract<StoredReplyBlock, { kind: "ui" }> {
         edit: {
           values: {
             taskTitle: "Original",
+            taskPriority: "Medium",
           },
           baseUpdatedAt: "2026-11-28T00:00:00.000Z",
         },
@@ -179,7 +188,13 @@ describe("replySurfaceUpdateService", () => {
           {
             id: "root",
             component: "Column",
-            children: ["banner", "metricsCard", "titleInput", "saveBtn"],
+            children: [
+              "banner",
+              "metricsCard",
+              "titleInput",
+              "prioritySelect",
+              "saveBtn",
+            ],
             gap: "md",
           },
           {

@@ -228,10 +228,20 @@ describe("httpClient", () => {
     await expect(axiosInstance.post("/api/tasks", {})).rejects.toMatchObject({
       name: "ApiError",
       status: 400,
+      code: undefined,
       serverCode: "COMMON_INVALID_PAYLOAD",
       details: [
         { fieldName: "values.taskTitle", message: "Title is required" },
       ],
+    });
+
+    mock.onPost("/api/tasks-timeout").timeout();
+    await expect(
+      axiosInstance.post("/api/tasks-timeout", {}),
+    ).rejects.toMatchObject({
+      name: "ApiError",
+      kind: "timeout",
+      code: "ECONNABORTED",
     });
   });
 });

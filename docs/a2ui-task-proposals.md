@@ -110,6 +110,20 @@ The shared fixture lives inside the frontend package so its tests can be type-ch
 
 - **Environment Flags & Defaults**:
   - `CHAT_BLOCK_MESSAGES_ENABLED` (default `false`): enables versioned `blocks` assistant replies, `emit_reply_block`, and multi-surface persistence/hydration across snapshots and history (`playwright.blocks.config.ts`).
-  - `A2UI_FORMS_ENABLED` (default `false`, requires `A2UI_INTERACTIVE_ENABLED=true`): enables `urn:orbit:a2ui:interactive:v2` accessible controls (`Input`, `Select`, `Slider`) and receipt-backed `task.update` (with `expectedUpdatedAt` `409 TASK_VERSION_CONFLICT` detection) plus read-only `tasks.preview` queries (`playwright.forms.config.ts`).
+  - `A2UI_FORMS_ENABLED` (default `false`, requires `A2UI_COMPOSITION_ENABLED=true` and `A2UI_INTERACTIVE_ENABLED=true`): enables `urn:orbit:a2ui:interactive:v2` accessible controls (`Input`, `Select`, `Slider`) with complete purpose field maps (`task.edit`: `title`, `priority`; `tasks.preview`: `search`, `status`, `limit`), `{ requestId, actionId, values, baseUpdatedAt }` submission mapped server-side to `expectedUpdatedAt` (`409 TASK_VERSION_CONFLICT`), discriminated `kind: "task.update" | "tasks.preview"` responses, and read-only `tasks.preview` queries. Manual live verification uses `ORBIT_MCP_TEST_MONGO_URI=mongodb://127.0.0.1:27034/ A2UI_FORMS_ENABLED=true CHAT_BLOCK_MESSAGES_ENABLED=true pnpm exec tsx scripts/seed-interactive-action-test.ts serve` paired with `ORBIT_LIVE_FRONTEND_PORT=5011 pnpm exec playwright test --config playwright.forms.config.ts`.
   - `A2UI_PROGRESSIVE_ENABLED` (default `false`, requires `CHAT_BLOCK_MESSAGES_ENABLED=true`): enables Stage P-A single-sequence durable SSE commits, `<= 16 KiB` SHA-256 verified `reply.part` / `reply.block.committed` block transfers, and pre-completion block visibility (`reply-provider-fixture.ts`).
   - `A2UI_SURFACE_UPDATES_ENABLED` (default `false`, requires `A2UI_PROGRESSIVE_ENABLED=true`): enables Stage P-B `update_reply_surface` / `surface.updated` presentation updates over a persistent `A2uiHost` `MessageProcessor` with shadow validation, baseline retention on invalid patches, apply-error quarantine, and dirty form value/focus preservation (`playwright.progressive.config.ts`).
+
+## Workspace previews and removed search form
+
+Ordinary Ask changes now use the server-owned `urn:orbit:a2ui:workspace:v1` change preview, including task updates/deletions and Project/Category workflows. Explicit Task Proposal requests keep the Confirm/Cancel flow documented above. Auto executes clear requests; both modes clarify missing essential details. Direct contextual action clicks execute without another approval preview.
+
+The task search/status/result-limit form has been removed. The agent uses read tools and text/Markdown tables for results. New singular/block authoring rejects `tasks.preview` forms, and historical preview-only/mixed surfaces no longer render those controls or issue hidden queries. Legacy v2 query contracts remain readable for compatibility; genuine task-edit forms continue working.
+
+For a disposable local API/provider fixture, run from backend:
+
+```bash
+ORBIT_MCP_TEST_MONGO_URI=mongodb://127.0.0.1:27034/ pnpm exec tsx scripts/seed-workspace-test.ts
+```
+
+Then from frontend run `pnpm exec playwright test --config playwright.workspace.config.ts`. It starts a fresh frontend on 5011 against the fixture API on 4011 and deterministic provider on 4012. It performs real application writes in its unique `orbit_workspace_browser_*` database, never an external model call. Stop the seed with SIGTERM/SIGINT to drop only its disposable database and remove `/tmp/orbit_workspace_seed.json`. Keep these ports free; do not stop normal app services.

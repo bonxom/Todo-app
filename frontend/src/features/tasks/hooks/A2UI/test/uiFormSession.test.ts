@@ -103,4 +103,59 @@ describe("uiFormSession pure helpers and bounded draft cache", () => {
     const res = storeUiFormSession(map, "conv-big", "s2", s2);
     expect(res.ok).toBe(false);
   });
+
+  it("accounts for frozen pending payloads and results in the 64 KiB cap and never evicts active or pending sessions", () => {
+    const map = new Map<
+      string,
+      | ReturnType<typeof createUiFormSession>
+      | {
+          forms: Record<string, ReturnType<typeof createUiFormSession>>;
+          results: Record<string, unknown[]>;
+        }
+    >();
+    const bigTitle = "y".repeat(34 * 1024);
+    const dirty = editUiFormField(
+      createUiFormSession({ title: "a" }),
+      "title",
+      bigTitle,
+    );
+    expect(storeUiFormSession(map, "conv-cap", "s1", dirty).ok).toBe(true);
+
+    // Freezing doubles serialized size (values + baseline + pending.values) -> exceeds 64 KiB
+    const frozen = freezeUiFormSubmit(dirty, {
+      requestId: requestIdFixture,
+      actionId: actionIdFixture,
+    });
+    const frozenRes = storeUiFormSession(map, "conv-cap", "s1", frozen);
+    expect(frozenRes).toEqual({ ok: false, reason: "byte_limit" });
+    // Previous valid session remains intact
+    expect(map.get("s1")).toBe(dirty);
+
+    // Active clean session must not be evicted when activeSurfaceIds marks it active
+    const surfaceMap = new Map<
+      string,
+      ReturnType<typeof createUiFormSession>
+    >();
+    for (let i = 0; i < MAX_FORM_SURFACE_SESSIONS; i++) {
+      const base = createUiFormSession({ title: `T${i}` });
+      const entry =
+        i === 0
+          ? base // clean but active!
+          : freezeUiFormSubmit(base, {
+              requestId: requestIdFixture,
+              actionId: actionIdFixture,
+            });
+      storeUiFormSession(surfaceMap, "conv-active", `surf-${i}`, entry);
+    }
+    const activeIds = new Set(["surf-0"]);
+    const refusedActive = storeUiFormSession(
+      surfaceMap,
+      "conv-active",
+      "surf-21",
+      createUiFormSession({ title: "New" }),
+      { activeSurfaceIds: activeIds },
+    );
+    expect(refusedActive).toEqual({ ok: false, reason: "surface_limit" });
+    expect(surfaceMap.has("surf-0")).toBe(true);
+  });
 });
