@@ -448,10 +448,9 @@ test.describe("V2 Calendar Redesign", () => {
     const mobileScroller = page.getByTestId("v2-week-detail");
     await expect(mobileScroller).toBeVisible();
     await page.waitForTimeout(150);
-    // Mobile horizontally centers Today's column automatically.
-    await expect
-      .poll(() => mobileScroller.evaluate((el) => el.scrollLeft))
-      .toBeGreaterThan(0);
+    // Mobile renders 7-day tap strip + full-width 1-day timeline with zero horizontal scroll.
+    await expect(page.getByTestId("v2-week-mobile-day-strip")).toBeVisible();
+    await expect(page.locator(".v2-timeline-day")).toHaveCount(1);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
