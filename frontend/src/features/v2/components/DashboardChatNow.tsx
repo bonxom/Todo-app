@@ -96,13 +96,13 @@ export default function DashboardChatNow({
               <h2 className="text-base font-bold tracking-tight text-[var(--v2-ink)] truncate">
                 {t("chatNowTitle")}
               </h2>
-              <p className="text-xs text-[var(--v2-muted)] truncate">
+              <p className="hidden sm:block text-xs text-[var(--v2-muted)] truncate">
                 {t("chatNowSubtitle")}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="v2-mobile-hscroll flex w-full sm:w-auto flex-nowrap overflow-x-auto items-center gap-1.5 pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {starters.map((starter) => {
               const Icon = starter.icon;
               return (
@@ -110,7 +110,7 @@ export default function DashboardChatNow({
                   key={starter.id}
                   type="button"
                   onClick={() => handoffToAgents(starter.label)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--v2-border)] bg-[var(--v2-shell-fill)] px-3 py-1.5 text-xs font-medium text-[var(--v2-ink)] transition-colors hover:border-[var(--v2-accent)] hover:bg-[var(--v2-input-fill)] cursor-pointer"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--v2-border)] bg-[var(--v2-shell-fill)] px-3 py-1.5 text-xs font-medium text-[var(--v2-ink)] whitespace-nowrap transition-colors hover:border-[var(--v2-accent)] hover:bg-[var(--v2-input-fill)] cursor-pointer"
                 >
                   <Icon
                     size={13}

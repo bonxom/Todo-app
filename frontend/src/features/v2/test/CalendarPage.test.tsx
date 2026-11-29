@@ -316,6 +316,40 @@ describe("V2 calendar", () => {
     expect(editor).toHaveAttribute("data-due", "2026-11-17T15:00");
   });
 
+  it("uses 1-day and 3-day focus modes with a 7-day strip on mobile Week Detail", async () => {
+    const originalMatchMedia = window.matchMedia;
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query === "(max-width: 639px)",
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
+    try {
+      const user = userEvent.setup();
+      const { container } = renderWithProviders(<CalendarPage />, {
+        initialEntries: ["/v2/calendar"],
+      });
+
+      await user.click(screen.getByRole("button", { name: "Week" }));
+      expect(
+        screen.getByTestId("v2-week-mobile-day-strip"),
+      ).toBeInTheDocument();
+      expect(container.querySelectorAll(".v2-timeline-day")).toHaveLength(1);
+
+      await user.click(screen.getByRole("button", { name: "3 days" }));
+      expect(container.querySelectorAll(".v2-timeline-day")).toHaveLength(3);
+    } finally {
+      vi.stubGlobal("matchMedia", originalMatchMedia);
+    }
+  });
+
   it("opens task details from a timeline block", async () => {
     const user = userEvent.setup();
     renderWithProviders(<CalendarPage />, { initialEntries: ["/v2/calendar"] });

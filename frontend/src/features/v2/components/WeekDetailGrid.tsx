@@ -18,7 +18,20 @@ import {
   WORK_START_MINUTE,
   computeSmartScrollMinute,
 } from "../calendar/weekDetailScroll";
+import { pickMobileVisibleDays } from "../calendar/mobileCalendarDays";
 import CalendarTaskCard from "./CalendarTaskCard";
+
+const MOBILE_TIMELINE_QUERY = "(max-width: 639px)";
+
+function readIsMobileTimeline(): boolean {
+  if (
+    typeof window === "undefined" ||
+    typeof window.matchMedia !== "function"
+  ) {
+    return false;
+  }
+  return window.matchMedia(MOBILE_TIMELINE_QUERY).matches;
+}
 
 export const SLOT_MINUTES = 30;
 export const SLOT_HEIGHT = 24;
@@ -180,6 +193,13 @@ export default function WeekDetailGrid({
     grabOffsetMinutes: number;
   } | null>(null);
   const [now, setNow] = useState(() => new Date());
+  const [isMobileCompact, setIsMobileCompact] = useState(readIsMobileTimeline);
+  const [mobileSpan, setMobileSpan] = useState<1 | 3>(1);
+  const [mobileSelection, setMobileSelection] = useState<{
+    weekKey: string;
+    nonce: number;
+    dayKey: string;
+  } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const userHasScrolledRef = useRef(false);
@@ -224,11 +244,53 @@ export default function WeekDetailGrid({
     return () => window.clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return undefined;
+    }
+    const mq = window.matchMedia(MOBILE_TIMELINE_QUERY);
+    const sync = (event: MediaQueryListEvent | MediaQueryList) =>
+      setIsMobileCompact(event.matches);
+    sync(mq);
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
   const weekKey = days[0]?.date.toISOString() ?? "";
   const isCurrentWeek = useMemo(
     () => days.some(({ date }) => dayKeyOf(date) === todayKey),
     [days, dayKeyOf, todayKey],
   );
+
+  const defaultMobileKey = isCurrentWeek
+    ? todayKey
+    : days[0]
+      ? dayKeyOf(days[0].date)
+      : "";
+  const activeMobileDayKey =
+    mobileSelection &&
+    mobileSelection.weekKey === weekKey &&
+    mobileSelection.nonce === scrollResetNonce &&
+    days.some(({ date }) => dayKeyOf(date) === mobileSelection.dayKey)
+      ? mobileSelection.dayKey
+      : defaultMobileKey;
+
+  const displayedDays = useMemo(
+    () =>
+      isMobileCompact
+        ? pickMobileVisibleDays(days, activeMobileDayKey, mobileSpan, dayKeyOf)
+        : days,
+    [isMobileCompact, days, activeMobileDayKey, mobileSpan, dayKeyOf],
+  );
+  const isTodayVisible = useMemo(
+    () => displayedDays.some(({ date }) => dayKeyOf(date) === todayKey),
+    [displayedDays, dayKeyOf, todayKey],
+  );
+  const gutterWidth = isMobileCompact ? 50 : 56;
+  const gridTemplateColumns = `${gutterWidth}px repeat(${displayedDays.length}, minmax(0, 1fr))`;
 
   const laidOutByDay = useMemo(() => {
     const map = new Map<string, PlacedTask[]>();
@@ -395,6 +457,107 @@ export default function WeekDetailGrid({
         setDropPreview(null);
       }}
     >
+      {isMobileCompact && (
+        <div
+          data-testid="v2-week-mobile-day-strip"
+          className="v2-week-mobile-strip flex items-center gap-[6px] [border-bottom:1px_solid_var(--v2-border)] [background:var(--v2-surface-solid)] px-[10px] py-[8px]"
+        >
+          <div className="grid flex-1 min-w-0 grid-cols-7 gap-[2px]">
+            {days.map(({ date }) => {
+              const key = dayKeyOf(date);
+              const isToday = key === todayKey;
+              const isSelected = key === activeMobileDayKey;
+              const hasTasks = (tasksByDay.get(key)?.length ?? 0) > 0;
+              return (
+                <button
+                  key={date.toISOString()}
+                  type="button"
+                  onClick={() =>
+                    setMobileSelection({
+                      weekKey,
+                      nonce: scrollResetNonce,
+                      dayKey: key,
+                    })
+                  }
+                  aria-pressed={isSelected}
+                  aria-current={isToday ? "date" : undefined}
+                  className={`flex min-h-[44px] flex-col items-center justify-center gap-[2px] rounded-[12px] px-[2px] py-[4px] cursor-pointer motion-safe:transition-colors ${
+                    isSelected
+                      ? "[background:var(--v2-accent)] text-[var(--v2-accent-ink)] shadow-[0_2px_8px_-2px_var(--v2-accent)]"
+                      : isToday
+                        ? "[background:color-mix(in_srgb,var(--v2-accent)_12%,transparent)] text-[var(--v2-accent)]"
+                        : "text-[var(--v2-ink)] hover:[background:var(--v2-shell-fill)]"
+                  }`}
+                >
+                  <span
+                    className={`text-[9px] font-semibold uppercase tracking-[0.04em] ${
+                      isSelected
+                        ? "text-[var(--v2-accent-ink)]/90"
+                        : "text-[var(--v2-muted)]"
+                    }`}
+                  >
+                    {weekdayFormat.format(date)}
+                  </span>
+                  <span
+                    className={`text-[13px] font-semibold leading-none tabular-nums ${
+                      isSelected
+                        ? "text-[var(--v2-accent-ink)]"
+                        : isToday
+                          ? "text-[var(--v2-accent)]"
+                          : "text-[var(--v2-ink)]"
+                    }`}
+                  >
+                    {date.getDate()}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`h-[4px] w-[4px] rounded-full ${
+                      hasTasks
+                        ? isSelected
+                          ? "bg-[var(--v2-accent-ink)]"
+                          : "bg-[var(--v2-accent)]"
+                        : "bg-transparent"
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+          <div
+            className="inline-flex shrink-0 flex-col gap-[2px] rounded-[12px] [border:1px_solid_var(--v2-border)] [background:var(--v2-input-fill)] p-[2px]"
+            role="group"
+            aria-label={t("mobileTimelineSpanLabel", { ns: "v2" })}
+          >
+            <button
+              type="button"
+              onClick={() => setMobileSpan(1)}
+              aria-pressed={mobileSpan === 1}
+              aria-label={t("mobileDayView", { ns: "v2" })}
+              className={`min-h-[20px] rounded-[8px] px-[7px] py-[2px] text-[10px] font-semibold cursor-pointer ${
+                mobileSpan === 1
+                  ? "[background:var(--v2-surface-solid)] text-[var(--v2-accent)] shadow-xs"
+                  : "text-[var(--v2-muted)]"
+              }`}
+            >
+              {t("mobileDayShort", { ns: "v2" })}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileSpan(3)}
+              aria-pressed={mobileSpan === 3}
+              aria-label={t("mobileThreeDayView", { ns: "v2" })}
+              className={`min-h-[20px] rounded-[8px] px-[7px] py-[2px] text-[10px] font-semibold cursor-pointer ${
+                mobileSpan === 3
+                  ? "[background:var(--v2-surface-solid)] text-[var(--v2-accent)] shadow-xs"
+                  : "text-[var(--v2-muted)]"
+              }`}
+            >
+              {t("mobileThreeDayShort", { ns: "v2" })}
+            </button>
+          </div>
+        </div>
+      )}
+
       <div
         className="v2-timeline-scroll flex-1 min-h-0 overflow-auto [background:var(--v2-input-fill)]"
         ref={scrollRef}
@@ -406,26 +569,33 @@ export default function WeekDetailGrid({
           }
         }}
       >
-        <div className="v2-timeline min-w-[740px]">
+        <div
+          className={`v2-timeline ${isMobileCompact ? "min-w-0 w-full" : "min-w-[740px]"}`}
+        >
           <div
             ref={headerRef}
-            className="v2-timeline-head sticky top-[0] z-10 grid grid-cols-[56px_repeat(7,minmax(0,1fr))] [border-bottom:1px_solid_var(--v2-border)] [background:var(--v2-surface-solid)]"
+            className="v2-timeline-head sticky top-[0] z-10 grid [border-bottom:1px_solid_var(--v2-border)] [background:var(--v2-surface-solid)]"
+            style={{ gridTemplateColumns }}
           >
             <div
               className="v2-timeline-gutter-head sticky left-0 z-11 [background:var(--v2-surface-solid)] [border-right:1px_solid_var(--v2-border)]"
               aria-hidden="true"
             />
-            {days.map(({ date }) => {
+            {displayedDays.map(({ date }) => {
               const isToday = dayKeyOf(date) === todayKey;
               return (
                 <button
                   key={date.toISOString()}
                   type="button"
-                  className="v2-timeline-day-head flex flex-col items-center justify-center gap-[3px] min-h-[54px] p-[6px_4px] [background:none]
+                  className={`v2-timeline-day-head flex items-center justify-center [background:none]
                   cursor-pointer motion-safe:transition-colors hover:[background:var(--v2-shell-fill)]
                   [&_span:first-child]:text-[10px] [&_span:first-child]:font-semibold [&_span:first-child]:[letter-spacing:0.07em]
                   [&_span:first-child]:uppercase [&_span:first-child]:text-[var(--v2-muted)]
-                  [&[data-today=true]_span:first-child]:text-[var(--v2-accent)]"
+                  [&[data-today=true]_span:first-child]:text-[var(--v2-accent)] ${
+                    isMobileCompact && mobileSpan === 1
+                      ? "flex-row gap-[8px] min-h-[40px] px-[8px] py-[4px]"
+                      : "flex-col gap-[3px] min-h-[54px] p-[6px_4px]"
+                  }`}
                   data-today={isToday}
                   aria-current={isToday ? "date" : undefined}
                   onClick={() => onOpenDay(date)}
@@ -446,20 +616,28 @@ export default function WeekDetailGrid({
           </div>
 
           <div
-            className="v2-timeline-body relative grid grid-cols-[56px_repeat(7,minmax(0,1fr))]"
-            style={{ height: TOTAL_HEIGHT }}
+            className="v2-timeline-body relative grid"
+            style={{ height: TOTAL_HEIGHT, gridTemplateColumns }}
           >
-            {/* Off-hours shading bands (00:00-08:00 and 18:00-24:00) spanning all 7 day columns */}
+            {/* Off-hours shading bands (00:00-08:00 and 18:00-24:00) spanning all visible day columns */}
             <div
-              className="v2-timeline-off-hours pointer-events-none absolute right-0 left-[56px] z-1"
+              className="v2-timeline-off-hours pointer-events-none absolute right-0 z-1"
               data-band="early"
-              style={{ top: 0, height: earlyOffHoursHeight }}
+              style={{
+                left: gutterWidth,
+                top: 0,
+                height: earlyOffHoursHeight,
+              }}
               aria-hidden="true"
             />
             <div
-              className="v2-timeline-off-hours pointer-events-none absolute right-0 left-[56px] z-1"
+              className="v2-timeline-off-hours pointer-events-none absolute right-0 z-1"
               data-band="late"
-              style={{ top: lateOffHoursTop, height: lateOffHoursHeight }}
+              style={{
+                left: gutterWidth,
+                top: lateOffHoursTop,
+                height: lateOffHoursHeight,
+              }}
               aria-hidden="true"
             />
 
@@ -470,7 +648,7 @@ export default function WeekDetailGrid({
               {SLOTS.map((slot) => {
                 const isHour = slot.minute % 60 === 0;
                 const nearNowBadge =
-                  isCurrentWeek && Math.abs(slot.minute - nowMinute) <= 18;
+                  isTodayVisible && Math.abs(slot.minute - nowMinute) <= 18;
                 return (
                   <div
                     key={slot.minute}
@@ -487,7 +665,7 @@ export default function WeekDetailGrid({
                   </div>
                 );
               })}
-              {isCurrentWeek && (
+              {isTodayVisible && (
                 <span
                   className="v2-timeline-now-badge pointer-events-none absolute right-[4px] z-6 -translate-y-1/2 rounded-[var(--v2-radius-pill)] [background:var(--v2-accent)] px-[5px] py-[1px] text-[9px] font-semibold leading-tight text-[var(--v2-accent-ink)] tabular-nums shadow-[0_1px_4px_rgb(0_0_0_/_18%)]"
                   style={{ top: nowTop }}
@@ -501,7 +679,7 @@ export default function WeekDetailGrid({
               )}
             </div>
 
-            {days.map(({ date }) => {
+            {displayedDays.map(({ date }) => {
               const key = dayKeyOf(date);
               const isToday = key === todayKey;
               const laidOut = laidOutByDay.get(key) ?? [];

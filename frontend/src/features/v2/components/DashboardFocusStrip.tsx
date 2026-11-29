@@ -36,7 +36,7 @@ export default function DashboardFocusStrip({
           <h2 className="text-base font-bold tracking-tight text-[var(--v2-ink)]">
             {t("todayFocusTitle")}
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--v2-muted)]">
+          <p className="mt-0.5 hidden sm:block text-xs text-[var(--v2-muted)]">
             {t("todayFocusSubtitle")}
           </p>
         </div>
@@ -54,9 +54,9 @@ export default function DashboardFocusStrip({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <div className="v2-mobile-hscroll flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 -mx-1 px-1 md:grid md:grid-cols-3 md:overflow-visible md:pb-0 md:mx-0 md:px-0">
         {/* Bucket 1: Overdue & High Priority */}
-        <article className="flex flex-col justify-between gap-2.5 rounded-2xl border border-[var(--v2-border)] bg-[var(--v2-input-fill)] p-3.5">
+        <article className="min-w-[82%] sm:min-w-[62%] md:min-w-0 snap-start flex flex-col justify-between gap-2.5 rounded-2xl border border-[var(--v2-border)] bg-[var(--v2-input-fill)] p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--v2-warning)_16%,transparent)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--v2-warning)]">
               <AlertTriangle size={12} aria-hidden="true" />
@@ -87,7 +87,7 @@ export default function DashboardFocusStrip({
         </article>
 
         {/* Bucket 2: In Progress Now */}
-        <article className="flex flex-col justify-between gap-2.5 rounded-2xl border border-[var(--v2-border)] bg-[var(--v2-input-fill)] p-3.5">
+        <article className="min-w-[82%] sm:min-w-[62%] md:min-w-0 snap-start flex flex-col justify-between gap-2.5 rounded-2xl border border-[var(--v2-border)] bg-[var(--v2-input-fill)] p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--v2-accent)_15%,transparent)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--v2-accent)]">
               <Clock size={12} aria-hidden="true" />
@@ -125,7 +125,7 @@ export default function DashboardFocusStrip({
         </article>
 
         {/* Bucket 3: Pending Queue */}
-        <article className="flex flex-col justify-between gap-2.5 rounded-2xl border border-[var(--v2-border)] bg-[var(--v2-input-fill)] p-3.5">
+        <article className="min-w-[82%] sm:min-w-[62%] md:min-w-0 snap-start flex flex-col justify-between gap-2.5 rounded-2xl border border-[var(--v2-border)] bg-[var(--v2-input-fill)] p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--v2-success)_15%,transparent)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--v2-success)]">
               <ListChecks size={12} aria-hidden="true" />

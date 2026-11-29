@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { X, RefreshCw, AlertCircle, Calendar } from "lucide-react";
 import {
@@ -32,6 +32,15 @@ export default function StatisticsActivity({
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
   const [hoveredCell, setHoveredCell] = useState<HeatmapCell | null>(null);
   const cellRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const heatmapScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = heatmapScrollRef.current;
+    if (!el) return;
+    if (el.scrollWidth > el.clientWidth) {
+      el.scrollLeft = el.scrollWidth - el.clientWidth;
+    }
+  }, [dailyStats.length]);
 
   const heatmapModel = useMemo(
     () => createHeatmapModel(dailyStats, 365),
@@ -161,6 +170,7 @@ export default function StatisticsActivity({
 
       {/* Heatmap Grid Region with Weekdays column and Month Headers */}
       <div
+        ref={heatmapScrollRef}
         className="v2-statistics-heatmap-container w-full max-w-full overflow-x-auto p-[0.5rem_0.25rem_0.75rem] min-w-[0] [scrollbar-width:thin]"
         tabIndex={0}
         role="region"

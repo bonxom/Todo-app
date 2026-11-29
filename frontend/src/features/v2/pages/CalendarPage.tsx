@@ -271,17 +271,16 @@ export default function CalendarPage() {
 
   const viewTabs = (
     <div
-      className="v2-agent-tabs inline-flex flex-wrap max-w-full gap-[3px] p-[3px] [border:1px_solid_var(--v2-border)] rounded-[var(--v2-radius-pill)] v2-calendar-views"
+      className="v2-agent-tabs inline-flex flex-wrap max-w-full min-w-0 gap-[3px] p-[3px] [border:1px_solid_var(--v2-border)] rounded-[var(--v2-radius-pill)] v2-calendar-views [@media(max-width:639px)]:flex-1 [@media(max-width:639px)]:flex-nowrap"
       role="group"
       aria-label={t("calendarViewLabel")}
     >
       <button
         type="button"
-        className="v2-agent-tab inline-flex items-center gap-[6px] min-h-[32px] px-[12px] py-[5px] text-[12px] font-medium rounded-[var(--v2-radius-pill)] whitespace-nowrap
+        className="v2-agent-tab inline-flex items-center justify-center gap-[6px] min-h-[32px] px-[12px] [@media(max-width:639px)]:px-[6px] py-[5px] text-[12px] [@media(max-width:639px)]:text-[11px] font-medium rounded-[var(--v2-radius-pill)] whitespace-nowrap
           [transition:color_140ms_ease,background_140ms_ease] [&[data-active=true]]:[background:var(--v2-input-fill)]
           [&[data-active=true]]:[box-shadow:var(--v2-shadow-sm)] [&[data-active=true]]:font-semibold
-          [@media(prefers-reduced-motion:reduce)]:[transition:none] [@media(max-width:640px)]:flex-auto
-          [@media(max-width:640px)]:justify-center"
+          [@media(prefers-reduced-motion:reduce)]:[transition:none] [@media(max-width:639px)]:flex-1"
         data-active={viewMode === "week"}
         aria-pressed={viewMode === "week"}
         onClick={() => selectViewMode("week")}
@@ -290,11 +289,10 @@ export default function CalendarPage() {
       </button>
       <button
         type="button"
-        className="v2-agent-tab inline-flex items-center gap-[6px] min-h-[32px] px-[12px] py-[5px] text-[12px] font-medium rounded-[var(--v2-radius-pill)] whitespace-nowrap
+        className="v2-agent-tab inline-flex items-center justify-center gap-[6px] min-h-[32px] px-[12px] [@media(max-width:639px)]:px-[6px] py-[5px] text-[12px] [@media(max-width:639px)]:text-[11px] font-medium rounded-[var(--v2-radius-pill)] whitespace-nowrap
           [transition:color_140ms_ease,background_140ms_ease] [&[data-active=true]]:[background:var(--v2-input-fill)]
           [&[data-active=true]]:[box-shadow:var(--v2-shadow-sm)] [&[data-active=true]]:font-semibold
-          [@media(prefers-reduced-motion:reduce)]:[transition:none] [@media(max-width:640px)]:flex-auto
-          [@media(max-width:640px)]:justify-center"
+          [@media(prefers-reduced-motion:reduce)]:[transition:none] [@media(max-width:639px)]:flex-1"
         data-active={viewMode === "month"}
         aria-pressed={viewMode === "month"}
         onClick={() => selectViewMode("month")}
@@ -303,11 +301,10 @@ export default function CalendarPage() {
       </button>
       <button
         type="button"
-        className="v2-agent-tab inline-flex items-center gap-[6px] min-h-[32px] px-[12px] py-[5px] text-[12px] font-medium rounded-[var(--v2-radius-pill)] whitespace-nowrap
+        className="v2-agent-tab inline-flex items-center justify-center gap-[6px] min-h-[32px] px-[12px] [@media(max-width:639px)]:px-[6px] py-[5px] text-[12px] [@media(max-width:639px)]:text-[11px] font-medium rounded-[var(--v2-radius-pill)] whitespace-nowrap
           [transition:color_140ms_ease,background_140ms_ease] [&[data-active=true]]:[background:var(--v2-input-fill)]
           [&[data-active=true]]:[box-shadow:var(--v2-shadow-sm)] [&[data-active=true]]:font-semibold
-          [@media(prefers-reduced-motion:reduce)]:[transition:none] [@media(max-width:640px)]:flex-auto
-          [@media(max-width:640px)]:justify-center"
+          [@media(prefers-reduced-motion:reduce)]:[transition:none] [@media(max-width:639px)]:flex-1"
         data-active={viewMode === "timeline"}
         aria-pressed={viewMode === "timeline"}
         onClick={() => selectViewMode("timeline")}
@@ -320,11 +317,12 @@ export default function CalendarPage() {
   const newTaskButton = (
     <button
       type="button"
-      className="v2-btn v2-btn-primary v2-calendar-new-btn [&:hover]:filter-[brightness(1.08)]"
+      className="v2-btn v2-btn-primary v2-calendar-new-btn shrink-0 [@media(max-width:639px)]:min-w-[36px] [@media(max-width:639px)]:px-[9px] [&:hover]:filter-[brightness(1.08)]"
       onClick={openNewTask}
+      aria-label={t("newTask")}
     >
-      <Plus size={15} aria-hidden="true" />
-      <span>{t("newTask")}</span>
+      <Plus size={16} className="shrink-0" aria-hidden="true" />
+      <span className="[@media(max-width:639px)]:sr-only">{t("newTask")}</span>
     </button>
   );
 
@@ -387,13 +385,13 @@ export default function CalendarPage() {
           }`}
         >
           <div
-            className="v2-calendar-toolbar flex items-center justify-between gap-x-[12px] gap-y-[8px] flex-wrap px-[16px] py-[10px] [@media(max-width:639px)]:px-[12px] [@media(max-width:639px)]:py-[8px] [@media(max-width:639px)]:gap-[8px] [border-bottom:1px_solid_var(--v2-border)]
-            [&_h2]:[font-family:var(--v2-font-heading)] [&_h2]:text-[18px] [&_h2]:[font-weight:650]
+            className="v2-calendar-toolbar flex items-center justify-between gap-x-[12px] gap-y-[8px] flex-wrap px-[16px] py-[10px] [@media(max-width:639px)]:px-[10px] [@media(max-width:639px)]:py-[8px] [@media(max-width:639px)]:gap-[8px] [border-bottom:1px_solid_var(--v2-border)]
+            [&_h2]:[font-family:var(--v2-font-heading)] [&_h2]:text-[18px] [@media(max-width:639px)]:[&_h2]:text-[15px] [&_h2]:[font-weight:650]
             [&_h2]:[letter-spacing:-0.015em] [&_h2]:m-0"
           >
-            <div className="v2-calendar-toolbar-left flex flex-wrap items-center gap-[10px] min-w-[0]">
+            <div className="v2-calendar-toolbar-left flex flex-wrap items-center gap-[10px] [@media(max-width:639px)]:w-full [@media(max-width:639px)]:flex-nowrap [@media(max-width:639px)]:justify-between [@media(max-width:639px)]:gap-[6px] min-w-[0]">
               <div
-                className="v2-calendar-nav inline-flex items-center gap-[2px] p-[3px] [border:1px_solid_var(--v2-border)] rounded-[var(--v2-radius-pill)]"
+                className="v2-calendar-nav inline-flex shrink-0 items-center gap-[2px] p-[3px] [border:1px_solid_var(--v2-border)] rounded-[var(--v2-radius-pill)]"
                 role="group"
                 aria-label={t("calendar")}
               >
@@ -421,25 +419,25 @@ export default function CalendarPage() {
                   <ChevronRight size={15} aria-hidden="true" />
                 </button>
               </div>
-              <h2 aria-live="polite" className="truncate">
+              <h2 aria-live="polite" className="truncate min-w-0">
                 {periodLabel}
               </h2>
-              <span className="v2-calendar-count inline-flex items-center gap-[5px] rounded-[var(--v2-radius-pill)] [border:1px_solid_var(--v2-border)] [background:var(--v2-input-fill)] px-[9px] py-[3px] text-[var(--v2-muted)] text-[11px] font-medium [font-variant-numeric:tabular-nums] whitespace-nowrap">
+              <span className="v2-calendar-count inline-flex items-center gap-[5px] rounded-[var(--v2-radius-pill)] [border:1px_solid_var(--v2-border)] [background:var(--v2-input-fill)] px-[9px] py-[3px] text-[var(--v2-muted)] text-[11px] font-medium [font-variant-numeric:tabular-nums] whitespace-nowrap [@media(max-width:639px)]:hidden">
                 <CalendarDays size={13} aria-hidden="true" />
                 {renderedTasks.length} {t("tasks")}
               </span>
             </div>
 
-            <div className="v2-calendar-toolbar-right flex flex-wrap items-center gap-[8px]">
+            <div className="v2-calendar-toolbar-right flex flex-wrap items-center gap-[8px] [@media(max-width:639px)]:w-full [@media(max-width:639px)]:flex-nowrap [@media(max-width:639px)]:justify-between [@media(max-width:639px)]:gap-[6px]">
               {viewMode === "week" && (
                 <div
-                  className="v2-agent-tabs inline-flex gap-[3px] p-[3px] [border:1px_solid_var(--v2-border)] rounded-[var(--v2-radius-pill)] v2-calendar-week-layouts"
+                  className="v2-agent-tabs inline-flex shrink-0 gap-[3px] p-[3px] [border:1px_solid_var(--v2-border)] rounded-[var(--v2-radius-pill)] v2-calendar-week-layouts"
                   role="group"
                   aria-label={t("weekLayoutLabel")}
                 >
                   <button
                     type="button"
-                    className="v2-agent-tab inline-flex items-center gap-[5px] min-h-[32px] px-[10px] py-[5px] text-[12px] font-medium rounded-[var(--v2-radius-pill)] whitespace-nowrap
+                    className="v2-agent-tab inline-flex items-center gap-[5px] min-h-[32px] px-[10px] [@media(max-width:639px)]:px-[8px] py-[5px] text-[12px] font-medium rounded-[var(--v2-radius-pill)] whitespace-nowrap
                     [transition:color_140ms_ease,background_140ms_ease] [&[data-active=true]]:[background:var(--v2-input-fill)]
                     [&[data-active=true]]:[box-shadow:var(--v2-shadow-sm)] [&[data-active=true]]:font-semibold
                     [@media(prefers-reduced-motion:reduce)]:[transition:none]"
@@ -447,12 +445,14 @@ export default function CalendarPage() {
                     aria-pressed={weekLayout === "detail"}
                     onClick={() => setWeekLayout("detail")}
                   >
-                    <LayoutGrid size={13} aria-hidden="true" />
-                    <span>{t("weekDetail")}</span>
+                    <LayoutGrid size={14} aria-hidden="true" />
+                    <span className="[@media(max-width:639px)]:sr-only">
+                      {t("weekDetail")}
+                    </span>
                   </button>
                   <button
                     type="button"
-                    className="v2-agent-tab inline-flex items-center gap-[5px] min-h-[32px] px-[10px] py-[5px] text-[12px] font-medium rounded-[var(--v2-radius-pill)] whitespace-nowrap
+                    className="v2-agent-tab inline-flex items-center gap-[5px] min-h-[32px] px-[10px] [@media(max-width:639px)]:px-[8px] py-[5px] text-[12px] font-medium rounded-[var(--v2-radius-pill)] whitespace-nowrap
                     [transition:color_140ms_ease,background_140ms_ease] [&[data-active=true]]:[background:var(--v2-input-fill)]
                     [&[data-active=true]]:[box-shadow:var(--v2-shadow-sm)] [&[data-active=true]]:font-semibold
                     [@media(prefers-reduced-motion:reduce)]:[transition:none]"
@@ -460,8 +460,10 @@ export default function CalendarPage() {
                     aria-pressed={weekLayout === "agenda"}
                     onClick={() => setWeekLayout("agenda")}
                   >
-                    <List size={13} aria-hidden="true" />
-                    <span>{t("weekAgenda")}</span>
+                    <List size={14} aria-hidden="true" />
+                    <span className="[@media(max-width:639px)]:sr-only">
+                      {t("weekAgenda")}
+                    </span>
                   </button>
                 </div>
               )}

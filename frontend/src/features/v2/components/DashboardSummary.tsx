@@ -150,7 +150,7 @@ export default function DashboardSummary({
                   </div>
                 )}
                 {card.sub && (
-                  <p className="text-xs text-[var(--v2-muted)] truncate">
+                  <p className="hidden sm:block text-xs text-[var(--v2-muted)] truncate">
                     {card.sub}
                   </p>
                 )}

@@ -50,12 +50,12 @@ export default function DashboardProjectsRail({
         </button>
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="v2-mobile-hscroll flex flex-row overflow-x-auto gap-2 pb-1 md:flex-col md:overflow-visible md:pb-0">
         <button
           type="button"
           aria-pressed={selectedProjectId === ""}
           onClick={() => onSelectProject("")}
-          className={`flex w-full items-center justify-between gap-2 rounded-xl border p-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
+          className={`flex shrink-0 md:shrink md:w-full items-center justify-between gap-2 rounded-xl border p-2.5 text-left text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
             selectedProjectId === ""
               ? "border-[var(--v2-accent)] bg-[var(--v2-input-fill)] text-[var(--v2-ink)]"
               : "border-[var(--v2-border)] bg-[var(--v2-shell-fill)] text-[var(--v2-muted)] hover:bg-[var(--v2-input-fill)] hover:text-[var(--v2-ink)]"
@@ -86,7 +86,7 @@ export default function DashboardProjectsRail({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => onSelectProject(isSelected ? "" : project._id)}
-                className={`flex w-full flex-col gap-2 rounded-xl border p-2.5 text-left transition-colors cursor-pointer ${
+                className={`flex shrink-0 min-w-[152px] max-w-[210px] md:min-w-0 md:max-w-none md:w-full flex-col gap-2 rounded-xl border p-2.5 text-left transition-colors cursor-pointer ${
                   isSelected
                     ? "border-[var(--v2-accent)] bg-[var(--v2-input-fill)]"
                     : "border-[var(--v2-border)] bg-[var(--v2-shell-fill)] hover:bg-[var(--v2-input-fill)]"

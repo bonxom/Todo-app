@@ -309,9 +309,9 @@ export default function StatisticsTrend({ dailyStats }: StatisticsTrendProps) {
           ))}
         </div>
 
-        <div className="v2-statistics-date-inputs flex items-center gap-[0.5rem] flex-wrap">
+        <div className="v2-statistics-date-inputs flex items-center gap-[0.5rem] flex-wrap [@media(max-width:600px)]:grid [@media(max-width:600px)]:grid-cols-2 [@media(max-width:600px)]:w-full">
           <label
-            className="v2-statistics-date-field flex items-center gap-[0.375rem] text-[0.8125rem] text-[var(--v2-muted)]"
+            className="v2-statistics-date-field flex items-center gap-[0.375rem] text-[0.8125rem] text-[var(--v2-muted)] [@media(max-width:600px)]:flex-col [@media(max-width:600px)]:items-stretch [@media(max-width:600px)]:gap-[0.25rem]"
             htmlFor="trend-range-start"
           >
             <span>{t("statisticsPage.from")}</span>
@@ -322,13 +322,13 @@ export default function StatisticsTrend({ dailyStats }: StatisticsTrendProps) {
               value={draftStart}
               onChange={(e) => handleStartChange(e.target.value)}
               max={draftEnd || todayKey}
-              className="v2-statistics-date-input p-[0.4rem_0.65rem] rounded-[0.5rem] [border:1px_solid_var(--v2-border)]
+              className="v2-statistics-date-input w-full p-[0.4rem_0.65rem] rounded-[0.5rem] [border:1px_solid_var(--v2-border)]
                 [transition:border-color_0.15s_ease,box-shadow_0.15s_ease] [&:focus]:[outline:2px_solid_var(--v2-accent)]
                 [&:focus]:outline-offset-[1px]"
             />
           </label>
           <label
-            className="v2-statistics-date-field flex items-center gap-[0.375rem] text-[0.8125rem] text-[var(--v2-muted)]"
+            className="v2-statistics-date-field flex items-center gap-[0.375rem] text-[0.8125rem] text-[var(--v2-muted)] [@media(max-width:600px)]:flex-col [@media(max-width:600px)]:items-stretch [@media(max-width:600px)]:gap-[0.25rem]"
             htmlFor="trend-range-end"
           >
             <span>{t("statisticsPage.to")}</span>
@@ -340,7 +340,7 @@ export default function StatisticsTrend({ dailyStats }: StatisticsTrendProps) {
               onChange={(e) => handleEndChange(e.target.value)}
               min={draftStart}
               max={todayKey}
-              className="v2-statistics-date-input p-[0.4rem_0.65rem] rounded-[0.5rem] [border:1px_solid_var(--v2-border)]
+              className="v2-statistics-date-input w-full p-[0.4rem_0.65rem] rounded-[0.5rem] [border:1px_solid_var(--v2-border)]
                 [transition:border-color_0.15s_ease,box-shadow_0.15s_ease] [&:focus]:[outline:2px_solid_var(--v2-accent)]
                 [&:focus]:outline-offset-[1px]"
             />
