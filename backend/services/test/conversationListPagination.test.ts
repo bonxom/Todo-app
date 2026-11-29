@@ -139,10 +139,7 @@ describe("conversation list pagination", () => {
       userId,
       sequence: { $gt: 0 },
       title: { $regex: "plan \\(v2\\)\\+", $options: "i" },
-      $or: [
-        { updatedAt: { $lt: t2 } },
-        { updatedAt: t2, _id: { $lt: "c-2" } },
-      ],
+      $or: [{ updatedAt: { $lt: t2 } }, { updatedAt: t2, _id: { $lt: "c-2" } }],
     });
     expect(page2.items.map((item) => item._id)).toEqual(["c-1"]);
     expect(page2.hasMore).toBe(false);
@@ -157,7 +154,9 @@ describe("conversation list pagination", () => {
         _id: "c-10",
         title: "Sprint chat",
         updatedAt,
-        contextProjectId: new mongoose.Types.ObjectId("507f1f77bcf86cd799439090"),
+        contextProjectId: new mongoose.Types.ObjectId(
+          "507f1f77bcf86cd799439090",
+        ),
       },
       {
         _id: "c-09",

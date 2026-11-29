@@ -3,13 +3,18 @@ import type { ChatCompletionMessageParam } from "openai/resources/chat/completio
 import { isTaskProposalsEnabled } from "../../config/A2UI/a2ui.js";
 import {
   UI_SKILL_IDS,
+  isBlockMessagesEnabled,
+  isProgressiveUiEnabled,
   isUiCompositionEnabled,
+  isUiFormsEnabled,
   isUiInteractiveEnabled,
 } from "../../config/A2UI/composition.js";
 import { getSkillRegistry } from "../../skills/registry.js";
 import { SkillError, type SkillRegistry } from "../../skills/types.js";
 import { createAgentSkillSession } from "../agentSkillService.js";
 import {
+  buildEmitReplyBlockTool,
+  buildPresentInteractiveUiTool,
   buildUiSkillRequirements,
   formatDeveloperUiSkillContext,
   parseInteractiveUiToolInput,
@@ -235,5 +240,73 @@ describe("agentUiCapability", () => {
       interactiveCompanionText,
     );
     expect(() => parseInteractiveUiToolInput(interactiveSpec)).not.toThrow();
+  });
+
+  it("defaults CHAT_BLOCK_MESSAGES_ENABLED to false and gates emit_reply_block skill requirements by emitted kind", async () => {
+    vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", undefined);
+    expect(isBlockMessagesEnabled()).toBe(false);
+
+    vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", "true");
+    vi.stubEnv("A2UI_COMPOSITION_ENABLED", "true");
+    vi.stubEnv("A2UI_INTERACTIVE_ENABLED", "true");
+    expect(isBlockMessagesEnabled()).toBe(true);
+
+    const registry = await getSkillRegistry();
+    const capability = resolveUiCapability(registry);
+    const reqs = buildUiSkillRequirements(registry, capability);
+    expect(reqs.get("emit_reply_block_readonly")?.length).toBeGreaterThan(0);
+    expect(reqs.get("emit_reply_block_interactive")?.length).toBeGreaterThan(0);
+    expect(formatDeveloperUiSkillContext(registry, capability)).toContain(
+      "emit_reply_block",
+    );
+  });
+
+  it("defaults A2UI_FORMS_ENABLED to false and gates v2 form guidance and schemas cleanly", async () => {
+    vi.stubEnv("A2UI_FORMS_ENABLED", undefined);
+    expect(isUiFormsEnabled()).toBe(false);
+
+    vi.stubEnv("A2UI_COMPOSITION_ENABLED", "true");
+    vi.stubEnv("A2UI_INTERACTIVE_ENABLED", "true");
+    vi.stubEnv("A2UI_FORMS_ENABLED", "false");
+
+    const registry = await getSkillRegistry();
+    const capability = resolveUiCapability(registry);
+    const disabledContext = formatDeveloperUiSkillContext(registry, capability);
+    expect(disabledContext).not.toContain("task.update");
+    expect(disabledContext).not.toContain("tasks.preview");
+
+    const disabledInteractiveTool = buildPresentInteractiveUiTool(false);
+    expect(JSON.stringify(disabledInteractiveTool)).not.toContain(
+      "tasks.preview",
+    );
+    const disabledBlockTool = buildEmitReplyBlockTool(true, false);
+    expect(JSON.stringify(disabledBlockTool)).not.toContain("tasks.preview");
+
+    vi.stubEnv("A2UI_FORMS_ENABLED", "true");
+    const enabledContext = formatDeveloperUiSkillContext(registry, capability);
+    expect(enabledContext).toContain("task.update");
+    expect(enabledContext).toContain("tasks.preview");
+    expect(enabledContext).toContain("Input");
+    expect(enabledContext).toContain("Select");
+    expect(enabledContext).toContain("Slider");
+
+    const enabledInteractiveTool = buildPresentInteractiveUiTool(true);
+    expect(JSON.stringify(enabledInteractiveTool)).toContain("task.update");
+    expect(JSON.stringify(enabledInteractiveTool)).toContain("tasks.preview");
+    const enabledBlockTool = buildEmitReplyBlockTool(true, true);
+    expect(JSON.stringify(enabledBlockTool)).toContain("tasks.preview");
+  });
+
+  it("defaults A2UI_PROGRESSIVE_ENABLED to false and requires CHAT_BLOCK_MESSAGES_ENABLED=true", () => {
+    vi.stubEnv("A2UI_PROGRESSIVE_ENABLED", undefined);
+    vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", undefined);
+    expect(isProgressiveUiEnabled()).toBe(false);
+
+    vi.stubEnv("A2UI_PROGRESSIVE_ENABLED", "true");
+    vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", "false");
+    expect(isProgressiveUiEnabled()).toBe(false);
+
+    vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", "true");
+    expect(isProgressiveUiEnabled()).toBe(true);
   });
 });

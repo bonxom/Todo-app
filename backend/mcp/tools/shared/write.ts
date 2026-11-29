@@ -5,6 +5,7 @@ import {
   type WriteOperation,
 } from "../../services/taskWriteService.js";
 import { AppError } from "../../../error/AppError.js";
+import { TASK_ERROR } from "../../../error/definitions/taskErrors.js";
 import { toolSuccess, toolFailure } from "./common.js";
 
 export async function write(
@@ -35,16 +36,21 @@ export async function write(
       const code =
         error instanceof WriteError
           ? error.code
-          : error instanceof ZodError ||
-              (error instanceof AppError && error.statusCode === 422)
-            ? "INVALID_ARGUMENT"
-            : "NOT_FOUND";
+          : error instanceof AppError &&
+              error.code === TASK_ERROR.VERSION_CONFLICT.code
+            ? TASK_ERROR.VERSION_CONFLICT.code
+            : error instanceof ZodError ||
+                (error instanceof AppError && error.statusCode === 422)
+              ? "INVALID_ARGUMENT"
+              : "NOT_FOUND";
       const message =
         error instanceof WriteError
           ? error.message
-          : code === "NOT_FOUND"
-            ? "Task or reference not found or not accessible."
-            : "Check the arguments and current task state before trying again.";
+          : code === TASK_ERROR.VERSION_CONFLICT.code
+            ? TASK_ERROR.VERSION_CONFLICT.message
+            : code === "NOT_FOUND"
+              ? "Task or reference not found or not accessible."
+              : "Check the arguments and current task state before trying again.";
       return {
         isError: true,
         content: [

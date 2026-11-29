@@ -1,6 +1,10 @@
 import { chatStreamRepository } from "../repositories/chatStreamRepository.js";
 import { chatStreamBus } from "./chatStreamBus.js";
 import { runConversationTurn } from "./conversationTurnService.js";
+import {
+  createDurableChatEventWriter,
+  type DurableChatEventWriter,
+} from "./durableChatEventWriter.js";
 import type { ChatTurn } from "../types/IChatTurn.js";
 import type { McpContext } from "../mcp/context.js";
 import type { AgentInteraction } from "../types/IAgent.js";
@@ -12,6 +16,7 @@ export type TurnExecution = {
   signal: AbortSignal;
   deadlineAt: Date;
   emit(event: ChatEventInput): Promise<void>;
+  writer?: DurableChatEventWriter;
 };
 
 interface ActiveRun {
@@ -59,8 +64,19 @@ export const chatRunService = {
       abortController.abort(new Error("deadline_exceeded"));
     }, timeoutMs);
 
+    const writer = createDurableChatEventWriter(turn._id, turn.executionToken, {
+      coalesceMs: 15,
+    });
+
     const emit = async (event: ChatEventInput): Promise<void> => {
-      chatStreamBus.emitLiveEvent(turn._id, event);
+      if (
+        event.type === "assistant.delta" ||
+        event.type === "reasoning.delta"
+      ) {
+        await writer.enqueueDelta(event);
+      } else {
+        await writer.enqueue(event);
+      }
     };
 
     const runPromise = (async () => {
@@ -69,8 +85,10 @@ export const chatRunService = {
           signal: abortController.signal,
           deadlineAt,
           emit,
+          writer,
         });
       } catch (err: unknown) {
+        await writer.flush().catch(() => {});
         const isAbort =
           abortController.signal.aborted ||
           (err instanceof Error && err.name === "AbortError");
@@ -148,12 +166,6 @@ export const chatRunService = {
     conversationId: string,
     turnId: string,
   ): Promise<TurnSnapshot> {
-    if (chatStreamBus.hasLiveTurn(turnId)) {
-      chatStreamBus.emitLiveEvent(turnId, {
-        type: "turn.stopping",
-        payload: { reason: "user" },
-      });
-    }
     const snapshot = await chatStreamRepository.requestStop(
       userId,
       conversationId,

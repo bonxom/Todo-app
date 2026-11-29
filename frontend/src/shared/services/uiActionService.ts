@@ -4,6 +4,7 @@ import type {
   UiActionLocation,
   UiActionResult,
 } from "../types/A2UI/uiAction";
+import type { FormSubmitInput, UiFormResult } from "../types/A2UI/uiForm";
 import axiosInstance from "./httpClient";
 
 const objectIdRegex = /^[a-fA-F0-9]{24}$/;
@@ -35,6 +36,50 @@ export const uiActionResultSchema: z.ZodType<UiActionResult> = z
   })
   .strict();
 
+export const formTaskUpdateResultSchema = z
+  .object({
+    requestId: z.string().uuid(),
+    actionId: z.string().uuid(),
+    outcome: z.literal("succeeded"),
+    kind: z.literal("task.update"),
+    task: taskDtoSchema,
+    updatedAt: isoDatetimeSchema,
+  })
+  .strict();
+
+export const formTasksPreviewResultSchema = z
+  .object({
+    requestId: z.string().uuid(),
+    actionId: z.string().uuid(),
+    outcome: z.literal("succeeded"),
+    kind: z.literal("tasks.preview"),
+    resultKey: z.string().min(1),
+    rows: z.array(
+      z
+        .object({
+          id: z.string().regex(objectIdRegex),
+          title: z.string(),
+          status: z.string(),
+          priority: z.string(),
+        })
+        .strict(),
+    ),
+    pageInfo: z
+      .object({
+        pageNo: z.number().int(),
+        pageSize: z.number().int(),
+        totalCount: z.number().int(),
+        totalPage: z.number().int(),
+      })
+      .strict(),
+  })
+  .strict();
+
+export const uiFormResultSchema: z.ZodType<UiFormResult> = z.discriminatedUnion(
+  "kind",
+  [formTaskUpdateResultSchema, formTasksPreviewResultSchema],
+);
+
 export const uiActionService = {
   async submit(
     location: UiActionLocation,
@@ -48,5 +93,23 @@ export const uiActionService = {
       },
     );
     return uiActionResultSchema.parse(response.data);
+  },
+
+  async submitForm(
+    location: UiActionLocation,
+    input: FormSubmitInput,
+  ): Promise<UiFormResult> {
+    const response = await axiosInstance.post(
+      `/api/ai/conversations/${location.conversationId}/turns/${location.turnId}/surfaces/${location.surfaceId}/actions`,
+      {
+        requestId: input.requestId,
+        actionId: input.actionId,
+        values: input.values,
+        ...(input.baseUpdatedAt !== undefined
+          ? { baseUpdatedAt: input.baseUpdatedAt }
+          : {}),
+      },
+    );
+    return uiFormResultSchema.parse(response.data);
   },
 };

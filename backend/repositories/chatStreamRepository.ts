@@ -4,12 +4,18 @@ import ChatTurn from "../models/ChatTurn.js";
 import ChatTurnEvent from "../models/ChatTurnEvent.js";
 import ChatRunSlot from "../models/ChatRunSlot.js";
 import Conversation from "../models/Conversation.js";
+import TaskProposal from "../models/A2UI/TaskProposal.js";
 import { AppError } from "../error/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
 import { deduplicateActivities } from "../utils/agentActivity.js";
 import { chatStreamBus } from "../services/chatStreamBus.js";
 import { getWebPushConfig } from "../config/webPush.js";
 import { pushDispatchService } from "../services/pushDispatchService.js";
+import { toProposalView } from "../services/A2UI/taskProposalGenerationService.js";
+import {
+  replyPresentationService,
+  terminalReplyNotification,
+} from "../services/replyPresentationService.js";
 import type {
   ChatEventInput,
   ChatStreamEvent,
@@ -18,6 +24,7 @@ import type {
   TurnSnapshot,
 } from "../types/IChatStream.js";
 import type { ChatTurn as IChatTurn } from "../types/IChatTurn.js";
+import type { ReplyTransferRecord, StoredReply } from "../types/IReplyBlock.js";
 
 let limits = {
   maxTextBytes: 1024 * 1024,
@@ -116,8 +123,103 @@ export function toSnapshot(turn: IChatTurn): TurnSnapshot {
       : {}),
     deadlineAt: deadlineDate.toISOString(),
     ...(turn.terminalReason ? { terminalReason: turn.terminalReason } : {}),
+    ...(turn.replyRevision !== undefined
+      ? { replyRevision: turn.replyRevision }
+      : {}),
     ...(result ? { result: turn.finalResult ?? result } : {}),
   };
+}
+
+function applyEventToTurn(
+  turn: mongoose.Document & IChatTurn,
+  event: ChatEventInput,
+  seq: number,
+): void {
+  if (event.type === "assistant.delta") {
+    const newText = (turn.partialResponse || "") + event.payload.text;
+    if (Buffer.byteLength(newText, "utf8") > limits.maxTextBytes) {
+      throw new AppError(AI_ERROR.CHAT_OUTPUT_LIMIT);
+    }
+    turn.partialResponse = newText;
+  } else if (event.type === "reasoning.delta") {
+    const blocks = turn.reasoningBlocks ? [...turn.reasoningBlocks] : [];
+    const totalChars = blocks.reduce((sum, b) => sum + b.text.length, 0);
+    const remaining = Math.max(0, 32_000 - totalChars);
+    if (remaining > 0) {
+      const slice = event.payload.text.slice(0, remaining);
+      const idx = blocks.findIndex((b) => b.blockId === event.payload.blockId);
+      if (idx >= 0) {
+        blocks[idx] = {
+          ...blocks[idx],
+          text: blocks[idx].text + slice,
+        };
+      } else {
+        blocks.push({
+          blockId: event.payload.blockId,
+          text: slice,
+          order: seq,
+        });
+      }
+      turn.reasoningBlocks = blocks;
+      turn.markModified("reasoningBlocks");
+    }
+  } else if (event.type === "tool.started") {
+    const list = turn.toolProgress ? [...turn.toolProgress] : [];
+    const idx = list.findIndex(
+      (t) => t.toolCallId === event.payload.toolCallId,
+    );
+    if (idx >= 0) {
+      list[idx] = {
+        ...list[idx],
+        ...(event.payload.toolName ? { toolName: event.payload.toolName } : {}),
+        label: event.payload.label,
+        status: "started",
+      };
+    } else {
+      list.push({
+        toolCallId: event.payload.toolCallId,
+        ...(event.payload.toolName ? { toolName: event.payload.toolName } : {}),
+        label: event.payload.label,
+        status: "started",
+        order: seq,
+      });
+    }
+    turn.toolProgress = list;
+    turn.markModified("toolProgress");
+  } else if (event.type === "tool.finished") {
+    const list = turn.toolProgress ? [...turn.toolProgress] : [];
+    const idx = list.findIndex(
+      (t) => t.toolCallId === event.payload.toolCallId,
+    );
+    if (idx >= 0) {
+      list[idx] = {
+        ...list[idx],
+        ...(event.payload.toolName ? { toolName: event.payload.toolName } : {}),
+        status: event.payload.status,
+        ...(event.payload.summary ? { summary: event.payload.summary } : {}),
+      };
+    } else {
+      list.push({
+        toolCallId: event.payload.toolCallId,
+        ...(event.payload.toolName ? { toolName: event.payload.toolName } : {}),
+        label: "Đang xử lý tác vụ",
+        status: event.payload.status,
+        ...(event.payload.summary ? { summary: event.payload.summary } : {}),
+        order: seq,
+      });
+    }
+    turn.toolProgress = list;
+    turn.markModified("toolProgress");
+  } else if (event.type === "activity.recorded") {
+    turn.activities = deduplicateActivities([
+      ...(turn.activities ?? []),
+      event.payload.activity,
+    ]);
+  } else if (event.type === "turn.stopping") {
+    turn.status = "stopping";
+    turn.stopRequestedAt = new Date();
+    turn.stopReason = event.payload.reason;
+  }
 }
 
 export const chatStreamRepository = {
@@ -125,6 +227,22 @@ export const chatStreamRepository = {
     dispatchedPushTurns.clear();
   },
   toSnapshot,
+
+  async snapshotEventSeq(
+    userId: string,
+    conversationId: string,
+    turnId: string,
+  ): Promise<number> {
+    await ChatTurn.init();
+    const turn = await ChatTurn.findOne(
+      { _id: turnId, userId, conversationId },
+      { lastEventSeq: 1 },
+    ).lean();
+    if (!turn) {
+      throw new AppError(AI_ERROR.TURN_NOT_FOUND);
+    }
+    return turn.lastEventSeq ?? 0;
+  },
 
   async getSnapshot(
     userId: string,
@@ -143,6 +261,44 @@ export const chatStreamRepository = {
     }
 
     const baseSnapshot = toSnapshot(turn as unknown as IChatTurn);
+    if (turn.reply != null) {
+      const proposals = await TaskProposal.find({
+        userId: turn.userId,
+        turnId,
+      }).lean();
+      const proposalsById = new Map(
+        proposals.map((p) => [p.proposalId, toProposalView(p)]),
+      );
+      const presented = replyPresentationService.forTurn(
+        turn as unknown as IChatTurn,
+        proposalsById,
+      );
+      if (presented.reply) {
+        baseSnapshot.reply = presented.reply;
+      }
+      if (baseSnapshot.result) {
+        const cleanResult: PublicChatResult = {
+          turnId: baseSnapshot.result.turnId ?? turn._id,
+          conversationId:
+            baseSnapshot.result.conversationId ?? turn.conversationId,
+          requestId: baseSnapshot.result.requestId ?? turn.requestId,
+          status: baseSnapshot.result.status,
+          mode: baseSnapshot.result.mode ?? turn.mode ?? "auto",
+          data: presented.text,
+          response: presented.text,
+          ...(baseSnapshot.result.interaction
+            ? { interaction: baseSnapshot.result.interaction }
+            : {}),
+          activities: baseSnapshot.result.activities ?? turn.activities ?? [],
+          skillsRead: baseSnapshot.result.skillsRead ?? turn.skillsRead ?? [],
+          ...(baseSnapshot.result.terminalReason
+            ? { terminalReason: baseSnapshot.result.terminalReason }
+            : {}),
+          ...(presented.reply ? { reply: presented.reply } : {}),
+        };
+        baseSnapshot.result = cleanResult;
+      }
+    }
     const live = chatStreamBus.getLiveSnapshot(turnId);
 
     if (live) {
@@ -215,170 +371,140 @@ export const chatStreamRepository = {
     }));
   },
 
+  async appendBatch(
+    turnId: string,
+    executionToken: string,
+    events: readonly ChatEventInput[],
+    options?: {
+      reply?: StoredReply;
+      replyEmissions?: Record<string, string>;
+      replyRevision?: number;
+      replyTransfers?: Record<string, ReplyTransferRecord>;
+    },
+  ): Promise<ChatStreamEvent[]> {
+    if (events.length === 0 && !options) {
+      return [];
+    }
+
+    for (const ev of events) {
+      const payloadBytes = Buffer.byteLength(
+        JSON.stringify(ev.payload ?? {}),
+        "utf8",
+      );
+      if (payloadBytes > limits.maxPayloadBytes) {
+        throw new AppError(AI_ERROR.CHAT_OUTPUT_LIMIT);
+      }
+    }
+
+    const committedEvents = await mongoose.connection.transaction(
+      async (session) => {
+        const turn = await ChatTurn.findOne({
+          _id: turnId,
+          executionToken,
+          status: { $in: ["processing", "stopping"] },
+        }).session(session);
+
+        if (!turn) {
+          throw new AppError(AI_ERROR.PROVIDER_TIMEOUT);
+        }
+
+        const currentSeq = turn.lastEventSeq ?? 0;
+        if (currentSeq + events.length > limits.maxEventCount) {
+          throw new AppError(AI_ERROR.CHAT_OUTPUT_LIMIT);
+        }
+
+        const docsToInsert: Array<{
+          turnId: string;
+          userId: mongoose.Types.ObjectId;
+          conversationId: string;
+          seq: number;
+          type: ChatEventInput["type"];
+          payload: ChatEventInput["payload"];
+          createdAt: Date;
+        }> = [];
+        const baseNow = Date.now();
+
+        for (let i = 0; i < events.length; i++) {
+          const seq = currentSeq + 1 + i;
+          const ev = events[i];
+          applyEventToTurn(
+            turn as unknown as mongoose.Document & IChatTurn,
+            ev,
+            seq,
+          );
+          docsToInsert.push({
+            turnId,
+            userId: turn.userId,
+            conversationId: turn.conversationId,
+            seq,
+            type: ev.type,
+            payload: ev.payload,
+            createdAt: new Date(baseNow + i),
+          });
+        }
+
+        if (options?.reply !== undefined) {
+          turn.reply = options.reply;
+          turn.markModified("reply");
+        }
+        if (options?.replyEmissions !== undefined) {
+          turn.replyEmissions = options.replyEmissions;
+          turn.markModified("replyEmissions");
+        }
+        if (options?.replyRevision !== undefined) {
+          turn.replyRevision = options.replyRevision;
+        }
+        if (options?.replyTransfers !== undefined) {
+          turn.replyTransfers = {
+            ...(turn.replyTransfers ?? {}),
+            ...options.replyTransfers,
+          };
+          turn.markModified("replyTransfers");
+        }
+
+        if (events.length > 0) {
+          turn.lastEventSeq = currentSeq + events.length;
+        }
+        await turn.save({ session });
+
+        if (docsToInsert.length === 0) {
+          return [];
+        }
+
+        const createdDocs = await ChatTurnEvent.insertMany(docsToInsert, {
+          session,
+        });
+
+        return createdDocs.map((doc, idx) => ({
+          id: String(doc.seq),
+          event: events[idx].type,
+          data: {
+            version: 1 as const,
+            turnId,
+            seq: doc.seq,
+            occurredAt: (doc.createdAt ?? new Date()).toISOString(),
+            payload: events[idx].payload,
+          },
+        })) as ChatStreamEvent[];
+      },
+    );
+
+    if (committedEvents.length > 0) {
+      chatStreamBus.publishCommitted(turnId, committedEvents);
+    }
+
+    return committedEvents;
+  },
+
   async append(
     turnId: string,
     executionToken: string,
     event: ChatEventInput,
   ): Promise<ChatStreamEvent> {
-    const payloadBytes = Buffer.byteLength(
-      JSON.stringify(event.payload ?? {}),
-      "utf8",
-    );
-    if (payloadBytes > limits.maxPayloadBytes) {
-      throw new AppError(AI_ERROR.CHAT_OUTPUT_LIMIT);
-    }
-
-    return mongoose.connection.transaction(async (session) => {
-      const turn = await ChatTurn.findOne({
-        _id: turnId,
-        executionToken,
-        status: { $in: ["processing", "stopping"] },
-      }).session(session);
-
-      if (!turn) {
-        throw new AppError(AI_ERROR.PROVIDER_TIMEOUT);
-      }
-
-      const currentSeq = turn.lastEventSeq ?? 0;
-      if (currentSeq >= limits.maxEventCount) {
-        throw new AppError(AI_ERROR.CHAT_OUTPUT_LIMIT);
-      }
-
-      if (event.type === "assistant.delta") {
-        const newText = (turn.partialResponse || "") + event.payload.text;
-        if (Buffer.byteLength(newText, "utf8") > limits.maxTextBytes) {
-          throw new AppError(AI_ERROR.CHAT_OUTPUT_LIMIT);
-        }
-        turn.partialResponse = newText;
-      } else if (event.type === "reasoning.delta") {
-        const blocks = turn.reasoningBlocks ? [...turn.reasoningBlocks] : [];
-        const totalChars = blocks.reduce((sum, b) => sum + b.text.length, 0);
-        const remaining = Math.max(0, 32_000 - totalChars);
-        if (remaining > 0) {
-          const slice = event.payload.text.slice(0, remaining);
-          const idx = blocks.findIndex(
-            (b) => b.blockId === event.payload.blockId,
-          );
-          if (idx >= 0) {
-            blocks[idx] = {
-              ...blocks[idx],
-              text: blocks[idx].text + slice,
-            };
-          } else {
-            blocks.push({
-              blockId: event.payload.blockId,
-              text: slice,
-              order: currentSeq + 1,
-            });
-          }
-          turn.reasoningBlocks = blocks;
-          turn.markModified("reasoningBlocks");
-        }
-      } else if (event.type === "tool.started") {
-        const list = turn.toolProgress ? [...turn.toolProgress] : [];
-        const idx = list.findIndex(
-          (t) => t.toolCallId === event.payload.toolCallId,
-        );
-        if (idx >= 0) {
-          list[idx] = {
-            ...list[idx],
-            ...(event.payload.toolName
-              ? { toolName: event.payload.toolName }
-              : {}),
-            label: event.payload.label,
-            status: "started",
-          };
-        } else {
-          list.push({
-            toolCallId: event.payload.toolCallId,
-            ...(event.payload.toolName
-              ? { toolName: event.payload.toolName }
-              : {}),
-            label: event.payload.label,
-            status: "started",
-            order: currentSeq + 1,
-          });
-        }
-        turn.toolProgress = list;
-        turn.markModified("toolProgress");
-      } else if (event.type === "tool.finished") {
-        const list = turn.toolProgress ? [...turn.toolProgress] : [];
-        const idx = list.findIndex(
-          (t) => t.toolCallId === event.payload.toolCallId,
-        );
-        if (idx >= 0) {
-          list[idx] = {
-            ...list[idx],
-            ...(event.payload.toolName
-              ? { toolName: event.payload.toolName }
-              : {}),
-            status: event.payload.status,
-            ...(event.payload.summary
-              ? { summary: event.payload.summary }
-              : {}),
-          };
-        } else {
-          list.push({
-            toolCallId: event.payload.toolCallId,
-            ...(event.payload.toolName
-              ? { toolName: event.payload.toolName }
-              : {}),
-            label: "Đang xử lý tác vụ",
-            status: event.payload.status,
-            ...(event.payload.summary
-              ? { summary: event.payload.summary }
-              : {}),
-            order: currentSeq + 1,
-          });
-        }
-        turn.toolProgress = list;
-        turn.markModified("toolProgress");
-      } else if (event.type === "activity.recorded") {
-        turn.activities = deduplicateActivities([
-          ...(turn.activities ?? []),
-          event.payload.activity,
-        ]);
-      } else if (event.type === "turn.stopping") {
-        turn.status = "stopping";
-        turn.stopRequestedAt = new Date();
-        turn.stopReason = event.payload.reason;
-      }
-
-      const nextSeq = currentSeq + 1;
-      turn.lastEventSeq = nextSeq;
-      await turn.save({ session });
-
-      const [createdEvent] = await ChatTurnEvent.create(
-        [
-          {
-            turnId,
-            userId: turn.userId,
-            conversationId: turn.conversationId,
-            seq: nextSeq,
-            type: event.type,
-            payload: event.payload,
-            createdAt: new Date(),
-          },
-        ],
-        { session },
-      );
-
-      const streamEvent: ChatStreamEvent = {
-        id: String(nextSeq),
-        event: event.type,
-        data: {
-          version: 1,
-          turnId,
-          seq: nextSeq,
-          occurredAt: (createdEvent.createdAt ?? new Date()).toISOString(),
-          payload: event.payload,
-        },
-      };
-
-      chatStreamBus.publish(turnId, streamEvent);
-
-      return streamEvent;
-    });
+    const [streamEvent] = await this.appendBatch(turnId, executionToken, [
+      event,
+    ]);
+    return streamEvent;
   },
 
   async requestStop(
@@ -387,44 +513,44 @@ export const chatStreamRepository = {
     turnId: string,
     reason: "user" | "deadline",
   ): Promise<TurnSnapshot> {
-    return mongoose.connection.transaction(async (session) => {
-      const turn = await ChatTurn.findOne({
-        _id: turnId,
-        userId,
-        conversationId,
-      }).session(session);
+    const { snapshot, stopEvent } = await mongoose.connection.transaction(
+      async (session) => {
+        const turn = await ChatTurn.findOne({
+          _id: turnId,
+          userId,
+          conversationId,
+        }).session(session);
 
-      if (!turn) {
-        throw new AppError(AI_ERROR.TURN_NOT_FOUND);
-      }
+        if (!turn) {
+          throw new AppError(AI_ERROR.TURN_NOT_FOUND);
+        }
 
-      const terminalStatuses = [
-        "completed",
-        "failed",
-        "cancelled",
-        "timed_out",
-        "interrupted",
-      ];
-      if (
-        terminalStatuses.includes(turn.status) ||
-        turn.status === "stopping"
-      ) {
-        return toSnapshot(turn as unknown as IChatTurn);
-      }
+        const terminalStatuses = [
+          "completed",
+          "failed",
+          "cancelled",
+          "timed_out",
+          "interrupted",
+        ];
+        if (
+          terminalStatuses.includes(turn.status) ||
+          turn.status === "stopping"
+        ) {
+          return {
+            snapshot: toSnapshot(turn as unknown as IChatTurn),
+            stopEvent: undefined,
+          };
+        }
 
-      turn.status = "stopping";
-      turn.stopRequestedAt = new Date();
-      turn.stopReason = reason;
+        turn.status = "stopping";
+        turn.stopRequestedAt = new Date();
+        turn.stopReason = reason;
 
-      const live = chatStreamBus.getLiveSnapshot(turnId);
-      const currentLastSeq = live?.lastEventSeq ?? turn.lastEventSeq ?? 0;
-
-      if (!chatStreamBus.hasLiveTurn(turnId)) {
-        const nextSeq = currentLastSeq + 1;
+        const nextSeq = (turn.lastEventSeq ?? 0) + 1;
         turn.lastEventSeq = nextSeq;
         await turn.save({ session });
 
-        await ChatTurnEvent.create(
+        const [createdStop] = await ChatTurnEvent.create(
           [
             {
               turnId,
@@ -438,15 +564,31 @@ export const chatStreamRepository = {
           ],
           { session },
         );
-      } else {
-        turn.lastEventSeq = currentLastSeq;
-        await turn.save({ session });
-      }
 
-      chatStreamBus.publish(turnId);
+        const committedStopEvent: ChatStreamEvent = {
+          id: String(nextSeq),
+          event: "turn.stopping",
+          data: {
+            version: 1,
+            turnId,
+            seq: nextSeq,
+            occurredAt: (createdStop.createdAt ?? new Date()).toISOString(),
+            payload: { reason },
+          },
+        };
 
-      return toSnapshot(turn as unknown as IChatTurn);
-    });
+        return {
+          snapshot: toSnapshot(turn as unknown as IChatTurn),
+          stopEvent: committedStopEvent,
+        };
+      },
+    );
+
+    if (stopEvent) {
+      chatStreamBus.publishCommitted(turnId, stopEvent);
+    }
+
+    return snapshot;
   },
 
   postFinishNotification(
@@ -454,24 +596,54 @@ export const chatStreamRepository = {
     outcome: TurnOutcome,
     snapshot: TurnSnapshot,
   ): void {
-    const finishPayload = {
-      status: outcome.status,
-      ...(outcome.terminalReason
-        ? { terminalReason: outcome.terminalReason }
-        : {}),
-      result: snapshot.result ?? {
-        turnId,
-        conversationId: snapshot.conversationId,
-        status: outcome.status,
-        response: snapshot.partialResponse || "",
-      },
-    };
+    const resolvedResultRef =
+      outcome.result.resultRef ?? snapshot.result?.resultRef;
+    const finishPayload =
+      resolvedResultRef !== undefined
+        ? {
+            status: outcome.status,
+            ...(outcome.terminalReason
+              ? { terminalReason: outcome.terminalReason }
+              : {}),
+            result: snapshot.result
+              ? (() => {
+                  const { reply: _omitted, ...rest } = snapshot.result;
+                  return rest;
+                })()
+              : {
+                  turnId,
+                  conversationId: snapshot.conversationId,
+                  status: outcome.status,
+                  response: snapshot.partialResponse || "",
+                },
+            resultRef: resolvedResultRef,
+          }
+        : {
+            status: outcome.status,
+            ...(outcome.terminalReason
+              ? { terminalReason: outcome.terminalReason }
+              : {}),
+            result: snapshot.result ?? {
+              turnId,
+              conversationId: snapshot.conversationId,
+              status: outcome.status,
+              response: snapshot.partialResponse || "",
+            },
+          };
 
     if (chatStreamBus.hasLiveTurn(turnId)) {
-      chatStreamBus.emitLiveEvent(turnId, {
-        type: "turn.finished",
-        payload: finishPayload,
-      });
+      const finishEvent: ChatStreamEvent = {
+        id: String(snapshot.lastEventSeq),
+        event: "turn.finished",
+        data: {
+          version: 1,
+          turnId,
+          seq: snapshot.lastEventSeq,
+          occurredAt: new Date().toISOString(),
+          payload: finishPayload,
+        },
+      };
+      chatStreamBus.publishCommitted(turnId, finishEvent);
       chatStreamBus.scheduleCleanup(turnId, 60_000);
     } else {
       chatStreamBus.publish(turnId);
@@ -547,16 +719,47 @@ export const chatStreamRepository = {
         },
       };
     }
+    if (outcome.reply !== undefined) turn.reply = outcome.reply;
+    if (outcome.replyEmissions !== undefined) {
+      turn.replyEmissions = outcome.replyEmissions;
+    }
+
     const live = chatStreamBus.getLiveSnapshot(turnId);
+    const dbLastSeq = turn.lastEventSeq ?? 0;
+    const liveTurn = chatStreamBus.getLiveTurn(turnId);
+    const unpersistedLiveEvents = liveTurn
+      ? liveTurn.events.filter((e) => e.data.seq > dbLastSeq)
+      : [];
     const finalPartial = live?.partialResponse || turn.partialResponse || "";
     const finalToolProgress = live?.toolProgress || turn.toolProgress || [];
     const finalReasoningBlocks =
       live?.reasoningBlocks || turn.reasoningBlocks || [];
-    const finalLastSeq = live?.lastEventSeq ?? turn.lastEventSeq ?? 0;
+    const finalLastSeq = Math.max(dbLastSeq, live?.lastEventSeq ?? 0);
 
-    const persistedResponse =
-      outcome.result.companionText || outcome.result.response || finalPartial;
-    const publicResponse = outcome.result.response || persistedResponse;
+    let presentedReply:
+      ReturnType<typeof replyPresentationService.forTurn> | undefined;
+    if (turn.reply != null) {
+      const proposals = await TaskProposal.find({
+        userId: turn.userId,
+        turnId,
+      })
+        .session(session)
+        .lean();
+      const proposalsById = new Map(
+        proposals.map((p) => [p.proposalId, toProposalView(p)]),
+      );
+      presentedReply = replyPresentationService.forTurn(
+        turn as unknown as IChatTurn,
+        proposalsById,
+      );
+    }
+
+    const persistedResponse = presentedReply
+      ? presentedReply.text || finalPartial
+      : outcome.result.companionText || outcome.result.response || finalPartial;
+    const publicResponse = presentedReply
+      ? presentedReply.text || persistedResponse
+      : outcome.result.response || persistedResponse;
 
     turn.status = outcome.status;
     turn.terminalReason = outcome.terminalReason;
@@ -573,25 +776,44 @@ export const chatStreamRepository = {
       turn.interactions = [...turn.interactions, outcome.interaction];
     if (outcome.uiSurface !== undefined) turn.uiSurface = outcome.uiSurface;
     if (outcome.proposalId) turn.proposalId = outcome.proposalId;
-    const canonicalResult: PublicChatResult = {
-      ...outcome.result,
-      requestId: turn.requestId,
-      turnId,
-      status: outcome.status,
-      data: publicResponse,
-      response: publicResponse,
-      ...(outcome.result.companionText
-        ? { companionText: outcome.result.companionText }
-        : {}),
-      activities: outcome.result.activities ?? turn.activities ?? [],
-      skillsRead: outcome.result.skillsRead ?? turn.skillsRead ?? [],
-      ...(outcome.terminalReason
-        ? { terminalReason: outcome.terminalReason }
-        : {}),
-    };
+
+    const canonicalResult: PublicChatResult = presentedReply
+      ? {
+          turnId,
+          conversationId: turn.conversationId,
+          requestId: turn.requestId,
+          status: outcome.status,
+          mode: turn.mode ?? "auto",
+          data: publicResponse,
+          response: publicResponse,
+          ...(outcome.result.interaction
+            ? { interaction: outcome.result.interaction }
+            : {}),
+          activities: outcome.result.activities ?? turn.activities ?? [],
+          skillsRead: outcome.result.skillsRead ?? turn.skillsRead ?? [],
+          ...(outcome.terminalReason
+            ? { terminalReason: outcome.terminalReason }
+            : {}),
+        }
+      : {
+          ...outcome.result,
+          requestId: turn.requestId,
+          turnId,
+          status: outcome.status,
+          data: publicResponse,
+          response: publicResponse,
+          ...(outcome.result.companionText
+            ? { companionText: outcome.result.companionText }
+            : {}),
+          activities: outcome.result.activities ?? turn.activities ?? [],
+          skillsRead: outcome.result.skillsRead ?? turn.skillsRead ?? [],
+          ...(outcome.terminalReason
+            ? { terminalReason: outcome.terminalReason }
+            : {}),
+        };
     turn.finalResult = canonicalResult;
 
-    if (outcome.result.uiSurface !== undefined) {
+    if (!presentedReply && outcome.result.uiSurface !== undefined) {
       turn.uiSurface = outcome.result.uiSurface;
     }
     if (outcome.result.activities) {
@@ -606,22 +828,51 @@ export const chatStreamRepository = {
       );
     }
 
-    const finishPayload = {
-      status: outcome.status,
-      ...(outcome.terminalReason
-        ? { terminalReason: outcome.terminalReason }
-        : {}),
-      result: canonicalResult,
-    };
+    const finishPayload: {
+      status: TurnOutcome["status"];
+      terminalReason?: string;
+      result: PublicChatResult;
+      resultRef?: import("../types/IReplyBlock.js").TerminalResultRef;
+    } = presentedReply?.reply
+      ? terminalReplyNotification(
+          {
+            _id: turnId,
+            conversationId: turn.conversationId,
+            requestId: turn.requestId,
+            mode: turn.mode ?? "auto",
+            status: outcome.status,
+            terminalReason: outcome.terminalReason,
+          },
+          presentedReply.reply,
+        )
+      : {
+          status: outcome.status,
+          ...(outcome.terminalReason
+            ? { terminalReason: outcome.terminalReason }
+            : {}),
+          result: canonicalResult,
+        };
+    if (presentedReply?.reply) {
+      finishPayload.result.activities = canonicalResult.activities;
+      finishPayload.result.skillsRead = canonicalResult.skillsRead;
+      if (canonicalResult.interaction) {
+        finishPayload.result.interaction = canonicalResult.interaction;
+      }
+      turn.finalResult = {
+        ...finishPayload.result,
+        ...(finishPayload.resultRef
+          ? { resultRef: finishPayload.resultRef }
+          : {}),
+      };
+    }
 
     const nextSeq = finalLastSeq + 1;
     turn.lastEventSeq = nextSeq;
     await turn.save({ session });
 
-    const liveTurn = chatStreamBus.getLiveTurn(turnId);
-    if (liveTurn && liveTurn.events.length > 0) {
+    if (unpersistedLiveEvents.length > 0) {
       const docsToInsert = [
-        ...liveTurn.events.map((e) => ({
+        ...unpersistedLiveEvents.map((e) => ({
           turnId,
           userId: turn.userId,
           conversationId: turn.conversationId,

@@ -40,6 +40,7 @@ export const createTaskInputSchema = z.strictObject({
 export const updateTaskInputSchema = z.strictObject({
   idempotencyKey,
   taskId: objectIdString,
+  expectedUpdatedAt: z.iso.datetime({ offset: true }).optional(),
   changes: z
     .strictObject({
       ...taskFields,

@@ -417,4 +417,96 @@ describe.skipIf(!uri)("uiActionService MongoDB replica-set integration", () => {
     expect(botMsg2.surface).toBeUndefined();
     expect(botMsg2.uiActionOutcomes).toEqual(outcomes);
   });
+
+  it("attributes receipt-backed outcomes across two interactive surfaces in a canonical block reply", async () => {
+    const taskOne = await Task.create({
+      title: "Block Task One",
+      categoryId: catA,
+      status: "in-progress",
+    });
+    const taskTwo = await Task.create({
+      title: "Block Task Two",
+      categoryId: catA,
+      status: "in-progress",
+    });
+    const surfA = await interactiveUiService.prepare(
+      {
+        fallbackText: "Surface A",
+        components: [
+          { id: "root", component: "Button", label: "Do A", actionKey: "doA" },
+        ],
+        displayData: {},
+        actions: {
+          doA: { name: "task.complete", taskId: String(taskOne._id) },
+        },
+      },
+      userA,
+    );
+    const surfB = await interactiveUiService.prepare(
+      {
+        fallbackText: "Surface B",
+        components: [
+          { id: "root", component: "Button", label: "Do B", actionKey: "doB" },
+        ],
+        displayData: {},
+        actions: {
+          doB: { name: "task.complete", taskId: String(taskTwo._id) },
+        },
+      },
+      userA,
+    );
+
+    const conversationId = randomUUID();
+    const turnId = randomUUID();
+    await Conversation.create({
+      _id: conversationId,
+      userId: userA._id,
+      title: "Two surfaces outcomes",
+      sequence: 1,
+    });
+    await ChatTurn.create({
+      _id: turnId,
+      conversationId,
+      userId: userA._id,
+      requestId: randomUUID(),
+      sequence: 1,
+      userInput: "Two blocks",
+      status: "completed",
+      mode: "auto",
+      executionToken: randomUUID(),
+      interactions: [],
+      response: "Two blocks",
+      reply: {
+        version: 1,
+        blocks: [
+          { id: "b1", kind: "ui", surface: surfA },
+          { id: "b2", kind: "ui", surface: surfB },
+        ],
+      },
+      messages: [],
+      activities: [],
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    await uiActionService.execute(
+      { conversationId, turnId, surfaceId: surfA.surfaceId },
+      { requestId: randomUUID(), actionId: surfA.actionBindings[0].id },
+      userA,
+    );
+    await uiActionService.execute(
+      { conversationId, turnId, surfaceId: surfB.surfaceId },
+      { requestId: randomUUID(), actionId: surfB.actionBindings[0].id },
+      userA,
+    );
+
+    const outcomes = await uiActionService.recentOutcomes(
+      String(userA._id),
+      conversationId,
+    );
+    expect(outcomes).toHaveLength(2);
+    expect(outcomes.map((o) => o.surfaceId).sort()).toEqual(
+      [surfA.surfaceId, surfB.surfaceId].sort(),
+    );
+    expect(outcomes.every((o) => o.turnId === turnId)).toBe(true);
+  });
 });

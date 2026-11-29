@@ -5,3 +5,16 @@ export const isUiCompositionEnabled = (): boolean =>
 
 export const isUiInteractiveEnabled = (): boolean =>
   process.env.A2UI_INTERACTIVE_ENABLED === "true";
+
+export const isBlockMessagesEnabled = (): boolean =>
+  process.env.CHAT_BLOCK_MESSAGES_ENABLED === "true";
+
+export const isUiFormsEnabled = (): boolean =>
+  process.env.A2UI_FORMS_ENABLED === "true";
+
+export const isProgressiveUiEnabled = (): boolean =>
+  isBlockMessagesEnabled() && process.env.A2UI_PROGRESSIVE_ENABLED === "true";
+
+export const isSurfaceUpdatesEnabled = (): boolean =>
+  isProgressiveUiEnabled() &&
+  process.env.A2UI_SURFACE_UPDATES_ENABLED === "true";

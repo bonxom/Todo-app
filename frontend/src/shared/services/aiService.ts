@@ -37,12 +37,20 @@ export const aiService = {
     taskProposals: boolean;
     uiComposition?: boolean;
     interactiveUi?: boolean;
+    uiForms?: boolean;
+    blockMessages?: boolean;
+    progressiveUi?: boolean;
+    surfaceUpdates?: boolean;
     uiActions?: string[];
   }> => {
     const response = await axiosInstance.get<{
       taskProposals: boolean;
       uiComposition?: boolean;
       interactiveUi?: boolean;
+      uiForms?: boolean;
+      blockMessages?: boolean;
+      progressiveUi?: boolean;
+      surfaceUpdates?: boolean;
       uiActions?: string[];
     }>("/api/ai/conversations/capabilities");
     return response.data;

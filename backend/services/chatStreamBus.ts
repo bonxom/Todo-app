@@ -97,7 +97,129 @@ class ChatStreamBus {
     const live = this.liveTurns.get(turnId);
     if (!live) return null;
 
+    if (live.lastEventSeq <= after) {
+      return [];
+    }
+    if (live.events.length === 0) {
+      return null;
+    }
+    const firstSeq = live.events[0].data.seq;
+    if (firstSeq > after + 1) {
+      return null;
+    }
     return live.events.filter((e) => e.data.seq > after).slice(0, limit);
+  }
+
+  private applyEventToLiveState(
+    live: LiveTurnState,
+    eventType: ChatStreamEvent["event"],
+    payload: Record<string, unknown>,
+    seq: number,
+  ): void {
+    live.lastEventSeq = Math.max(live.lastEventSeq, seq);
+
+    if (eventType === "assistant.delta") {
+      const text = typeof payload.text === "string" ? payload.text : "";
+      live.partialResponse += text;
+    } else if (eventType === "reasoning.delta") {
+      const blockId = String(payload.blockId ?? "");
+      const text = typeof payload.text === "string" ? payload.text : "";
+      const blocks = [...live.reasoningBlocks];
+      const idx = blocks.findIndex((b) => b.blockId === blockId);
+      if (idx >= 0) {
+        blocks[idx] = {
+          ...blocks[idx],
+          text: blocks[idx].text + text,
+        };
+      } else {
+        blocks.push({
+          blockId,
+          text,
+          order: seq,
+        });
+      }
+      live.reasoningBlocks = blocks;
+    } else if (eventType === "tool.started") {
+      const toolCallId = String(payload.toolCallId ?? "");
+      const toolName =
+        typeof payload.toolName === "string" ? payload.toolName : undefined;
+      const label = String(payload.label ?? "");
+      const list = [...live.toolProgress];
+      const idx = list.findIndex((t) => t.toolCallId === toolCallId);
+      if (idx >= 0) {
+        list[idx] = {
+          ...list[idx],
+          ...(toolName ? { toolName } : {}),
+          label,
+          status: "started",
+        };
+      } else {
+        list.push({
+          toolCallId,
+          ...(toolName ? { toolName } : {}),
+          label,
+          status: "started",
+          order: seq,
+        });
+      }
+      live.toolProgress = list;
+    } else if (eventType === "tool.finished") {
+      const toolCallId = String(payload.toolCallId ?? "");
+      const toolName =
+        typeof payload.toolName === "string" ? payload.toolName : undefined;
+      const summary =
+        typeof payload.summary === "string" ? payload.summary : undefined;
+      const status = payload.status as ToolProgress["status"];
+      const list = [...live.toolProgress];
+      const idx = list.findIndex((t) => t.toolCallId === toolCallId);
+      if (idx >= 0) {
+        list[idx] = {
+          ...list[idx],
+          ...(toolName ? { toolName } : {}),
+          status,
+          ...(summary ? { summary } : {}),
+        };
+      } else {
+        list.push({
+          toolCallId,
+          ...(toolName ? { toolName } : {}),
+          label: "Đang xử lý tác vụ",
+          status,
+          ...(summary ? { summary } : {}),
+          order: seq,
+        });
+      }
+      live.toolProgress = list;
+    } else if (eventType === "turn.stopping") {
+      live.status = "stopping";
+    } else if (eventType === "turn.finished") {
+      live.status = (payload.status as RunStatus) || "completed";
+    }
+  }
+
+  publishCommitted(
+    turnId: string,
+    events: ChatStreamEvent | ChatStreamEvent[],
+  ): void {
+    const list = Array.isArray(events) ? events : [events];
+    const live = this.liveTurns.get(turnId);
+    for (const streamEvent of list) {
+      if (live) {
+        const alreadySeen = live.events.some(
+          (e) => e.data.seq === streamEvent.data.seq,
+        );
+        if (!alreadySeen) {
+          this.applyEventToLiveState(
+            live,
+            streamEvent.event,
+            (streamEvent.data.payload ?? {}) as Record<string, unknown>,
+            streamEvent.data.seq,
+          );
+          live.events.push(streamEvent);
+        }
+      }
+      this.publish(turnId, streamEvent);
+    }
   }
 
   emitLiveEvent(
@@ -107,92 +229,13 @@ class ChatStreamBus {
     const live = this.liveTurns.get(turnId);
     if (!live) return null;
 
-    live.lastEventSeq += 1;
-    const seq = live.lastEventSeq;
-
-    if (eventInput.type === "assistant.delta") {
-      live.partialResponse += eventInput.payload.text;
-    } else if (eventInput.type === "reasoning.delta") {
-      const blocks = [...live.reasoningBlocks];
-      const idx = blocks.findIndex(
-        (b) => b.blockId === eventInput.payload.blockId,
-      );
-      if (idx >= 0) {
-        blocks[idx] = {
-          ...blocks[idx],
-          text: blocks[idx].text + eventInput.payload.text,
-        };
-      } else {
-        blocks.push({
-          blockId: eventInput.payload.blockId,
-          text: eventInput.payload.text,
-          order: seq,
-        });
-      }
-      live.reasoningBlocks = blocks;
-    } else if (eventInput.type === "tool.started") {
-      const list = [...live.toolProgress];
-      const idx = list.findIndex(
-        (t) => t.toolCallId === eventInput.payload.toolCallId,
-      );
-      if (idx >= 0) {
-        list[idx] = {
-          ...list[idx],
-          ...(eventInput.payload.toolName
-            ? { toolName: eventInput.payload.toolName }
-            : {}),
-          label: eventInput.payload.label,
-          status: "started",
-        };
-      } else {
-        list.push({
-          toolCallId: eventInput.payload.toolCallId,
-          ...(eventInput.payload.toolName
-            ? { toolName: eventInput.payload.toolName }
-            : {}),
-          label: eventInput.payload.label,
-          status: "started",
-          order: seq,
-        });
-      }
-      live.toolProgress = list;
-    } else if (eventInput.type === "tool.finished") {
-      const list = [...live.toolProgress];
-      const idx = list.findIndex(
-        (t) => t.toolCallId === eventInput.payload.toolCallId,
-      );
-      if (idx >= 0) {
-        list[idx] = {
-          ...list[idx],
-          ...(eventInput.payload.toolName
-            ? { toolName: eventInput.payload.toolName }
-            : {}),
-          status: eventInput.payload.status,
-          ...(eventInput.payload.summary
-            ? { summary: eventInput.payload.summary }
-            : {}),
-        };
-      } else {
-        list.push({
-          toolCallId: eventInput.payload.toolCallId,
-          ...(eventInput.payload.toolName
-            ? { toolName: eventInput.payload.toolName }
-            : {}),
-          label: "Đang xử lý tác vụ",
-          status: eventInput.payload.status,
-          ...(eventInput.payload.summary
-            ? { summary: eventInput.payload.summary }
-            : {}),
-          order: seq,
-        });
-      }
-      live.toolProgress = list;
-    } else if (eventInput.type === "turn.stopping") {
-      live.status = "stopping";
-    } else if (eventInput.type === "turn.finished") {
-      live.status =
-        (eventInput.payload as { status?: RunStatus })?.status || "completed";
-    }
+    const seq = live.lastEventSeq + 1;
+    this.applyEventToLiveState(
+      live,
+      eventInput.type,
+      (eventInput.payload ?? {}) as Record<string, unknown>,
+      seq,
+    );
 
     const streamEvent: ChatStreamEvent = {
       id: String(seq),

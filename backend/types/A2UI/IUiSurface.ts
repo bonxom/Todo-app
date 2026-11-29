@@ -1,5 +1,6 @@
 import type { ProposalView } from "./ITaskProposal.js";
 import type { StoredInteractiveSurface } from "./IUiAction.js";
+import type { StoredFormSurface } from "./IUiForm.js";
 
 export const UI_COMPOSITION_CATALOG_ID =
   "urn:orbit:a2ui:composition:v1" as const;
@@ -106,7 +107,7 @@ export type StoredCompositionSurface = {
 };
 
 export type StoredUiSurface =
-  StoredCompositionSurface | StoredInteractiveSurface;
+  StoredCompositionSurface | StoredInteractiveSurface | StoredFormSurface;
 
 export type UiSurfaceEnvelope = {
   text: string;

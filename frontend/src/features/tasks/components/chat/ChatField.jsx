@@ -26,6 +26,7 @@ import { filterTools } from "./toolCatalog";
 import { formatDateTime } from "@/shared/utils/dateTime";
 import { TaskProposalMessage } from "./A2UI/TaskProposalMessage";
 import { UiSurfaceMessage } from "./A2UI/UiSurfaceMessage";
+import { ReplyBlocks } from "./ReplyBlocks";
 import { SkillReadBadge } from "@/features/agent/skills/SkillReadBadge";
 import { ChatRunStatus } from "./ChatRunStatus";
 import AgentProcessPanel from "./AgentProcessPanel";
@@ -50,6 +51,7 @@ const ChatMessageItem = memo(function ChatMessageItem({
   avatarAppearance,
   conversationId,
   setProposalDirty,
+  onRetryReply,
   disabled,
   wideTranscript,
   isStreamingMessage = false,
@@ -57,20 +59,43 @@ const ChatMessageItem = memo(function ChatMessageItem({
   const { t } = useTranslation("agent");
   const isUser = message.sender === "user";
   const openReply = wideTranscript && !isUser;
-  const hasA2ui = Boolean(message.surface || message.proposal);
-  const companionText = isUser
-    ? undefined
-    : message.companionText?.trim() ||
-      (hasA2ui
-        ? t(message.proposal ? "proposalIntro" : "surfaceIntro")
-        : undefined);
+  const hasCanonicalReply = Boolean(message.reply?.blocks?.length);
+  const hasA2ui =
+    !hasCanonicalReply && Boolean(message.surface || message.proposal);
+  const companionText =
+    isUser || hasCanonicalReply
+      ? undefined
+      : message.companionText?.trim() ||
+        (hasA2ui
+          ? t(message.proposal ? "proposalIntro" : "surfaceIntro")
+          : undefined);
   const hasVisibleBody = Boolean(
+    hasCanonicalReply ||
+    message.replyLoadFailed ||
     message.surface ||
     message.proposal ||
     message.interaction ||
     companionText ||
     (message.text && message.text.length > 0),
   );
+  const replyRetryBanner = message.replyLoadFailed ? (
+    <div className="flex flex-col gap-2">
+      <p className="m-0 text-xs text-[var(--color-text-muted)]">
+        {t("replyLoadFailed")}
+      </p>
+      {onRetryReply && (
+        <div>
+          <button
+            type="button"
+            onClick={() => void onRetryReply()}
+            className="ui-focus-ring inline-flex min-h-[44px] cursor-pointer items-center rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)]"
+          >
+            {t("replyLoadRetry")}
+          </button>
+        </div>
+      )}
+    </div>
+  ) : null;
   const processPanel = !isUser && (
     <AgentProcessPanel
       toolProgress={message.toolProgress}
@@ -162,7 +187,33 @@ const ChatMessageItem = memo(function ChatMessageItem({
                 <MarkdownText text={companionText} />
               </div>
             )}
-            {message.surface ? (
+            {hasCanonicalReply ? (
+              <>
+                <ReplyBlocks
+                  reply={message.reply}
+                  turnId={message.turnId}
+                  conversationId={conversationId}
+                  disabled={Boolean(
+                    disabled || message.turnStatus || isStreamingMessage,
+                  )}
+                  onDirtyChange={setProposalDirty}
+                  uiActionOutcomes={message.uiActionOutcomes}
+                />
+                {isStreamingMessage && message.text?.trim() && (
+                  <div className="mt-3">
+                    <MarkdownText text={message.text} />
+                  </div>
+                )}
+                {replyRetryBanner && (
+                  <div className="mt-3">{replyRetryBanner}</div>
+                )}
+              </>
+            ) : message.replyLoadFailed ? (
+              <div className="flex flex-col gap-2">
+                {message.text && <MarkdownText text={message.text} />}
+                {replyRetryBanner}
+              </div>
+            ) : message.surface ? (
               <UiSurfaceMessage
                 key={`${conversationId}:${message.proposal?.id ?? message.surface.a2ui?.surfaceId ?? message.id}`}
                 surface={message.surface}
@@ -181,7 +232,7 @@ const ChatMessageItem = memo(function ChatMessageItem({
                     : undefined
                 }
                 onDirtyChange={setProposalDirty}
-                disabled={disabled}
+                disabled={Boolean(disabled || message.turnStatus)}
               />
             ) : message.proposal ? (
               <TaskProposalMessage
@@ -691,6 +742,7 @@ const ChatField = ({
                 avatarAppearance={avatarAppearance}
                 conversationId={chat?.conversationId}
                 setProposalDirty={chat?.setProposalDirty}
+                onRetryReply={chat?.runStream?.retryReplyHydration}
                 disabled={chat?.loading || chat?.sending}
                 wideTranscript={wideTranscript}
                 isStreamingMessage={Boolean(

@@ -8,7 +8,7 @@ import {
 import { useAgentSession } from "./agentSessionContext";
 
 export function useAgentNavigation() {
-  const { chat, draft, clearDraft } = useAgentSession();
+  const { chat, draft, clearDraft, uiFormSessions } = useAgentSession();
   const location = useLocation();
   const navigationType = useNavigationType();
   const [params, setParams] = useSearchParams();
@@ -23,11 +23,18 @@ export function useAgentNavigation() {
     : newChatProject;
   const [resolvedKey, setResolvedKey] = useState<string>();
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
+  const hasDirtyForm = Boolean(
+    uiFormSessions &&
+    Array.from(uiFormSessions.values()).some((entry) =>
+      Object.values(entry.forms).some((f) => f.dirty || f.pending !== null),
+    ),
+  );
   const hasDraft = Boolean(
     draft.text.trim() ||
     draft.files.length ||
     Object.keys(draft.proposalDrafts).length ||
-    chat.proposalDirty,
+    chat.proposalDirty ||
+    hasDirtyForm,
   );
   const busy = chat.loading || chat.sending || Boolean(chat.pending);
   const internalNavigation = useRef(false);
@@ -71,7 +78,9 @@ export function useAgentNavigation() {
           clearDraft("new");
           void chat.openConversation(activeConversationId, true);
         } else if (!activeConversationId && !assistantHandoff) {
-          clearDraft("new");
+          if (resolvedKey !== null) {
+            clearDraft("new");
+          }
           chat.resetConversation(newChatProject);
         }
         setResolvedKey(location.key);

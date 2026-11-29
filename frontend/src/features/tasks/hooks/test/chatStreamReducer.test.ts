@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { reduceChatRun, type ChatRunState } from "../chatStreamReducer";
+import {
+  createInitialChatRunState,
+  reduceChatRun,
+  type ChatRunState,
+} from "../chatStreamReducer";
 import type { TurnSnapshot } from "@/shared/types/chatStream";
+import type { PublicReply } from "@/shared/types/replyBlocks";
+import rawReplyFixture from "@/test/fixtures/reply-blocks-v1.json";
+
+const replyFixture = rawReplyFixture as unknown as {
+  reply: PublicReply;
+};
 
 describe("chatStreamReducer", () => {
   const turnId = "turn-reducer-1";
@@ -426,4 +436,278 @@ describe("chatStreamReducer", () => {
       },
     ]);
   });
+
+  it("replaces terminal presentation by turnId on resultRef hydration without duplicating bot messages", () => {
+    const finished = reduceChatRun(initialState, {
+      type: "EVENT",
+      event: {
+        id: "2",
+        event: "turn.finished",
+        data: {
+          version: 1,
+          turnId,
+          seq: 2,
+          occurredAt: new Date().toISOString(),
+          payload: {
+            status: "completed",
+            result: {
+              turnId,
+              conversationId,
+              status: "completed",
+              data: "Safe summary",
+            },
+            resultRef: {
+              turnId,
+              replyVersion: 1,
+            },
+          },
+        },
+      },
+    });
+
+    expect(finished.messages).toHaveLength(1);
+    expect(finished.messages[0].text).toBe("Safe summary");
+    expect(finished.messages[0].resultRef).toEqual({ turnId, replyVersion: 1 });
+    expect(finished.messages[0].reply).toBeUndefined();
+
+    const failed = reduceChatRun(finished, {
+      type: "HYDRATE_REPLY_FAILED",
+      turnId,
+    });
+    expect(failed.messages).toHaveLength(1);
+    expect(failed.messages[0].text).toBe("Safe summary");
+    expect(failed.messages[0].replyLoadFailed).toBe(true);
+    expect(failed.messages[0].reply).toBeUndefined();
+
+    const hydrated = reduceChatRun(failed, {
+      type: "HYDRATE_REPLY_SUCCESS",
+      turnId,
+      reply: replyFixture.reply,
+    });
+    expect(hydrated.messages).toHaveLength(1);
+    expect(hydrated.messages[0].id).toBe(`${turnId}:bot`);
+    expect(hydrated.messages[0].replyLoadFailed).toBeUndefined();
+    expect(hydrated.messages[0].reply).toEqual(replyFixture.reply);
+  });
+
+  it("renders inline progressive reply blocks before completion and deduplicates delta text by sourceMessageId", () => {
+    const turnId = "turn-prog-1";
+    let state = createInitialChatRunState({
+      turnId,
+      conversationId: "conv-prog-1",
+      requestId: "req-prog-1",
+      status: "processing",
+      partialResponse: "",
+      lastEventSeq: 1,
+      toolProgress: [],
+      deadlineAt: "2026-11-28T05:00:00.000Z",
+    });
+
+    state = reduceChatRun(state, {
+      type: "EVENT",
+      event: {
+        id: "2",
+        event: "assistant.delta",
+        data: {
+          version: 1,
+          turnId,
+          seq: 2,
+          occurredAt: "2026-11-28T04:00:00.000Z",
+          payload: { messageId: `${turnId}:bot`, text: "Intro draft." },
+        },
+      },
+    });
+    expect(state.messages[0].text).toBe("Intro draft.");
+
+    state = reduceChatRun(state, {
+      type: "EVENT",
+      event: {
+        id: "3",
+        event: "reply.block.committed",
+        data: {
+          version: 1,
+          turnId,
+          seq: 3,
+          occurredAt: "2026-11-28T04:00:01.000Z",
+          payload: {
+            blockId: "b-text-1",
+            kind: "text",
+            revision: 1,
+            sha256: "a".repeat(64),
+            inline: true,
+            block: {
+              id: "b-text-1",
+              kind: "text",
+              text: "Intro draft.",
+              sourceMessageId: `${turnId}:bot`,
+            },
+          },
+        },
+      },
+    });
+
+    expect(state.messages[0].reply?.blocks).toHaveLength(1);
+    expect(state.messages[0].text).toBe("");
+
+    // Subsequent delta after block commit appears without duplicating Intro draft
+    state = reduceChatRun(state, {
+      type: "EVENT",
+      event: {
+        id: "4",
+        event: "assistant.delta",
+        data: {
+          version: 1,
+          turnId,
+          seq: 4,
+          occurredAt: "2026-11-28T04:00:02.000Z",
+          payload: { messageId: `${turnId}:bot`, text: "Outro chunk." },
+        },
+      },
+    });
+    expect(state.messages[0].text).toBe("Outro chunk.");
+  });
+});
+
+describe("committed provider text preview", () => {
+  const snapshot: TurnSnapshot = {
+    turnId: "preview",
+    conversationId: "conv",
+    requestId: "req",
+    status: "processing",
+    partialResponse: "",
+    lastEventSeq: 0,
+    toolProgress: [],
+    deadlineAt: "2026-11-28T00:00:00.000Z",
+  };
+  const delta = (seq: number, messageId: string, text: string) => ({
+    type: "EVENT" as const,
+    event: {
+      id: String(seq),
+      event: "assistant.delta",
+      data: {
+        version: 1 as const,
+        turnId: "preview",
+        seq,
+        occurredAt: snapshot.deadlineAt,
+        payload: { messageId, text },
+      },
+    },
+  });
+  it("removes each committed provider round from the live preview", () => {
+    let state = createInitialChatRunState(snapshot);
+    state = reduceChatRun(state, delta(1, "preview:m0", "First round."));
+    state = reduceChatRun(state, {
+      type: "COMMIT_REPLY_BLOCK",
+      turnId: "preview",
+      block: {
+        id: "first",
+        kind: "text",
+        text: "First round.",
+        sourceMessageId: "preview:m0",
+      },
+      revision: 1,
+    });
+    expect(state.messages[0].text).toBe("");
+    state = reduceChatRun(state, delta(2, "preview:m1", " Second round."));
+    expect(state.messages[0].text).toBe(" Second round.");
+    state = reduceChatRun(state, {
+      type: "COMMIT_REPLY_BLOCK",
+      turnId: "preview",
+      block: {
+        id: "second",
+        kind: "text",
+        text: "Second round.",
+        sourceMessageId: "preview:m1",
+      },
+      revision: 2,
+    });
+    state = reduceChatRun(state, delta(3, "preview:m2", " Closing."));
+    expect(state.messages[0].text).toBe(" Closing.");
+  });
+  it("does not resurrect committed preview text when tool progress changes", () => {
+    let state = createInitialChatRunState(snapshot);
+    state = reduceChatRun(state, delta(1, "preview:m0", "First round."));
+    state = reduceChatRun(state, {
+      type: "COMMIT_REPLY_BLOCK",
+      turnId: "preview",
+      block: {
+        id: "first",
+        kind: "text",
+        text: "First round.",
+        sourceMessageId: "preview:m0",
+      },
+      revision: 1,
+    });
+    state = reduceChatRun(state, {
+      type: "EVENT",
+      event: {
+        id: "2",
+        event: "tool.started",
+        data: {
+          version: 1,
+          turnId: "preview",
+          seq: 2,
+          occurredAt: snapshot.deadlineAt,
+          payload: { toolCallId: "tool", label: "Reading" },
+        },
+      },
+    });
+    expect(state.messages[0].text).toBe("");
+  });
+});
+
+it("restores the committed text prefix from a mid-turn snapshot without hiding pending text", () => {
+  const snapshot: TurnSnapshot = {
+    turnId: "resume-preview",
+    conversationId: "conv",
+    requestId: "req",
+    status: "processing",
+    partialResponse: "  First round.\n Pending text",
+    lastEventSeq: 4,
+    toolProgress: [],
+    deadlineAt: "2026-11-28T00:00:00.000Z",
+    reply: {
+      version: 1,
+      blocks: [
+        {
+          id: "round-one",
+          kind: "text",
+          text: "First round.",
+          sourceMessageId: "resume-preview:m0",
+        },
+      ],
+    },
+  };
+  const initial = createInitialChatRunState(snapshot);
+  expect(initial.messages[0].text).toBe("\n Pending text");
+  const restored = reduceChatRun(createInitialChatRunState(null), {
+    type: "SET_SNAPSHOT",
+    snapshot,
+  });
+  expect(restored.messages[0].text).toBe("\n Pending text");
+});
+
+it("does not consume snapshot preview text that does not match the committed provider prefix", () => {
+  const snapshot: TurnSnapshot = {
+    turnId: "resume-preview",
+    conversationId: "conv",
+    requestId: "req",
+    status: "processing",
+    partialResponse: "New text",
+    lastEventSeq: 4,
+    toolProgress: [],
+    deadlineAt: "2026-11-28T00:00:00.000Z",
+    reply: {
+      version: 1,
+      blocks: [
+        {
+          id: "round-one",
+          kind: "text",
+          text: "Old text",
+          sourceMessageId: "resume-preview:m0",
+        },
+      ],
+    },
+  };
+  expect(createInitialChatRunState(snapshot).messages[0].text).toBe("New text");
 });

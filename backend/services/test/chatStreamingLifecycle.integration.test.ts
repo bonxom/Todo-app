@@ -130,17 +130,27 @@ describe.skipIf(!hasChatTestMongo())("real streaming turn lifecycle", () => {
         requestId: turn.requestId,
         scopes: ["tasks:write"],
       });
-      await firstDelta;
-      const live = await chatStreamRepository.getSnapshot(
-        userId,
-        conversationId,
-        turn._id,
-      );
-      expect(live.status).toBe("processing");
-      expect(live.partialResponse).toBe("Nội dung đang viết");
-      if (scenario === "cancel")
-        await chatRunService.cancel(userId, conversationId, turn._id);
-      allowFinish();
+      try {
+        await firstDelta;
+        // Provider callbacks accept deltas into a bounded buffer; observe the
+        // committed snapshot independently instead of treating acceptance as commit.
+        await vi.waitFor(
+          async () => {
+            const live = await chatStreamRepository.getSnapshot(
+              userId,
+              conversationId,
+              turn._id,
+            );
+            expect(live.status).toBe("processing");
+            expect(live.partialResponse).toBe("Nội dung đang viết");
+          },
+          { timeout: 5000, interval: 10 },
+        );
+        if (scenario === "cancel")
+          await chatRunService.cancel(userId, conversationId, turn._id);
+      } finally {
+        allowFinish();
+      }
       await vi.waitFor(
         () => expect(chatRunService.hasActiveRun(turn._id)).toBe(false),
         { timeout: 5000 },

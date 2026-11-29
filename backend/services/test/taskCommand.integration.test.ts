@@ -166,5 +166,46 @@ describe.skipIf(!uri)(
         statsBefore,
       );
     });
+
+    it("enforces expectedUpdatedAt preconditions, replays original receipt after timestamp advances, and rejects stale updates", async () => {
+      const created = await taskCommandService.create(
+        { title: "Versioned task", idempotencyKey: randomUUID() },
+        { user: userA, requestId: randomUUID() },
+      );
+      const ownedTaskId = created.task.id;
+      const originalUpdatedAt = created.task.updatedAt;
+
+      const args = {
+        taskId: ownedTaskId,
+        changes: { title: "Revised title", priority: "High" as const },
+        expectedUpdatedAt: originalUpdatedAt,
+        idempotencyKey: randomUUID(),
+      };
+      const saved = await taskCommandService.update(args, {
+        user: userA,
+        requestId: randomUUID(),
+      });
+      expect(saved.task.title).toBe("Revised title");
+
+      // Replaying the original command succeeds even after updatedAt changed
+      expect(
+        await taskCommandService.update(args, {
+          user: userA,
+          requestId: randomUUID(),
+        }),
+      ).toEqual(saved);
+
+      // A new command with the stale originalUpdatedAt rejects with TASK_VERSION_CONFLICT and creates no receipt
+      const conflictKey = randomUUID();
+      await expect(
+        taskCommandService.update(
+          { ...args, idempotencyKey: conflictKey },
+          { user: userA, requestId: randomUUID() },
+        ),
+      ).rejects.toMatchObject({ code: "TASK_VERSION_CONFLICT" });
+      expect(
+        await McpWriteReceipt.findOne({ requestId: conflictKey }).lean(),
+      ).toBeNull();
+    });
   },
 );

@@ -28,6 +28,7 @@ import type {
   ProposalResolution,
 } from "../types/A2UI/ITaskProposal.js";
 import type { StoredUiSurface } from "../types/A2UI/IUiSurface.js";
+import type { StoredReply } from "../types/IReplyBlock.js";
 
 const turnId = (userId: string, requestId: string) =>
   createHash("sha256").update(`${userId}:${requestId}`).digest("hex");
@@ -303,6 +304,8 @@ export const chatTurnRepository = {
     executionToken?: string,
     activities?: AgentActivity[],
     skillsRead?: SkillReadMetadata[],
+    reply?: StoredReply | null,
+    replyEmissions?: Record<string, string>,
   ) {
     const result = await ChatTurn.updateOne(
       {
@@ -318,6 +321,8 @@ export const chatTurnRepository = {
             ? { activities: deduplicateActivities(activities) }
             : {}),
           ...(skillsRead !== undefined ? { skillsRead } : {}),
+          ...(reply !== undefined ? { reply } : {}),
+          ...(replyEmissions !== undefined ? { replyEmissions } : {}),
         },
       },
     );
@@ -352,6 +357,8 @@ export const chatTurnRepository = {
     interaction?: AgentInteraction,
     skillsRead?: SkillReadMetadata[],
     uiSurface?: StoredUiSurface | null,
+    reply?: StoredReply | null,
+    replyEmissions?: Record<string, string>,
   ) {
     // Commit final response and release the conversation together.
     await mongoose.connection.transaction(async (session) => {
@@ -368,6 +375,8 @@ export const chatTurnRepository = {
             status,
             ...(skillsRead !== undefined ? { skillsRead } : {}),
             ...(uiSurface !== undefined ? { uiSurface } : {}),
+            ...(reply !== undefined ? { reply } : {}),
+            ...(replyEmissions !== undefined ? { replyEmissions } : {}),
           },
           ...(interaction ? { $push: { interactions: interaction } } : {}),
         },
@@ -399,6 +408,10 @@ export const chatTurnRepository = {
       proposal: ITaskProposal,
       session: mongoose.ClientSession,
     ) => Promise<void>,
+    replyState?: {
+      buildReply: (proposalId: string) => StoredReply;
+      replyEmissions: Record<string, string>;
+    },
   ): Promise<ITaskProposal | null> {
     await taskProposalRepository.initIndexes();
     return mongoose.connection.transaction(async (session) => {
@@ -426,6 +439,7 @@ export const chatTurnRepository = {
       };
 
       const [proposal] = await TaskProposal.create([proposalData], { session });
+      const builtReply = replyState?.buildReply(proposalId);
       if (finishStream) {
         await finishStream(proposal.toObject(), session);
         return proposal.toObject();
@@ -440,6 +454,10 @@ export const chatTurnRepository = {
             proposalId,
             ...(skillsRead !== undefined ? { skillsRead } : {}),
             ...(uiSurface !== undefined ? { uiSurface } : {}),
+            ...(builtReply !== undefined ? { reply: builtReply } : {}),
+            ...(replyState?.replyEmissions !== undefined
+              ? { replyEmissions: replyState.replyEmissions }
+              : {}),
           },
         },
         { session },

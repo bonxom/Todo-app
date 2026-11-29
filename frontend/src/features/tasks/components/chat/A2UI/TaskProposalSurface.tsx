@@ -141,6 +141,7 @@ export function TaskProposalSurface({
     <TaskProposalEditorContext.Provider value={editor}>
       <TaskProposalContext.Provider value={options}>
         <A2uiHost
+          identityKey={`${envelope.proposal.id}:${envelope.proposal.revision}:${activePayload.surfaceId}:${activePayload.catalogId}`}
           payload={activePayload}
           registry={activeRegistry}
           fallback={activeFallback}

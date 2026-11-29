@@ -59,6 +59,10 @@ describe("Task Proposal Capability", () => {
     expect(res.body).toEqual({
       taskProposals: true,
       interactiveUi: false,
+      uiForms: false,
+      blockMessages: false,
+      progressiveUi: false,
+      surfaceUpdates: false,
       uiActions: [],
     });
 
@@ -70,6 +74,10 @@ describe("Task Proposal Capability", () => {
     expect(interactiveRes.body).toEqual({
       taskProposals: true,
       interactiveUi: true,
+      uiForms: false,
+      blockMessages: false,
+      progressiveUi: false,
+      surfaceUpdates: false,
       uiActions: ["task.complete"],
     });
 
@@ -81,6 +89,10 @@ describe("Task Proposal Capability", () => {
     expect(noCompRes.body).toEqual({
       taskProposals: true,
       interactiveUi: false,
+      uiForms: false,
+      blockMessages: false,
+      progressiveUi: false,
+      surfaceUpdates: false,
       uiActions: [],
     });
   });

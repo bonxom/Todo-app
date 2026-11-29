@@ -6,7 +6,8 @@ The versioned catalog schema defines the available A2UI components and permissio
 
 - **Plain text:** brief answers, acknowledgements, and simple follow-ups.
 - **Read-only UI (`present_ui`):** informational plans, schedules, metrics, diagrams, and comparisons.
-- **Interactive task UI (`present_interactive_ui`):** existing owned tasks where a `Button` lets the user complete a task directly from chat (only when enabled). Never use during task proposals or proposal continuations.
+- **Interactive task UI (`present_interactive_ui`):** existing owned tasks (`Button` -> `task.complete`; when forms enabled, `Input`/`Select`/`Slider` + `task.update` or `tasks.preview` with `/results/<key>`). Never use during proposals/continuations.
+- **Multi-block replies (`emit_reply_block`, when enabled):** emit ordered `text`, `readonly`, and (when enabled) `interactive` blocks before finishing. Load `ui-composition` first.
 - **Task proposal (`propose_tasks`):** actionable drafts for review/creation. Omit `presentation` by default unless a visual materially helps confirmation.
 - Fall back to plain text or standard proposals when UI composition is unavailable.
 
@@ -27,8 +28,8 @@ The versioned catalog schema defines the available A2UI components and permissio
 
 ### Interactive controls (`present_interactive_ui` only)
 
-- **`Button`** (`label` 1–120 chars, `actionKey`): Triggers `actions[actionKey]`.
-- Supported `actions` entry: **`{ "name": "task.complete", "taskId": "<24-hex ObjectId>" }`**.
+- **`Button`** (`label` 1–120 chars, `actionKey`): Triggers `actions[actionKey]` (`task.complete`, or when forms enabled `task.update` / `tasks.preview`).
+- **Forms (when enabled):** `Input`, `Select`, `Slider` (`formKey`, `fieldKey`); `task.edit` (`title`, `priority` -> `task.update`) or `tasks.preview` (`search`, `status`, `limit`). Server supplies options, validators, and seeds.
 
 ### Domain (task proposal only)
 
@@ -66,8 +67,8 @@ UI tools take top-level `companionText` (1–600 chars) in the user's language. 
 - Keys: `[A-Za-z][A-Za-z0-9_]{0,63}`; no reserved/prototype names. Max **100 nodes**, **depth 10**.
 - Bind only `/display/<key>` in `displayData`: `Text`/`Stat` scalar, `Diagram` non-empty `<= 4000` chars, `Table` 0–50 rows matching columns, `Chart` 0–50 rows with finite series values.
 - `present_ui`: **no task/Button nodes or actions**. Proposal presentation: **one `TaskProposalForm`** OR **one `TaskList` + one `TaskProposalActions`**.
-- `present_interactive_ui`: **no proposal nodes**, **1–10 `actions`**, every `Button.actionKey` matches `actions`, and every `taskId` comes from a verified read tool. **Never call write tools (e.g., `orbit_update_task`) merely to render an interactive surface.**
-- Server injects proposal state/actions or interactive `actionBindings` + `/actionState/<key>`. Never author ownership, IDs, revisions, handlers, endpoints, or HTML/CSS/JS. Limits: **128 KiB** envelope, **16 A2UI messages**.
+- `present_interactive_ui`: **no proposal nodes**, **1–10 `actions`**, every `actionKey` matches `actions`, and `taskId` comes from read tools. **Never call write tools merely to render UI.**
+- Server injects state/actions and `actionBindings`. Never author IDs, revisions, handlers, endpoints, or HTML/CSS/JS. Limits: **128 KiB** envelope, **16 A2UI messages**.
 
 ## 5. Examples
 
@@ -243,4 +244,4 @@ UI tools take top-level `companionText` (1–600 chars) in the user's language. 
 
 ## 6. Before submitting a UI tool call
 
-Check that UI is better than text; mode matches user intent; components are minimal and connected; data paths and keys resolve; claims are grounded; proposal/interactive rules hold; and fallback text is clear.
+Check: UI fits intent, nodes are connected, paths/keys resolve, data is grounded, `update_reply_surface` only updates presentation/`displayData` with current `baseRevision`, and `fallbackText` is clear.

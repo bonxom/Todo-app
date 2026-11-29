@@ -586,4 +586,49 @@ describe.skipIf(!uri)("Phase 4 MongoDB replica-set writes", () => {
     await taskWriteService.create(input, context());
     expect(await Task.countDocuments({ title: "rollback" })).toBe(1);
   });
+
+  it("propagates TASK_VERSION_CONFLICT through MCP orbit_update_task when expectedUpdatedAt is stale", async () => {
+    const server = createOrbitMcpServer(context(userA));
+    const client = new Client({ name: "version-test", version: "1" });
+    const [s, c] = InMemoryTransport.createLinkedPair();
+    try {
+      await server.connect(s);
+      await client.connect(c);
+      const created = await client.callTool({
+        name: "orbit_create_task",
+        arguments: { idempotencyKey: randomUUID(), title: "MCP versioned" },
+      });
+      const task = (
+        created.structuredContent as { task: { id: string; updatedAt: string } }
+      ).task;
+
+      const updated = await client.callTool({
+        name: "orbit_update_task",
+        arguments: {
+          idempotencyKey: randomUUID(),
+          taskId: task.id,
+          expectedUpdatedAt: task.updatedAt,
+          changes: { title: "MCP v2" },
+        },
+      });
+      expect(updated.isError).not.toBe(true);
+
+      const stale = await client.callTool({
+        name: "orbit_update_task",
+        arguments: {
+          idempotencyKey: randomUUID(),
+          taskId: task.id,
+          expectedUpdatedAt: task.updatedAt,
+          changes: { title: "MCP stale" },
+        },
+      });
+      expect(stale.isError).toBe(true);
+      const content = stale.content as Array<{ text: string }>;
+      expect(JSON.parse(content[0].text).error.code).toBe(
+        "TASK_VERSION_CONFLICT",
+      );
+    } finally {
+      await Promise.allSettled([client.close(), server.close()]);
+    }
+  });
 });

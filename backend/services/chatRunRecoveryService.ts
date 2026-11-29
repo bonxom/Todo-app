@@ -49,7 +49,17 @@ export async function recoverInterruptedRuns(
       const terminalReason = "process_restarted";
       turn.status = terminalStatus;
       turn.terminalReason = terminalReason;
-      turn.response = turn.partialResponse || "";
+      turn.response =
+        turn.partialResponse ||
+        (turn.reply
+          ? turn.reply.blocks
+              .map((b) =>
+                b.kind === "text" ? b.text : b.surface.spec.fallbackText,
+              )
+              .filter(Boolean)
+              .join("\n\n")
+          : "") ||
+        "";
       turn.finishedAt = new Date();
 
       const nextSeq = (turn.lastEventSeq ?? 0) + 1;
@@ -72,7 +82,7 @@ export async function recoverInterruptedRuns(
                 conversationId: turn.conversationId,
                 status: terminalStatus,
                 mode: turn.mode ?? "auto",
-                response: turn.partialResponse || "",
+                response: turn.response,
                 terminalReason,
               },
             },

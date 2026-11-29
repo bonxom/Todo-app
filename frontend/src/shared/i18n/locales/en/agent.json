@@ -196,6 +196,20 @@
   "uiActionConflict": "The action state changed. Refreshing current task status.",
   "uiActionPending": "Completing task…",
   "uiActionRetry": "Retry",
+  "uiFormSaveSuccess": "Updated \"{{title}}\".",
+  "uiFormPreviewSuccess": "{{count}} matching task(s).",
+  "uiFormPreviewEmpty": "No tasks matched the current filters.",
+  "uiFormSaving": "Saving changes…",
+  "uiFormSearching": "Searching tasks…",
+  "uiFormUncertain": "Could not confirm whether the change was saved. Retry safely.",
+  "uiFormConflict": "This task changed elsewhere since the form opened.",
+  "uiFormKeepMine": "Keep editing",
+  "uiFormDiscardDraft": "Discard draft",
+  "uiFormTitleRequired": "Task title is required.",
+  "uiFormDraftCapacity": "Too many unsaved form drafts. Save or discard an open draft before editing another form.",
+  "uiFormValidationFailed": "Please review the highlighted fields.",
+  "replyLoadFailed": "Could not load the full interactive reply.",
+  "replyLoadRetry": "Retry loading reply",
   "reloadProposal": "Reload proposal",
   "discardUnsavedChanges": "Discard unsaved changes?",
   "reloadingWillDiscardUnsavedChanges": "Reloading will discard unsaved changes.",
@@ -502,6 +516,11 @@
       "running": "Preparing task action view",
       "succeeded": "Prepared task action view",
       "failed": "Failed to prepare task action view"
+    },
+    "emit_reply_block": {
+      "running": "Preparing reply block",
+      "succeeded": "Prepared reply block",
+      "failed": "Failed to prepare reply block"
     },
     "analyze_image": {
       "running": "Analyzing image",

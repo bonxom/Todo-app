@@ -37,6 +37,7 @@ const canonical = (value: unknown): string => {
   if (value && typeof value === "object" && !Array.isArray(value)) {
     const record = value as Record<string, unknown>;
     return `{${Object.keys(record)
+      .filter((key) => record[key] !== undefined)
       .sort()
       .map((key) => `${JSON.stringify(key)}:${canonical(record[key])}`)
       .join(",")}}`;
@@ -182,8 +183,17 @@ export const taskCommandService = {
       raw,
       updateTaskInputSchema,
       context,
-      async ({ taskId, changes }) => {
+      async ({ taskId, expectedUpdatedAt, changes }) => {
         let task = await taskService.getById(taskId, context.user);
+        if (expectedUpdatedAt !== undefined) {
+          const actualMs = task.updatedAt
+            ? new Date(task.updatedAt).getTime()
+            : NaN;
+          const expectedMs = new Date(expectedUpdatedAt).getTime();
+          if (!Number.isFinite(actualMs) || actualMs !== expectedMs) {
+            throw new AppError(TASK_ERROR.VERSION_CONFLICT);
+          }
+        }
         const { status, ...fields } = changes;
         if (Object.keys(fields).length > 0) {
           checkDates(

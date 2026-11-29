@@ -1,8 +1,18 @@
 import { useCallback, useContext, useEffect, useReducer, useRef } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { chatStreamService } from "@/shared/services/chatStreamService";
-import type { TurnSnapshot } from "@/shared/types/chatStream";
+import { hydrateReply } from "@/shared/services/replyService";
+import { useAuthStore } from "@/stores/useAuthStore";
+import type {
+  ChatStreamEvent,
+  ReplyBlockCommittedPayload,
+  TurnSnapshot,
+} from "@/shared/types/chatStream";
 import type { ConversationMessage } from "@/shared/types/domain";
+import {
+  commitReplyTransfer,
+  createInitialReplyTransferState,
+} from "./replyTransferReducer";
 import {
   reduceChatRun,
   createInitialChatRunState,
@@ -24,6 +34,7 @@ export interface ChatRunStreamHookResult {
   streamingMessage: ConversationMessage | null;
   messages: ConversationMessage[];
   reconnect: () => Promise<void>;
+  retryReplyHydration: () => Promise<void>;
   stop: () => Promise<TurnSnapshot | null>;
   isStreaming: boolean;
 }
@@ -129,6 +140,52 @@ export function useChatRunStream(
     [apply],
   );
 
+  const triggerReplyHydration = useCallback(
+    async (targetSnapshot: TurnSnapshot, currentGeneration: number) => {
+      const ref = targetSnapshot.result?.resultRef;
+      if (!conversationId || !ref || targetSnapshot.result?.reply) {
+        return;
+      }
+      const sessionRevision = useAuthStore.getState().sessionRevision;
+      try {
+        const reply = await hydrateReply(
+          ref.turnId,
+          conversationId,
+          sessionRevision,
+        );
+        if (
+          generation.current !== currentGeneration ||
+          useAuthStore.getState().sessionRevision !== sessionRevision
+        ) {
+          return;
+        }
+        apply({
+          type: "HYDRATE_REPLY_SUCCESS",
+          turnId: ref.turnId,
+          reply,
+        });
+        if (onSnapshotChange && stateRef.current.snapshot) {
+          onSnapshotChange(stateRef.current.snapshot);
+        }
+      } catch {
+        if (
+          generation.current !== currentGeneration ||
+          useAuthStore.getState().sessionRevision !== sessionRevision
+        ) {
+          return;
+        }
+        apply({ type: "HYDRATE_REPLY_FAILED", turnId: ref.turnId });
+      }
+    },
+    [apply, conversationId, onSnapshotChange],
+  );
+
+  const retryReplyHydration = useCallback(async () => {
+    const snap = stateRef.current.snapshot;
+    if (!snap) return;
+    await triggerReplyHydration(snap, generation.current);
+  }, [triggerReplyHydration]);
+
   const startSubscription = useCallback(
     (currentGeneration: number, targetSnapshot?: TurnSnapshot) => {
       const activeSnapshot = targetSnapshot ?? stateRef.current.snapshot;
@@ -150,6 +207,125 @@ export function useChatRunStream(
 
       apply({ type: "SET_CONNECTION", connection: "connecting" });
 
+      const eventQueue: ChatStreamEvent[] = [];
+      let drainingEvents = false;
+      let eventDrain: Promise<void> = Promise.resolve();
+      const processEvent = async (event: ChatStreamEvent) => {
+        if (generation.current !== currentGeneration) {
+          return;
+        }
+        if (abortController.signal.aborted) return;
+        const current = stateRef.current.snapshot;
+        if (!current || event.data.turnId !== current.turnId) return;
+        if (event.data.seq > current.lastEventSeq + 1) {
+          if (event.event === "turn.finished") {
+            apply({ type: "EVENT", event });
+            if (queryClient) {
+              void invalidateWorkspaceQueries(queryClient);
+            }
+            if (onSnapshotChange && stateRef.current.snapshot) {
+              onSnapshotChange(stateRef.current.snapshot);
+            }
+            abortController.abort();
+            return;
+          }
+          abortController.abort();
+          scheduleReconnect(currentGeneration);
+          return;
+        }
+        if (event.data.seq <= current.lastEventSeq) return;
+        apply({ type: "EVENT", event });
+
+        if (event.event === "reply.block.committed") {
+          const commitPayload = event.data
+            .payload as ReplyBlockCommittedPayload;
+          if (!commitPayload.inline && commitPayload.transferId) {
+            const snapshotAtEvent = stateRef.current.snapshot;
+            const transferSnapshot =
+              stateRef.current.transfer ?? createInitialReplyTransferState();
+            const res = await commitReplyTransfer(
+              transferSnapshot,
+              commitPayload,
+            );
+            if (
+              generation.current !== currentGeneration ||
+              abortController.signal.aborted ||
+              !snapshotAtEvent
+            ) {
+              return;
+            }
+            if (res.verified && res.block) {
+              apply({
+                type: "COMMIT_REPLY_BLOCK",
+                turnId: snapshotAtEvent.turnId,
+                block: res.block,
+                revision: commitPayload.revision,
+              });
+            } else {
+              apply({
+                type: "MARK_REPLY_TRANSFER_FAILED",
+                turnId: snapshotAtEvent.turnId,
+                transferId: commitPayload.transferId!,
+              });
+            }
+          }
+        }
+
+        if (event.event === "turn.finished") {
+          if (queryClient) {
+            void invalidateWorkspaceQueries(queryClient);
+          }
+          if (
+            stateRef.current.snapshot?.result?.resultRef &&
+            !stateRef.current.snapshot.result.reply
+          ) {
+            void triggerReplyHydration(
+              stateRef.current.snapshot,
+              currentGeneration,
+            );
+          } else if (onSnapshotChange && stateRef.current.snapshot) {
+            onSnapshotChange(stateRef.current.snapshot);
+          }
+          abortController.abort();
+        } else if (event.event === "activity.recorded") {
+          if (queryClient) {
+            void invalidateWorkspaceQueries(queryClient);
+          }
+        }
+      };
+      const receiveEvent = (event: ChatStreamEvent) => {
+        if (
+          abortController.signal.aborted ||
+          generation.current !== currentGeneration
+        )
+          return;
+        eventQueue.push(event);
+        if (drainingEvents) return;
+        drainingEvents = true;
+        eventDrain = (async () => {
+          try {
+            while (
+              eventQueue.length &&
+              !abortController.signal.aborted &&
+              generation.current === currentGeneration
+            ) {
+              await processEvent(eventQueue.shift()!);
+            }
+          } catch {
+            if (
+              !abortController.signal.aborted &&
+              generation.current === currentGeneration
+            ) {
+              abortController.abort();
+              scheduleReconnect(currentGeneration);
+            }
+          } finally {
+            eventQueue.length = 0;
+            drainingEvents = false;
+          }
+        })();
+      };
+
       void (async () => {
         try {
           await chatStreamService.subscribeTurn({
@@ -157,47 +333,9 @@ export function useChatRunStream(
             turnId: activeSnapshot.turnId,
             after: activeSnapshot.lastEventSeq ?? 0,
             signal: abortController.signal,
-            onEvent: (event) => {
-              if (generation.current !== currentGeneration) {
-                return;
-              }
-              if (abortController.signal.aborted) return;
-              const current = stateRef.current.snapshot;
-              if (!current || event.data.turnId !== current.turnId) return;
-              if (event.data.seq > current.lastEventSeq + 1) {
-                if (event.event === "turn.finished") {
-                  apply({ type: "EVENT", event });
-                  if (queryClient) {
-                    void invalidateWorkspaceQueries(queryClient);
-                  }
-                  if (onSnapshotChange && stateRef.current.snapshot) {
-                    onSnapshotChange(stateRef.current.snapshot);
-                  }
-                  abortController.abort();
-                  return;
-                }
-                abortController.abort();
-                scheduleReconnect(currentGeneration);
-                return;
-              }
-              if (event.data.seq <= current.lastEventSeq) return;
-              apply({ type: "EVENT", event });
-
-              if (event.event === "turn.finished") {
-                if (queryClient) {
-                  void invalidateWorkspaceQueries(queryClient);
-                }
-                if (onSnapshotChange && stateRef.current.snapshot) {
-                  onSnapshotChange(stateRef.current.snapshot);
-                }
-                abortController.abort();
-              } else if (event.event === "activity.recorded") {
-                if (queryClient) {
-                  void invalidateWorkspaceQueries(queryClient);
-                }
-              }
-            },
+            onEvent: receiveEvent,
           });
+          await eventDrain;
 
           if (
             abortController.signal.aborted ||
@@ -226,7 +364,14 @@ export function useChatRunStream(
         }
       })();
     },
-    [conversationId, onSnapshotChange, queryClient, scheduleReconnect, apply],
+    [
+      conversationId,
+      onSnapshotChange,
+      queryClient,
+      scheduleReconnect,
+      apply,
+      triggerReplyHydration,
+    ],
   );
 
   useEffect(() => {
@@ -332,6 +477,7 @@ export function useChatRunStream(
     streamingMessage: state.messages[0] ?? null,
     messages: state.messages,
     reconnect,
+    retryReplyHydration,
     stop,
     isStreaming,
   };

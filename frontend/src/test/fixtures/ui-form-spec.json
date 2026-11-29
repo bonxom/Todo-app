@@ -1,0 +1,50 @@
+{
+  "fallbackText": "Edit task: Original (Medium)",
+  "components": [
+    {
+      "id": "root",
+      "component": "Card",
+      "title": "Edit task",
+      "subtitle": "Update title and priority",
+      "tone": "accent",
+      "children": ["titleInput", "prioritySelect", "saveButton"]
+    },
+    {
+      "id": "titleInput",
+      "component": "Input",
+      "label": "Task title",
+      "formKey": "edit",
+      "fieldKey": "taskTitle"
+    },
+    {
+      "id": "prioritySelect",
+      "component": "Select",
+      "label": "Priority",
+      "formKey": "edit",
+      "fieldKey": "taskPriority"
+    },
+    {
+      "id": "saveButton",
+      "component": "Button",
+      "label": "Save changes",
+      "actionKey": "saveEdit"
+    }
+  ],
+  "displayData": {},
+  "forms": {
+    "edit": {
+      "purpose": "task.edit",
+      "fields": {
+        "title": "taskTitle",
+        "priority": "taskPriority"
+      }
+    }
+  },
+  "actions": {
+    "saveEdit": {
+      "name": "task.update",
+      "taskId": "0123456789abcdef01234567",
+      "formKey": "edit"
+    }
+  }
+}

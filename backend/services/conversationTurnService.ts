@@ -21,6 +21,14 @@ import {
 } from "./A2UI/taskProposalGenerationService.js";
 import { uiPresentationService } from "./A2UI/uiPresentationService.js";
 import { uiActionService } from "./A2UI/uiActionService.js";
+import { createReplyBuilder } from "./replyBuilder.js";
+import {
+  replyPresentationService,
+  type ReplyTurnPresentation,
+} from "./replyPresentationService.js";
+import { UI_COMPOSITION_CATALOG_ID } from "../types/A2UI/IUiSurface.js";
+import type { StoredReply } from "../types/IReplyBlock.js";
+import { randomUUID } from "node:crypto";
 import { projectPersistedProposal } from "../utils/agentActivity.js";
 import { taskProposalRepository } from "../repositories/A2UI/taskProposalRepository.js";
 import {
@@ -45,16 +53,39 @@ export async function runConversationTurn(
   let latestMessages = turn.messages;
   let latestActivities: AgentActivity[] = turn.activities ?? [];
   let latestSkillsRead: SkillReadMetadata[] = turn.skillsRead ?? [];
+  let latestReply: StoredReply | null | undefined = turn.reply;
+  let latestReplyEmissions: Record<string, string> | undefined =
+    turn.replyEmissions;
   const finish = async (...args: Parameters<typeof repository.finish>) => {
     if (!execution) return repository.finish(...args);
     execution.signal.throwIfAborted();
-    const [, response, status, , interaction, skillsRead, uiSurface] = args;
+    await execution.writer?.flush();
+    const [
+      ,
+      response,
+      status,
+      ,
+      interaction,
+      skillsRead,
+      uiSurface,
+      replyArg,
+      replyEmissionsArg,
+    ] = args;
+    const effectiveReply = replyArg !== undefined ? replyArg : latestReply;
+    const effectiveEmissions =
+      replyEmissionsArg !== undefined
+        ? replyEmissionsArg
+        : latestReplyEmissions;
     const stored = {
       ...turn,
       response,
       uiSurface: uiSurface ?? turn.uiSurface,
+      reply: effectiveReply,
     };
-    const envelope = uiPresentationService.forTurn(stored);
+    const envelope =
+      effectiveReply != null
+        ? replyPresentationService.forTurn(stored, new Map())
+        : uiPresentationService.forTurn(stored);
     const outcome: TurnOutcome = {
       status,
       result: {
@@ -63,7 +94,7 @@ export async function runConversationTurn(
         status,
         response: interaction
           ? response
-          : uiSurface
+          : uiSurface || effectiveReply != null
             ? envelope.text
             : undefined,
         ...(interaction ? { interaction: publicInteraction(interaction) } : {}),
@@ -79,9 +110,13 @@ export async function runConversationTurn(
       },
       interaction,
       uiSurface,
+      ...(effectiveReply !== undefined ? { reply: effectiveReply } : {}),
+      ...(effectiveEmissions !== undefined
+        ? { replyEmissions: effectiveEmissions }
+        : {}),
     };
     // Text rounds are accumulated durably; a non-text result has its own canonical text.
-    if (!interaction && !uiSurface) {
+    if (!interaction && !uiSurface && effectiveReply == null) {
       const snapshot = await chatStreamRepository.getSnapshot(
         String(context.user._id),
         turn.conversationId,
@@ -198,8 +233,10 @@ export async function runConversationTurn(
           ? {
               signal: execution.signal,
               emit: execution.emit,
+              writer: execution.writer,
             }
           : undefined,
+        replyRevision: turn.replyRevision ?? 0,
         mode: turn.mode ?? "auto",
         intent: turn.intent,
         projectContext,
@@ -222,7 +259,13 @@ export async function runConversationTurn(
           selectedInteraction?.kind === "confirmation"
             ? selectedInteraction
             : undefined,
-        checkpoint: async (messages, activities, skillsRead) => {
+        checkpoint: async (
+          messages,
+          activities,
+          skillsRead,
+          reply,
+          replyEmissions,
+        ) => {
           latestMessages = [...messages];
           if (activities) {
             latestActivities = [...activities];
@@ -230,12 +273,20 @@ export async function runConversationTurn(
           if (skillsRead) {
             latestSkillsRead = [...skillsRead];
           }
+          if (reply !== undefined) {
+            latestReply = reply;
+          }
+          if (replyEmissions !== undefined) {
+            latestReplyEmissions = replyEmissions;
+          }
           await repository.checkpoint(
             turn._id,
             messages,
             turn.executionToken,
             activities,
             skillsRead,
+            reply,
+            replyEmissions,
           );
         },
         onSkillsRead: (skillsRead) => {
@@ -245,6 +296,10 @@ export async function runConversationTurn(
     );
     if (typeof response !== "string") {
       if ("interaction" in response) {
+        if (response.reply !== undefined) latestReply = response.reply;
+        if (response.replyEmissions !== undefined) {
+          latestReplyEmissions = response.replyEmissions;
+        }
         await finish(
           turn._id,
           response.interaction.question,
@@ -252,14 +307,58 @@ export async function runConversationTurn(
           turn.executionToken,
           response.interaction,
           latestSkillsRead,
+          undefined,
+          response.reply,
+          response.replyEmissions,
         );
-        return resultFor({
+        const completedTurn: ChatTurn = {
           ...turn,
           activities: latestActivities,
           status: "completed",
           response: response.interaction.question,
           interactions: [...(turn.interactions ?? []), response.interaction],
           skillsRead: latestSkillsRead,
+          ...(response.reply ? { reply: response.reply } : {}),
+        };
+        const presented = response.reply
+          ? replyPresentationService.forTurn(completedTurn, new Map())
+          : undefined;
+        return resultFor(
+          completedTurn,
+          presented
+            ? { reply: presented.reply, text: presented.text }
+            : undefined,
+        );
+      }
+      if ("reply" in response) {
+        latestReply = response.reply;
+        latestReplyEmissions = response.replyEmissions;
+        await finish(
+          turn._id,
+          response.response,
+          "completed",
+          turn.executionToken,
+          undefined,
+          latestSkillsRead,
+          null,
+          response.reply,
+          response.replyEmissions,
+        );
+        const completedTurn: ChatTurn = {
+          ...turn,
+          activities: latestActivities,
+          status: "completed",
+          response: response.response,
+          skillsRead: latestSkillsRead,
+          reply: response.reply,
+        };
+        const presented = replyPresentationService.forTurn(
+          completedTurn,
+          new Map(),
+        );
+        return resultFor(completedTurn, {
+          reply: presented.reply,
+          text: presented.text,
         });
       }
       if ("surfaceSpec" in response) {
@@ -358,6 +457,31 @@ export async function runConversationTurn(
           response.companionText ||
           response.text ||
           "Tôi đã tạo đề xuất các công việc cho bạn. Vui lòng xem lại và xác nhận.";
+        const replyState = response.partialReply
+          ? {
+              buildReply: (proposalId: string): StoredReply => {
+                const builder = createReplyBuilder(
+                  response.partialReply,
+                  response.replyEmissions ?? {},
+                );
+                const proposalSurface = storedSurface ?? {
+                  catalogId: UI_COMPOSITION_CATALOG_ID,
+                  surfaceId: randomUUID(),
+                  spec: {
+                    fallbackText: finalResponse,
+                    components: [{ id: "root", component: "TaskProposalForm" }],
+                    displayData: {},
+                  },
+                };
+                return builder.appendSurface(
+                  proposalSurface,
+                  response.proposalToolCallId ?? `proposal:${proposalId}`,
+                  proposalId,
+                );
+              },
+              replyEmissions: response.replyEmissions ?? {},
+            }
+          : undefined;
         const proposal = await repository.finishWithProposal(
           turn._id,
           turn.executionToken,
@@ -372,14 +496,26 @@ export async function runConversationTurn(
                   ...latestActivities,
                   ...projectPersistedProposal(created),
                 ];
-                const envelope = uiPresentationService.forTurn(
-                  {
-                    ...turn,
-                    response: finalResponse,
-                    uiSurface: storedSurface,
-                  },
-                  toProposalView(created),
-                );
+                const builtReply = replyState?.buildReply(created.proposalId);
+                const view = toProposalView(created);
+                const envelope = builtReply
+                  ? replyPresentationService.forTurn(
+                      {
+                        ...turn,
+                        response: finalResponse,
+                        reply: builtReply,
+                        proposalId: created.proposalId,
+                      },
+                      new Map([[created.proposalId, view]]),
+                    )
+                  : uiPresentationService.forTurn(
+                      {
+                        ...turn,
+                        response: finalResponse,
+                        uiSurface: storedSurface,
+                      },
+                      view,
+                    );
                 const finalized = await chatStreamRepository.finishInSession(
                   turn._id,
                   turn.executionToken,
@@ -387,6 +523,10 @@ export async function runConversationTurn(
                     status: "completed",
                     proposalId: created.proposalId,
                     uiSurface: storedSurface,
+                    ...(builtReply ? { reply: builtReply } : {}),
+                    ...(replyState?.replyEmissions
+                      ? { replyEmissions: replyState.replyEmissions }
+                      : {}),
                     result: {
                       ...resultFor(
                         {
@@ -415,6 +555,7 @@ export async function runConversationTurn(
                 }
               }
             : undefined,
+          replyState,
         );
         if (execution && !proposal)
           throw new AppError(AI_ERROR.PROVIDER_TIMEOUT);
@@ -423,6 +564,10 @@ export async function runConversationTurn(
             ...latestActivities,
             ...projectPersistedProposal(proposal),
           ];
+        const builtFinalReply =
+          proposal && replyState
+            ? replyState.buildReply(proposal.proposalId)
+            : undefined;
         const completedTurn: ChatTurn = {
           ...turn,
           activities: latestActivities,
@@ -430,20 +575,31 @@ export async function runConversationTurn(
           response: finalResponse,
           skillsRead: latestSkillsRead,
           ...(storedSurface ? { uiSurface: storedSurface } : {}),
+          ...(builtFinalReply ? { reply: builtFinalReply } : {}),
         };
         const envelope = proposal
-          ? uiPresentationService.forTurn(
-              completedTurn,
-              toProposalView(proposal),
-            )
+          ? builtFinalReply
+            ? replyPresentationService.forTurn(
+                completedTurn,
+                new Map([[proposal.proposalId, toProposalView(proposal)]]),
+              )
+            : uiPresentationService.forTurn(
+                completedTurn,
+                toProposalView(proposal),
+              )
           : undefined;
         const finalResult = resultFor(
           completedTurn,
           envelope
             ? {
+                reply:
+                  "reply" in envelope
+                    ? (envelope as ReplyTurnPresentation).reply
+                    : undefined,
                 surface: envelope.surface,
                 proposal: envelope.proposal,
                 a2ui: envelope.a2ui,
+                text: envelope.text,
               }
             : undefined,
         );

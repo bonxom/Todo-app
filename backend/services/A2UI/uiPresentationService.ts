@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { isTaskProposalsEnabled } from "../../config/A2UI/a2ui.js";
 import {
   isUiCompositionEnabled,
+  isUiFormsEnabled,
   isUiInteractiveEnabled,
 } from "../../config/A2UI/composition.js";
 import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
@@ -15,6 +16,10 @@ import {
   type UiActionBinding,
 } from "../../types/A2UI/IUiAction.js";
 import {
+  UI_INTERACTIVE_V2_CATALOG_ID,
+  type FormActionBinding,
+} from "../../types/A2UI/IUiForm.js";
+import {
   UI_COMPOSITION_CATALOG_ID,
   type StoredCompositionSurface,
   type SurfaceSpec,
@@ -26,6 +31,7 @@ import {
   parseSurfaceSpec,
   storedUiSurfaceSchema,
 } from "../../validations/A2UI/uiSurfaceValidation.js";
+import { formUiService } from "./formUiService.js";
 import { interactiveUiService } from "./interactiveUiService.js";
 import { taskProposalUiService } from "./taskProposalUiService.js";
 import { uiSurfaceService } from "./uiSurfaceService.js";
@@ -69,7 +75,7 @@ function resolveCompanionText(
 
 export type TurnPresentation = {
   surface?: UiSurfaceEnvelope;
-  actionBindings?: UiActionBinding[];
+  actionBindings?: (UiActionBinding | FormActionBinding)[];
   proposal?: ProposalView;
   a2ui?: ProposalEnvelope["a2ui"];
   text: string;
@@ -165,9 +171,12 @@ export const uiPresentationService = {
     if (turn.uiSurface) {
       const uiSurface = turn.uiSurface;
       const isInteractive = uiSurface.catalogId === UI_INTERACTIVE_CATALOG_ID;
+      const isFormSurface =
+        uiSurface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID;
       if (
         !isUiCompositionEnabled() ||
-        (isInteractive && !isUiInteractiveEnabled())
+        ((isInteractive || isFormSurface) && !isUiInteractiveEnabled()) ||
+        (isFormSurface && !isUiFormsEnabled())
       ) {
         return {
           text:
@@ -178,6 +187,21 @@ export const uiPresentationService = {
         };
       }
       try {
+        if (uiSurface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID) {
+          const compiled = formUiService.compile(uiSurface);
+          const companionText = resolveCompanionText(
+            turn.response,
+            [compiled.text],
+            turn.messages,
+          );
+          return {
+            surface: compiled,
+            actionBindings: uiSurface.actionBindings,
+            text: compiled.text,
+            ...(companionText ? { companionText } : {}),
+          };
+        }
+
         if (uiSurface.catalogId === UI_INTERACTIVE_CATALOG_ID) {
           const surface = interactiveUiService.compile(uiSurface);
           const companionText = resolveCompanionText(

@@ -6,8 +6,10 @@ import type {
   SurfaceModel,
 } from "@a2ui/web_core/v0_9";
 import type { CatalogRegistry, SurfacePayload } from "./catalogRegistry";
+import { createSurfaceUpdate } from "./surfaceUpdate";
 
 type Props = {
+  identityKey?: string;
   payload: SurfacePayload;
   registry: CatalogRegistry;
   dataPatches?: Record<string, unknown>;
@@ -25,18 +27,37 @@ export class A2uiHost extends Component<
     failed: false,
   };
   private processor?: MessageProcessor<ReactCatalogComponent>;
+  private baselinePayload?: SurfacePayload;
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+  private getIdentity(props: Props): string {
+    return (
+      props.identityKey ??
+      `${props.payload.surfaceId}:${props.payload.catalogId}`
+    );
   }
   componentDidMount() {
     this.load();
   }
   componentDidUpdate(previous: Props) {
     if (
-      previous.payload !== this.props.payload ||
-      previous.registry !== this.props.registry
+      this.getIdentity(previous) !== this.getIdentity(this.props) ||
+      previous.payload.surfaceId !== this.props.payload.surfaceId ||
+      previous.payload.catalogId !== this.props.payload.catalogId
     ) {
       this.load();
+      return;
+    }
+    if (this.state.failed) {
+      return;
+    }
+    if (
+      previous.payload !== this.props.payload &&
+      this.processor &&
+      this.baselinePayload
+    ) {
+      this.applyIncrementalUpdate(this.props.payload);
       return;
     }
     if (previous.dataPatches !== this.props.dataPatches && this.state.surface) {
@@ -45,6 +66,8 @@ export class A2uiHost extends Component<
   }
   componentWillUnmount() {
     this.processor?.dispose();
+    this.processor = undefined;
+    this.baselinePayload = undefined;
   }
   private applyDataPatches(surface: SurfaceModel<ReactCatalogComponent>) {
     if (!this.props.dataPatches) return;
@@ -54,13 +77,61 @@ export class A2uiHost extends Component<
       }
     }
   }
+  private applyIncrementalUpdate(nextPayload: SurfacePayload) {
+    if (!this.processor || !this.baselinePayload) return;
+
+    let operations: Record<string, unknown>[];
+    let shadowProcessor: MessageProcessor<ReactCatalogComponent> | undefined;
+    try {
+      const candidateCopy = structuredClone(nextPayload);
+      shadowProcessor = this.props.registry.createProcessor(
+        candidateCopy,
+        async () => {},
+      );
+      if (!shadowProcessor.getSurfaces().get(nextPayload.surfaceId)) {
+        throw new Error("Shadow candidate did not produce a valid surface");
+      }
+      operations = createSurfaceUpdate(this.baselinePayload, nextPayload);
+    } catch {
+      // Invalid candidate update leaves the live baseline and DOM intact.
+      return;
+    } finally {
+      shadowProcessor?.dispose();
+    }
+
+    try {
+      if (operations.length > 0) {
+        this.processor.processMessages(structuredClone(operations) as never);
+      }
+      this.baselinePayload = structuredClone(nextPayload);
+      const surface =
+        this.processor.getSurfaces().get(nextPayload.surfaceId) ??
+        this.state.surface;
+      if (surface) {
+        this.applyDataPatches(surface);
+      }
+      if (surface !== this.state.surface) {
+        this.setState({ surface });
+      }
+    } catch {
+      // Quarantine failed live application rather than rebuilding over corrupt state.
+      this.processor?.dispose();
+      this.processor = undefined;
+      this.baselinePayload = undefined;
+      this.setState({ surface: undefined, failed: true });
+    }
+  }
   private load() {
     this.processor?.dispose();
+    this.processor = undefined;
+    this.baselinePayload = undefined;
     try {
+      const payloadCopy = structuredClone(this.props.payload);
       this.processor = this.props.registry.createProcessor(
-        this.props.payload,
+        payloadCopy,
         (action) => this.props.onAction(action),
       );
+      this.baselinePayload = structuredClone(this.props.payload);
       const surface = this.processor
         .getSurfaces()
         .get(this.props.payload.surfaceId);
@@ -72,6 +143,7 @@ export class A2uiHost extends Component<
         failed: false,
       });
     } catch {
+      this.baselinePayload = undefined;
       this.setState({ surface: undefined, failed: true });
     }
   }

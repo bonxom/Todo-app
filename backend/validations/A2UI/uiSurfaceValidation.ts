@@ -208,6 +208,10 @@ export const presentationNodeSchemas = [
   diagramNodeSchema,
 ] as const;
 
+export const presentationUiNodeSchema = z.discriminatedUnion("component", [
+  ...presentationNodeSchemas,
+]);
+
 export const uiNodeSchema = z.discriminatedUnion("component", [
   ...presentationNodeSchemas,
   taskProposalFormNodeSchema,

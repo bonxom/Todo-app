@@ -35,6 +35,11 @@ const interactiveFixturePath = resolve(
 const interactiveFixture = JSON.parse(
   readFileSync(interactiveFixturePath, "utf-8"),
 );
+const formSpecFixturePath = resolve(
+  process.cwd(),
+  "../frontend/src/test/fixtures/ui-form-spec.json",
+);
+const formSpecFixture = JSON.parse(readFileSync(formSpecFixturePath, "utf-8"));
 
 const context = {
   user: { _id: "507f1f77bcf86cd799439011", role: "USER" },
@@ -737,5 +742,279 @@ describe("agentUiRuntime", () => {
       },
     });
     expect(contRes).toBe("Created your tasks.");
+  });
+
+  it("emits text, readonly UI, text, interactive UI, and final text across rounds with zero writes and strict skill/policy gates", async () => {
+    vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", "true");
+    vi.stubEnv("A2UI_INTERACTIVE_ENABLED", "true");
+
+    const readableSpy = vi
+      .spyOn(taskService, "getReadableById")
+      .mockResolvedValue({
+        _id: interactiveFixture.taskId,
+        title: "Chuẩn bị slide demo",
+        status: "in-progress",
+      } as never);
+    const updateCommandSpy = vi.spyOn(taskCommandService, "update");
+    const writeSpy = vi.spyOn(taskWriteService, "update");
+    const checkpointReplies: unknown[] = [];
+
+    completionCreate
+      // Round 0: emit readonly without loading ui-composition -> SKILL_REQUIRED
+      .mockImplementationOnce(async (payload) => {
+        expect(toolNames(payload)).toContain("emit_reply_block");
+        return response(
+          call("emit-unloaded", "emit_reply_block", {
+            kind: "readonly",
+            spec: fixture.readonly,
+          }),
+        );
+      })
+      // Round 1: load ui-composition skill
+      .mockImplementationOnce(async (payload) => {
+        expect(toolResults(payload.messages).at(-1)).toMatchObject({
+          isError: true,
+          code: "SKILL_REQUIRED",
+        });
+        return response(
+          call("load-1", "load_skill", { skillId: "ui-composition" }),
+        );
+      })
+      // Round 2: assistant text preceding readonly emit_reply_block
+      .mockImplementationOnce(async () => ({
+        choices: [
+          {
+            message: {
+              role: "assistant",
+              content: "Overview",
+              tool_calls: [
+                call("emit-ro-1", "emit_reply_block", {
+                  kind: "readonly",
+                  spec: fixture.readonly,
+                }),
+              ],
+            },
+          },
+        ],
+      }))
+      // Round 3: emit text block then interactive UI block
+      .mockImplementationOnce(async () =>
+        response(
+          call("emit-txt-1", "emit_reply_block", {
+            kind: "text",
+            text: "Action needed",
+          }),
+          call("emit-int-1", "emit_reply_block", {
+            kind: "interactive",
+            spec: interactiveFixture.spec,
+          }),
+        ),
+      )
+      // Round 4: final text
+      .mockImplementationOnce(async (payload) => {
+        const lastResults = toolResults(payload.messages).slice(-2);
+        expect(lastResults[0]).toMatchObject({ status: "emitted" });
+        expect(lastResults[1]).toMatchObject({
+          status: "emitted",
+          surfaceId: expect.any(String),
+        });
+        return {
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content: "Closing note",
+              },
+            },
+          ],
+        };
+      });
+
+    const result = await agentService.chatWithMcp(
+      "Show plan and interactive card",
+      context,
+      {
+        checkpoint: async (_msgs, _acts, _skills, reply) => {
+          if (reply) checkpointReplies.push(structuredClone(reply));
+        },
+      },
+    );
+
+    expect(readableSpy).toHaveBeenCalledWith(
+      interactiveFixture.taskId,
+      context.user,
+    );
+    expect(updateCommandSpy).not.toHaveBeenCalled();
+    expect(writeSpy).not.toHaveBeenCalled();
+    expect(checkpointReplies.length).toBeGreaterThanOrEqual(2);
+    expect(result).toMatchObject({
+      reply: {
+        version: 1,
+        blocks: [
+          { kind: "text", text: "Overview" },
+          {
+            kind: "ui",
+            surface: { catalogId: "urn:orbit:a2ui:composition:v1" },
+          },
+          { kind: "text", text: "Action needed" },
+          {
+            kind: "ui",
+            surface: { catalogId: "urn:orbit:a2ui:interactive:v1" },
+          },
+          { kind: "text", text: "Closing note" },
+        ],
+      },
+    });
+  });
+
+  it("blocks emit_reply_block interactive inside explicit proposal turns and continuations", async () => {
+    vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", "true");
+    vi.stubEnv("A2UI_INTERACTIVE_ENABLED", "true");
+
+    completionCreate
+      .mockResolvedValueOnce(
+        response(call("load-1", "load_skill", { skillId: "ui-composition" })),
+      )
+      .mockResolvedValueOnce(
+        response(
+          call("emit-int-prop", "emit_reply_block", {
+            kind: "interactive",
+            spec: interactiveFixture.spec,
+          }),
+        ),
+      )
+      .mockImplementationOnce(async (payload) => {
+        expect(toolResults(payload.messages).at(-1)).toMatchObject({
+          isError: true,
+          code: "TOOL_NOT_ALLOWED",
+          executed: false,
+        });
+        return response(
+          call("prop-1", "propose_tasks", {
+            companionText: "Proposed.",
+            items: [{ title: "Slide demo" }],
+          }),
+        );
+      });
+
+    const proposalRes = await agentService.chatWithMcp("Plan", context, {
+      intent: "task_proposal",
+    });
+    expect(proposalRes).toMatchObject({
+      proposalItems: [{ title: "Slide demo" }],
+    });
+  });
+
+  it("prepares v2 interactive forms via verified reads without writes when A2UI_FORMS_ENABLED=true and blocks when disabled or in proposals", async () => {
+    vi.stubEnv("A2UI_COMPOSITION_ENABLED", "true");
+    vi.stubEnv("A2UI_INTERACTIVE_ENABLED", "true");
+    vi.stubEnv("A2UI_FORMS_ENABLED", "false");
+
+    const readSpy = vi.spyOn(taskService, "getReadableById");
+    const writeSpy = vi.spyOn(taskCommandService, "update");
+    const mcpWriteSpy = vi.spyOn(taskWriteService, "update");
+
+    // Disabled flag rejects v2 form payload cleanly without reading tasks
+    completionCreate
+      .mockResolvedValueOnce(
+        response(
+          call("load-disabled", "load_skill", { skillId: "ui-composition" }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        response(
+          call("form-disabled", "present_interactive_ui", {
+            companionText: "Edit task",
+            ...formSpecFixture,
+          }),
+        ),
+      )
+      .mockImplementationOnce(async (payload) => {
+        expect(toolResults(payload.messages).at(-1)).toMatchObject({
+          isError: true,
+          executed: false,
+        });
+        return {
+          choices: [
+            { message: { role: "assistant", content: "Text fallback" } },
+          ],
+        };
+      });
+
+    await agentService.chatWithMcp("Edit my task", context);
+    expect(readSpy).not.toHaveBeenCalled();
+
+    // Enabled flag prepares v2 form surface via getReadableById without writes
+    vi.stubEnv("A2UI_FORMS_ENABLED", "true");
+    readSpy.mockResolvedValue({
+      _id: formSpecFixture.actions.saveEdit.taskId,
+      title: "Original",
+      priority: "Medium",
+      status: "pending",
+      updatedAt: new Date("2026-11-28T01:00:00.000Z"),
+    } as never);
+
+    completionCreate.mockReset();
+    completionCreate
+      .mockResolvedValueOnce(
+        response(
+          call("load-enabled", "load_skill", { skillId: "ui-composition" }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        response(
+          call("form-enabled", "present_interactive_ui", {
+            companionText: "Edit below.",
+            ...formSpecFixture,
+          }),
+        ),
+      );
+
+    const formResult = await agentService.chatWithMcp("Edit task", context);
+    expect(readSpy).toHaveBeenCalledWith(
+      formSpecFixture.actions.saveEdit.taskId,
+      context.user,
+    );
+    expect(writeSpy).not.toHaveBeenCalled();
+    expect(mcpWriteSpy).not.toHaveBeenCalled();
+    expect(
+      typeof formResult !== "string" &&
+        "interactiveSurface" in formResult &&
+        formResult.interactiveSurface.catalogId,
+    ).toBe("urn:orbit:a2ui:interactive:v2");
+
+    // Blocked during task_proposal intent
+    completionCreate.mockReset();
+    completionCreate
+      .mockResolvedValueOnce(
+        response(
+          call("load-prop", "load_skill", { skillId: "ui-composition" }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        response(
+          call("form-prop", "emit_reply_block", {
+            kind: "interactive",
+            spec: formSpecFixture,
+          }),
+        ),
+      )
+      .mockImplementationOnce(async (payload) => {
+        expect(toolResults(payload.messages).at(-1)).toMatchObject({
+          isError: true,
+          code: "TOOL_NOT_ALLOWED",
+          executed: false,
+        });
+        return response(
+          call("prop-ok", "propose_tasks", {
+            companionText: "Proposed.",
+            items: [{ title: "Slide demo" }],
+          }),
+        );
+      });
+
+    await agentService.chatWithMcp("Plan", context, {
+      intent: "task_proposal",
+    });
   });
 });
