@@ -210,6 +210,40 @@ const presentFormUiTool: Extract<ChatCompletionTool, { type: "function" }> = {
   },
 };
 
+const v2FormSurfaceProperties = {
+  fallbackText: { type: "string", minLength: 1, maxLength: 8000 },
+  components: {
+    type: "array",
+    description:
+      "Layout nodes (Column, Row, Card, Text, Stat, Table, Chart, Diagram), Button ({ id, component: 'Button', label, actionKey }), and form controls ({ id, component: 'Input' | 'Select' | 'Slider', label, formKey, fieldKey }). Control nodes accept ONLY id, component, label, formKey, fieldKey (never pass options, value, min, max, or placeholder—the server injects them). For tasks.preview, include a Table with rowsPath '/results/<resultKey>'.",
+    items: { type: "object" },
+  },
+  displayData: { type: "object" },
+  forms: {
+    type: "object",
+    description:
+      "Map of formKey -> { purpose, fields }. For purpose 'task.edit': fields MUST include BOTH { title: '<titleFieldKey>', priority: '<priorityFieldKey>' } with an Input for title and Select for priority (even if only editing priority). For purpose 'tasks.preview': fields MUST include ALL THREE { search: '<searchFieldKey>', status: '<statusFieldKey>', limit: '<limitFieldKey>' } with Input, Select, and Slider.",
+    additionalProperties: {
+      type: "object",
+      required: ["purpose", "fields"],
+      properties: {
+        purpose: { type: "string", enum: ["task.edit", "tasks.preview"] },
+        fields: {
+          type: "object",
+          description:
+            "task.edit requires { title, priority }; tasks.preview requires { search, status, limit }.",
+        },
+      },
+    },
+  },
+  actions: {
+    type: "object",
+    description:
+      "Map of actionKey -> { name: 'task.update', taskId, formKey } | { name: 'tasks.preview', formKey, resultKey }.",
+    additionalProperties: { type: "object" },
+  },
+} as const;
+
 export function buildPresentInteractiveUiTool(
   includeForms: boolean,
 ): ChatCompletionTool {
@@ -235,24 +269,7 @@ export function buildPresentInteractiveUiTool(
     ],
     properties: {
       companionText: uiCompanionTextParameter,
-      fallbackText: { type: "string", minLength: 1, maxLength: 8000 },
-      components: {
-        type: "array",
-        description:
-          "Layout nodes (Column, Row, Card, Text, Stat, Table, Chart, Diagram), Button, and form controls (Input, Select, Slider).",
-        items: { type: "object" },
-      },
-      displayData: { type: "object" },
-      forms: {
-        type: "object",
-        description:
-          "Map of formKey -> { purpose: 'task.edit' | 'tasks.preview', fields: ... }.",
-      },
-      actions: {
-        type: "object",
-        description:
-          "Map of actionKey -> { name: 'task.update', taskId, formKey } | { name: 'tasks.preview', formKey, resultKey }.",
-      },
+      ...v2FormSurfaceProperties,
     },
   };
   return {
@@ -283,6 +300,26 @@ export const emitReplyBlockInputSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("interactive"),
     spec: interactiveSurfaceSpecBaseSchema,
+  }),
+]);
+
+export const emitReplyBlockFormOnlyInputSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("text"),
+    text: z
+      .string()
+      .trim()
+      .min(1)
+      .max(16000)
+      .refine((v) => v.trim().length > 0, "Text block must not be blank"),
+  }),
+  z.strictObject({
+    kind: z.literal("readonly"),
+    spec: surfaceSpecBaseSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("interactive"),
+    spec: formSurfaceSpecSchema,
   }),
 ]);
 
@@ -363,7 +400,7 @@ export function buildEmitReplyBlockTool(
       spec: {
         type: "object",
         description:
-          "Interactive v2 form spec supporting Input, Select, Slider, and task.update / tasks.preview actions.",
+          "Interactive v2 form spec supporting Input, Select, Slider, and task.update / tasks.preview actions. Control nodes take ONLY { id, component, label, formKey, fieldKey }.",
         required: [
           "fallbackText",
           "components",
@@ -371,13 +408,7 @@ export function buildEmitReplyBlockTool(
           "forms",
           "actions",
         ],
-        properties: {
-          fallbackText: { type: "string" },
-          components: { type: "array", items: { type: "object" } },
-          displayData: { type: "object" },
-          forms: { type: "object" },
-          actions: { type: "object" },
-        },
+        properties: v2FormSurfaceProperties,
       },
     },
   };
@@ -398,9 +429,21 @@ export function parseEmitReplyBlockInput(
   input: unknown,
   includeForms = false,
 ): EmitReplyBlockInput {
-  return includeForms
-    ? emitReplyBlockWithFormsInputSchema.parse(input)
-    : emitReplyBlockInputSchema.parse(input);
+  if (!includeForms) {
+    return emitReplyBlockInputSchema.parse(input);
+  }
+  if (
+    input !== null &&
+    typeof input === "object" &&
+    !Array.isArray(input) &&
+    "kind" in input &&
+    input.kind === "interactive" &&
+    "spec" in input &&
+    isFormSurfaceSpecInput(input.spec)
+  ) {
+    return emitReplyBlockFormOnlyInputSchema.parse(input);
+  }
+  return emitReplyBlockInputSchema.parse(input);
 }
 
 export function buildUpdateReplySurfaceTool(): ChatCompletionTool {
@@ -486,14 +529,40 @@ export function parseInteractiveOrFormUiToolInput(
   return parseInteractiveSpec(input);
 }
 
+function collectZodIssues(
+  issues: readonly z.core.$ZodIssue[],
+  out: { path: string; message: string }[],
+): void {
+  for (const issue of issues) {
+    if (out.length >= 10) break;
+    if (
+      issue.code === "invalid_union" &&
+      "errors" in issue &&
+      Array.isArray(issue.errors) &&
+      issue.errors.length > 0
+    ) {
+      const nestedIssues = (
+        issue.errors as readonly (readonly z.core.$ZodIssue[])[]
+      ).flat();
+      if (nestedIssues.length > 0) {
+        collectZodIssues(nestedIssues, out);
+        continue;
+      }
+    }
+    out.push({
+      path: issue.path.join("."),
+      message: issue.message,
+    });
+  }
+}
+
 export function formatUiValidationIssues(
   error: unknown,
 ): { path: string; message: string }[] {
   if (error instanceof z.ZodError) {
-    return error.issues.slice(0, 10).map((issue) => ({
-      path: issue.path.join("."),
-      message: issue.message,
-    }));
+    const formatted: { path: string; message: string }[] = [];
+    collectZodIssues(error.issues, formatted);
+    return formatted;
   }
   return [
     {

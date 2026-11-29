@@ -17,6 +17,9 @@ import {
   buildPresentInteractiveUiTool,
   buildUiSkillRequirements,
   formatDeveloperUiSkillContext,
+  formatUiValidationIssues,
+  parseEmitReplyBlockInput,
+  parseInteractiveOrFormUiToolInput,
   parseInteractiveUiToolInput,
   parseUiToolInput,
   presentInteractiveUiTool,
@@ -223,7 +226,7 @@ describe("agentUiCapability", () => {
     const jsonBlocks = [
       ...skillDoc.text.matchAll(/```json\r?\n([\s\S]*?)```/g),
     ].map((m) => JSON.parse(m[1]));
-    expect(jsonBlocks).toHaveLength(4);
+    expect(jsonBlocks).toHaveLength(6);
     const { companionText, ...readOnlySpec } = jsonBlocks[0];
     expect(readUiCompanionText(companionText)).toBe(companionText);
     expect(() => parseUiToolInput(readOnlySpec, "readonly")).not.toThrow();
@@ -240,6 +243,13 @@ describe("agentUiCapability", () => {
       interactiveCompanionText,
     );
     expect(() => parseInteractiveUiToolInput(interactiveSpec)).not.toThrow();
+    for (const formBlock of [jsonBlocks[4], jsonBlocks[5]]) {
+      const { companionText: formCompanionText, ...formSpec } = formBlock;
+      expect(readUiCompanionText(formCompanionText)).toBe(formCompanionText);
+      expect(() =>
+        parseInteractiveOrFormUiToolInput(formSpec, true),
+      ).not.toThrow();
+    }
   });
 
   it("defaults CHAT_BLOCK_MESSAGES_ENABLED to false and gates emit_reply_block skill requirements by emitted kind", async () => {
@@ -308,5 +318,90 @@ describe("agentUiCapability", () => {
 
     vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", "true");
     expect(isProgressiveUiEnabled()).toBe(true);
+  });
+
+  it("surfaces specific form validation issues for emit_reply_block instead of opaque union errors", () => {
+    let capturedError: unknown;
+    try {
+      parseEmitReplyBlockInput(
+        {
+          kind: "interactive",
+          spec: {
+            fallbackText: "Edit priority",
+            components: [
+              {
+                id: "root",
+                component: "Column",
+                children: ["prioritySel", "saveBtn"],
+                gap: "md",
+              },
+              {
+                id: "prioritySel",
+                component: "Select",
+                label: "Priority",
+                formKey: "editForm",
+                fieldKey: "priority",
+                options: ["Low", "Medium", "High"],
+              },
+              {
+                id: "saveBtn",
+                component: "Button",
+                label: "Save",
+                actionKey: "saveAction",
+              },
+            ],
+            displayData: {},
+            forms: {
+              editForm: {
+                purpose: "task.edit",
+                fields: { priority: "priority" },
+              },
+            },
+            actions: {
+              saveAction: {
+                name: "task.update",
+                taskId: "0123456789abcdef01234567",
+                formKey: "editForm",
+              },
+            },
+          },
+        },
+        true,
+      );
+    } catch (error) {
+      capturedError = error;
+    }
+
+    expect(capturedError).toBeDefined();
+    const issues = formatUiValidationIssues(capturedError);
+    expect(issues.length).toBeGreaterThan(0);
+    expect(issues.every((issue) => issue.message !== "Invalid input")).toBe(
+      true,
+    );
+    const joined = issues.map((i) => `${i.path}:${i.message}`).join(" | ");
+    expect(joined).toContain("title");
+  });
+
+  it("documents exact v2 form control props and fields in tools and ui-composition skill", async () => {
+    const interactiveSchemaText = JSON.stringify(
+      buildPresentInteractiveUiTool(true),
+    );
+    const blockSchemaText = JSON.stringify(buildEmitReplyBlockTool(true, true));
+
+    for (const schemaText of [interactiveSchemaText, blockSchemaText]) {
+      expect(schemaText).toContain("title");
+      expect(schemaText).toContain("priority");
+      expect(schemaText).toContain("search");
+      expect(schemaText).toContain("status");
+      expect(schemaText).toContain("limit");
+      expect(schemaText).toContain("formKey");
+      expect(schemaText).toContain("fieldKey");
+    }
+
+    const registry = await getSkillRegistry();
+    const skillDoc = registry.read("ui-composition", "SKILL.md").text;
+    expect(skillDoc).toContain('"purpose": "task.edit"');
+    expect(skillDoc).toContain('"purpose": "tasks.preview"');
+    expect(skillDoc).toContain('"rowsPath": "/results/');
   });
 });

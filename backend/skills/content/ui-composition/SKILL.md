@@ -4,135 +4,76 @@ The versioned catalog schema defines the available A2UI components and permissio
 
 ## 1. Choose the response mode
 
-- **Plain text:** brief answers, acknowledgements, and simple follow-ups.
-- **Read-only UI (`present_ui`):** informational plans, schedules, metrics, diagrams, and comparisons.
-- **Interactive task UI (`present_interactive_ui`):** existing owned tasks (`Button` -> `task.complete`; when forms enabled, `Input`/`Select`/`Slider` + `task.update` or `tasks.preview` with `/results/<key>`). Never use during proposals/continuations.
-- **Multi-block replies (`emit_reply_block`, when enabled):** emit ordered `text`, `readonly`, and (when enabled) `interactive` blocks before finishing. Load `ui-composition` first.
-- **Task proposal (`propose_tasks`):** actionable drafts for review/creation. Omit `presentation` by default unless a visual materially helps confirmation.
-- Fall back to plain text or standard proposals when UI composition is unavailable.
+- **Plain text:** brief answers and simple follow-ups.
+- **Read-only UI (`present_ui`):** plans, schedules, metrics, diagrams, comparisons.
+- **Interactive UI (`present_interactive_ui`):** existing owned tasks (`Button` -> `task.complete`; when forms enabled, `Input`/`Select`/`Slider` + `task.update` or `tasks.preview` with `/results/<key>`). Never in proposals/continuations.
+- **Multi-block (`emit_reply_block`, when enabled):** ordered `text`, `readonly`, `interactive` blocks before finishing. Load `ui-composition` first.
+- **Task proposal (`propose_tasks`):** drafts for review. Omit `presentation` unless visuals aid confirmation.
 
 ## 2. Available components
 
-### Presentation
-
-- **`Column`** (`children: string[]`, `gap: "none" | "sm" | "md" | "lg"`): Vertical layout; default root.
-- **`Row`** (`children: string[]`, `gap: "none" | "sm" | "md" | "lg"`): 2–3 peer `Stat` or short `Card` nodes; wraps on narrow screens.
-- **`Card`** (`children: string[]`, `title?`, `subtitle?`, `tone?: "default" | "accent" | "muted"`): Group related nodes.
-- **`Text`** (`value: { literal: scalar } | { path: "/display/<key>" }`, `emphasis: "normal" | "muted" | "heading"`): Plain text insight or summary.
-- **`Stat`** (`label`, `value: { literal: scalar } | { path: "/display/<key>" }`, `caption?`, `progress?: 0..100`, `tone?: "default" | "accent" | "success" | "warning" | "danger"`): KPI metric card.
-- **`Table`** (`columns: { key, label }[]`, `rowsPath: "/display/<key>"`): 1–12 unique columns, 0–50 rows.
-- **`Chart`** (`chartType: "bar" | "line" | "doughnut"`, `title?`, `rowsPath: "/display/<key>"`, `labelKey`, `series: { key, label }[]`): 1–4 numeric series (`doughnut`: 1 non-negative series).
-- **`Diagram`** (`title?`, `value: { literal: string } | { path: "/display/<key>" }`): Mermaid (`flowchart`, `sequenceDiagram`, `stateDiagram-v2`), max 4,000 chars.
-
-`scalar = string | number | boolean | null`. Labels must be descriptive.
-
-### Interactive controls (`present_interactive_ui` only)
-
-- **`Button`** (`label` 1–120 chars, `actionKey`): Triggers `actions[actionKey]` (`task.complete`, or when forms enabled `task.update` / `tasks.preview`).
-- **Forms (when enabled):** `Input`, `Select`, `Slider` (`formKey`, `fieldKey`); `task.edit` (`title`, `priority` -> `task.update`) or `tasks.preview` (`search`, `status`, `limit`). Server supplies options, validators, and seeds.
-
-### Domain (task proposal only)
-
-- **`TaskProposalForm`**: Full editor + save/confirm/cancel for simple proposals.
-- **`TaskList`** + **`TaskProposalActions`**: Selectable/editable tasks paired with shared save/confirm/cancel controls.
+- **`Column` / `Row`** (`children`, `gap: "none"|"sm"|"md"|"lg"`): Vertical root vs 2–3 peer `Stat`/`Card`.
+- **`Card`** (`children`, `title?`, `subtitle?`, `tone?: "default"|"accent"|"muted"`): Group nodes.
+- **`Text`** (`value: {literal}|{path:"/display/<k>"}`, `emphasis: "normal"|"muted"|"heading"`).
+- **`Stat`** (`label`, `value`, `caption?`, `progress?: 0..100`, `tone?: "default"|"accent"|"success"|"warning"|"danger"`).
+- **`Table`** (`columns: {key,label}[]`, `rowsPath: "/display/<k>"`): 1–12 cols, 0–50 rows.
+- **`Chart`** (`chartType: "bar"|"line"|"doughnut"`, `title?`, `rowsPath`, `labelKey`, `series: {key,label}[]`).
+- **`Diagram`** (`title?`, `value`): Mermaid (`flowchart`, `sequenceDiagram`, `stateDiagram-v2`), `<=4000` chars.
+- **`Button`** (`label` 1–120 chars, `actionKey`): Triggers `actions[actionKey]`.
+- **Forms (when enabled):** `Input`, `Select`, `Slider` accept ONLY `{id, component, label, formKey, fieldKey}` — **never** `options`, `value`, `defaultValue`, `placeholder`, `min`, `max`, or `rows` (server supplies seeds/options/validators and rejects extra props).
+  - `task.edit` (`task.update`, `taskId`, `formKey`): **MUST** include BOTH `fields: {title, priority}` AND render BOTH `Input` (`title`) + `Select` (`priority`) in the form, even when editing only priority or title.
+  - `tasks.preview` (`tasks.preview`, `formKey`, `resultKey`): **MUST** include `fields: {search, status, limit}`, render `Input` + `Select` + `Slider`, AND a `Table` with `rowsPath: "/results/<resultKey>"`.
+- **Proposal domain only:** `TaskProposalForm` or `TaskList` + `TaskProposalActions`.
 
 ## 3. How to select components
 
-Choose for the user's information need, not decoration:
-
-- **`Text`:** Headings and concise takeaways; avoid for multi-row metrics.
-- **`Column` / `Row`:** Vertical sections vs 2–3 peer `Stat`/`Card` comparison.
-- **`Card`:** Group one day, project, or task; avoid shallow boxing or deep nesting.
-- **`Stat`:** 1–4 key numbers or progress percentages.
-- **`Chart`:** Distributions (`bar`), trends (`line`), shares (`doughnut`) with >= 2 numeric points.
-- **`Diagram`:** Workflows, dependencies, or states in Mermaid.
-- **`Table`:** Multi-item comparison across exact columns.
-- **`TaskProposalForm` vs `TaskList` + `TaskProposalActions`:** Split only when supporting visuals aid review.
-
 ### Common patterns
 
-- **Simple fact:** plain text. **KPI summary:** `Row` of `Stat`s + `Card`/`Chart`.
-- **Breakdown:** `Column` of `Stat` `Row` + `Chart` + `Table`.
-- **Workflow:** `Card` with `Diagram` (`flowchart LR`) + milestones.
-- **Simple tasks:** `propose_tasks` without `presentation`. **Rich tasks:** visuals + `TaskList` + `TaskProposalActions`.
-- **Interactive task card:** `Card` with summary `Text` + `Button` (`task.complete`).
+- **Fact:** plain text. **KPI:** `Row` of `Stat`s + `Chart`. **Workflow:** `Card` + `Diagram`. **Simple tasks:** `propose_tasks`. **Rich tasks:** visuals + `TaskList` + `TaskProposalActions`. **Interactive:** `Button` (`task.complete`), or `v2` form when editing/filtering.
 
 ## 4. Authoring contract and safety
 
-UI tools take top-level `companionText` (1–600 chars) in the user's language. `SurfaceSpec`: `fallbackText` (1–8,000 chars), `components`, `displayData`.
+UI tools take top-level `companionText` (1–600 chars) + `fallbackText` (1–8,000 chars), `components`, `displayData`.
 
-### Graph and binding constraints
-
-- One `root`; every other node has one parent and is reachable; no cycles/duplicates/dangling refs.
-- Keys: `[A-Za-z][A-Za-z0-9_]{0,63}`; no reserved/prototype names. Max **100 nodes**, **depth 10**.
-- Bind only `/display/<key>` in `displayData`: `Text`/`Stat` scalar, `Diagram` non-empty `<= 4000` chars, `Table` 0–50 rows matching columns, `Chart` 0–50 rows with finite series values.
-- `present_ui`: **no task/Button nodes or actions**. Proposal presentation: **one `TaskProposalForm`** OR **one `TaskList` + one `TaskProposalActions`**.
-- `present_interactive_ui`: **no proposal nodes**, **1–10 `actions`**, every `actionKey` matches `actions`, and `taskId` comes from read tools. **Never call write tools merely to render UI.**
-- Server injects state/actions and `actionBindings`. Never author IDs, revisions, handlers, endpoints, or HTML/CSS/JS. Limits: **128 KiB** envelope, **16 A2UI messages**.
+- One `root`; every other node has one parent; no cycles/duplicates/dangling refs. Keys `[A-Za-z][A-Za-z0-9_]{0,63}`; max **100 nodes**, **depth 10**.
+- `present_ui`: no task/`Button`/actions. `present_interactive_ui`: verified `taskId` from read tools, **1–10 `actions`**. Never mutate tasks just to render UI; never author IDs/revisions/endpoints/HTML. Limits: **128 KiB**, **16 A2UI messages**.
 
 ## 5. Examples
 
-### A. Read-only IELTS and Gym dashboard (`present_ui`)
+### A. Read-only dashboard (`present_ui`)
 
 ```json
 {
-  "companionText": "IELTS accounts for most of the time in this example week.",
-  "fallbackText": "Example: 5.5 total hours across Monday (IELTS 2h, Gym 1h) and Wednesday (IELTS 1.5h, Gym 1h).",
+  "companionText": "IELTS accounts for most hours this week.",
+  "fallbackText": "5.5h across Monday and Wednesday.",
   "components": [
     {
       "id": "root",
       "component": "Column",
-      "children": ["kpiRow", "chartCard"],
+      "children": ["s", "c"],
       "gap": "md"
     },
     {
-      "id": "kpiRow",
-      "component": "Row",
-      "children": ["totalStat", "focusStat"],
-      "gap": "sm"
-    },
-    {
-      "id": "totalStat",
+      "id": "s",
       "component": "Stat",
       "label": "Weekly Load",
       "value": { "literal": "5.5h" },
-      "caption": "2 sessions",
       "progress": 70,
       "tone": "accent"
     },
     {
-      "id": "focusStat",
-      "component": "Stat",
-      "label": "IELTS Share",
-      "value": { "literal": "64%" },
-      "caption": "3.5h study vs 2h gym",
-      "progress": 64,
-      "tone": "success"
-    },
-    {
-      "id": "chartCard",
-      "component": "Card",
-      "title": "Hours by Activity",
-      "subtitle": "Weekly split",
-      "tone": "default",
-      "children": ["hoursChart"]
-    },
-    {
-      "id": "hoursChart",
+      "id": "c",
       "component": "Chart",
       "chartType": "bar",
-      "rowsPath": "/display/chartRows",
-      "labelKey": "day",
-      "series": [
-        { "key": "ieltsHours", "label": "IELTS (h)" },
-        { "key": "gymHours", "label": "Gym (h)" }
-      ]
+      "rowsPath": "/display/r",
+      "labelKey": "d",
+      "series": [{ "key": "h", "label": "IELTS (h)" }]
     }
   ],
   "displayData": {
-    "chartRows": [
-      { "day": "Monday", "ieltsHours": 2, "gymHours": 1 },
-      { "day": "Wednesday", "ieltsHours": 1.5, "gymHours": 1 }
+    "r": [
+      { "d": "Mon", "h": 2 },
+      { "d": "Wed", "h": 1.5 }
     ]
   }
 }
@@ -142,10 +83,10 @@ UI tools take top-level `companionText` (1–600 chars) in the user's language. 
 
 ```json
 {
-  "companionText": "Start with a reading exercise and a short workout so both goals fit this week.",
+  "companionText": "Start with reading then a workout.",
   "items": [
     { "title": "Practice IELTS Reading", "priority": "High" },
-    { "title": "Complete upper-body workout", "priority": "Medium" }
+    { "title": "Upper-body workout", "priority": "Medium" }
   ]
 }
 ```
@@ -154,94 +95,178 @@ UI tools take top-level `companionText` (1–600 chars) in the user's language. 
 
 ```json
 {
-  "companionText": "Put the reading session first while your focus is fresh.",
-  "items": [
-    { "title": "Practice IELTS Reading", "priority": "High" },
-    { "title": "Complete upper-body workout", "priority": "Medium" }
-  ],
+  "companionText": "Put reading first while focus is fresh.",
+  "items": [{ "title": "Practice IELTS Reading", "priority": "High" }],
   "presentation": {
-    "fallbackText": "Review, edit, select and confirm the proposed IELTS and workout tasks.",
+    "fallbackText": "Review and confirm the proposed task.",
     "components": [
       {
         "id": "root",
         "component": "Column",
-        "children": ["overviewCard", "proposalCard"],
+        "children": ["n", "e", "a"],
         "gap": "md"
       },
       {
-        "id": "overviewCard",
-        "component": "Card",
-        "title": "Weekly Action Plan",
-        "tone": "accent",
-        "children": ["note", "flow"]
-      },
-      {
-        "id": "note",
+        "id": "n",
         "component": "Text",
-        "value": { "path": "/display/rationale" },
+        "value": { "path": "/display/why" },
         "emphasis": "normal"
       },
-      {
-        "id": "flow",
-        "component": "Diagram",
-        "value": {
-          "literal": "flowchart LR\n  A[\"IELTS Reading\"] --> B[\"Upper-Body Workout\"]"
-        }
-      },
-      {
-        "id": "proposalCard",
-        "component": "Card",
-        "title": "Proposed Tasks",
-        "children": ["editor", "actions"]
-      },
-      { "id": "editor", "component": "TaskList" },
-      { "id": "actions", "component": "TaskProposalActions" }
+      { "id": "e", "component": "TaskList" },
+      { "id": "a", "component": "TaskProposalActions" }
     ],
-    "displayData": { "rationale": "Choose and adjust tasks before confirming." }
+    "displayData": { "why": "Adjust before confirming." }
   }
 }
 ```
 
-### D. Interactive task completion card (`present_interactive_ui`)
+### D. Interactive task completion (`present_interactive_ui`, v1)
 
 ```json
 {
-  "companionText": "Click Complete when you finish preparing the slide deck.",
-  "fallbackText": "Prepare demo slides — Pending action: Mark completed.",
+  "companionText": "Click Complete when done.",
+  "fallbackText": "Prepare slides — Mark completed.",
   "components": [
     {
       "id": "root",
       "component": "Card",
-      "title": "Prepare demo slides",
-      "subtitle": "In progress",
-      "tone": "accent",
-      "children": ["summaryText", "completeBtn"]
+      "title": "Prepare slides",
+      "children": ["txt", "btn"]
     },
     {
-      "id": "summaryText",
+      "id": "txt",
       "component": "Text",
-      "value": { "path": "/display/summary" },
+      "value": { "path": "/display/s" },
       "emphasis": "normal"
     },
     {
-      "id": "completeBtn",
+      "id": "btn",
       "component": "Button",
       "label": "Mark completed",
-      "actionKey": "completeDemoSlides"
+      "actionKey": "done"
     }
   ],
-  "displayData": {
-    "summary": "This task is ready to mark completed from chat."
+  "displayData": { "s": "Ready to complete from chat." },
+  "actions": {
+    "done": { "name": "task.complete", "taskId": "0123456789abcdef01234567" }
+  }
+}
+```
+
+### E. Interactive task edit form (`present_interactive_ui`, v2 forms enabled)
+
+```json
+{
+  "companionText": "Adjust the title or priority below and save.",
+  "fallbackText": "Edit form for task (title and priority).",
+  "components": [
+    {
+      "id": "root",
+      "component": "Column",
+      "gap": "sm",
+      "children": ["t", "p", "save"]
+    },
+    {
+      "id": "t",
+      "component": "Input",
+      "label": "Title",
+      "formKey": "f",
+      "fieldKey": "title"
+    },
+    {
+      "id": "p",
+      "component": "Select",
+      "label": "Priority",
+      "formKey": "f",
+      "fieldKey": "priority"
+    },
+    {
+      "id": "save",
+      "component": "Button",
+      "label": "Save",
+      "actionKey": "upd"
+    }
+  ],
+  "displayData": {},
+  "forms": {
+    "f": {
+      "purpose": "task.edit",
+      "fields": { "title": "title", "priority": "priority" }
+    }
   },
   "actions": {
-    "completeDemoSlides": {
-      "name": "task.complete",
-      "taskId": "0123456789abcdef01234567"
+    "upd": {
+      "name": "task.update",
+      "taskId": "0123456789abcdef01234567",
+      "formKey": "f"
     }
+  }
+}
+```
+
+### F. Interactive task preview filter + table (`present_interactive_ui`, v2 forms enabled)
+
+```json
+{
+  "companionText": "Filter and preview tasks below.",
+  "fallbackText": "Task preview filter and table.",
+  "components": [
+    {
+      "id": "root",
+      "component": "Column",
+      "gap": "md",
+      "children": ["q", "st", "lim", "go", "tbl"]
+    },
+    {
+      "id": "q",
+      "component": "Input",
+      "label": "Search",
+      "formKey": "f",
+      "fieldKey": "search"
+    },
+    {
+      "id": "st",
+      "component": "Select",
+      "label": "Status",
+      "formKey": "f",
+      "fieldKey": "status"
+    },
+    {
+      "id": "lim",
+      "component": "Slider",
+      "label": "Limit",
+      "formKey": "f",
+      "fieldKey": "limit"
+    },
+    {
+      "id": "go",
+      "component": "Button",
+      "label": "Preview",
+      "actionKey": "pre"
+    },
+    {
+      "id": "tbl",
+      "component": "Table",
+      "columns": [
+        { "key": "title", "label": "Title" },
+        { "key": "priority", "label": "Priority" }
+      ],
+      "rowsPath": "/results/rows"
+    }
+  ],
+  "displayData": {},
+  "forms": {
+    "f": {
+      "purpose": "tasks.preview",
+      "fields": { "search": "search", "status": "status", "limit": "limit" }
+    }
+  },
+  "actions": {
+    "pre": { "name": "tasks.preview", "formKey": "f", "resultKey": "rows" }
   }
 }
 ```
 
 ## 6. Before submitting a UI tool call
 
-Check: UI fits intent, nodes are connected, paths/keys resolve, data is grounded, `update_reply_surface` only updates presentation/`displayData` with current `baseRevision`, and `fallbackText` is clear.
+Check: nodes connected, paths resolve, `task.edit` binds both `title`+`priority` (`Input`+`Select`), `tasks.preview` binds `search`+`status`+`limit`+`/results/<key>` `Table`, control nodes omit extra props, and `update_reply_surface` mutates only presentation/`displayData`.
