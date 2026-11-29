@@ -119,7 +119,7 @@ export default function AgentsPage() {
 
   return (
     <div
-      className="v2-agents flex min-w-0 flex-col gap-3"
+      className="v2-agents flex min-w-0 flex-col gap-2 sm:gap-3"
       data-testid="v2-agents-page"
       onKeyDown={(event) => {
         if (
@@ -197,8 +197,17 @@ export default function AgentsPage() {
 
       <div
         ref={workspace}
-        className={`relative flex min-w-0 gap-3 h-[max(470px,calc(100dvh_-_var(--v2-current-topbar-height,76px)_-_98px))] [@container_workspace_(width<720px)]:h-[max(var(--agent-workspace-min-height,430px),calc(100dvh_-_var(--v2-current-topbar-height,76px)_-_144px))] ${chat.interaction ? "[--agent-workspace-min-height:260px]" : ""}`}
+        className={`v2-agents-workspace relative flex min-w-0 gap-3 h-[max(470px,calc(100dvh_-_var(--v2-current-topbar-height,76px)_-_98px))] [@container_workspace_(width<720px)]:h-[max(var(--agent-workspace-min-height,400px),calc(100dvh_-_var(--v2-current-topbar-height,64px)_-_176px))] ${chat.interaction ? "[--agent-workspace-min-height:260px]" : ""}`}
       >
+        {compact && showHistory && (
+          <button
+            type="button"
+            data-testid="v2-agents-history-backdrop"
+            aria-label={t("closeHistoryDrawer")}
+            onClick={closeHistory}
+            className="absolute inset-0 z-15 rounded-[var(--v2-radius-card)] bg-[rgb(14_34_39_/_28%)] backdrop-blur-[2px] cursor-pointer border-0 p-0"
+          />
+        )}
         <aside
           ref={historyPanel}
           id="v2-agents-history"
@@ -252,7 +261,7 @@ export default function AgentsPage() {
           aria-label={t("agentConversation")}
         >
           <div
-            className={`flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-[var(--v2-ink)] sm:px-4 ${newChat ? "" : "border-b border-[var(--v2-border)]"}`}
+            className={`flex min-h-9 items-center gap-2 px-3 py-1.5 text-[13px] font-semibold text-[var(--v2-ink)] sm:min-h-11 sm:px-4 sm:py-0 sm:text-sm ${newChat ? "" : "border-b border-[var(--v2-border)]"}`}
           >
             {project && (
               <Folder
@@ -310,7 +319,7 @@ export default function AgentsPage() {
             </div>
           ) : (
             <div
-              className={`flex min-h-0 flex-1 flex-col ${newChat ? "" : "px-2 pb-2 sm:px-4 sm:pb-3"}`}
+              className={`flex min-h-0 flex-1 flex-col ${newChat ? "" : "px-2.5 pb-2 sm:px-4 sm:pb-3"}`}
             >
               <ChatField
                 showWelcome={false}

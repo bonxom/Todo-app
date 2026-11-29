@@ -130,7 +130,7 @@ const ChatMessageItem = memo(function ChatMessageItem({
     message.interaction.status !== "pending"
   ) {
     return (
-      <div className="chat-message-row chat-message-row--agent min-w-0 pl-9">
+      <div className="chat-message-row chat-message-row--agent min-w-0 pl-0 sm:pl-9">
         <InteractionCard interaction={message.interaction}>
           {processPanel}
           {skillsRead}
@@ -142,7 +142,11 @@ const ChatMessageItem = memo(function ChatMessageItem({
 
   return (
     <div
-      className={`chat-message-row flex items-start gap-[8px] ${isUser ? "chat-message-row--user flex-row-reverse" : "chat-message-row--agent"}`}
+      className={`chat-message-row ${
+        openReply
+          ? "chat-message-row--agent chat-message-row--open grid grid-cols-[24px_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5 sm:grid-cols-[28px_minmax(0,1fr)] sm:items-start sm:gap-y-0"
+          : `flex items-start gap-[8px] ${isUser ? "chat-message-row--user flex-row-reverse" : "chat-message-row--agent"}`
+      }`}
     >
       <ChatAvatar
         key={isUser ? userAvatar || "default" : "agent"}
@@ -150,10 +154,15 @@ const ChatMessageItem = memo(function ChatMessageItem({
         isUser={isUser}
         src={isUser ? userAvatar : undefined}
       />
+      {openReply && (
+        <p className="col-start-2 row-start-1 m-0 text-sm font-semibold text-[var(--color-text)] sm:mb-2 sm:pt-0.5">
+          {t("orbitAgent")}
+        </p>
+      )}
       <div
         className={`chat-message min-w-0 ${
           openReply
-            ? "chat-message--bot w-full max-w-[min(calc(100%_-_36px),88ch)]! pt-0.5 text-base"
+            ? "chat-message--bot col-span-2 row-start-2 w-full max-w-full! text-base sm:col-span-1 sm:col-start-2 sm:max-w-[min(100%,88ch)]!"
             : isUser
               ? "chat-message--user rounded-2xl rounded-br-sm border px-4 py-3"
               : "chat-message--bot w-fit rounded-2xl rounded-bl-sm border px-4 py-3"
@@ -166,11 +175,6 @@ const ChatMessageItem = memo(function ChatMessageItem({
               : BOT_MESSAGE_STYLE
         }
       >
-        {openReply && (
-          <p className="mb-2 text-sm font-semibold text-[var(--color-text)]">
-            {t("orbitAgent")}
-          </p>
-        )}
         {processPanel}
         {hasVisibleBody && (
           <div
@@ -663,7 +667,7 @@ const ChatField = ({
         onScroll={handleScroll}
         className={`chat-messages min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scroll-padding-block:16px] [&>_*]:w-full ${
           wideTranscript
-            ? "space-y-6 px-1 py-4 sm:space-y-8"
+            ? "space-y-4 px-0.5 py-2.5 sm:space-y-8 sm:px-1 sm:py-4"
             : "space-y-4 p-4 [&>_*]:max-w-[760px]"
         } ${startHeading ? "hidden" : ""}`}
       >
@@ -753,21 +757,27 @@ const ChatField = ({
         )}
 
         {isTyping && !activeRun && !chat?.runStream?.streamingMessage && (
-          <div className="chat-message-row flex items-start gap-[8px] chat-message-row--agent">
+          <div
+            className={
+              wideTranscript
+                ? "chat-message-row chat-message-row--agent chat-message-row--open grid grid-cols-[24px_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5 sm:grid-cols-[28px_minmax(0,1fr)] sm:items-start sm:gap-y-0"
+                : "chat-message-row flex items-start gap-[8px] chat-message-row--agent"
+            }
+          >
             <ChatAvatar appearance={avatarAppearance} />
+            {wideTranscript && (
+              <p className="col-start-2 row-start-1 m-0 text-sm font-semibold text-[var(--color-text)] sm:mb-2 sm:pt-0.5">
+                {t("orbitAgent")}
+              </p>
+            )}
             <div
               className={
                 wideTranscript
-                  ? "chat-message chat-message--bot min-w-0 w-full max-w-[min(calc(100%_-_36px),88ch)]! pt-0.5 text-base"
+                  ? "chat-message chat-message--bot col-span-2 row-start-2 min-w-0 w-full max-w-full! text-base sm:col-span-1 sm:col-start-2 sm:max-w-[min(100%,88ch)]!"
                   : "chat-message chat-message--bot min-w-0 w-fit rounded-2xl rounded-bl-sm border px-4 py-3"
               }
               style={wideTranscript ? undefined : BOT_MESSAGE_STYLE}
             >
-              {wideTranscript && (
-                <p className="mb-2 text-sm font-semibold text-[var(--color-text)]">
-                  {t("orbitAgent")}
-                </p>
-              )}
               <AgentProcessPanel
                 toolProgress={[]}
                 isLive
