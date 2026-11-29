@@ -217,7 +217,7 @@ describe("V2 calendar", () => {
     expect(screen.getByText("Plan week")).toBeInTheDocument();
   });
 
-  it("places a due-only task in a single slot ending at its due time", async () => {
+  it("places a due-only task in a single compact 24px slot ending at its due time", async () => {
     const user = userEvent.setup();
     const { container } = renderWithProviders(<CalendarPage />, {
       initialEntries: ["/v2/calendar"],
@@ -226,8 +226,12 @@ describe("V2 calendar", () => {
     await user.click(screen.getByRole("button", { name: "Week" }));
 
     const block = container.querySelector<HTMLElement>(".v2-timeline-event");
-    // t3 is due at 11:00: 660 minutes * 1.2px/min - one 36px slot.
-    expect(block).toHaveStyle({ top: "756px", height: "36px" });
+    // t3 is due at 11:00: 660 minutes * 0.8px/min (528px) - one 24px slot (504px).
+    expect(block).toHaveStyle({ top: "504px", height: "24px" });
+    expect(container.querySelector(".v2-timeline-block")).toHaveAttribute(
+      "data-compact",
+      "true",
+    );
   });
 
   it("treats a midnight start as a point in time instead of a full-night block", async () => {
@@ -237,17 +241,79 @@ describe("V2 calendar", () => {
       startDate: new Date(2026, 10, 17, 0, 0, 0).toISOString(),
     };
     (mocks as { tasks: unknown[] }).tasks = [withMidnightStart];
+    try {
+      const user = userEvent.setup();
+      const { container } = renderWithProviders(<CalendarPage />, {
+        initialEntries: ["/v2/calendar"],
+      });
+      await user.click(screen.getByRole("button", { name: "Week" }));
 
+      const block = container.querySelector<HTMLElement>(".v2-timeline-event");
+      expect(block).toHaveStyle({ top: "504px", height: "24px" });
+    } finally {
+      (mocks as { tasks: unknown[] }).tasks = original;
+    }
+  });
+
+  it("renders a unified calendar toolbar inside the calendar panel with working-hours shading and a live now indicator", async () => {
     const user = userEvent.setup();
     const { container } = renderWithProviders(<CalendarPage />, {
       initialEntries: ["/v2/calendar"],
     });
+
+    // No separate floating header outside .v2-calendar-panel in Month/Week modes.
+    const panel = container.querySelector<HTMLElement>(".v2-calendar-panel");
+    expect(panel).not.toBeNull();
+    expect(
+      within(panel!).getByRole("button", { name: "Today" }),
+    ).toBeInTheDocument();
+    expect(
+      within(panel!).getByRole("button", { name: "New task" }),
+    ).toBeInTheDocument();
+
     await user.click(screen.getByRole("button", { name: "Week" }));
 
-    const block = container.querySelector<HTMLElement>(".v2-timeline-event");
-    expect(block).toHaveStyle({ top: "756px", height: "36px" });
+    // 48 half-hour slots at 24px = 1152px total 24h timeline body.
+    const body = container.querySelector<HTMLElement>(".v2-timeline-body");
+    expect(body).toHaveStyle({ height: "1152px" });
 
-    (mocks as { tasks: unknown[] }).tasks = original;
+    // Off-hours bands shade 00:00-08:00 (0..384px) and 18:00-24:00 (864..1152px).
+    const earlyBand = container.querySelector<HTMLElement>(
+      '.v2-timeline-off-hours[data-band="early"]',
+    );
+    const lateBand = container.querySelector<HTMLElement>(
+      '.v2-timeline-off-hours[data-band="late"]',
+    );
+    expect(earlyBand).toHaveStyle({ top: "0px", height: "384px" });
+    expect(lateBand).toHaveStyle({ top: "864px", height: "288px" });
+
+    // Current-time indicator renders at 10:00 (600 * 0.8 = 480px) on Today's column.
+    const nowLine = container.querySelector<HTMLElement>(
+      ".v2-timeline-now-line",
+    );
+    expect(nowLine).not.toBeNull();
+    expect(nowLine).toHaveStyle({ top: "480px" });
+
+    // Smart initial scroll targets 07:30 (450 * 0.8 = 360px), not 00:00.
+    const scroller = screen.getByTestId("v2-week-detail");
+    expect(scroller.scrollTop).toBe(360);
+  });
+
+  it("opens TaskEditor pre-filled with the clicked Week Detail time slot", async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(<CalendarPage />, {
+      initialEntries: ["/v2/calendar"],
+    });
+
+    await user.click(screen.getByRole("button", { name: "Week" }));
+    const columns = container.querySelectorAll<HTMLElement>(".v2-timeline-day");
+    // Column index 2 is Tuesday Nov 17. Click at y = 672px -> 672 / 0.8 = 840 min = 14:00.
+    fireEvent.click(columns[2], { clientY: 672 });
+
+    const editor = screen.getByTestId("task-editor");
+    expect(editor).toBeInTheDocument();
+    expect(editor).toHaveAttribute("data-start", "2026-11-17T14:00");
+    expect(editor).toHaveAttribute("data-due", "2026-11-17T15:00");
   });
 
   it("opens task details from a timeline block", async () => {
@@ -540,13 +606,44 @@ describe("V2 calendar drag and drop", () => {
 
     const block = container.querySelector(".v2-timeline-block");
     const columns = container.querySelectorAll(".v2-timeline-day");
-    // Column index 2 is Tuesday 17 Nov in the 15–21 Nov week; y 576px → 08:00.
-    dropAt(columns[2], dragBlock(block!), 576);
+    // Column index 2 is Tuesday 17 Nov in the 15–21 Nov week; y 384px → 08:00.
+    dropAt(columns[2], dragBlock(block!), 384);
 
     await waitFor(() => expect(mocks.move).toHaveBeenCalledTimes(1));
     expect(mocks.move.mock.calls[0][1]).toBe(
       toISOStringLocal(new Date(2026, 10, 17, 8, 0, 0)),
     );
+  });
+
+  it("moves both startDate and dueDate together preserving duration when dragging a timed-span task in Week Detail", async () => {
+    const original = mocks.tasks;
+    const timedTask = {
+      ...mocks.tasks[2],
+      startDate: new Date(2026, 10, 17, 10, 0, 0).toISOString(),
+      dueDate: new Date(2026, 10, 17, 12, 0, 0).toISOString(),
+    };
+    (mocks as { tasks: unknown[] }).tasks = [timedTask];
+    try {
+      const user = userEvent.setup();
+      const { container } = renderWithProviders(<CalendarPage />, {
+        initialEntries: ["/v2/calendar"],
+      });
+      await user.click(screen.getByRole("button", { name: "Week" }));
+
+      const block = container.querySelector(".v2-timeline-block");
+      const columns = container.querySelectorAll(".v2-timeline-day");
+      // Drop onto Wednesday Nov 18 (index 3) at y = 672px (14:00) -> expects 14:00–16:00.
+      dropAt(columns[3], dragBlock(block!), 672);
+
+      await waitFor(() => expect(mocks.resize).toHaveBeenCalledTimes(1));
+      expect(mocks.resize.mock.calls[0][1]).toEqual({
+        startDate: toISOStringLocal(new Date(2026, 10, 18, 14, 0, 0)),
+        dueDate: toISOStringLocal(new Date(2026, 10, 18, 16, 0, 0)),
+      });
+      expect(mocks.move).not.toHaveBeenCalled();
+    } finally {
+      (mocks as { tasks: unknown[] }).tasks = original;
+    }
   });
 
   it("paints a drop indicator while hovering a day column", async () => {
@@ -559,7 +656,7 @@ describe("V2 calendar drag and drop", () => {
     const block = container.querySelector(".v2-timeline-block");
     const columns = container.querySelectorAll(".v2-timeline-day");
     const dataTransfer = dragBlock(block!);
-    fireDrag(columns[2], "dragover", dataTransfer, 576);
+    fireDrag(columns[2], "dragover", dataTransfer, 384);
 
     expect(container.querySelector(".v2-timeline-drop")).toBeInTheDocument();
   });
@@ -623,7 +720,7 @@ describe("V2 calendar drag and drop", () => {
       });
       const card = within(panel).getByRole("button", { name: /Plan week/ });
       expect(card).toHaveAttribute("draggable", "true");
-      dropAt(target, dragBlock(card), 576);
+      dropAt(target, dragBlock(card), 384);
 
       expect(mocks.move).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ _id: "t3" }),
@@ -642,7 +739,7 @@ describe("V2 calendar drag and drop", () => {
 
     const block = container.querySelector(".v2-timeline-block");
     const columns = container.querySelectorAll(".v2-timeline-day");
-    dropAt(columns[1], dragBlock(block!), 576);
+    dropAt(columns[1], dragBlock(block!), 384);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Server said no",

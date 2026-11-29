@@ -1,6 +1,14 @@
 import { useMemo, useRef, useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  LayoutGrid,
+  List,
+  Plus,
+  X,
+} from "lucide-react";
 import { useCalendarTasksQuery } from "@/features/tasks/api/taskQueries";
 import { useCalendarMutations } from "@/features/calendar/api/useCalendarMutations";
 import {
@@ -17,9 +25,10 @@ import {
 } from "@/features/calendar/api/calendarRanges";
 import { getLocale } from "@/shared/i18n";
 import { getApiErrorMessage } from "@/shared/services/apiError";
-import { toISOStringLocal } from "@/shared/utils/dateTime";
 import { useSettingsStore } from "@/stores/useSettingsStore";
 import type { Task } from "@/shared/types/domain";
+import { buildMovedTaskDates } from "../calendar/calendarDragDates";
+import { buildQuickSlotRange } from "../calendar/weekDetailScroll";
 import TaskDetailsDialog from "../components/TaskDetailsDialog";
 import TaskEditor from "../components/TaskEditor";
 import WeekDetailGrid from "../components/WeekDetailGrid";
@@ -49,9 +58,14 @@ export default function CalendarPage() {
     () => useSettingsStore.getState().workspace.defaultCalendarView,
   );
   const [weekLayout, setWeekLayout] = useState<"detail" | "agenda">("detail");
+  const [scrollResetNonce, setScrollResetNonce] = useState(0);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [quickSlotRange, setQuickSlotRange] = useState<{
+    startDate: Date;
+    dueDate: Date;
+  } | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
   const [dropCellKey, setDropCellKey] = useState<string | null>(null);
   const calendarRootRef = useRef<HTMLDivElement>(null);
@@ -134,10 +148,13 @@ export default function CalendarPage() {
 
   const periodLabel = useMemo(() => {
     if (viewMode === "month") {
-      return new Intl.DateTimeFormat(locale, {
+      const formatted = new Intl.DateTimeFormat(locale, {
         month: "long",
         year: "numeric",
       }).format(currentDate);
+      return formatted
+        ? formatted.charAt(0).toLocaleUpperCase(locale) + formatted.slice(1)
+        : formatted;
     }
     const short = new Intl.DateTimeFormat(locale, {
       month: "short",
@@ -189,9 +206,20 @@ export default function CalendarPage() {
     }
     setSelectedDate(null);
     setCurrentDate(freshToday);
+    setScrollResetNonce((nonce) => nonce + 1);
   };
 
   const openDay = (date: Date) => setSelectedDate(date);
+
+  const openNewTask = () => {
+    setQuickSlotRange(null);
+    setCreating(true);
+  };
+
+  const handleCreateAtSlot = (date: Date, rawMinute: number) => {
+    setQuickSlotRange(buildQuickSlotRange(date, rawMinute));
+    setCreating(true);
+  };
 
   const handleMoveTask = async (
     taskId: string,
@@ -200,15 +228,15 @@ export default function CalendarPage() {
   ) => {
     const task = renderedTasks.find((candidate) => candidate._id === taskId);
     if (!task) return;
-    const source = task.dueDate ? new Date(task.dueDate) : null;
-    const targetMinute =
-      minute ?? (source ? source.getHours() * 60 + source.getMinutes() : 0);
-    const next = new Date(target);
-    next.setHours(Math.floor(targetMinute / 60), targetMinute % 60, 0, 0);
+    const movedDates = buildMovedTaskDates(task, target, minute);
 
     setMoveError(null);
     try {
-      await calendarMutations.changeTaskDueDate(task, toISOStringLocal(next));
+      if (movedDates.startDate !== undefined) {
+        await calendarMutations.changeTaskDates(task, movedDates);
+      } else {
+        await calendarMutations.changeTaskDueDate(task, movedDates.dueDate);
+      }
     } catch (err) {
       setMoveError(err instanceof Error ? err.message : t("errorMovingTask"));
     }
@@ -239,109 +267,106 @@ export default function CalendarPage() {
   };
 
   const selectedTasks = selectedDate ? dayTasks(tasksByDay, selectedDate) : [];
+  const isWeekDetail = viewMode === "week" && weekLayout === "detail";
+
+  const viewTabs = (
+    <div
+      className="v2-agent-tabs inline-flex flex-wrap max-w-full gap-[3px] p-[3px] [border:1px_solid_var(--v2-border)] rounded-[var(--v2-radius-pill)] v2-calendar-views"
+      role="group"
+      aria-label={t("calendarViewLabel")}
+    >
+      <button
+        type="button"
+        className="v2-agent-tab inline-flex items-center gap-[6px] min-h-[32px] px-[12px] py-[5px] text-[12px] font-medium rounded-[var(--v2-radius-pill)] whitespace-nowrap
+          [transition:color_140ms_ease,background_140ms_ease] [&[data-active=true]]:[background:var(--v2-input-fill)]
+          [&[data-active=true]]:[box-shadow:var(--v2-shadow-sm)] [&[data-active=true]]:font-semibold
+          [@media(prefers-reduced-motion:reduce)]:[transition:none] [@media(max-width:640px)]:flex-auto
+          [@media(max-width:640px)]:justify-center"
+        data-active={viewMode === "week"}
+        aria-pressed={viewMode === "week"}
+        onClick={() => selectViewMode("week")}
+      >
+        {t("weekView")}
+      </button>
+      <button
+        type="button"
+        className="v2-agent-tab inline-flex items-center gap-[6px] min-h-[32px] px-[12px] py-[5px] text-[12px] font-medium rounded-[var(--v2-radius-pill)] whitespace-nowrap
+          [transition:color_140ms_ease,background_140ms_ease] [&[data-active=true]]:[background:var(--v2-input-fill)]
+          [&[data-active=true]]:[box-shadow:var(--v2-shadow-sm)] [&[data-active=true]]:font-semibold
+          [@media(prefers-reduced-motion:reduce)]:[transition:none] [@media(max-width:640px)]:flex-auto
+          [@media(max-width:640px)]:justify-center"
+        data-active={viewMode === "month"}
+        aria-pressed={viewMode === "month"}
+        onClick={() => selectViewMode("month")}
+      >
+        {t("monthView")}
+      </button>
+      <button
+        type="button"
+        className="v2-agent-tab inline-flex items-center gap-[6px] min-h-[32px] px-[12px] py-[5px] text-[12px] font-medium rounded-[var(--v2-radius-pill)] whitespace-nowrap
+          [transition:color_140ms_ease,background_140ms_ease] [&[data-active=true]]:[background:var(--v2-input-fill)]
+          [&[data-active=true]]:[box-shadow:var(--v2-shadow-sm)] [&[data-active=true]]:font-semibold
+          [@media(prefers-reduced-motion:reduce)]:[transition:none] [@media(max-width:640px)]:flex-auto
+          [@media(max-width:640px)]:justify-center"
+        data-active={viewMode === "timeline"}
+        aria-pressed={viewMode === "timeline"}
+        onClick={() => selectViewMode("timeline")}
+      >
+        {t("timelineView")}
+      </button>
+    </div>
+  );
+
+  const newTaskButton = (
+    <button
+      type="button"
+      className="v2-btn v2-btn-primary v2-calendar-new-btn [&:hover]:filter-[brightness(1.08)]"
+      onClick={openNewTask}
+    >
+      <Plus size={15} aria-hidden="true" />
+      <span>{t("newTask")}</span>
+    </button>
+  );
+
+  const timelineToolbarControls = (
+    <div className="v2-calendar-toolbar-right flex flex-wrap items-center gap-[8px]">
+      <div
+        className="v2-calendar-nav inline-flex items-center gap-[2px] p-[3px] [border:1px_solid_var(--v2-border)] rounded-[var(--v2-radius-pill)]"
+        role="group"
+        aria-label={t("calendar")}
+      >
+        <button
+          type="button"
+          className="v2-btn v2-calendar-today"
+          onClick={jumpToToday}
+        >
+          {t("today")}
+        </button>
+      </div>
+      {viewTabs}
+      {newTaskButton}
+    </div>
+  );
+
+  const editorInitialStartDate = quickSlotRange
+    ? quickSlotRange.startDate
+    : selectedDate && viewMode !== "timeline"
+      ? startOfDay(selectedDate)
+      : undefined;
+  const editorInitialDueDate = quickSlotRange
+    ? quickSlotRange.dueDate
+    : selectedDate && viewMode !== "timeline"
+      ? endOfDay(selectedDate)
+      : undefined;
 
   return (
     <div
       ref={calendarRootRef}
-      className="v2-calendar flex flex-col gap-[18px] scroll-mt-[20px]"
+      className="v2-calendar flex flex-col gap-[12px] scroll-mt-[16px]"
       data-testid="v2-calendar-page"
       onDragEnd={() => setDropCellKey(null)}
     >
       <h1 className="sr-only">{t("calendar")}</h1>
-      <header
-        className={`v2-page-actions [&.v2-skills-header]:items-center [&.v2-skills-header]:justify-between [&.v2-skills-header]:flex-wrap [&.v2-skills-header]:gap-[12px] flex justify-end ${
-          viewMode === "timeline" ? "md:sticky md:top-[12px] md:z-20" : ""
-        }`}
-      >
-        <div className="v2-agents-heading-actions flex gap-[10px] flex-wrap">
-          <div
-            className="v2-calendar-nav inline-flex items-center gap-[4px] p-[4px] [border:1px_solid_var(--v2-border)] rounded-[var(--v2-radius-pill)]"
-            role="group"
-            aria-label={t("calendar")}
-          >
-            {viewMode !== "timeline" && (
-              <button
-                type="button"
-                className="v2-btn v2-calendar-nav-btn"
-                onClick={() => move(-1)}
-                aria-label={t("previousPeriod")}
-              >
-                <ChevronLeft size={16} aria-hidden="true" />
-              </button>
-            )}
-            <button
-              type="button"
-              className="v2-btn v2-calendar-today"
-              onClick={jumpToToday}
-            >
-              {t("today")}
-            </button>
-            {viewMode !== "timeline" && (
-              <button
-                type="button"
-                className="v2-btn v2-calendar-nav-btn"
-                onClick={() => move(1)}
-                aria-label={t("nextPeriod")}
-              >
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-          <div
-            className="v2-agent-tabs inline-flex flex-wrap max-w-full gap-[5px] p-[5px] [border:1px_solid_var(--v2-border)] rounded-[var(--v2-radius-pill)] v2-calendar-views"
-            role="group"
-            aria-label={t("calendarViewLabel")}
-          >
-            <button
-              type="button"
-              className="v2-agent-tab inline-flex items-center gap-[7px] min-h-[36px] p-[7px_14px] rounded-[var(--v2-radius-pill)] whitespace-nowrap
-                [transition:color_140ms_ease,background_140ms_ease] [&[data-active=true]]:[background:var(--v2-input-fill)]
-                [&[data-active=true]]:[box-shadow:var(--v2-shadow-sm)]
-                [@media(prefers-reduced-motion:reduce)]:[transition:none] [@media(max-width:899px)]:flex-auto
-                [@media(max-width:899px)]:justify-center"
-              data-active={viewMode === "week"}
-              aria-pressed={viewMode === "week"}
-              onClick={() => selectViewMode("week")}
-            >
-              {t("weekView")}
-            </button>
-            <button
-              type="button"
-              className="v2-agent-tab inline-flex items-center gap-[7px] min-h-[36px] p-[7px_14px] rounded-[var(--v2-radius-pill)] whitespace-nowrap
-                [transition:color_140ms_ease,background_140ms_ease] [&[data-active=true]]:[background:var(--v2-input-fill)]
-                [&[data-active=true]]:[box-shadow:var(--v2-shadow-sm)]
-                [@media(prefers-reduced-motion:reduce)]:[transition:none] [@media(max-width:899px)]:flex-auto
-                [@media(max-width:899px)]:justify-center"
-              data-active={viewMode === "month"}
-              aria-pressed={viewMode === "month"}
-              onClick={() => selectViewMode("month")}
-            >
-              {t("monthView")}
-            </button>
-            <button
-              type="button"
-              className="v2-agent-tab inline-flex items-center gap-[7px] min-h-[36px] p-[7px_14px] rounded-[var(--v2-radius-pill)] whitespace-nowrap
-                [transition:color_140ms_ease,background_140ms_ease] [&[data-active=true]]:[background:var(--v2-input-fill)]
-                [&[data-active=true]]:[box-shadow:var(--v2-shadow-sm)]
-                [@media(prefers-reduced-motion:reduce)]:[transition:none] [@media(max-width:899px)]:flex-auto
-                [@media(max-width:899px)]:justify-center"
-              data-active={viewMode === "timeline"}
-              aria-pressed={viewMode === "timeline"}
-              onClick={() => selectViewMode("timeline")}
-            >
-              {t("timelineView")}
-            </button>
-          </div>
-          <button
-            type="button"
-            className="v2-btn v2-btn-primary [&:hover]:filter-[brightness(1.08)]"
-            onClick={() => setCreating(true)}
-          >
-            <Plus size={16} aria-hidden="true" />
-            <span>{t("newTask")}</span>
-          </button>
-        </div>
-      </header>
 
       {moveError && (
         <p className="v2-form-error text-[13px]" role="alert">
@@ -353,65 +378,108 @@ export default function CalendarPage() {
         <CalendarTimeline
           anchorDate={timelineAnchor}
           onOpenTask={setSelectedTaskId}
+          toolbarControls={timelineToolbarControls}
         />
       ) : (
-        <section className="v2-agent-panel [border:1px_solid_var(--v2-glass-border)] rounded-[var(--v2-radius-card)] flex-col min-w-[0] min-h-[0] v2-calendar-panel gap-[14px]">
+        <section
+          className={`v2-agent-panel [border:1px_solid_var(--v2-glass-border)] rounded-[var(--v2-radius-card)] flex-col min-w-[0] min-h-[0] v2-calendar-panel v2-calendar-panel--flush ${
+            isWeekDetail ? "v2-calendar-panel--viewport" : ""
+          }`}
+        >
           <div
-            className="v2-calendar-toolbar flex items-center justify-between gap-[12px] flex-wrap
-          [&_h2]:[font-family:var(--v2-font-heading)] [&_h2]:text-[20px] [&_h2]:[font-weight:600]
-          [&_h2]:[letter-spacing:-0.01em]"
+            className="v2-calendar-toolbar flex items-center justify-between gap-x-[12px] gap-y-[8px] flex-wrap px-[16px] py-[10px] [@media(max-width:639px)]:px-[12px] [@media(max-width:639px)]:py-[8px] [@media(max-width:639px)]:gap-[8px] [border-bottom:1px_solid_var(--v2-border)]
+            [&_h2]:[font-family:var(--v2-font-heading)] [&_h2]:text-[18px] [&_h2]:[font-weight:650]
+            [&_h2]:[letter-spacing:-0.015em] [&_h2]:m-0"
           >
-            <h2 aria-live="polite">{periodLabel}</h2>
-            {viewMode === "week" && (
+            <div className="v2-calendar-toolbar-left flex flex-wrap items-center gap-[10px] min-w-[0]">
               <div
-                className="v2-agent-tabs inline-flex gap-[5px] p-[5px] [border:1px_solid_var(--v2-border)] rounded-[var(--v2-radius-pill)] v2-calendar-week-layouts"
+                className="v2-calendar-nav inline-flex items-center gap-[2px] p-[3px] [border:1px_solid_var(--v2-border)] rounded-[var(--v2-radius-pill)]"
                 role="group"
-                aria-label={t("weekLayoutLabel")}
+                aria-label={t("calendar")}
               >
                 <button
                   type="button"
-                  className="v2-agent-tab inline-flex items-center gap-[7px] min-h-[36px] p-[7px_14px] rounded-[var(--v2-radius-pill)]
-                  [transition:color_140ms_ease,background_140ms_ease] [&[data-active=true]]:[background:var(--v2-input-fill)]
-                  [&[data-active=true]]:[box-shadow:var(--v2-shadow-sm)]
-                  [@media(prefers-reduced-motion:reduce)]:[transition:none] [@media(max-width:899px)]:flex-1
-                  [@media(max-width:899px)]:justify-center"
-                  data-active={weekLayout === "detail"}
-                  aria-pressed={weekLayout === "detail"}
-                  onClick={() => setWeekLayout("detail")}
+                  className="v2-btn v2-calendar-nav-btn"
+                  onClick={() => move(-1)}
+                  aria-label={t("previousPeriod")}
                 >
-                  {t("weekDetail")}
+                  <ChevronLeft size={15} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
-                  className="v2-agent-tab inline-flex items-center gap-[7px] min-h-[36px] p-[7px_14px] rounded-[var(--v2-radius-pill)]
-                  [transition:color_140ms_ease,background_140ms_ease] [&[data-active=true]]:[background:var(--v2-input-fill)]
-                  [&[data-active=true]]:[box-shadow:var(--v2-shadow-sm)]
-                  [@media(prefers-reduced-motion:reduce)]:[transition:none] [@media(max-width:899px)]:flex-1
-                  [@media(max-width:899px)]:justify-center"
-                  data-active={weekLayout === "agenda"}
-                  aria-pressed={weekLayout === "agenda"}
-                  onClick={() => setWeekLayout("agenda")}
+                  className="v2-btn v2-calendar-today"
+                  onClick={jumpToToday}
                 >
-                  {t("weekAgenda")}
+                  {t("today")}
+                </button>
+                <button
+                  type="button"
+                  className="v2-btn v2-calendar-nav-btn"
+                  onClick={() => move(1)}
+                  aria-label={t("nextPeriod")}
+                >
+                  <ChevronRight size={15} aria-hidden="true" />
                 </button>
               </div>
-            )}
-            <span className="v2-calendar-count inline-flex items-center gap-[6px] text-[var(--v2-muted)] text-[12px] [font-variant-numeric:tabular-nums]">
-              <CalendarDays size={15} aria-hidden="true" />
-              {renderedTasks.length} {t("tasks")}
-            </span>
+              <h2 aria-live="polite" className="truncate">
+                {periodLabel}
+              </h2>
+              <span className="v2-calendar-count inline-flex items-center gap-[5px] rounded-[var(--v2-radius-pill)] [border:1px_solid_var(--v2-border)] [background:var(--v2-input-fill)] px-[9px] py-[3px] text-[var(--v2-muted)] text-[11px] font-medium [font-variant-numeric:tabular-nums] whitespace-nowrap">
+                <CalendarDays size={13} aria-hidden="true" />
+                {renderedTasks.length} {t("tasks")}
+              </span>
+            </div>
+
+            <div className="v2-calendar-toolbar-right flex flex-wrap items-center gap-[8px]">
+              {viewMode === "week" && (
+                <div
+                  className="v2-agent-tabs inline-flex gap-[3px] p-[3px] [border:1px_solid_var(--v2-border)] rounded-[var(--v2-radius-pill)] v2-calendar-week-layouts"
+                  role="group"
+                  aria-label={t("weekLayoutLabel")}
+                >
+                  <button
+                    type="button"
+                    className="v2-agent-tab inline-flex items-center gap-[5px] min-h-[32px] px-[10px] py-[5px] text-[12px] font-medium rounded-[var(--v2-radius-pill)] whitespace-nowrap
+                    [transition:color_140ms_ease,background_140ms_ease] [&[data-active=true]]:[background:var(--v2-input-fill)]
+                    [&[data-active=true]]:[box-shadow:var(--v2-shadow-sm)] [&[data-active=true]]:font-semibold
+                    [@media(prefers-reduced-motion:reduce)]:[transition:none]"
+                    data-active={weekLayout === "detail"}
+                    aria-pressed={weekLayout === "detail"}
+                    onClick={() => setWeekLayout("detail")}
+                  >
+                    <LayoutGrid size={13} aria-hidden="true" />
+                    <span>{t("weekDetail")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="v2-agent-tab inline-flex items-center gap-[5px] min-h-[32px] px-[10px] py-[5px] text-[12px] font-medium rounded-[var(--v2-radius-pill)] whitespace-nowrap
+                    [transition:color_140ms_ease,background_140ms_ease] [&[data-active=true]]:[background:var(--v2-input-fill)]
+                    [&[data-active=true]]:[box-shadow:var(--v2-shadow-sm)] [&[data-active=true]]:font-semibold
+                    [@media(prefers-reduced-motion:reduce)]:[transition:none]"
+                    data-active={weekLayout === "agenda"}
+                    aria-pressed={weekLayout === "agenda"}
+                    onClick={() => setWeekLayout("agenda")}
+                  >
+                    <List size={13} aria-hidden="true" />
+                    <span>{t("weekAgenda")}</span>
+                  </button>
+                </div>
+              )}
+              {viewTabs}
+              {newTaskButton}
+            </div>
           </div>
 
           {tasksQuery.isLoading ? (
             <p
-              className="v2-skills-status flex flex-col items-center gap-[12px] p-[36px_16px] text-[var(--v2-muted)] text-[13px] text-center [&_>_svg]:flex-[0_0_auto]"
+              className="v2-skills-status flex flex-col items-center gap-[12px] p-[48px_16px] text-[var(--v2-muted)] text-[13px] text-center [&_>_svg]:flex-[0_0_auto]"
               role="status"
             >
               {t("loadingCalendar")}
             </p>
           ) : errorMessage ? (
             <div
-              className="v2-skills-status flex flex-col items-center gap-[12px] p-[36px_16px] text-[var(--v2-muted)] text-[13px] text-center [&_>_svg]:flex-[0_0_auto]"
+              className="v2-skills-status flex flex-col items-center gap-[12px] p-[48px_16px] text-[var(--v2-muted)] text-[13px] text-center [&_>_svg]:flex-[0_0_auto]"
               role="alert"
             >
               <p>{errorMessage}</p>
@@ -425,12 +493,12 @@ export default function CalendarPage() {
             </div>
           ) : viewMode === "month" ? (
             <div
-              className="v2-calendar-month flex flex-col overflow-hidden [border:1px_solid_var(--v2-border)] rounded-[18px]"
+              className="v2-calendar-month flex flex-1 flex-col overflow-hidden"
               role="grid"
               aria-label={periodLabel}
             >
               <div
-                className="v2-calendar-weekdays grid grid-cols-[repeat(7,minmax(0,1fr))] [background:var(--v2-input-fill)] [&_span]:[letter-spacing:0.08em] [&_span]:uppercase [&_span]:text-[var(--v2-muted)]"
+                className="v2-calendar-weekdays grid grid-cols-[repeat(7,minmax(0,1fr))] [background:var(--v2-input-fill)] [&_span]:[letter-spacing:0.08em] [&_span]:uppercase [&_span]:text-[var(--v2-muted)] [&_span]:font-semibold"
                 role="row"
               >
                 {monthRows[0]?.map(({ date }) => (
@@ -441,7 +509,7 @@ export default function CalendarPage() {
               </div>
               {monthRows.map((row) => (
                 <div
-                  className="v2-calendar-week grid grid-cols-[repeat(7,minmax(0,1fr))]"
+                  className="v2-calendar-week grid flex-1 grid-cols-[repeat(7,minmax(0,1fr))]"
                   role="row"
                   key={row[0]?.date.toISOString()}
                 >
@@ -451,8 +519,8 @@ export default function CalendarPage() {
                     return (
                       <div
                         className="v2-calendar-cell v2-calendar-date-target relative flex flex-col gap-[4px] [border-top:1px_solid_var(--v2-border)]
-                        [&[data-outside=true]]:opacity-[0.55] [&[data-today=true]]:[background:var(--v2-input-fill)]
-                        [&[data-today=true]]:[box-shadow:inset_0_0_0_1px_var(--v2-accent)] [&[data-has-tasks=true]::after]:w-[5px]
+                        [&[data-outside=true]]:opacity-[0.5] [&[data-today=true]]:[background:color-mix(in_srgb,var(--v2-accent)_5%,var(--v2-input-fill))]
+                        [&[data-has-tasks=true]::after]:w-[5px]
                         [&[data-has-tasks=true]::after]:h-[5px] [&[data-has-tasks=true]::after]:mt-auto
                         [&[data-has-tasks=true]::after]:rounded-[100%] [&[data-has-tasks=true]::after]:[background:var(--v2-accent)]
                         [@media(max-width:640px)]:items-center [@media(max-width:640px)]:[&[data-has-tasks=true]::after]:absolute
@@ -476,7 +544,7 @@ export default function CalendarPage() {
                       >
                         <button
                           type="button"
-                          className="v2-calendar-day flex min-h-[32px] items-center p-[2px_4px] [border:0] [background:none] cursor-pointer
+                          className="v2-calendar-day flex min-h-[28px] items-center p-[2px_4px] [border:0] [background:none] cursor-pointer
                           [@media(max-width:640px)]:w-full [@media(max-width:640px)]:min-h-[55px] [@media(max-width:640px)]:h-full
                           [@media(max-width:640px)]:justify-center [@media(max-width:640px)]:items-start
                           [@media(max-width:640px)]:pt-[9px] [&[aria-pressed=true]]:[background:var(--v2-shell-fill)]
@@ -489,7 +557,13 @@ export default function CalendarPage() {
                           onClick={() => openDay(date)}
                           aria-label={`${fullDateFormat.format(date)} · ${tasks.length} ${t("tasks")}`}
                         >
-                          <span className="v2-calendar-day-number text-[12px] [font-weight:600] [font-variant-numeric:tabular-nums] text-[var(--v2-ink)]">
+                          <span
+                            className={`v2-calendar-day-number inline-flex h-[24px] min-w-[24px] items-center justify-center rounded-full px-[5px] text-[12px] [font-weight:600] [font-variant-numeric:tabular-nums] ${
+                              isToday
+                                ? "[background:var(--v2-accent)] text-[var(--v2-accent-ink)]"
+                                : "text-[var(--v2-ink)]"
+                            }`}
+                          >
                             {date.getDate()}
                           </span>
                         </button>
@@ -530,8 +604,10 @@ export default function CalendarPage() {
               tasksByDay={tasksByDay}
               todayKey={dayKey(today)}
               dayKeyOf={dayKey}
+              scrollResetNonce={scrollResetNonce}
               onOpenTask={setSelectedTaskId}
               onOpenDay={openDay}
+              onCreateAtSlot={handleCreateAtSlot}
               onMoveTask={(taskId, target, minute) =>
                 void handleMoveTask(taskId, target, minute)
               }
@@ -543,31 +619,43 @@ export default function CalendarPage() {
               }}
             />
           ) : (
-            <div className="v2-calendar-week-view grid grid-cols-[repeat(7,minmax(0,1fr))] gap-[10px] [@media(max-width:899px)]:grid-cols-[minmax(0,1fr)]">
+            <div className="v2-calendar-week-view grid grid-cols-[repeat(7,minmax(0,1fr))] gap-[10px] p-[14px] [@media(max-width:899px)]:grid-cols-[minmax(0,1fr)]">
               {weekDays.map(({ date }) => {
                 const tasks = dayTasks(tasksByDay, date);
+                const isToday = dayKey(date) === dayKey(today);
                 return (
                   <div
-                    className="v2-calendar-week-col v2-calendar-date-target flex flex-col gap-[8px] min-h-[220px] p-[10px] [border:1px_solid_var(--v2-border)]
-                    rounded-[16px] [background:var(--v2-input-fill)]
+                    className="v2-calendar-week-col v2-calendar-date-target flex flex-col gap-[8px] min-h-[260px] p-[10px] [border:1px_solid_var(--v2-border)]
+                    rounded-[14px] [background:var(--v2-input-fill)]
                     [&[data-today=true]]:[box-shadow:inset_0_0_0_1px_var(--v2-accent)]
+                    [&[data-today=true]]:[background:color-mix(in_srgb,var(--v2-accent)_5%,var(--v2-input-fill))]
                     [@media(max-width:899px)]:min-h-[0]"
                     key={date.toISOString()}
-                    data-today={dayKey(date) === dayKey(today)}
+                    data-today={isToday}
                     {...dateDropTarget(date)}
                   >
                     <button
                       type="button"
-                      className="v2-calendar-week-head flex flex-col items-start gap-[2px] min-h-[0] p-[0] [border:0] [background:none]
-                      cursor-pointer [&_span:first-child]:text-[11px] [&_span:first-child]:[letter-spacing:0.06em]
-                      [&_span:first-child]:uppercase [&_span:first-child]:text-[var(--v2-muted)]
-                      [&_span:last-child]:[font-family:var(--v2-font-heading)] [&_span:last-child]:text-[20px]
-                      [&_span:last-child]:[font-weight:600] [&_span:last-child]:text-[var(--v2-ink)]"
+                      className="v2-calendar-week-head flex flex-col items-start gap-[3px] min-h-[0] p-[0] [border:0] [background:none]
+                      cursor-pointer [&_span:first-child]:text-[11px] [&_span:first-child]:font-semibold [&_span:first-child]:[letter-spacing:0.06em]
+                      [&_span:first-child]:uppercase [&_span:first-child]:text-[var(--v2-muted)]"
                       onClick={() => openDay(date)}
                       aria-label={`${fullDateFormat.format(date)} · ${tasks.length} ${t("tasks")}`}
                     >
-                      <span>{weekdayFormat.format(date)}</span>
-                      <span>{date.getDate()}</span>
+                      <span
+                        className={isToday ? "!text-[var(--v2-accent)]" : ""}
+                      >
+                        {weekdayFormat.format(date)}
+                      </span>
+                      <span
+                        className={`inline-flex h-[28px] min-w-[28px] items-center justify-center rounded-full px-[6px] [font-family:var(--v2-font-heading)] text-[17px] [font-weight:600] tabular-nums ${
+                          isToday
+                            ? "[background:var(--v2-accent)] text-[var(--v2-accent-ink)]"
+                            : "text-[var(--v2-ink)]"
+                        }`}
+                      >
+                        {date.getDate()}
+                      </span>
                     </button>
                     {tasks.length ? (
                       <ul className="v2-calendar-week-list flex flex-col gap-[4px] m-[0] p-[0] [list-style:none]">
@@ -661,18 +749,16 @@ export default function CalendarPage() {
 
       {creating && (
         <TaskEditor
-          initialStartDate={
-            selectedDate && viewMode !== "timeline"
-              ? startOfDay(selectedDate)
-              : undefined
-          }
-          initialDueDate={
-            selectedDate && viewMode !== "timeline"
-              ? endOfDay(selectedDate)
-              : undefined
-          }
-          onSaved={() => setCreating(false)}
-          onCancel={() => setCreating(false)}
+          initialStartDate={editorInitialStartDate}
+          initialDueDate={editorInitialDueDate}
+          onSaved={() => {
+            setCreating(false);
+            setQuickSlotRange(null);
+          }}
+          onCancel={() => {
+            setCreating(false);
+            setQuickSlotRange(null);
+          }}
         />
       )}
     </div>
