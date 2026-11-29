@@ -2,15 +2,16 @@
 
 ## Auto and Ask
 
-Both modes use the same model/tool execution loop in `backend/services/agentService.ts`. Ask adds `grill_user` and prompt guidance to propose useful directions or ask when a decision is needed. Tool descriptions encourage asking before ambiguous writes, but there is no backend Ask approval gate, preview fingerprint, synthetic approved tool call, or tool-name allowlist for Ask.
+Both modes share `agentService.ts` and use `grill_user` when essential choices are unclear. A valid clarification in the same provider batch takes precedence over writes. Read/search tools return actual data for natural text or Markdown tables; they never require a filtering form or approval.
 
-The model chooses when to ask and which tools to call. After the user answers a menu, that answer becomes a new user turn and the model continues. Clarification selections preserve the active turn mode (Auto or Ask). A clear request does not require a separate confirmation for every create/update call. Existing authorization, input validation, idempotency and execution lease checks remain in place for both modes.
+- **Auto:** execute clear task/project/category requests directly, including bounded multi-step workflows.
+- **Ask:** intercept all ordinary business write calls before MCP mutation and create one server-bound editable workspace preview. Only an explicit Apply click executes its commands. Tool descriptions or a model's claim of confirmation cannot bypass the gate.
+- **Direct UI actions:** explicit action clicks/inline preview edits followed by Apply are user authorization in either mode; no second Ask preview is inserted.
+- **Explicit task proposals:** `intent: "task_proposal"` retains its existing Task Proposal Confirm/Cancel pipeline and continuation restrictions. It does not authorize unrelated workspace writes.
 
-### Task creation and proposal policy
+Workspace commands use the shared task lifecycle/services and existing receipt collection. `orbit_apply_workspace` supports at most 20 ordered task/project/category commands, with typed references to earlier results. Each step commits separately; a failure returns the committed subset and stops later steps. Exact retry replays receipts before continuing. The preview's edited commands and discoverable history projection are frozen atomically before effects, so reload can recover interrupted intent. Task versions chain from previous committed step results and reject intervening changes.
 
-- **Auto mode**: When creation requests and essential details are clear, `orbit_create_task` is exposed and called directly to save tasks immediately. If essential details are missing, the agent asks a focused clarification question using `grill_user`. When the user explicitly requests to plan, suggest tasks, or preview changes, `propose_tasks` is used to present an interactive draft.
-- **Ask mode**: Direct task creation (`orbit_create_task`) is blocked with `WRITE_FORBIDDEN` when task proposals are enabled. The agent uses `propose_tasks` to draft editable tasks, and tasks are only created when the user explicitly clicks Confirm on the proposal.
-- **Explicit proposal turns**: Any turn with `intent: "task_proposal"` restricts the turn to proposal tools and blocks direct writes.
+Project/category get/create/update/delete tools are core tools. Their MCP write exposure requires USER plus the existing `tasks:write` workspace-write capability; read-only sessions receive no write tools. Resource services still enforce ownership, protected Uncategorized, project completion/assignment and delete hooks. External MCP and the internal runner preserve their existing auth/lease guards. See the [new spec](superpowers/specs/2026-11-29-agent-workspace-actions.md) and [plan](superpowers/plans/2026-11-29-agent-workspace-actions.md).
 
 ### Task proposal outcomes in chat and model context
 
@@ -27,7 +28,7 @@ The Confirm transaction is the source of truth for task creation via proposals. 
 
 Orbit enforces an on-demand Markdown skill architecture combined with core business tools:
 
-- **Core Business Tools**: Tools managing the primary application domains (`orbit_get_me`, `orbit_list_*`, `orbit_get_task`, `orbit_create_task`, `orbit_update_task`, `orbit_delete_task`) are core tools exposed and executable immediately in round 0 without requiring skill pre-loading, following rules defined in the system prompt.
+- **Core Business Tools**: Tools managing the primary application domains (`orbit_get_me`, `orbit_list_*`, `orbit_get_task`, `orbit_create_task`, `orbit_update_task`, `orbit_delete_task`, Project/Category CRUD and `orbit_apply_workspace`) are core tools exposed and executable immediately in round 0 without requiring skill pre-loading, following rules defined in the system prompt.
 - **Skill Registry (`backend/skills/registry.ts`)**: Loads maintainer-authored advisory skill directories from `backend/skills/content/<skillId>/manifest.json` and Markdown files (e.g. `gym`, `ielts`). Manifests are validated with strict schemas, path traversal/symlinks are strictly blocked via `realpath` checks, and each skill's version is a deterministic SHA-256 hash over its normalized manifest and sorted document contents.
 - **Internal Loaders**: The model has access to `load_skill({ skillId })` and `read_skill_document({ skillId, document })` for specialist advisory guidance from the catalog.
 - **Request-Bound Gate**: In subsequent requests where the payload contains verified full Markdown, specialist tools mapped by policy (`backend/skills/policy.ts`) are exposed. When the provider returns a valid response and the response is successfully checkpointed, the session confirms that request's snapshot. Tool dispatches are verified against the exact `sourceRequestId` that originated the call. Unmapped tools, tools without required skills loaded, or calls in the same batch as the loader are blocked (`SKILL_REQUIRED` / `TOOL_NOT_ALLOWED`).
