@@ -29,7 +29,10 @@ function renderLayout() {
           {
             path: "dashboard",
             element: (
-              <div data-testid="dashboard-content">Dashboard Content</div>
+              <div data-testid="dashboard-content">
+                Dashboard Content
+                <textarea aria-label="Message" />
+              </div>
             ),
           },
         ],
@@ -196,6 +199,101 @@ describe("V2Layout shell", () => {
       ).toBeInTheDocument();
     } finally {
       vi.stubGlobal("matchMedia", originalMatchMedia);
+    }
+  });
+
+  it("hides mobile bottom navigation while a text input is focused and restores it on blur or keyboard dismiss", async () => {
+    const originalMatchMedia = window.matchMedia;
+    const originalVisualViewport = window.visualViewport;
+    const listeners = new Map<string, Set<EventListener>>();
+    const mockViewport = {
+      height: 844,
+      width: 390,
+      offsetTop: 0,
+      offsetLeft: 0,
+      pageTop: 0,
+      pageLeft: 0,
+      scale: 1,
+      addEventListener: (type: string, listener: EventListener) => {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type)!.add(listener);
+      },
+      removeEventListener: (type: string, listener: EventListener) => {
+        listeners.get(type)?.delete(listener);
+      },
+      dispatchResize: (nextHeight: number) => {
+        mockViewport.height = nextHeight;
+        for (const fn of listeners.get("resize") ?? []) {
+          fn(new Event("resize"));
+        }
+      },
+    };
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query === "(max-width: 1023px)",
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      value: mockViewport,
+    });
+
+    try {
+      renderLayout();
+      const layout = screen.getByTestId("v2-layout");
+      const textarea = screen.getByRole("textbox", { name: "Message" });
+
+      expect(layout).toHaveAttribute("data-keyboard-open", "false");
+      expect(screen.getByTestId("v2-mobile-bottom-nav")).toBeInTheDocument();
+
+      // Focus textarea -> keyboard opens and bottom nav hides
+      fireEvent.focusIn(textarea);
+      await waitFor(() => {
+        expect(layout).toHaveAttribute("data-keyboard-open", "true");
+        expect(
+          screen.queryByTestId("v2-mobile-bottom-nav"),
+        ).not.toBeInTheDocument();
+      });
+
+      // Viewport shrinks for soft keyboard, then expands back without blur (Android back/chevron dismiss)
+      mockViewport.dispatchResize(430);
+      expect(layout).toHaveAttribute("data-keyboard-open", "true");
+
+      mockViewport.dispatchResize(844);
+      await waitFor(() => {
+        expect(layout).toHaveAttribute("data-keyboard-open", "false");
+        expect(screen.getByTestId("v2-mobile-bottom-nav")).toBeInTheDocument();
+      });
+
+      // Tapping focused input again re-opens keyboard state
+      fireEvent.pointerDown(textarea);
+      await waitFor(() => {
+        expect(layout).toHaveAttribute("data-keyboard-open", "true");
+        expect(
+          screen.queryByTestId("v2-mobile-bottom-nav"),
+        ).not.toBeInTheDocument();
+      });
+
+      // Blur restores bottom navigation
+      fireEvent.focusOut(textarea, { relatedTarget: document.body });
+      await waitFor(() => {
+        expect(layout).toHaveAttribute("data-keyboard-open", "false");
+        expect(screen.getByTestId("v2-mobile-bottom-nav")).toBeInTheDocument();
+      });
+    } finally {
+      vi.stubGlobal("matchMedia", originalMatchMedia);
+      Object.defineProperty(window, "visualViewport", {
+        configurable: true,
+        value: originalVisualViewport,
+      });
     }
   });
 

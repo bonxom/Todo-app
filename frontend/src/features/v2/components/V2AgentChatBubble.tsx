@@ -52,7 +52,7 @@ export default function V2AgentChatBubble({
   const dragRef = useRef<{ startX: number; startWidth: number } | null>(null);
   const wasOpen = useRef(false);
   const isFullChatPage =
-    Boolean(triggerContainer) && location.pathname === "/v2/agents";
+    Boolean(triggerContainer) && /^\/v2\/agents\/?$/.test(location.pathname);
   if (isFullChatPage && (isOpen || historyOpen || mode !== "compact")) {
     setIsOpen(false);
     setHistoryOpen(false);
@@ -180,7 +180,9 @@ export default function V2AgentChatBubble({
       }}
     >
       {!triggerContainer && !isOpen && trigger}
-      {triggerContainer && createPortal(trigger, triggerContainer)}
+      {triggerContainer &&
+        !isFullChatPage &&
+        createPortal(trigger, triggerContainer)}
 
       <div
         ref={panelRef}

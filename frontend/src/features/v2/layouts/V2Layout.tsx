@@ -13,6 +13,7 @@ import V2Topbar from "../components/V2Topbar";
 import V2Dialog from "../components/V2Dialog";
 import V2AgentChatBubble from "../components/V2AgentChatBubble";
 import V2MobileBottomNav from "../components/V2MobileBottomNav";
+import { useMobileViewport } from "../hooks/useMobileViewport";
 
 const DESKTOP_MEDIA_QUERY = "(min-width: 1024px)";
 const MOBILE_NAV_MEDIA_QUERY = "(max-width: 1023px)";
@@ -78,6 +79,7 @@ export default function V2Layout() {
   const isDockActive = showFloatingBubble && dock.open;
   const isDark = theme === "dark";
   const isVi = i18n.resolvedLanguage === "vi";
+  const { isKeyboardOpen, viewportHeight } = useMobileViewport(isMobileNav);
 
   return (
     <AgentSessionProvider>
@@ -85,8 +87,16 @@ export default function V2Layout() {
         className="v2-app"
         data-ui-version="v2"
         data-dock={isDockActive ? "open" : "closed"}
+        data-keyboard-open={isKeyboardOpen ? "true" : "false"}
         data-testid="v2-layout"
-        style={{ "--v2-dock-width": `${dock.width}px` } as CSSProperties}
+        style={
+          {
+            "--v2-dock-width": `${dock.width}px`,
+            ...(viewportHeight !== null
+              ? { "--v2-viewport-height": `${viewportHeight}px` }
+              : {}),
+          } as CSSProperties
+        }
       >
         <a
           href="#v2-main-content"
@@ -164,7 +174,7 @@ export default function V2Layout() {
           </div>
         </div>
 
-        {isMobileNav && <V2MobileBottomNav />}
+        {isMobileNav && !isKeyboardOpen && <V2MobileBottomNav />}
 
         {showFloatingBubble && (
           <V2AgentChatBubble

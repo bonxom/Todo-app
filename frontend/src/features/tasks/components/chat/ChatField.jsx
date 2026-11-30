@@ -516,6 +516,25 @@ const ChatField = ({
   }, [messages, isTyping, scrollToBottom]);
 
   useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    let previousHeight = el.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const nextHeight = el.clientHeight;
+      if (
+        nextHeight > 0 &&
+        nextHeight < previousHeight &&
+        !isUserScrolledUp.current
+      ) {
+        el.scrollTop = el.scrollHeight;
+      }
+      previousHeight = nextHeight;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     return () => {
       if (scrollRafId.current !== null) {
         cancelAnimationFrame(scrollRafId.current);
@@ -658,7 +677,7 @@ const ChatField = ({
       className={`flex h-full min-h-0 flex-col ${startHeading ? "overflow-y-auto overscroll-contain" : ""}`}
     >
       {startHeading && (
-        <h3 className="mx-auto mt-auto mb-5 w-full max-w-[760px] px-4 pt-6 text-center text-[clamp(1.45rem,3.5vw,2.25rem)] leading-tight font-semibold tracking-tight text-[var(--v2-ink)]">
+        <h3 className="mx-auto mt-auto mb-3 w-full max-w-[760px] px-3 pt-2 text-center text-[clamp(1.3rem,5.5vw,1.65rem)] leading-tight font-semibold tracking-tight text-[var(--v2-ink)] md:mb-5 md:px-4 md:pt-6 md:text-[clamp(1.45rem,3.5vw,2.25rem)]">
           {startHeading}
         </h3>
       )}
@@ -1051,7 +1070,11 @@ const ChatField = ({
           </button>
         </form>
       </div>
-      {starters && <div className="mt-4 mb-auto px-0.5 pb-8">{starters}</div>}
+      {starters && (
+        <div className="v2-agent-starters-wrap mt-3 mb-auto px-0.5 pb-2 md:mt-4 md:pb-8">
+          {starters}
+        </div>
+      )}
     </div>
   );
 };
