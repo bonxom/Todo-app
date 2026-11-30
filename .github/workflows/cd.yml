@@ -104,3 +104,18 @@ jobs:
           # Check container status
           DOCKERHUB_USERNAME="${DOCKERHUB_USERNAME}" IMAGE_TAG="${GITHUB_SHA}" \
             docker compose -f docker-compose.prod.yml ps
+
+          # Clean up old unused app images (keep current + 2 most recent per service for rollback)
+          for repo in "${DOCKERHUB_USERNAME}/todoapp-backend" "${DOCKERHUB_USERNAME}/todoapp-frontend"; do
+            current_image="${repo}:${GITHUB_SHA}"
+            mapfile -t old_images < <(
+              docker images "${repo}" --format '{{.CreatedAt}}\t{{.Repository}}:{{.Tag}}' \
+                | sort -r \
+                | awk -F'\t' -v current="${current_image}" '$2 !~ /:<none>$/ && $2 != current { print $2 }' \
+                | tail -n +3
+            )
+            if (( ${#old_images[@]} > 0 )); then
+              docker image rm "${old_images[@]}" || true
+            fi
+          done
+          docker image prune -f
