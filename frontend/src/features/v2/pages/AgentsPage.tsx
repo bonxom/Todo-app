@@ -119,7 +119,7 @@ export default function AgentsPage() {
 
   return (
     <div
-      className="v2-agents flex min-w-0 flex-col gap-2 sm:gap-3"
+      className="v2-agents flex min-h-0 min-w-0 flex-1 flex-col gap-2 sm:gap-3"
       data-testid="v2-agents-page"
       onKeyDown={(event) => {
         if (
@@ -193,11 +193,24 @@ export default function AgentsPage() {
           </button>
           <V2AgentTabs />
         </div>
+        {!showHistory && !newChat && (
+          <button
+            type="button"
+            data-testid="v2-agents-quick-new-chat"
+            className="v2-btn v2-glass-pill v2-glass-pill-icon ui-focus-ring shrink-0"
+            aria-label={tAgent("newChat")}
+            title={tAgent("newChat")}
+            disabled={busy}
+            onClick={() => startNewChat(null)}
+          >
+            <Plus size={18} aria-hidden="true" />
+          </button>
+        )}
       </header>
 
       <div
         ref={workspace}
-        className={`v2-agents-workspace relative flex min-w-0 gap-3 h-[max(470px,calc(100dvh_-_var(--v2-current-topbar-height,76px)_-_98px))] [@container_workspace_(width<720px)]:h-[max(var(--agent-workspace-min-height,400px),calc(100dvh_-_var(--v2-current-topbar-height,64px)_-_176px))] ${chat.interaction ? "[--agent-workspace-min-height:260px]" : ""}`}
+        className={`v2-agents-workspace relative flex min-h-0 min-w-0 flex-1 gap-3 lg:flex-none lg:h-[max(470px,calc(100dvh_-_var(--v2-current-topbar-height,76px)_-_98px))] ${chat.interaction ? "[--agent-workspace-min-height:260px]" : ""}`}
       >
         {compact && showHistory && (
           <button
@@ -253,15 +266,19 @@ export default function AgentsPage() {
           ref={center}
           inert={compact && showHistory}
           data-chat-stage={newChat ? "starter" : "active"}
-          className={`v2-agent-center relative flex h-full min-h-0 min-w-0 flex-1 flex-col rounded-[var(--v2-radius-card)] border [transition:background-color_260ms_cubic-bezier(0.22,1,0.36,1),border-color_260ms_cubic-bezier(0.22,1,0.36,1),box-shadow_260ms_cubic-bezier(0.22,1,0.36,1)] ${
+          className={`v2-agent-center relative flex h-full min-h-0 min-w-0 flex-1 flex-col border [transition:background-color_260ms_cubic-bezier(0.22,1,0.36,1),border-color_260ms_cubic-bezier(0.22,1,0.36,1),box-shadow_260ms_cubic-bezier(0.22,1,0.36,1)] ${
             newChat
-              ? "border-transparent bg-transparent"
-              : "border-[var(--v2-border)] bg-[color-mix(in_srgb,var(--v2-surface-solid)_55%,transparent)] [@media(prefers-reduced-transparency:reduce)]:bg-[var(--v2-surface-solid)]"
+              ? "rounded-[var(--v2-radius-card)] border-transparent bg-transparent"
+              : "rounded-none border-transparent bg-transparent md:rounded-[var(--v2-radius-card)] md:border-[var(--v2-border)] md:bg-[color-mix(in_srgb,var(--v2-surface-solid)_55%,transparent)] [@media(prefers-reduced-transparency:reduce)]:md:bg-[var(--v2-surface-solid)]"
           }`}
           aria-label={t("agentConversation")}
         >
           <div
-            className={`flex min-h-9 items-center gap-2 px-3 py-1.5 text-[13px] font-semibold text-[var(--v2-ink)] sm:min-h-11 sm:px-4 sm:py-0 sm:text-sm ${newChat ? "" : "border-b border-[var(--v2-border)]"}`}
+            className={`v2-agent-conversation-bar flex items-center gap-2 ${
+              newChat && !project
+                ? "hidden md:flex md:min-h-11 md:px-4 md:text-sm md:font-semibold md:text-[var(--v2-ink)]"
+                : `min-h-8 px-1 py-1 text-xs font-medium text-[var(--v2-muted)] md:min-h-11 md:px-4 md:py-0 md:text-sm md:font-semibold md:text-[var(--v2-ink)] ${newChat ? "" : "border-b border-[var(--v2-border)]"}`
+            }`}
           >
             {project && (
               <Folder
@@ -319,7 +336,7 @@ export default function AgentsPage() {
             </div>
           ) : (
             <div
-              className={`flex min-h-0 flex-1 flex-col ${newChat ? "" : "px-2.5 pb-2 sm:px-4 sm:pb-3"}`}
+              className={`flex min-h-0 flex-1 flex-col ${newChat ? "" : "px-0.5 pb-1 md:px-4 md:pb-3"}`}
             >
               <ChatField
                 showWelcome={false}
@@ -362,14 +379,6 @@ export default function AgentsPage() {
             </div>
           )}
         </section>
-
-        {compact && showHistory && (
-          <div
-            aria-hidden="true"
-            onClick={closeHistory}
-            className="absolute inset-0 z-10 rounded-[var(--v2-radius-card)] bg-[var(--v2-ink)]/10"
-          />
-        )}
       </div>
     </div>
   );

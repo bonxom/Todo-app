@@ -245,4 +245,238 @@ test.describe("V2 Mobile-Native Responsive UX", () => {
       page.locator(".v2-topbar").getByRole("button", { name: "Back to V1" }),
     ).toBeVisible();
   });
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`Mobile keyboard-open active chat hides bottom nav, avoids double scroll, and maximizes transcript (${theme})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await agentWorkspaceFixture(page, {
+        initialMessages: [
+          {
+            id: "msg-user-1",
+            sender: "user",
+            timestamp: "2026-11-30T13:55:00Z",
+            text: "Kiểm tra giúp mình các việc còn lại trong tối nay nhé.",
+          },
+          {
+            id: "msg-bot-1",
+            sender: "bot",
+            timestamp: "2026-11-30T14:01:00Z",
+            text:
+              "Còn lại trong ngày chỉ một việc ưu tiên cao: **bảng khảo sát giải pháp**, hạn 22:00 — hiện 21:01, còn non một tiếng.\n\n" +
+              "Thí chủ cần tại hạ dọn sẵn khung bảng so sánh để tối nay chỉ việc điền chăng?",
+          },
+        ],
+      });
+      await page.addInitScript((value) => {
+        localStorage.setItem("orbit.language", "vi");
+        localStorage.setItem("orbit-theme", value);
+      }, theme);
+
+      await page.goto("/v2/agents?conversation=conv-e2e-1");
+      await expect(page.getByTestId("v2-agents-page")).toBeVisible();
+
+      // Redundant topbar assistant trigger must not be visible on /v2/agents
+      await expect(page.getByTestId("v2-assistant-trigger")).toHaveCount(0);
+
+      // Quick + new chat button should be visible on mobile active chat
+      await expect(page.getByTestId("v2-agents-quick-new-chat")).toBeVisible();
+
+      // Simulate virtual keyboard opening (Android Chrome shrinks viewport height to ~430px)
+      const composerTextarea = page.locator(".v2-agent-center textarea");
+      await composerTextarea.focus();
+      await page.setViewportSize({ width: 390, height: 430 });
+
+      await expect(page.getByTestId("v2-layout")).toHaveAttribute(
+        "data-keyboard-open",
+        "true",
+      );
+      await expect(page.getByTestId("v2-mobile-bottom-nav")).toHaveCount(0);
+
+      // No outer document vertical or horizontal scrolling
+      const scrollMetrics = await page.evaluate(() => ({
+        docScrollHeight: document.documentElement.scrollHeight,
+        innerHeight: window.innerHeight,
+        docScrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(scrollMetrics.docScrollHeight).toBeLessThanOrEqual(
+        scrollMetrics.innerHeight + 1,
+      );
+      expect(scrollMetrics.docScrollWidth).toBeLessThanOrEqual(
+        scrollMetrics.innerWidth,
+      );
+
+      // Topbar stays pinned and visible, messages have generous space, composer sits cleanly above keyboard
+      const topbarBox = (await page.locator(".v2-topbar").boundingBox())!;
+      const messagesBox = (await page
+        .locator(".v2-agent-center .chat-messages")
+        .boundingBox())!;
+      const composerBox = (await page
+        .locator(".v2-agent-center .agent-workspace-composer")
+        .boundingBox())!;
+
+      expect(topbarBox.y).toBeGreaterThanOrEqual(0);
+      expect(messagesBox.height).toBeGreaterThanOrEqual(170);
+      expect(composerBox.y + composerBox.height).toBeLessThanOrEqual(428);
+      const bottomGap = 430 - (composerBox.y + composerBox.height);
+      expect(bottomGap).toBeGreaterThanOrEqual(2);
+      expect(bottomGap).toBeLessThanOrEqual(24);
+
+      // Latest assistant reply stays anchored in view above the composer when keyboard opens
+      await expect(
+        page
+          .locator(".v2-agent-center .chat-messages")
+          .getByText(/Thí chủ cần tại hạ dọn sẵn khung bảng so sánh/),
+      ).toBeInViewport();
+
+      await page.mouse.move(0, 0);
+      await page.screenshot({
+        path: `${SHOTS_DIR}/agents-active-keyboard-390-${theme}.png`,
+      });
+
+      // Blur and restore full viewport -> bottom nav returns
+      await composerTextarea.blur();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(page.getByTestId("v2-layout")).toHaveAttribute(
+        "data-keyboard-open",
+        "false",
+      );
+      await expect(page.getByTestId("v2-mobile-bottom-nav")).toBeVisible();
+
+      // Quick + new chat button switches cleanly to New Chat
+      await page.getByTestId("v2-agents-quick-new-chat").click();
+      await expect(page.locator(".v2-agent-center")).toHaveAttribute(
+        "data-chat-stage",
+        "starter",
+      );
+    });
+  }
+
+  test("Mobile keyboard-open New Chat keeps compact unclipped composer and hides redundant heading", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await agentWorkspaceFixture(page, { initialMessages: [] });
+    await page.addInitScript(() => {
+      localStorage.setItem("orbit.language", "en");
+      localStorage.setItem("orbit-theme", "light");
+    });
+
+    await page.goto("/v2/agents");
+    await expect(page.getByTestId("v2-agents-page")).toBeVisible();
+    await expect(page.getByTestId("v2-assistant-trigger")).toHaveCount(0);
+    await expect(page.locator(".v2-agent-starters")).toBeVisible();
+
+    // Redundant "New chat" bar inside .v2-agent-center is hidden on mobile empty state
+    await expect(
+      page.locator(".v2-agent-center h2", { hasText: "New chat" }),
+    ).toBeHidden();
+
+    // Simulate soft keyboard opening at 390x430
+    const textarea = page.locator(".v2-agent-center textarea");
+    await textarea.focus();
+    await page.setViewportSize({ width: 390, height: 430 });
+
+    await expect(page.getByTestId("v2-mobile-bottom-nav")).toHaveCount(0);
+
+    const textareaBox = (await textarea.boundingBox())!;
+    const composerBox = (await page
+      .locator(".v2-agent-center .agent-workspace-composer")
+      .boundingBox())!;
+
+    // Compact start textarea (not the oversized 76px desktop height) and unclipped composer bottom
+    expect(textareaBox.height).toBeLessThanOrEqual(56);
+    expect(composerBox.y + composerBox.height).toBeLessThanOrEqual(428);
+
+    // No outer page scroll
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollHeight <= window.innerHeight + 1,
+      ),
+    ).toBe(true);
+
+    await page.mouse.move(0, 0);
+    await page.screenshot({
+      path: `${SHOTS_DIR}/agents-new-keyboard-390-light.png`,
+    });
+
+    // Closing keyboard restores starters and bottom navigation
+    await textarea.blur();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByTestId("v2-mobile-bottom-nav")).toBeVisible();
+    await expect(page.locator(".v2-agent-starters")).toBeVisible();
+  });
+
+  test("Narrow 360x420 Android keyboard-open active chat and 768px tablet keep clean single-row controls", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await agentWorkspaceFixture(page, {
+      initialMessages: [
+        {
+          id: "msg-user-1",
+          sender: "user",
+          timestamp: "2026-11-30T13:55:00Z",
+          text: "Tóm tắt giúp mình việc ưu tiên hôm nay.",
+        },
+        {
+          id: "msg-bot-1",
+          sender: "bot",
+          timestamp: "2026-11-30T14:01:00Z",
+          text: "Còn lại một việc ưu tiên cao: **bảng khảo sát giải pháp**, hạn 22:00. Bạn có muốn mình chuẩn bị sẵn dàn ý không?",
+        },
+      ],
+    });
+    await page.addInitScript(() => {
+      localStorage.setItem("orbit.language", "vi");
+      localStorage.setItem("orbit-theme", "light");
+    });
+
+    await page.goto("/v2/agents?conversation=conv-e2e-1");
+    await expect(page.getByTestId("v2-agents-page")).toBeVisible();
+
+    const textarea = page.locator(".v2-agent-center textarea");
+    await textarea.focus();
+    await page.setViewportSize({ width: 360, height: 420 });
+
+    await expect(page.getByTestId("v2-mobile-bottom-nav")).toHaveCount(0);
+    await expect(page.getByTestId("v2-assistant-trigger")).toHaveCount(0);
+
+    // Sub-header controls stay on one clean row without wrapping at 360px
+    const subHeaderBox = (await page
+      .locator(".v2-agents > header")
+      .boundingBox())!;
+    expect(subHeaderBox.height).toBeLessThanOrEqual(56);
+
+    // Zero outer document scroll on 360x420
+    const metrics = await page.evaluate(() => ({
+      scrollHeight: document.documentElement.scrollHeight,
+      innerHeight: window.innerHeight,
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.innerHeight + 1);
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+
+    await page.mouse.move(0, 0);
+    await page.screenshot({
+      path: `${SHOTS_DIR}/agents-active-keyboard-360-light.png`,
+    });
+
+    // Tablet 768x1024 restores bottom nav cleanly with zero overflow
+    await textarea.blur();
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await expect(page.getByTestId("v2-mobile-bottom-nav")).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await page.mouse.move(0, 0);
+    await page.screenshot({
+      path: `${SHOTS_DIR}/agents-active-768-light.png`,
+    });
+  });
 });

@@ -94,15 +94,11 @@ test("Agent workspace keeps the conversation usable without a hero", async ({
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator(".v2-agent-center")).toBeVisible();
-  await page
-    .locator(".v2-topbar")
-    .getByRole("button", { name: "Open assistant", exact: true })
-    .click();
   await expect(
     page
-      .locator(".v2-agent-center")
-      .getByRole("textbox", { name: "Message", exact: true }),
-  ).toBeFocused();
+      .locator(".v2-topbar")
+      .getByRole("button", { name: "Open assistant", exact: true }),
+  ).toHaveCount(0);
   await expect(page.getByTestId("v2-assistant-panel")).not.toBeVisible();
   expect(
     await page.evaluate(

@@ -29,12 +29,13 @@ vi.mock("@/features/tasks/components/chat/ChatField", () => ({
 }));
 
 let mockActiveConversationId: string | undefined = "conversation-1";
+const mockStartNewChat = vi.fn();
 
 vi.mock("@/features/agent/useAgentNavigation", () => ({
   useAgentNavigation: () => ({
     activeConversationId: mockActiveConversationId,
     selectConversation: vi.fn(),
-    startNewChat: vi.fn(),
+    startNewChat: mockStartNewChat,
     discardPromptOpen: false,
     confirmDiscard: vi.fn(),
     cancelDiscard: vi.fn(),
@@ -240,6 +241,24 @@ describe("V2 Agents page", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it("shows a quick new chat button in the header when history is hidden on an active conversation", async () => {
+    const user = userEvent.setup();
+    renderWithSession(<AgentsPage />);
+
+    // History starts open on desktop -> quick new chat button is not duplicated in header
+    expect(
+      screen.queryByTestId("v2-agents-quick-new-chat"),
+    ).not.toBeInTheDocument();
+
+    // Hide history -> quick new chat button becomes available
+    await user.click(screen.getByRole("button", { name: "Hide chats" }));
+    const quickNewChat = screen.getByTestId("v2-agents-quick-new-chat");
+    expect(quickNewChat).toBeInTheDocument();
+
+    await user.click(quickNewChat);
+    expect(mockStartNewChat).toHaveBeenCalledWith(null);
+  });
 });
 
 afterEach(() => {
@@ -299,5 +318,18 @@ describe("V2 assistant bubble", () => {
       "data-disabled",
       "true",
     );
+  });
+
+  it("does not portal the redundant assistant trigger on /v2/agents", () => {
+    const slot = document.createElement("div");
+    document.body.appendChild(slot);
+    try {
+      renderWithSession(<V2AgentChatBubble triggerContainer={slot} />);
+      expect(
+        slot.querySelector('[data-testid="v2-assistant-trigger"]'),
+      ).toBeNull();
+    } finally {
+      slot.remove();
+    }
   });
 });
