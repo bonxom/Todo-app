@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Orbit landing", () => {
-  test("lets a visitor explore, complete tasks, add an idea, and create an account", async ({
+test.describe("Orbit V2 Ocean Liquid Glass landing", () => {
+  test("lets a visitor explore real V2 Ocean screens (including A2UI & Skills), try the interactive sandbox, and navigate to register", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -9,155 +9,145 @@ test.describe("Orbit landing", () => {
     page.on("console", (message) => {
       if (message.type() === "error") errors.push(message.text());
     });
+
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "Everything to do.",
+      "Tasks, calendar, and AI",
     );
-    await page.getByRole("link", { name: "See Orbit in action" }).click();
-    await expect(page).toHaveURL(/#preview$/);
+
+    // Real V2 Ocean Light screenshots load without broken images
+    const heroImg = page.getByTestId("hero-stage-image");
+    await expect(heroImg).toBeVisible();
+    expect(
+      await heroImg.evaluate(
+        (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
+      ),
+    ).toBe(true);
+
+    // Switch through real V2 Ocean showcase tabs (A2UI Proposals, A2UI Forms, Personal Skills, Calendar, Statistics)
+    const showcaseImg = page.getByTestId("ocean-showcase-image");
+    await page.getByRole("tab", { name: /A2UI Proposals/i }).click();
+    await expect(showcaseImg).toHaveAttribute(
+      "src",
+      /a2ui-proposal-light\.webp$/,
+    );
+
+    await page.getByRole("tab", { name: /A2UI Tables & Forms/i }).click();
+    await expect(showcaseImg).toHaveAttribute(
+      "src",
+      /a2ui-interactive-light\.webp$/,
+    );
+
+    await page.getByRole("tab", { name: /Personal Skills/i }).click();
+    await expect(showcaseImg).toHaveAttribute("src", /skills-light\.webp$/);
+
+    await page.getByRole("tab", { name: /Week Calendar/i }).click();
+    await expect(showcaseImg).toHaveAttribute("src", /calendar-light\.webp$/);
+
+    await page.getByRole("tab", { name: /365-Day Analytics/i }).click();
+    await expect(showcaseImg).toHaveAttribute("src", /statistics-light\.webp$/);
+
+    // Interactive Ocean Sandbox: complete task, add custom task, confirm A2UI proposal
     await page
       .getByRole("button", {
-        name: "Complete: Give the homepage a little love",
+        name: "Complete: Review A2UI task proposal slide deck",
       })
       .click();
-    await expect(page.getByText("50%")).toBeVisible();
-    await page.getByRole("button", { name: "To do", exact: true }).click();
-    await expect(page.getByText("Give the homepage a little love")).toHaveCount(
-      0,
-    );
-    await page.getByRole("button", { name: "Add task", exact: true }).click();
-    await page
-      .getByRole("textbox", { name: "New demo task" })
-      .fill("Bring a new idea to life");
-    await page.getByRole("textbox", { name: "New demo task" }).press("Enter");
-    await expect(page.getByText("Bring a new idea to life")).toBeVisible();
-    await page.getByRole("button", { name: "Projects", exact: true }).click();
+    await expect(page.getByTestId("sandbox-progress-value")).toHaveText("67%");
+
+    const taskInput = page.getByRole("textbox", { name: "New sandbox task" });
+    await taskInput.fill("Launch Orbit V2 Ocean Glass");
+    await taskInput.press("Enter");
+    await expect(page.getByText("Launch Orbit V2 Ocean Glass")).toBeVisible();
+
+    await page.getByRole("button", { name: /Confirm & add \(2\)/i }).click();
     await expect(
-      page.getByRole("heading", { name: "The bigger picture." }),
+      page
+        .getByTestId("sandbox-task-list")
+        .getByText("Publish Weekly Sprint Planner personal skill"),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Calendar", exact: true }).click();
-    await expect(page.getByText("October 2026")).toBeVisible();
-    await page.getByRole("button", { name: /Today/ }).click();
-    await expect(page.getByText("Bring a new idea to life")).toBeVisible();
-    await page.getByRole("link", { name: "Create your workspace" }).click();
+
+    // Primary CTA leads to /register
+    await page
+      .getByRole("link", { name: "Create your workspace" })
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/register$/);
     expect(errors).toEqual([]);
   });
 
-  test("supports mobile navigation, sign in, and keyboard dismissal", async ({
+  test("applies Light and Dark themes, swaps screenshots cleanly, and keeps motion dynamic by default", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    const landing = page.getByTestId("landing-v2-page");
+    await expect(landing).toHaveCSS("background-color", "rgb(230, 240, 248)");
+    await expect(page.locator("header .orbit-mark")).toBeVisible();
+    await expect(page.getByTestId("hero-stage-image")).toHaveAttribute(
+      "src",
+      /dashboard-light\.webp$/,
+    );
+    await expect(landing).not.toHaveAttribute("data-motion", "paused");
+    await expect(
+      page.getByRole("button", { name: "Pause animations" }),
+    ).toHaveCount(0);
+
+    // Switching to dark mode turns canvas Dark Ocean and swaps screenshots to -dark.webp
+    await page.getByRole("button", { name: "Switch to dark mode" }).click();
+    await expect(landing).toHaveCSS("background-color", "rgb(11, 25, 41)");
+    await expect(page.getByTestId("hero-stage-image")).toHaveAttribute(
+      "src",
+      /dashboard-dark\.webp$/,
+    );
+    await expect(page.getByTestId("ocean-showcase-image")).toHaveAttribute(
+      "src",
+      /-dark\.webp$/,
+    );
+  });
+
+  test("supports mobile navigation, Escape focus return, and sign in link", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    await page.getByRole("button", { name: "Open navigation" }).click();
-    await page.getByRole("link", { name: "Why Orbit" }).focus();
+
+    const menuToggle = page.getByRole("button", { name: "Open navigation" });
+    await menuToggle.click();
+    await page.getByRole("link", { name: "Workspace", exact: true }).focus();
     await page.keyboard.press("Escape");
-    await expect(
-      page.getByRole("button", { name: "Open navigation" }),
-    ).toBeFocused();
-    await page.getByRole("button", { name: "Open navigation" }).click();
-    await page.getByRole("link", { name: "How it works" }).click();
-    await expect(page).toHaveURL(/#how-it-works$/);
-    await expect(
-      page.getByRole("button", { name: "Open navigation" }),
-    ).toHaveAttribute("aria-expanded", "false");
-    await page.getByRole("button", { name: "Open navigation" }).click();
-    await page.getByRole("link", { name: "Sign in", exact: true }).click();
+    await expect(menuToggle).toBeFocused();
+    await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
+
+    await menuToggle.click();
+    await page.getByRole("link", { name: "A2UI & Skills" }).click();
+    await expect(page).toHaveURL(/#a2ui-skills$/);
+    await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
+
+    await menuToggle.click();
+    await page
+      .getByRole("link", { name: "Sign in", exact: true })
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/login$/);
   });
 
   for (const width of [320, 390, 768, 1024, 1440]) {
-    test(`fits a ${width}px screen in every demo view`, async ({ page }) => {
+    test(`renders with zero horizontal overflow at ${width}px`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      for (const view of ["Today", "Projects", "Calendar"]) {
-        await page.getByRole("button", { name: new RegExp(view) }).click();
-        expect(
-          await page.evaluate(
-            () => document.documentElement.scrollWidth <= innerWidth,
-          ),
-        ).toBe(true);
-        const main = page.locator(".demo-main");
-        expect(
-          await main.evaluate((el) => el.scrollWidth <= el.clientWidth),
-        ).toBe(true);
-      }
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
     });
   }
 
-  test("reveals section elements from opposite sides as they enter the viewport", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    const left = page.locator(".feature-card").nth(0);
-    const right = page.locator(".feature-card").nth(1);
-    await expect(left).toHaveCSS("opacity", "0");
-    await expect(right).toHaveCSS("opacity", "0");
-    expect(
-      await left.evaluate((el) => parseFloat(getComputedStyle(el).translate)),
-    ).toBeLessThan(0);
-    expect(
-      await right.evaluate((el) => parseFloat(getComputedStyle(el).translate)),
-    ).toBeGreaterThan(0);
-    await page.locator(".feature-grid").scrollIntoViewIfNeeded();
-    await expect(left).toHaveCSS("opacity", "1");
-    await expect(right).toHaveCSS("opacity", "1");
-    await expect
-      .poll(() =>
-        right.evaluate((el) => parseFloat(getComputedStyle(el).translate)),
-      )
-      .toBe(0);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(page.locator(".closing-note")).toHaveCSS("opacity", "1");
-  });
-
-  test("uses the original logo and theme, and lets visitors pause motion", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    await expect(page.locator(".nav-inner .orbit-mark")).toBeVisible();
-    await expect(page.locator(".landing-page")).toHaveCSS(
-      "background-color",
-      "rgb(246, 247, 249)",
-    );
-    await expect(page.locator(".path-outer")).toHaveCSS(
-      "animation-play-state",
-      "running",
-    );
-    await page.getByRole("button", { name: "Pause animations" }).click();
-    await expect(page.locator(".path-outer")).toHaveCSS(
-      "animation-play-state",
-      "paused",
-    );
-    await page
-      .getByRole("button", {
-        name: "Complete: Give the homepage a little love",
-      })
-      .click();
-    await expect(page.getByText("50%")).toBeVisible();
-    await expect(page.locator(".demo-task").nth(1)).toHaveCSS("opacity", "1");
-    await expect(
-      page.locator(".demo-task").nth(1).locator(".task-checkbox svg"),
-    ).toHaveCSS("animation-name", "none");
-    await page.getByRole("button", { name: "Play animations" }).click();
-    await expect(page.locator(".path-outer")).toHaveCSS(
-      "animation-play-state",
-      "running",
-    );
-    await page.getByRole("button", { name: "Switch to dark mode" }).click();
-    await expect(page.locator(".workspace-window")).toHaveCSS(
-      "background-color",
-      "rgb(23, 33, 49)",
-    );
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(page.locator(".path-outer")).toHaveCSS(
-      "animation-name",
-      "none",
-    );
-  });
-
-  test("keeps the story visible with reduced motion and a dark app preference", async ({
+  test("keeps all sections visible with reduced motion and dark preference", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
@@ -166,14 +156,119 @@ test.describe("Orbit landing", () => {
       () => (document.documentElement.dataset.theme = "dark"),
     );
     await expect(
-      page.getByRole("heading", { name: /life has enough moving parts/i }),
+      page.getByRole("heading", { name: /AI with real UI/i }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: /good things start/i }),
+      page.getByRole("heading", { name: /Bring your work into/i }),
     ).toBeVisible();
-    await expect(page.locator(".landing-page")).toHaveCSS(
+    await expect(page.getByTestId("landing-v2-page")).toHaveCSS(
       "background-color",
-      "rgb(17, 24, 39)",
+      "rgb(11, 25, 41)",
+    );
+  });
+
+  test("lets visitors switch from V2 Ocean landing to classic V1 landing and return to V2", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto("/");
+
+    await expect(page.getByTestId("landing-v2-page")).toBeVisible();
+    await page.getByRole("button", { name: "Back to V1" }).first().click();
+
+    await expect(page).toHaveURL(/\/v1$/);
+    await expect(page.getByTestId("landing-v1-page")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Everything to do",
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+
+    await page.getByRole("button", { name: "Try V2" }).first().click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByTestId("landing-v2-page")).toBeVisible();
+  });
+
+  test("supports switching to V1 from mobile drawer", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    await page
+      .locator("#landing-mobile-nav")
+      .getByRole("button", { name: "Back to V1" })
+      .click();
+
+    await expect(page).toHaveURL(/\/v1$/);
+    await expect(page.getByTestId("landing-v1-page")).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  });
+
+  test("hides the floating top bar on scroll down and reveals it when scrolling up", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+
+    const header = page.locator("header");
+    const navbar = page.locator(".landing-v2-navbar");
+
+    await expect(header).toHaveAttribute("data-hidden", "false");
+    await expect(header).toHaveAttribute("data-scrolled", "false");
+    const initialBox = await navbar.boundingBox();
+    expect(initialBox).not.toBeNull();
+
+    // Scroll down -> top bar slides out cleanly
+    await page.evaluate(() => window.scrollTo(0, 650));
+    await expect(header).toHaveAttribute("data-hidden", "true");
+    await expect(header).toHaveCSS("opacity", "0");
+
+    // Scroll up mid-page -> top bar slides back in (compact frosted capsule)
+    await page.evaluate(() => window.scrollTo(0, 420));
+    await expect(header).toHaveAttribute("data-hidden", "false");
+    await expect(header).toHaveAttribute("data-scrolled", "true");
+    await expect(header).toHaveCSS("opacity", "1");
+
+    const revealedBox = await navbar.boundingBox();
+    expect(revealedBox).not.toBeNull();
+    expect(revealedBox!.width).toBeLessThan(initialBox!.width);
+
+    // Scroll back to top -> restores full header
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(header).toHaveAttribute("data-scrolled", "false");
+  });
+
+  test("auto-advances showcase slides and supports next/previous slide buttons", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/");
+
+    const showcaseImg = page.getByTestId("ocean-showcase-image");
+    await expect(showcaseImg).toHaveAttribute("src", /dashboard-light\.webp$/);
+
+    await page.getByRole("button", { name: "Next slide" }).click();
+    await expect(showcaseImg).toHaveAttribute(
+      "src",
+      /a2ui-proposal-light\.webp$/,
+    );
+
+    await page.getByRole("button", { name: "Previous slide" }).click();
+    await expect(showcaseImg).toHaveAttribute("src", /dashboard-light\.webp$/);
+
+    // Ensure mouse is away from showcase hover pause and verify automatic slide transition
+    await page.mouse.move(10, 10);
+    await expect(showcaseImg).toHaveAttribute(
+      "src",
+      /a2ui-proposal-light\.webp$/,
+      { timeout: 7000 },
     );
   });
 });

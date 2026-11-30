@@ -1,33 +1,30 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { setLanguage } from "@/shared/i18n";
-import WorkspacePreview from "../components/WorkspacePreview";
+import OceanInteractiveSandbox from "../components/OceanInteractiveSandbox";
 
 afterEach(async () => {
   await setLanguage("en");
 });
-it("preserves demo tasks and filters while translating the active view", async () => {
+
+it("preserves user sandbox draft and added tasks while translating EN to VI", async () => {
   await setLanguage("en");
-  render(<WorkspacePreview />);
-  fireEvent.click(screen.getByRole("button", { name: "Add task" }));
-  const input = screen.getByRole("textbox", { name: "New demo task" });
-  fireEvent.change(input, { target: { value: "My own task" } });
+  render(<OceanInteractiveSandbox />);
+
+  const input = screen.getByRole("textbox", { name: "New sandbox task" });
+  fireEvent.change(input, { target: { value: "My own ocean task" } });
+
   await act(async () => {
     await setLanguage("vi");
   });
-  expect(
-    screen.getByRole("textbox", { name: "Công việc dùng thử mới" }),
-  ).toHaveValue("My own task");
-  fireEvent.submit(input.closest("form"));
+
+  const viInput = screen.getByRole("textbox", {
+    name: "Công việc dùng thử mới",
+  });
+  expect(viInput).toHaveValue("My own ocean task");
+  fireEvent.submit(viInput.closest("form"));
+  expect(screen.getByText("My own ocean task")).toBeVisible();
+
   fireEvent.click(screen.getByRole("button", { name: "Cần làm" }));
-  expect(
-    screen.queryByText("Tạo nên điều đáng chia sẻ"),
-  ).not.toBeInTheDocument();
-  expect(screen.getByText("My own task")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Dự án" }));
-  expect(
-    screen.getByRole("heading", { name: /Bức tranh tổng thể/ }),
-  ).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: /Hôm nay/ }));
-  expect(screen.getByText("My own task")).toBeVisible();
+  expect(screen.getByText("My own ocean task")).toBeVisible();
 });

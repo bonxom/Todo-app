@@ -1,7 +1,7 @@
 import LanguageSelect from "@/shared/components/LanguageSelect";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Plus,
   ArrowUpRight,
@@ -23,8 +23,9 @@ import OrbitMark from "@/shared/components/OrbitMark";
 import ThemeToggle from "@/shared/components/ThemeToggle";
 import WorkspacePreview from "./components/WorkspacePreview";
 
-export default function LandingPage() {
-  const { t } = useTranslation("account");
+export default function LandingV1Page() {
+  const { t } = useTranslation(["account", "common"]);
+  const navigate = useNavigate();
   const features = [
     {
       icon: ListTodo,
@@ -58,6 +59,7 @@ export default function LandingPage() {
   const [motionPaused, setMotionPaused] = useState(false);
   return (
     <div
+      data-testid="landing-v1-page"
       className="landing-page"
       data-motion={motionPaused ? "paused" : "playing"}
     >
@@ -69,7 +71,7 @@ export default function LandingPage() {
       </a>
       <header className="landing-navbar sticky top-[0] z-30 [border-bottom:1px_solid_var(--color-line)] [background:color-mix(in_srgb,var(--color-canvas)_90%,transparent)] [backdrop-filter:blur(20px)]">
         <div className="landing-container nav-inner flex items-center justify-between">
-          <Link to="/" aria-label={t("orbitHome")}>
+          <Link to="/v1" aria-label={t("orbitHome")}>
             <Brand />
           </Link>
           <nav
@@ -83,7 +85,7 @@ export default function LandingPage() {
             className={`landing-nav-links items-center [&_a]:items-center [&_a]:[transition:color_0.2s]
               [@media(max-width:580px)]:[&.is-open]:absolute [@media(max-width:580px)]:[&.is-open]:top-[70px]
               [@media(max-width:580px)]:[&.is-open]:left-[0] [@media(max-width:580px)]:[&.is-open]:w-full
-              [@media(max-width:580px)]:[&.is-open]:justify-between
+              [@media(max-width:580px)]:[&.is-open]:flex-wrap [@media(max-width:580px)]:[&.is-open]:justify-between
               [@media(max-width:580px)]:[&.is-open]:[border-bottom:1px_solid_var(--color-line)]
               [@media(max-width:580px)]:[&.is-open]:[background:var(--color-canvas)]
               ${menuOpen ? "is-open" : ""}`}
@@ -102,10 +104,33 @@ export default function LandingPage() {
             <Link className="mobile-sign-in" to="/login">
               {t("signInCasedSignin")}
             </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                navigate("/");
+              }}
+              aria-label={t("version.tryV2", { ns: "common" })}
+              className="mobile-sign-in ui-version-switcher"
+            >
+              <span className="inline-flex items-center gap-[0.375rem]">
+                <Sparkles size={14} aria-hidden="true" />
+                <span>{t("version.tryV2", { ns: "common" })}</span>
+              </span>
+            </button>
           </nav>
           <div className="nav-actions flex items-center text-[12px]">
             <LanguageSelect />
             <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              aria-label={t("version.tryV2", { ns: "common" })}
+              className="ui-version-switcher inline-flex items-center justify-center gap-[0.375rem] whitespace-nowrap cursor-pointer [transition:background-color_160ms_ease,border-color_160ms_ease,color_160ms_ease] [@media(max-width:580px)]:[display:none]"
+            >
+              <Sparkles size={14} aria-hidden="true" />
+              <span>{t("version.tryV2", { ns: "common" })}</span>
+            </button>
             <Link
               className="sign-in [@media(max-width:580px)]:[display:none]"
               to="/login"
@@ -503,7 +528,7 @@ export default function LandingPage() {
             [@media(max-width:580px)]:[&_>_p]:w-full"
             data-reveal="left"
           >
-            <Link to="/" aria-label={t("orbitHome")}>
+            <Link to="/v1" aria-label={t("orbitHome")}>
               <Brand />
             </Link>
             <p>{t("aCalmerSpaceForAFullerLife")}</p>

@@ -8,4 +8,11 @@ export const landingRoutes: RouteObject[] = [
       return { Component };
     },
   },
+  {
+    path: "v1",
+    lazy: async () => {
+      const Component = (await import("./LandingV1Page")).default;
+      return { Component };
+    },
+  },
 ];
