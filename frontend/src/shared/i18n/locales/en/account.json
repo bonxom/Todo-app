@@ -325,5 +325,191 @@
   "completeTask": "Complete: {{title}}",
   "signInCasedSignin": "Sign in",
   "createWorkspaceCasedCreateworksp": "Create workspace",
-  "howItWorksCasedHowItWorks": "How It Works"
+  "howItWorksCasedHowItWorks": "How It Works",
+  "landingV2": {
+    "nav": {
+      "showcase": "Workspace",
+      "a2uiSkills": "A2UI & Skills",
+      "sandbox": "Try it",
+      "mobile": "Mobile"
+    },
+    "hero": {
+      "eyebrow": "Orbit · AI & Calendar Workspace",
+      "titleLine1": "Tasks, calendar, and AI",
+      "titleLine2": "moving in quiet focus.",
+      "subtitle": "Plan your day with calm clarity. Orbit Agent turns ideas into interactive A2UI cards, follows your personal skills, and keeps every block on your calendar.",
+      "primaryCta": "Create your workspace",
+      "secondaryCta": "Explore workspace",
+      "footnote": "Light & Dark modes · 4 color themes · English & Tiếng Việt",
+      "stageAlt": "Orbit Dashboard showing KPIs, Today's Focus, and AI assistant launchpad",
+      "satelliteA2uiTitle": "A2UI Task Proposal",
+      "satelliteA2uiDesc": "3 tasks ready · Confirm in 1 click",
+      "satelliteFocusTitle": "Deep Work Protected",
+      "satelliteFocusDesc": "09:00 – 11:30 · Product Launch"
+    },
+    "showcase": {
+      "eyebrow": "Inside Orbit",
+      "title": "Six focused surfaces,",
+      "titleMuted": "one unified workspace.",
+      "subtitle": "Explore real captures across Orbit. Toggle Light or Dark mode in the top bar to preview how every view adapts.",
+      "prevSlide": "Previous slide",
+      "nextSlide": "Next slide",
+      "tabs": {
+        "dashboard": {
+          "label": "Dashboard",
+          "heading": "Today's Focus, KPIs, and instant AI launchpad.",
+          "description": "See completion rate, triage overdue work, filter by project rail, or launch Orbit Agent straight from your home screen.",
+          "chips": ["Focus Strip", "Project Rail", "Chat Now Launchpad"],
+          "alt": "Orbit Dashboard showing summary KPI cards, Focus Strip, Chat Now input, and task list"
+        },
+        "a2uiProposal": {
+          "label": "A2UI Proposals",
+          "heading": "AI that renders reviewable task cards, not walls of text.",
+          "description": "Ask Orbit Agent to break down any goal. It composes an interactive A2UI slide deck where you toggle items, tweak details, save drafts, or confirm every task in one click.",
+          "chips": [
+            "Interactive Slide Deck",
+            "Draft Persistence",
+            "1-Click Confirm"
+          ],
+          "alt": "Orbit Agents workspace displaying an interactive A2UI Task Proposal slide card with Confirm button"
+        },
+        "a2uiInteractive": {
+          "label": "A2UI Tables & Forms",
+          "heading": "Structured briefings and live inline editing inside chat.",
+          "description": "Orbit Agent generates clean schedules, tables, and live A2UI forms so you can update task titles, priorities, and statuses right inside the conversation.",
+          "chips": [
+            "Structured Tables",
+            "Inline Task Forms",
+            "Instant Workspace Sync"
+          ],
+          "alt": "Orbit Agents workspace showing an A2UI weekly focus table and inline quick-edit task form"
+        },
+        "skills": {
+          "label": "Personal Skills",
+          "heading": "Teach your AI Agent how you actually work.",
+          "description": "Write reusable Markdown workflows like Weekly Sprint Planner or Deep Work Protector, import curated templates, and toggle any skill on or off in seconds.",
+          "chips": [
+            "Markdown Instructions",
+            "Curated Templates",
+            "Live Skill Toggles"
+          ],
+          "alt": "Orbit Personal Skills library with six active workflow skills and toggle switches"
+        },
+        "calendar": {
+          "label": "Week Calendar",
+          "heading": "Visual time-blocking built for deep work.",
+          "description": "See your week hour by hour with calm working-hours framing, color-coded task status, and fluid drag-and-resize rescheduling.",
+          "chips": [
+            "Week Detail Timeline",
+            "Working Hours Band",
+            "Drag & Resize"
+          ],
+          "alt": "Orbit Week Detail Calendar showing scheduled focus blocks across Monday to Friday"
+        },
+        "statistics": {
+          "label": "365-Day Analytics",
+          "heading": "Measure momentum with clarity, not clutter.",
+          "description": "Track your all-time completion rate, explore 7 to 90-day velocity trends, and watch a full 365-day consistency heatmap fill up.",
+          "chips": ["365-Day Heatmap", "Completion Trend", "Category Balance"],
+          "alt": "Orbit Statistics page showing 98% completion bar, 30-day trend curve, and 365-day heatmap"
+        }
+      }
+    },
+    "bento": {
+      "eyebrow": "Built for Depth & Action",
+      "title": "AI with real UI.",
+      "titleMuted": "Skills that remember your rhythm.",
+      "subtitle": "Most assistants stop at chat bubbles. Orbit pairs A2UI interactive surfaces with your own Personal Skills so planning becomes effortless execution.",
+      "a2ui": {
+        "badge": "A2UI Protocol v0.9",
+        "title": "From prompt to interactive surface in seconds.",
+        "description": "Review multi-task proposals, inspect structured weekly tables, and edit task fields directly inside chat — every confirmation writes straight to your workspace.",
+        "altPrimary": "A2UI Task Proposal card with checkboxes and Confirm action",
+        "altSecondary": "A2UI Inline Quick Edit form inside Orbit Agent"
+      },
+      "skills": {
+        "badge": "Personal Skills System",
+        "title": "Your playbooks, codified in Markdown.",
+        "description": "Define how Orbit breaks down sprints, protects focus blocks, or drafts study plans. Edit instructions with live preview and version tracking.",
+        "altPrimary": "Personal Skills Editor displaying Markdown instructions for Weekly Sprint Planner",
+        "altSecondary": "Personal Skills Library list view"
+      },
+      "calendar": {
+        "badge": "Week Detail & Timeline",
+        "title": "Every task earns a real place on your clock.",
+        "description": "Switch effortlessly between Week Detail, Agenda, Month, and Timeline views with clear morning-to-evening focus blocks.",
+        "alt": "Orbit Calendar Week Detail view"
+      },
+      "analytics": {
+        "badge": "Velocity & Consistency",
+        "title": "Small daily wins, rendered in sharp detail.",
+        "description": "Inspect daily completion curves and a full-year activity matrix to spot your most sustainable working cadence.",
+        "alt": "Orbit Statistics completion trend and 365-day heatmap"
+      }
+    },
+    "sandbox": {
+      "eyebrow": "Interactive Workspace Sandbox",
+      "title": "Feel the workflow",
+      "titleMuted": "before you sign up.",
+      "subtitle": "Check off tasks, add your own idea, or confirm a simulated A2UI Agent proposal right here.",
+      "progressLabel": "Today's orbit",
+      "allTasks": "All tasks",
+      "todo": "To do",
+      "completed": "Completed",
+      "addTask": "Add task",
+      "inputLabel": "New sandbox task",
+      "inputPlaceholder": "Write a task and press Enter…",
+      "a2uiCardBadge": "A2UI Proposal · Ready",
+      "a2uiCardTitle": "Orbit Agent suggested 2 focus tasks",
+      "a2uiCardConfirmed": "Added to your task list",
+      "a2uiConfirmBtn": "Confirm & add (2)",
+      "a2uiConfirmedBtn": "Confirmed",
+      "a2uiResetBtn": "Reset proposal",
+      "seedTasks": {
+        "t1": "Finalize product launch checklist",
+        "t2": "Review A2UI task proposal slide deck",
+        "t3": "Protect 2-hour morning deep work block"
+      },
+      "proposedTasks": {
+        "p1": "Publish Weekly Sprint Planner personal skill",
+        "p2": "Check 30-day completion trend in Statistics"
+      },
+      "projects": {
+        "launch": "Product Launch",
+        "ai": "AI Co-Pilot",
+        "rhythm": "Weekly Rhythm"
+      }
+    },
+    "mobile": {
+      "eyebrow": "Responsive Everywhere",
+      "title": "Full workspace clarity,",
+      "titleMuted": "built naturally for mobile.",
+      "subtitle": "Orbit adapts cleanly to every screen with a floating bottom navigation bar, keyboard-aware AI chat, and four customizable themes.",
+      "points": {
+        "navTitle": "Thumb-first bottom navigation",
+        "navDesc": "Home, Calendar, Agents, Statistics, and Settings stay one tap away on mobile.",
+        "chatTitle": "Keyboard-aware Agent workspace",
+        "chatDesc": "Locks cleanly to the visual viewport so your composer and replies never jump off-screen.",
+        "paletteTitle": "Four curated color themes",
+        "paletteDesc": "Choose from Ocean, Mint, Golden, or Crimson in both Light and Dark modes."
+      },
+      "palettesLabel": "Available Color Themes",
+      "altDashboard": "Orbit Mobile Dashboard in Light mode",
+      "altAgents": "Orbit Mobile Agents Chat in Dark mode"
+    },
+    "closing": {
+      "eyebrow": "Ready for Clearer Days",
+      "title": "Bring your work into",
+      "titleAccent": "one calm orbit.",
+      "subtitle": "Create your free Orbit workspace in seconds. Your tasks, calendar, personal skills, and A2UI co-pilot are waiting.",
+      "primaryCta": "Create your workspace",
+      "secondaryCta": "Sign in",
+      "note": "No credit card required · Switch themes anytime"
+    },
+    "footer": {
+      "tagline": "Tasks, visual calendar, A2UI & personal skills in one workspace.",
+      "backToTop": "Back to top",
+      "copyright": "Orbit · Crafted for calm focus."
+    }
+  }
 }

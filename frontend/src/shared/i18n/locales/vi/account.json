@@ -325,5 +325,191 @@
   "completeTask": "Hoàn thành: {{title}}",
   "signInCasedSignin": "Đăng nhập",
   "createWorkspaceCasedCreateworksp": "Tạo không gian làm việc",
-  "howItWorksCasedHowItWorks": "Cách hoạt động"
+  "howItWorksCasedHowItWorks": "Cách hoạt động",
+  "landingV2": {
+    "nav": {
+      "showcase": "Không gian",
+      "a2uiSkills": "A2UI & Kỹ năng",
+      "sandbox": "Dùng thử",
+      "mobile": "Di động"
+    },
+    "hero": {
+      "eyebrow": "Orbit · Không gian công việc & AI",
+      "titleLine1": "Công việc, lịch trình & AI",
+      "titleLine2": "vận hành thật mượt mà.",
+      "subtitle": "Lên kế hoạch mỗi ngày rõ ràng và nhẹ nhàng. Orbit Agent biến ý tưởng thành thẻ A2UI tương tác, làm theo kỹ năng cá nhân của bạn và sắp xếp gọn gàng lên lịch tuần.",
+      "primaryCta": "Tạo không gian làm việc",
+      "secondaryCta": "Khám phá không gian",
+      "footnote": "Chế độ Sáng & Tối · 4 bảng màu tùy chọn · Tiếng Việt & English",
+      "stageAlt": "Bảng điều khiển Orbit hiển thị chỉ số tiến độ, tâm điểm hôm nay và trợ lý AI",
+      "satelliteA2uiTitle": "Đề xuất A2UI",
+      "satelliteA2uiDesc": "3 công việc sẵn sàng · Xác nhận 1 chạm",
+      "satelliteFocusTitle": "Khung giờ tập trung",
+      "satelliteFocusDesc": "09:00 – 11:30 · Ra mắt sản phẩm"
+    },
+    "showcase": {
+      "eyebrow": "Bên trong Orbit",
+      "title": "Sáu không gian tinh gọn,",
+      "titleMuted": "một nhịp làm việc đồng nhất.",
+      "subtitle": "Khám phá các màn hình thực tế của Orbit. Đổi chế độ Sáng hoặc Tối ở thanh trên để xem toàn bộ giao diện thích ứng tức thì.",
+      "prevSlide": "Slide trước",
+      "nextSlide": "Slide tiếp theo",
+      "tabs": {
+        "dashboard": {
+          "label": "Tổng quan",
+          "heading": "Tâm điểm hôm nay, chỉ số tiến độ và khung chat AI tức thì.",
+          "description": "Theo dõi tỷ lệ hoàn thành, lọc việc ưu tiên theo dự án, và mở hội thoại Orbit Agent ngay từ trang chủ.",
+          "chips": ["Tâm điểm hôm nay", "Thanh dự án", "Chat ngay với AI"],
+          "alt": "Màn hình Tổng quan Orbit hiển thị chỉ số tiến độ, Tâm điểm hôm nay và danh sách công việc"
+        },
+        "a2uiProposal": {
+          "label": "Đề xuất A2UI",
+          "heading": "AI dựng thẻ công việc tương tác, không chỉ trả lời văn bản dài.",
+          "description": "Nhờ Orbit Agent chia nhỏ mục tiêu bất kỳ. Agent tạo ngay bộ thẻ A2UI cho phép chọn việc, chỉnh sửa chi tiết, lưu nháp hoặc xác nhận tạo toàn bộ chỉ với một lần bấm.",
+          "chips": ["Bộ thẻ tương tác", "Lưu nháp tự động", "Xác nhận 1 chạm"],
+          "alt": "Không gian Orbit Agents hiển thị thẻ Đề xuất công việc A2UI kèm nút Xác nhận"
+        },
+        "a2uiInteractive": {
+          "label": "Bảng & Biểu mẫu A2UI",
+          "heading": "Lịch trình có cấu trúc và chỉnh sửa trực tiếp ngay trong chat.",
+          "description": "Orbit Agent dựng bảng kế hoạch trực quan và biểu mẫu A2UI tương tác để bạn cập nhật tiêu đề, độ ưu tiên và trạng thái mà không cần rời khỏi cuộc trò chuyện.",
+          "chips": [
+            "Bảng kế hoạch trực quan",
+            "Biểu mẫu sửa trực tiếp",
+            "Đồng bộ tức thì"
+          ],
+          "alt": "Không gian Orbit Agents hiển thị bảng lịch tập trung A2UI và biểu mẫu chỉnh sửa nhanh"
+        },
+        "skills": {
+          "label": "Kỹ năng cá nhân",
+          "heading": "Dạy AI Agent cách làm việc đúng theo thói quen của bạn.",
+          "description": "Viết quy trình tái sử dụng bằng Markdown như Lập kế hoạch tuần hay Bảo vệ giờ tập trung, nhập nhanh từ thư viện mẫu và bật tắt linh hoạt từng kỹ năng.",
+          "chips": [
+            "Hướng dẫn Markdown",
+            "Thư viện mẫu sẵn",
+            "Bật tắt tức thì"
+          ],
+          "alt": "Thư viện Kỹ năng cá nhân Orbit với sáu kỹ năng AI đang hoạt động"
+        },
+        "calendar": {
+          "label": "Lịch chi tiết tuần",
+          "heading": "Chia khối thời gian trực quan cho giờ làm việc sâu.",
+          "description": "Quan sát lịch tuần theo từng khung giờ với dải giờ làm việc rõ ràng, phân màu theo trạng thái và kéo thả đổi lịch mượt mà.",
+          "chips": [
+            "Lịch chi tiết theo giờ",
+            "Khung giờ làm việc",
+            "Kéo thả đổi lịch"
+          ],
+          "alt": "Lịch tuần chi tiết Orbit hiển thị các khối công việc từ Thứ 2 đến Thứ 6"
+        },
+        "statistics": {
+          "label": "Thống kê 365 ngày",
+          "heading": "Nhìn rõ nhịp độ hoàn thành mà không bị nhiễu thông tin.",
+          "description": "Theo dõi tỷ lệ hoàn thành tổng thể, biểu đồ xu hướng 7 đến 90 ngày và bản đồ nhiệt duy trì thói quen suốt 365 ngày.",
+          "chips": [
+            "Bản đồ nhiệt 365 ngày",
+            "Xu hướng hoàn thành",
+            "Cân bằng danh mục"
+          ],
+          "alt": "Trang Thống kê Orbit hiển thị tỷ lệ hoàn thành 98%, biểu đồ xu hướng 30 ngày và bản đồ nhiệt 365 ngày"
+        }
+      }
+    },
+    "bento": {
+      "eyebrow": "Chiều sâu & Hành động thực tế",
+      "title": "AI sở hữu giao diện thật.",
+      "titleMuted": "Kỹ năng ghi nhớ nhịp làm việc của bạn.",
+      "subtitle": "Phần lớn trợ lý chỉ dừng lại ở khung chat chữ. Orbit kết hợp bề mặt tương tác A2UI với hệ thống Kỹ năng cá nhân để biến mọi ý tưởng thành hành động ngay lập tức.",
+      "a2ui": {
+        "badge": "Giao thức A2UI v0.9",
+        "title": "Từ câu lệnh tự nhiên thành giao diện tương tác trong tích tắc.",
+        "description": "Duyệt danh sách việc đề xuất, xem bảng kế hoạch tuần và chỉnh sửa công việc ngay trong khung chat — mỗi xác nhận đều lưu thẳng vào không gian làm việc.",
+        "altPrimary": "Thẻ Đề xuất công việc A2UI với hộp kiểm và nút Xác nhận",
+        "altSecondary": "Biểu mẫu chỉnh sửa nhanh A2UI ngay trong khung chat Orbit Agent"
+      },
+      "skills": {
+        "badge": "Hệ thống Kỹ năng cá nhân",
+        "title": "Quy trình của riêng bạn, lưu gọn bằng Markdown.",
+        "description": "Định nghĩa cách Orbit chia sprint, bảo vệ khung giờ sâu hay lập lộ trình học tập. Chỉnh sửa hướng dẫn với chế độ xem trước và theo dõi phiên bản.",
+        "altPrimary": "Trình chỉnh sửa Kỹ năng cá nhân hiển thị hướng dẫn Markdown cho Weekly Sprint Planner",
+        "altSecondary": "Danh sách Thư viện Kỹ năng cá nhân"
+      },
+      "calendar": {
+        "badge": "Lịch tuần & Dòng thời gian",
+        "title": "Mỗi việc quan trọng đều có một khung giờ xứng đáng.",
+        "description": "Chuyển đổi mượt mà giữa Lịch chi tiết tuần, Danh sách, Tháng và Dòng thời gian với khung giờ tập trung rõ ràng từ sáng đến tối.",
+        "alt": "Lịch chi tiết tuần Orbit"
+      },
+      "analytics": {
+        "badge": "Tốc độ & Sự bền bỉ",
+        "title": "Những tiến bộ nhỏ mỗi ngày, hiển thị rõ ràng từng nhịp.",
+        "description": "Khám phá đường xu hướng hoàn thành và ma trận hoạt động cả năm để tìm ra nhịp làm việc bền vững nhất.",
+        "alt": "Biểu đồ xu hướng hoàn thành và bản đồ nhiệt 365 ngày trên Orbit"
+      }
+    },
+    "sandbox": {
+      "eyebrow": "Dùng thử tương tác trực tiếp",
+      "title": "Cảm nhận nhịp làm việc",
+      "titleMuted": "ngay trước khi tạo tài khoản.",
+      "subtitle": "Đánh dấu hoàn thành, thêm ý tưởng mới hoặc bấm xác nhận thẻ đề xuất A2UI mô phỏng ngay tại đây.",
+      "progressLabel": "Tiến độ hôm nay",
+      "allTasks": "Tất cả",
+      "todo": "Cần làm",
+      "completed": "Đã xong",
+      "addTask": "Thêm việc",
+      "inputLabel": "Công việc dùng thử mới",
+      "inputPlaceholder": "Nhập công việc rồi nhấn Enter…",
+      "a2uiCardBadge": "Đề xuất A2UI · Sẵn sàng",
+      "a2uiCardTitle": "Orbit Agent vừa gợi ý 2 đầu việc tập trung",
+      "a2uiCardConfirmed": "Đã thêm vào danh sách công việc",
+      "a2uiConfirmBtn": "Xác nhận & thêm (2)",
+      "a2uiConfirmedBtn": "Đã xác nhận",
+      "a2uiResetBtn": "Đặt lại đề xuất",
+      "seedTasks": {
+        "t1": "Hoàn thiện danh sách kiểm tra ra mắt",
+        "t2": "Kiểm tra thẻ đề xuất công việc A2UI",
+        "t3": "Bảo vệ khung giờ tập trung 2 tiếng buổi sáng"
+      },
+      "proposedTasks": {
+        "p1": "Xuất bản kỹ năng cá nhân Lập kế hoạch tuần",
+        "p2": "Xem lại xu hướng hoàn thành 30 ngày ở Thống kê"
+      },
+      "projects": {
+        "launch": "Ra mắt sản phẩm",
+        "ai": "Trợ lý AI",
+        "rhythm": "Nhịp sống tuần"
+      }
+    },
+    "mobile": {
+      "eyebrow": "Mượt mà trên mọi thiết bị",
+      "title": "Trải nghiệm trọn vẹn,",
+      "titleMuted": "tối ưu tự nhiên cho di động.",
+      "subtitle": "Orbit tối ưu cho điện thoại với thanh điều hướng nổi vừa tầm ngón tay, khung chat AI khớp bàn phím ảo và bốn bảng màu tùy chọn.",
+      "points": {
+        "navTitle": "Điều hướng vừa tầm ngón tay",
+        "navDesc": "Trang chủ, Lịch, AI Agent, Thống kê và Cài đặt luôn sẵn sàng chỉ với một chạm.",
+        "chatTitle": "Khung chat AI khớp bàn phím ảo",
+        "chatDesc": "Cố định mượt theo khung nhìn thực tế để khung nhập và câu trả lời không bao giờ bị đẩy lệch.",
+        "paletteTitle": "Bốn bảng màu tinh tuyển",
+        "paletteDesc": "Chọn giữa Ocean, Mint, Golden hoặc Crimson ở cả chế độ Sáng và Tối."
+      },
+      "palettesLabel": "Các bảng màu có sẵn",
+      "altDashboard": "Màn hình Tổng quan di động Orbit chế độ Sáng",
+      "altAgents": "Màn hình Chat AI di động Orbit chế độ Tối"
+    },
+    "closing": {
+      "eyebrow": "Sẵn sàng cho ngày làm việc hiệu quả",
+      "title": "Đưa mọi kế hoạch vào",
+      "titleAccent": "một quỹ đạo gọn gàng.",
+      "subtitle": "Tạo không gian Orbit miễn phí trong vài giây. Công việc, lịch tuần, kỹ năng cá nhân và trợ lý A2UI đang chờ bạn.",
+      "primaryCta": "Tạo không gian làm việc",
+      "secondaryCta": "Đăng nhập",
+      "note": "Không cần thẻ tín dụng · Chuyển đổi giao diện bất cứ lúc nào"
+    },
+    "footer": {
+      "tagline": "Công việc, lịch trình, A2UI và kỹ năng cá nhân trong một không gian.",
+      "backToTop": "Lên đầu trang",
+      "copyright": "Orbit · Thiết kế cho sự tập trung nhẹ nhàng."
+    }
+  }
 }
