@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Routes, Route } from "react-router-dom";
 import i18n from "@/shared/i18n";
 import {
   V2_PALETTE_STORAGE_KEY,
@@ -10,6 +10,9 @@ import {
 } from "@/shared/theme/v2Palettes";
 import { useSettingsStore } from "@/stores/useSettingsStore";
 import SettingsWorkspace from "../SettingsWorkspace";
+import V2SettingsPage from "@/features/v2/pages/SettingsPage";
+import { authService } from "@/shared/services/authService";
+import { useAuthStore } from "@/stores/useAuthStore";
 
 const mockUpdateProfile = vi.fn();
 const mockChangePassword = vi.fn();
@@ -109,7 +112,14 @@ function renderSettings(version: "v1" | "v2") {
       <MemoryRouter
         initialEntries={[version === "v2" ? "/v2/settings" : "/settings"]}
       >
-        <SettingsWorkspace version={version} />
+        <Routes>
+          <Route path="/v2/settings" element={<V2SettingsPage />} />
+          <Route
+            path="/settings"
+            element={<SettingsWorkspace version="v1" />}
+          />
+          <Route path="/" element={<p>Signed out landing</p>} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -130,6 +140,93 @@ describe("SettingsWorkspace", () => {
     await i18n.changeLanguage("en");
     initializeV2Palette();
     useSettingsStore.getState().resetSettings();
+  });
+
+  it.each(["en", "vi"])(
+    "confirms V2 profile sign out in %s and clears the session",
+    async (language) => {
+      await i18n.changeLanguage(language);
+      useAuthStore.getState().setSession({ accessToken: "test-token" });
+      const logout = vi.spyOn(authService, "logout").mockResolvedValue({});
+      const user = userEvent.setup();
+      renderSettings("v2");
+      const label = language === "en" ? "Sign out" : "Đăng xuất";
+      const cancel = language === "en" ? "Cancel" : "Hủy";
+      const trigger = screen.getByRole("button", { name: label });
+      await user.click(trigger);
+      const dialog = screen.getByRole("dialog", { name: label });
+      expect(logout).not.toHaveBeenCalled();
+      await user.click(within(dialog).getByRole("button", { name: cancel }));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(trigger).toHaveFocus();
+      await user.click(trigger);
+      await user.keyboard("{Escape}");
+      expect(logout).not.toHaveBeenCalled();
+      await user.click(trigger);
+      await user.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: label,
+        }),
+      );
+      await screen.findByText("Signed out landing");
+      expect(logout).toHaveBeenCalledTimes(1);
+      expect(useAuthStore.getState().token).toBeNull();
+    },
+  );
+
+  it("still clears the session and leaves Settings if logout fails", async () => {
+    useAuthStore.getState().setSession({ accessToken: "test-token" });
+    vi.spyOn(authService, "logout").mockRejectedValue(new Error("Offline"));
+    const user = userEvent.setup();
+    renderSettings("v2");
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Sign out",
+      }),
+    );
+    await screen.findByText("Signed out landing");
+    expect(useAuthStore.getState().token).toBeNull();
+  });
+
+  it("prevents repeated sign out and dismissal while logout is pending", async () => {
+    let finishLogout!: () => void;
+    const logout = vi.spyOn(authService, "logout").mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishLogout = resolve;
+        }),
+    );
+    const user = userEvent.setup();
+    renderSettings("v2");
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    const dialog = screen.getByRole("dialog");
+    const confirm = within(dialog).getByRole("button", {
+      name: "Sign out",
+    });
+    await user.click(confirm);
+    await waitFor(() => expect(confirm).toBeDisabled());
+    expect(confirm).toHaveAttribute("aria-busy", "true");
+    await user.click(confirm);
+    await user.keyboard("{Escape}");
+    expect(dialog).toBeInTheDocument();
+    expect(logout).toHaveBeenCalledTimes(1);
+    finishLogout();
+    await screen.findByText("Signed out landing");
+  });
+
+  it("does not add sign out to V1 Profile or V2 Appearance", async () => {
+    const user = userEvent.setup();
+    const view = renderSettings("v1");
+    expect(
+      screen.queryByRole("button", { name: "Sign out" }),
+    ).not.toBeInTheDocument();
+    view.unmount();
+    renderSettings("v2");
+    await user.click(screen.getByRole("button", { name: /Appearance/i }));
+    expect(
+      screen.queryByRole("button", { name: "Sign out" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows V2 color palette selector (Mint, Ocean, Golden, Crimson) ONLY in V2 and persists selection", async () => {

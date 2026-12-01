@@ -137,69 +137,28 @@ describe("V2Layout shell", () => {
     expect(theme === "dark" || theme === "light").toBe(true);
   });
 
-  it("opens mobile navigation drawer and closes on Escape", async () => {
-    const user = userEvent.setup();
-    renderLayout();
-
-    // Drawer is closed initially
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-
-    // Click mobile menu button
-    const menuBtn = screen.getByRole("button", {
-      name: /Open navigation menu/i,
-    });
-    await user.click(menuBtn);
-
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog).toBeInTheDocument();
-
-    // Press Escape
-    await user.keyboard("{Escape}");
-
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-  });
-
-  it("renders a 5-tab bottom navigation bar and drawer utilities on mobile viewports", async () => {
-    const originalMatchMedia = window.matchMedia;
+  it("renders five bottom tabs without a redundant menu or drawer on mobile", () => {
     vi.stubGlobal(
       "matchMedia",
       vi.fn((query: string) => ({
         matches: query === "(max-width: 1023px)",
         media: query,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
       })),
     );
-    try {
-      const user = userEvent.setup();
-      renderLayout();
-
-      const bottomNav = screen.getByTestId("v2-mobile-bottom-nav");
-      expect(bottomNav).toBeInTheDocument();
-      const navLinks = bottomNav.querySelectorAll("a");
-      expect(navLinks).toHaveLength(5);
-      expect(bottomNav.querySelector('a[aria-current="page"]')).toHaveAttribute(
-        "href",
-        "/v2/dashboard",
-      );
-
-      // Mobile drawer surfaces quick utilities (language, theme, version switcher).
-      await user.click(
-        screen.getByRole("button", { name: /Open navigation menu/i }),
-      );
-      const dialog = await screen.findByRole("dialog");
-      expect(
-        dialog.querySelector('[data-testid="v2-drawer-utilities"]'),
-      ).toBeInTheDocument();
-    } finally {
-      vi.stubGlobal("matchMedia", originalMatchMedia);
-    }
+    renderLayout();
+    const bottomNav = screen.getByTestId("v2-mobile-bottom-nav");
+    expect(bottomNav.querySelectorAll("a")).toHaveLength(5);
+    expect(bottomNav.querySelector('a[aria-current="page"]')).toHaveAttribute(
+      "href",
+      "/v2/dashboard",
+    );
+    expect(
+      screen.queryByRole("button", { name: /Open navigation menu/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.querySelectorAll("aside.v2-navigation")).toHaveLength(1);
   });
 
   it("hides mobile bottom navigation while a text input is focused and restores it on blur or keyboard dismiss", async () => {

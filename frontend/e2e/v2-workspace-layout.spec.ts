@@ -52,9 +52,8 @@ test("Mobile preserves navigation and the complete task workflow", async ({
     .click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Mở danh mục điều hướng" }).click();
   await page
-    .getByRole("dialog")
+    .getByTestId("v2-mobile-bottom-nav")
     .getByRole("link", { name: "Lịch", exact: true })
     .click();
   await expect(page).toHaveURL(/\/v2\/calendar$/);

@@ -20,7 +20,7 @@ describe("Statistics Navigation integration", () => {
 
   it("renders statistics section title in V2Topbar on /v2/statistics", () => {
     resetTestSession();
-    renderWithProviders(<V2Topbar onOpenNavigation={() => {}} />, {
+    renderWithProviders(<V2Topbar />, {
       initialEntries: ["/v2/statistics"],
     });
 

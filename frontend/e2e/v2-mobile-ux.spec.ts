@@ -202,7 +202,7 @@ test.describe("V2 Mobile-Native Responsive UX", () => {
     ).toBe(true);
   });
 
-  test("Small mobile 320px keeps single-row topbar and drawer utilities accessible", async ({
+  test("Small mobile 320px keeps single-row topbar and Settings accessible", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 844 });
@@ -215,16 +215,22 @@ test.describe("V2 Mobile-Native Responsive UX", () => {
     const topbarBox = (await page.locator(".v2-topbar").boundingBox())!;
     expect(topbarBox.height).toBeLessThanOrEqual(76);
 
+    await expect(
+      page.getByRole("button", { name: "Mở danh mục điều hướng" }),
+    ).toHaveCount(0);
+    await expect(
+      page.locator(".v2-topbar").getByTestId("v2-assistant-trigger"),
+    ).toBeVisible();
     await page
-      .getByRole("button", { name: "Mở danh mục điều hướng", exact: true })
+      .getByTestId("v2-mobile-bottom-nav")
+      .locator('a[href="/v2/settings"]')
       .click();
-    const drawer = page.getByRole("dialog");
-    await expect(drawer.getByTestId("v2-drawer-utilities")).toBeVisible();
-    await page.mouse.move(0, 0);
-    await page.screenshot({
-      path: `${SHOTS_DIR}/drawer-320-light.png`,
-    });
-    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("v2-settings-page")).toBeVisible();
+    await page.getByTestId("settings-tab-appearance").click();
+    await expect(
+      page.getByRole("button", { name: "English", exact: true }),
+    ).toBeVisible();
+    await page.screenshot({ path: `${SHOTS_DIR}/appearance-320-light.png` });
 
     expect(
       await page.evaluate(

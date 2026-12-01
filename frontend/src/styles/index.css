@@ -5465,12 +5465,6 @@ body:has(.calendar-timeline-event[data-resizing="true"])
   @apply text-[#ffb5a9];
 }
 
-@media (min-width: 1024px) {
-  .v2-mobile-menu {
-    @apply [display:none];
-  }
-}
-
 @media (max-width: 1023px) {
   .v2-app {
     @apply p-[16px];
@@ -6975,12 +6969,6 @@ body:has(.calendar-timeline-event[data-resizing="true"])
 
   .v2-notification-trigger .notification-badge {
     @apply [background:Highlight] text-[HighlightText];
-  }
-}
-
-@media (min-width: 1024px) {
-  .v2-app .v2-topbar .v2-mobile-menu {
-    @apply [display:none];
   }
 }
 
