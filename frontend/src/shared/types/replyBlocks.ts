@@ -6,12 +6,14 @@ import type { UiSurfaceEnvelope } from "./A2UI/uiSurface";
 export type PublicReplyBlock =
   | {
       id: string;
+      revision?: number;
       kind: "text";
       text: string;
       sourceMessageId?: string;
     }
   | {
       id: string;
+      revision?: number;
       kind: "ui";
       surface: UiSurfaceEnvelope;
       actionBindings?: AnyActionBinding[];
@@ -25,7 +27,7 @@ export type PublicReply = {
 
 export type TerminalResultRef = {
   turnId: string;
-  replyVersion: 1;
+  replyVersion?: 1;
 };
 
 export type { UiActionOutcome };

@@ -148,6 +148,20 @@ export function useChatRunStream(
       }
       const sessionRevision = useAuthStore.getState().sessionRevision;
       try {
+        if (ref.replyVersion !== 1) {
+          const fresh = await chatStreamService.getTurn(
+            conversationId,
+            ref.turnId,
+          );
+          if (
+            generation.current !== currentGeneration ||
+            useAuthStore.getState().sessionRevision !== sessionRevision
+          )
+            return;
+          apply({ type: "SET_SNAPSHOT", snapshot: fresh });
+          onSnapshotChange?.(fresh);
+          return;
+        }
         const reply = await hydrateReply(
           ref.turnId,
           conversationId,
@@ -217,57 +231,67 @@ export function useChatRunStream(
         if (abortController.signal.aborted) return;
         const current = stateRef.current.snapshot;
         if (!current || event.data.turnId !== current.turnId) return;
-        if (event.data.seq > current.lastEventSeq + 1) {
-          if (event.event === "turn.finished") {
-            apply({ type: "EVENT", event });
-            if (queryClient) {
-              void invalidateWorkspaceQueries(queryClient);
-            }
-            if (onSnapshotChange && stateRef.current.snapshot) {
-              onSnapshotChange(stateRef.current.snapshot);
-            }
-            abortController.abort();
-            return;
-          }
+        if (
+          event.data.seq > current.lastEventSeq + 1 &&
+          event.event !== "turn.finished"
+        ) {
           abortController.abort();
           scheduleReconnect(currentGeneration);
           return;
         }
         if (event.data.seq <= current.lastEventSeq) return;
-        apply({ type: "EVENT", event });
-
-        if (event.event === "reply.block.committed") {
-          const commitPayload = event.data
-            .payload as ReplyBlockCommittedPayload;
-          if (!commitPayload.inline && commitPayload.transferId) {
-            const snapshotAtEvent = stateRef.current.snapshot;
-            const transferSnapshot =
-              stateRef.current.transfer ?? createInitialReplyTransferState();
-            const res = await commitReplyTransfer(
-              transferSnapshot,
-              commitPayload,
+        const resync = async () => {
+          abortController.abort();
+          const sessionRevision = useAuthStore.getState().sessionRevision;
+          try {
+            const fresh = await chatStreamService.getTurn(
+              conversationId,
+              current.turnId,
             );
             if (
               generation.current !== currentGeneration ||
-              abortController.signal.aborted ||
-              !snapshotAtEvent
-            ) {
+              useAuthStore.getState().sessionRevision !== sessionRevision
+            )
               return;
-            }
-            if (res.verified && res.block) {
-              apply({
-                type: "COMMIT_REPLY_BLOCK",
-                turnId: snapshotAtEvent.turnId,
-                block: res.block,
-                revision: commitPayload.revision,
-              });
-            } else {
-              apply({
-                type: "MARK_REPLY_TRANSFER_FAILED",
-                turnId: snapshotAtEvent.turnId,
-                transferId: commitPayload.transferId!,
-              });
-            }
+            apply({ type: "SET_SNAPSHOT", snapshot: fresh });
+            onSnapshotChange?.(fresh);
+            if (!TERMINAL_STATUSES.has(fresh.status))
+              subscriptionRef.current(currentGeneration, fresh);
+          } catch {
+            if (generation.current === currentGeneration)
+              apply({ type: "SET_CONNECTION", connection: "error" });
+          }
+        };
+        if (event.event === "reply.block.committed") {
+          const commitPayload = event.data
+            .payload as ReplyBlockCommittedPayload;
+          const transfer =
+            stateRef.current.transfer ?? createInitialReplyTransferState();
+          const result = await commitReplyTransfer(transfer, commitPayload);
+          if (
+            generation.current !== currentGeneration ||
+            abortController.signal.aborted
+          )
+            return;
+          if (!result.verified) {
+            await resync();
+            return;
+          }
+          // Sequence and visible content advance only after digest and complete-block validation.
+          apply({ type: "EVENT", event });
+          if (result.block)
+            apply({
+              type: "COMMIT_REPLY_BLOCK",
+              turnId: current.turnId,
+              block: result.block,
+              revision: commitPayload.revision,
+              verifiedTransfer: result.state,
+            });
+        } else {
+          apply({ type: "EVENT", event });
+          if (stateRef.current.transfer?.needsResync) {
+            await resync();
+            return;
           }
         }
 

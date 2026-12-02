@@ -1,6 +1,6 @@
 # Progressive A2UI Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans task-by-task. Subagents require separate user authorization. All steps are pending; do not dispatch parallel workers over the shared stream state.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans task-by-task. Subagents require separate user authorization. The original checklist below is historical; implementation completion, accepted contract adjustments and fresh acceptance evidence are tracked in the [completion plan](2026-12-02-a2ui-milestone-4-completion.md) and [verification report](../reviews/2026-12-02-a2ui-milestone-4-verification.md). Do not infer fresh test results from this historical checklist.
 
 **Goal:** Deliver validated UI blocks before turn completion, then apply bounded display updates without losing drafts or replay correctness.
 

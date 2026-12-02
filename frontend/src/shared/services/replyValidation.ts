@@ -33,6 +33,7 @@ const blockIdSchema = z
 const publicTextBlockSchema = z
   .object({
     id: blockIdSchema,
+    revision: z.number().int().min(1).max(16).optional(),
     kind: z.literal("text"),
     text: z
       .string()
@@ -95,6 +96,7 @@ const actionBindingSchema = z.discriminatedUnion("name", [
 const publicUiBlockSchema = z
   .object({
     id: blockIdSchema,
+    revision: z.number().int().min(1).max(16).optional(),
     kind: z.literal("ui"),
     surface: publicSurfaceEnvelopeSchema,
     actionBindings: z.array(actionBindingSchema).optional(),

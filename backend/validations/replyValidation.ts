@@ -53,6 +53,7 @@ const blockIdSchema = z
 
 const storedTextBlockSchema = z.strictObject({
   id: blockIdSchema,
+  revision: z.number().int().min(1).max(16).optional(),
   kind: z.literal("text"),
   text: z
     .string()
@@ -98,6 +99,7 @@ const storedUiSurfaceUnionSchema: z.ZodType<
 const storedUiBlockSchema = z
   .strictObject({
     id: blockIdSchema,
+    revision: z.number().int().min(1).max(16).optional(),
     kind: z.literal("ui"),
     surface: storedUiSurfaceUnionSchema,
     proposalId: z.uuid().optional(),
@@ -224,6 +226,7 @@ export function parseStoredReply(input: unknown): StoredReply {
 
 const publicTextBlockSchema = z.strictObject({
   id: blockIdSchema,
+  revision: z.number().int().min(1).max(16).optional(),
   kind: z.literal("text"),
   text: z
     .string()
@@ -251,6 +254,7 @@ const publicSurfaceEnvelopeSchema = z.strictObject({
 
 const publicUiBlockSchema = z.strictObject({
   id: blockIdSchema,
+  revision: z.number().int().min(1).max(16).optional(),
   kind: z.literal("ui"),
   surface: publicSurfaceEnvelopeSchema,
   actionBindings: z
