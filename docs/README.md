@@ -18,7 +18,7 @@ Start with the row that matches the change. Open additional guides only when the
 | MCP transport, access policy, or smoke tests                             | [MCP local development](mcp/local-development.md)                                                                                                 |
 | CI, deployment, uploads, or notification workers                         | [CI and deployment](deployment.md), [MinIO storage](deployment/minio.md), or [notifications](deployment/notifications.md), as applicable          |
 
-For the proposed general-purpose assistant changes, see the [conversation, developer skills and minimal chat design](superpowers/specs/2026-12-03-general-agent-conversation-design.md) and the separate [document reading and search design](superpowers/specs/2026-12-03-agent-document-reading-design.md). These are specifications awaiting review, not implemented capabilities.
+For the proposed general-purpose assistant changes, see the [conversation, developer skills and minimal chat design](superpowers/specs/2026-12-03-general-agent-conversation-design.md). Spec A defines five implementation milestones (A1–A5), each with its own tests and commit; they may be released together. Document reading/search is deferred. This is a specification awaiting review, not implemented behavior.
 
 For upcoming message blocks, form controls and progressive delivery, follow the [A2UI evolution roadmap](superpowers/specs/2026-11-27-a2ui-evolution-roadmap.md), which links each milestone's spec and plan.
 
