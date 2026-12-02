@@ -2,20 +2,16 @@ import type { Ref } from "react";
 import NotificationBell from "@/features/notifications/components/NotificationBell";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
-import { ChevronRight, Menu, Sun, Moon } from "lucide-react";
+import { ChevronRight, Sun, Moon } from "lucide-react";
 import { getLocale, setLanguage } from "@/shared/i18n";
 import { useTheme } from "@/shared/theme/theme";
 import VersionSwitcher from "@/shared/components/VersionSwitcher";
 
 export interface V2TopbarProps {
-  onOpenNavigation: () => void;
   assistantSlotRef?: Ref<HTMLDivElement>;
 }
 
-export default function V2Topbar({
-  onOpenNavigation,
-  assistantSlotRef,
-}: V2TopbarProps) {
+export default function V2Topbar({ assistantSlotRef }: V2TopbarProps) {
   const { t, i18n } = useTranslation(["v2", "common"]);
   const { theme, setTheme } = useTheme();
   const location = useLocation();
@@ -49,15 +45,7 @@ export default function V2Topbar({
       [&_>_div:first-child_>_div_>_p:first-child]:items-center"
     >
       <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-        <button
-          type="button"
-          onClick={onOpenNavigation}
-          className="v2-btn v2-mobile-menu shrink-0 p-2"
-          aria-label={t("v2:openMenu")}
-        >
-          <Menu size={20} aria-hidden="true" />
-        </button>
-        <div className="min-w-0">
+        <div className="min-w-0 text-left">
           <p className="truncate text-base sm:text-lg font-semibold text-[var(--v2-ink)] leading-tight">
             <span className="v2-breadcrumb-root inline-flex items-center gap-[8px] text-[var(--v2-muted)] [font-weight:400] [@media(max-width:767px)]:[display:none]">
               Orbit <ChevronRight size={14} aria-hidden="true" />

@@ -134,7 +134,7 @@ test("Skills tabs and actions align in one row on desktop and wrap on mobile", a
 
 test("Assistant bubble keeps an opaque legible panel on mobile, tablet, and desktop across themes and Vietnamese copy", async ({
   page,
-}) => {
+}, testInfo) => {
   for (const config of [
     {
       width: 375,
@@ -197,7 +197,7 @@ test("Assistant bubble keeps an opaque legible panel on mobile, tablet, and desk
     ).toBe(true);
 
     await page.screenshot({
-      path: `/home/bonxom/.gemini/antigravity-cli/brain/c839d185-1706-44fc-bce5-d9c70ad34941/scratch/bubble-${config.label}.png`,
+      path: testInfo.outputPath(`bubble-${config.label}.png`),
       fullPage: false,
     });
   }

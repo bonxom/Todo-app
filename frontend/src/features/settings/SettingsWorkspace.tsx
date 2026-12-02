@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { RotateCcw } from "lucide-react";
@@ -23,8 +23,10 @@ import {
 
 export default function SettingsWorkspace({
   version,
+  profileFooter,
 }: {
   version: SettingsVersion;
+  profileFooter?: ReactNode;
 }) {
   const { t } = useTranslation("settings");
   const [searchParams, setSearchParams] = useSearchParams();
@@ -124,7 +126,10 @@ export default function SettingsWorkspace({
 
         <div className="min-w-0">
           {activeSection === "profile" && (
-            <ProfileSettingsSection version={version} />
+            <>
+              <ProfileSettingsSection version={version} />
+              {profileFooter && <div className="mt-5">{profileFooter}</div>}
+            </>
           )}
           {activeSection === "appearance" && (
             <AppearanceSettingsSection version={version} />

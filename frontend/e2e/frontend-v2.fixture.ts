@@ -160,7 +160,19 @@ export async function installV2Fixture(
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ data: [], unreadCount: 0 }),
+        body: JSON.stringify(
+          path.endsWith("/unread-count")
+            ? { count: 0 }
+            : {
+                data: [],
+                pageInfo: {
+                  pageNo: 1,
+                  pageSize: 10,
+                  totalCount: 0,
+                  totalPage: 0,
+                },
+              },
+        ),
       });
     }
     // Projects

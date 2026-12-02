@@ -13,7 +13,6 @@ import { useLogoutMutation } from "@/features/auth/api/authMutations";
 import { useAuthStore } from "@/stores/useAuthStore";
 
 export interface V2SidebarProps {
-  onNavigate?: () => void;
   className?: string;
   collapsed?: boolean;
   onHoverChange?: (hovered: boolean) => void;
@@ -28,7 +27,6 @@ const NAV_ITEMS = [
 ] as const;
 
 export default function V2Sidebar({
-  onNavigate,
   className = "",
   collapsed = false,
   onHoverChange,
@@ -62,7 +60,6 @@ export default function V2Sidebar({
     } catch {
       /* Shared mutation clears session. */
     } finally {
-      onNavigate?.();
       navigate("/");
     }
   };
@@ -106,7 +103,6 @@ export default function V2Sidebar({
           className={`v2-brand flex items-center [letter-spacing:-1px] [text-decoration:none] ${
             collapsed ? "justify-center p-0" : "justify-start p-[0_6px]"
           }`}
-          onClick={onNavigate}
           aria-label="Orbit"
           title="Orbit"
         >
@@ -135,7 +131,6 @@ export default function V2Sidebar({
             <Link
               key={to}
               to={to}
-              onClick={onNavigate}
               title={collapsed ? labelText : undefined}
               className={`v2-nav-item flex items-center [text-decoration:none] [transition:background_160ms,box-shadow_160ms,padding_200ms] [&_svg]:flex-[0_0_auto] ${
                 collapsed ? "justify-center px-0!" : "justify-start"
@@ -160,7 +155,6 @@ export default function V2Sidebar({
       >
         <Link
           to="/v2/settings"
-          onClick={onNavigate}
           data-testid="v2-sidebar-profile-link"
           data-active={isSettingsActive}
           aria-current={isSettingsActive ? "page" : undefined}

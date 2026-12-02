@@ -1,21 +1,15 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Moon, Sun } from "lucide-react";
 import RoutePendingIndicator from "@/app/RoutePendingIndicator";
 import { AgentSessionProvider } from "@/features/agent/AgentSessionProvider";
-import VersionSwitcher from "@/shared/components/VersionSwitcher";
-import { setLanguage } from "@/shared/i18n";
-import { useTheme } from "@/shared/theme/theme";
 import { useSettingsStore } from "@/stores/useSettingsStore";
 import V2Sidebar from "../components/V2Sidebar";
 import V2Topbar from "../components/V2Topbar";
-import V2Dialog from "../components/V2Dialog";
 import V2AgentChatBubble from "../components/V2AgentChatBubble";
 import V2MobileBottomNav from "../components/V2MobileBottomNav";
 import { useMobileViewport } from "../hooks/useMobileViewport";
 
-const DESKTOP_MEDIA_QUERY = "(min-width: 1024px)";
 const MOBILE_NAV_MEDIA_QUERY = "(max-width: 1023px)";
 
 function readIsMobileNav(): boolean {
@@ -29,9 +23,7 @@ function readIsMobileNav(): boolean {
 }
 
 export default function V2Layout() {
-  const { t, i18n } = useTranslation(["v2", "common"]);
-  const { theme, setTheme } = useTheme();
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const { t } = useTranslation("v2");
   const [isMobileNav, setIsMobileNav] = useState(readIsMobileNav);
   const [isSidebarHovered, setIsSidebarHovered] = useState(false);
   const [isSidebarFocused, setIsSidebarFocused] = useState(false);
@@ -54,31 +46,21 @@ export default function V2Layout() {
     ) {
       return undefined;
     }
-    const desktopQuery = window.matchMedia(DESKTOP_MEDIA_QUERY);
     const mobileQuery = window.matchMedia(MOBILE_NAV_MEDIA_QUERY);
-    const syncDesktop = (event: MediaQueryListEvent | MediaQueryList) => {
-      setIsSidebarHovered(false);
-      setIsSidebarFocused(false);
-      if (event.matches) {
-        setIsDrawerOpen(false);
-      }
-    };
     const syncMobile = (event: MediaQueryListEvent | MediaQueryList) => {
       setIsMobileNav(event.matches);
+      setIsSidebarHovered(false);
+      setIsSidebarFocused(false);
     };
     syncMobile(mobileQuery);
-    desktopQuery.addEventListener("change", syncDesktop);
     mobileQuery.addEventListener("change", syncMobile);
     return () => {
-      desktopQuery.removeEventListener("change", syncDesktop);
       mobileQuery.removeEventListener("change", syncMobile);
     };
   }, []);
 
   const sidebarCollapsed = !(isSidebarHovered || isSidebarFocused);
   const isDockActive = showFloatingBubble && dock.open;
-  const isDark = theme === "dark";
-  const isVi = i18n.resolvedLanguage === "vi";
   const { isKeyboardOpen, viewportHeight } = useMobileViewport(isMobileNav);
 
   return (
@@ -119,51 +101,9 @@ export default function V2Layout() {
             />
           </div>
 
-          {/* Mobile Navigation Drawer */}
-          <V2Dialog
-            open={isDrawerOpen}
-            title={t("v2:orbitV2")}
-            onClose={() => setIsDrawerOpen(false)}
-            className="max-w-xs p-4"
-          >
-            <div
-              data-testid="v2-drawer-utilities"
-              aria-label={t("v2:quickPreferences")}
-              className="mb-3 flex flex-wrap items-center gap-2 border-b border-[var(--v2-border)] pb-3 md:hidden"
-            >
-              <button
-                type="button"
-                onClick={() => void setLanguage(isVi ? "en" : "vi")}
-                className="v2-btn min-h-[40px] px-3 py-1.5 text-xs font-semibold"
-                aria-label={t("common:language")}
-              >
-                {isVi ? "EN" : "VI"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setTheme(isDark ? "light" : "dark")}
-                className="v2-btn min-h-[40px] px-3 py-1.5 text-xs font-semibold"
-                aria-label={t(
-                  isDark ? "common:theme.light" : "common:theme.dark",
-                )}
-              >
-                {isDark ? (
-                  <Sun size={16} aria-hidden="true" />
-                ) : (
-                  <Moon size={16} aria-hidden="true" />
-                )}
-              </button>
-              <VersionSwitcher className="v2-btn min-h-[40px] px-3 py-1.5 text-xs font-semibold" />
-            </div>
-            <V2Sidebar onNavigate={() => setIsDrawerOpen(false)} />
-          </V2Dialog>
-
           {/* Main Content Area */}
           <div className="v2-main-area flex-1 min-w-[0] [transition:margin-right_160ms_ease] [@media(prefers-reduced-motion:reduce)]:[transition:none]">
-            <V2Topbar
-              onOpenNavigation={() => setIsDrawerOpen(true)}
-              assistantSlotRef={setAssistantTarget}
-            />
+            <V2Topbar assistantSlotRef={setAssistantTarget} />
             <main
               id="v2-main-content"
               className="v2-content-wrapper m-auto min-w-[0] [container-type:inline-size] [container-name:workspace]"
