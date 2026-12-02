@@ -65,7 +65,7 @@ describe("replyTransferReducer", () => {
     state = reduceReplyPart(state, {
       transferId: "11111111-1111-4111-8111-111111111111",
       blockId: "blk-utf8",
-      revision: 2,
+      revision: 1,
       partIndex: 0,
       totalParts: 2,
       chunk: b64.slice(0, mid),
@@ -73,7 +73,7 @@ describe("replyTransferReducer", () => {
     state = reduceReplyPart(state, {
       transferId: "11111111-1111-4111-8111-111111111111",
       blockId: "blk-utf8",
-      revision: 2,
+      revision: 1,
       partIndex: 1,
       totalParts: 2,
       chunk: b64.slice(mid),
@@ -82,7 +82,7 @@ describe("replyTransferReducer", () => {
     const ok = await commitReplyTransfer(state, {
       blockId: "blk-utf8",
       kind: "text",
-      revision: 2,
+      revision: 1,
       sha256: sha,
       inline: false,
       transferId: "11111111-1111-4111-8111-111111111111",
@@ -95,7 +95,7 @@ describe("replyTransferReducer", () => {
     const tampered = await commitReplyTransfer(state, {
       blockId: "blk-utf8",
       kind: "text",
-      revision: 2,
+      revision: 1,
       sha256: "0".repeat(64),
       inline: false,
       transferId: "11111111-1111-4111-8111-111111111111",
@@ -103,5 +103,64 @@ describe("replyTransferReducer", () => {
     });
     expect(tampered.verified).toBe(false);
     expect(tampered.state.blocks).toHaveLength(0);
+  });
+});
+
+describe("progressive transfer safety", () => {
+  const part = {
+    transferId: "11111111-1111-4111-8111-111111111111",
+    blockId: "safe",
+    revision: 1,
+    partIndex: 0,
+    totalParts: 2,
+    chunk: "YQ==",
+  };
+  it("rejects conflicting duplicate chunks while retaining the valid prefix", () => {
+    const started = reduceReplyPart(createInitialReplyTransferState(), part);
+    expect(reduceReplyPart(started, part)).toEqual(started);
+    const bad = reduceReplyPart(started, { ...part, chunk: "Yg==" });
+    expect(bad.transfers).toEqual({});
+    expect(bad.needsResync).toBe(true);
+  });
+  it.each([
+    { totalParts: 33 },
+    { chunk: "A".repeat(8196) },
+    { revision: 99 },
+    { transferId: "__proto__" },
+  ])("rejects malformed or over-budget frames %j", (patch) => {
+    const state = reduceReplyPart(createInitialReplyTransferState(), {
+      ...part,
+      ...patch,
+    });
+    expect(state.transfers).toEqual({});
+    expect(state.needsResync).toBe(true);
+  });
+  it("rejects a second active transfer and mutated metadata", () => {
+    const started = reduceReplyPart(createInitialReplyTransferState(), part);
+    for (const patch of [
+      { transferId: "22222222-2222-4222-8222-222222222222" },
+      { blockId: "other" },
+      { totalParts: 3 },
+    ]) {
+      const bad = reduceReplyPart(started, { ...part, ...patch });
+      expect(bad.transfers).toEqual({});
+      expect(bad.needsResync).toBe(true);
+    }
+  });
+  it("rejects a valid digest with a different block ID or skipped revision", async () => {
+    const block = { id: "actual", kind: "text" as const, text: "safe" };
+    const sha256 = await sha256Hex(JSON.stringify(block));
+    for (const patch of [
+      { blockId: "other", revision: 1 },
+      { blockId: "actual", revision: 99 },
+    ]) {
+      const result = await commitReplyTransfer(
+        createInitialReplyTransferState(),
+        { ...patch, kind: "text", inline: true, block, sha256 },
+      );
+      expect(result.verified).toBe(false);
+      expect(result.state.blocks).toEqual([]);
+      expect(result.state.needsResync).toBe(true);
+    }
   });
 });

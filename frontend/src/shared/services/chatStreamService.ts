@@ -9,6 +9,8 @@ function parseAndEmitFrame(
   frame: string,
   onEvent: (event: ChatStreamEvent) => void,
 ): void {
+  if (frame.length > 32 * 1024)
+    throw new ApiError("SSE frame exceeds size limit", 0, "http");
   if (!frame.trim()) return;
 
   const lines = frame.split(/\r\n|\r|\n/);
@@ -41,8 +43,11 @@ function parseAndEmitFrame(
       parsed &&
       typeof parsed === "object" &&
       parsed.version === 1 &&
-      typeof parsed.seq === "number" &&
-      typeof parsed.turnId === "string"
+      Number.isSafeInteger(parsed.seq) &&
+      parsed.seq > 0 &&
+      typeof parsed.turnId === "string" &&
+      parsed.turnId.length > 0 &&
+      parsed.turnId.length <= 200
     ) {
       onEvent({
         id: eventId ?? String(parsed.seq),
@@ -188,6 +193,8 @@ export const chatStreamService = {
           buffer = buffer.slice(match.index + match[0].length);
           parseAndEmitFrame(frameText, onEvent);
         }
+        if (buffer.length > 32 * 1024)
+          throw new ApiError("SSE frame exceeds size limit", 0, "http");
       }
     } finally {
       signal.removeEventListener("abort", onAbort);

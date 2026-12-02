@@ -985,6 +985,21 @@ export function useUiForm({
     [commitState, location.surfaceId, uiFormSessions],
   );
 
+  // Source-turn availability is a view over local request state. Editing may
+  // update dirty/valid flags during generation, but cannot unlock a write.
+  const actionStates = useMemo(
+    () =>
+      disabled
+        ? Object.fromEntries(
+            Object.entries(state.actionStates).map(([key]) => [
+              key,
+              { status: "unavailable" as const, disabled: true },
+            ]),
+          )
+        : state.actionStates,
+    [disabled, state.actionStates],
+  );
+
   const dataPatches = useMemo(() => {
     const patches: Record<string, unknown> = {};
     for (const [formKey, formSession] of Object.entries(state.forms)) {
@@ -996,18 +1011,18 @@ export function useUiForm({
       patches[`/formState/${formKey}/dirty`] = formSession.dirty;
       patches[`/formState/${formKey}/frozen`] = formSession.pending !== null;
     }
-    for (const [actionKey, actionState] of Object.entries(state.actionStates)) {
+    for (const [actionKey, actionState] of Object.entries(actionStates)) {
       patches[`/actionState/${actionKey}`] = actionState;
     }
     for (const [resultKey, rows] of Object.entries(state.results)) {
       patches[`/results/${resultKey}`] = rows;
     }
     return patches;
-  }, [state]);
+  }, [state, actionStates]);
 
   return {
     forms: state.forms,
-    actionStates: state.actionStates,
+    actionStates,
     results: state.results,
     previewMeta: state.previewMeta as Record<
       string,

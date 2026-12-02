@@ -237,6 +237,7 @@ export async function runConversationTurn(
             }
           : undefined,
         replyRevision: turn.replyRevision ?? 0,
+        replyUpdateReceipts: turn.replyUpdateReceipts ?? {},
         mode: turn.mode ?? "auto",
         intent: turn.intent,
         projectContext,
@@ -604,7 +605,7 @@ export async function runConversationTurn(
             : undefined,
         );
         if (execution && proposal) {
-          chatStreamRepository.postFinishNotification(
+          await chatStreamRepository.postFinishNotification(
             turn._id,
             {
               status: "completed",

@@ -17,7 +17,7 @@ import {
   replyPartPayloadSchema,
 } from "../validations/replyTransferValidation.js";
 import type { DurableChatEventWriter } from "./durableChatEventWriter.js";
-import { presentReplyBlock } from "./replyPresentationService.js";
+import { presentReplyBlock, projectReply } from "./replyPresentationService.js";
 
 export type EncodedReplyTransfer = {
   inline: boolean;
@@ -33,6 +33,8 @@ export function encodeReplyTransfer(input: {
 }): EncodedReplyTransfer {
   const validatedBlock = parsePublicReplyBlock(input.block);
   const rawUtf8 = Buffer.from(JSON.stringify(validatedBlock), "utf8");
+  if (rawUtf8.length > REPLY_TRANSFER_LIMITS.MAX_TRANSFER_BYTES)
+    throw new Error("Reply transfer exceeds 160 KiB");
   const sha256 = createHash("sha256").update(rawUtf8).digest("hex");
 
   const inlinePayload = {
@@ -128,10 +130,11 @@ export async function commitReplyBlock(input: {
     ? { ...input.currentEmissions, [input.toolCallId]: input.storedBlock.id }
     : { ...input.currentEmissions };
 
+  projectReply(nextReply, input.proposals ?? new Map());
   const publicBlock = presentReplyBlock(input.storedBlock, input.proposals);
   const encoded = encodeReplyTransfer({
     block: publicBlock,
-    revision: input.nextRevision,
+    revision: input.storedBlock.revision ?? 1,
   });
 
   await input.writer.enqueueImmediate(encoded.events, {
@@ -150,7 +153,7 @@ export async function commitReplyBlock(input: {
   return {
     reply: nextReply,
     emissions: nextEmissions,
-    revision: input.nextRevision,
+    revision: input.storedBlock.revision ?? 1,
     publicBlock,
   };
 }

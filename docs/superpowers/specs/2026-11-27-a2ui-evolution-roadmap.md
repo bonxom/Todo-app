@@ -2,6 +2,8 @@
 
 Status: Milestones 1–4 (action dispatch, block-based assistant messages, `interactive:v2` form controls, and progressive A2UI Stages P-A and P-B with durable replay and coherent surface updates) are implemented and verified behind their environment feature flags (`A2UI_INTERACTIVE_ENABLED`, `A2UI_FORMS_ENABLED`, `CHAT_BLOCK_MESSAGES_ENABLED`, `A2UI_PROGRESSIVE_ENABLED`, `A2UI_SURFACE_UPDATES_ENABLED`).
 
+Milestone 4 completion audit, compatibility decisions, P1–P9 evidence and exact delivery commands: [2026-12-02 verification report](../reviews/2026-12-02-a2ui-milestone-4-verification.md). The later removal of `tasks.preview` filter forms is retained; live form-update acceptance uses the currently supported task-edit controls.
+
 ## Architectural decision
 
 A2UI is another interaction channel for existing Orbit capabilities. It owns presentation, form state, event translation and conversation association. Task lifecycle, ownership, transactions, statistics and command idempotency belong to shared application services. REST, MCP and A2UI adapters preserve their own authentication and access policies while reusing those services.

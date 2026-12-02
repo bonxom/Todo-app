@@ -203,6 +203,7 @@ export function presentReplyBlock(
   if (block.kind === "text") {
     return {
       id: block.id,
+      ...(block.revision !== undefined ? { revision: block.revision } : {}),
       kind: "text",
       text: block.text,
       ...(block.sourceMessageId
@@ -221,6 +222,7 @@ export function presentReplyBlock(
     ) {
       return {
         id: block.id,
+        ...(block.revision !== undefined ? { revision: block.revision } : {}),
         kind: "text",
         text: block.surface.spec.fallbackText,
       };
@@ -230,6 +232,7 @@ export function presentReplyBlock(
       const surface = uiSurfaceService.compileSurface(block.surface, proposal);
       return {
         id: block.id,
+        ...(block.revision !== undefined ? { revision: block.revision } : {}),
         kind: "ui",
         surface,
         proposal,
@@ -244,6 +247,7 @@ export function presentReplyBlock(
       });
       return {
         id: block.id,
+        ...(block.revision !== undefined ? { revision: block.revision } : {}),
         kind: "text",
         text: block.surface.spec.fallbackText,
       };
@@ -260,6 +264,7 @@ export function presentReplyBlock(
   ) {
     return {
       id: block.id,
+      ...(block.revision !== undefined ? { revision: block.revision } : {}),
       kind: "text",
       text: block.surface.spec.fallbackText,
     };
@@ -269,6 +274,7 @@ export function presentReplyBlock(
     if (block.surface.catalogId === UI_WORKSPACE_CATALOG_ID)
       return {
         id: block.id,
+        ...(block.revision !== undefined ? { revision: block.revision } : {}),
         kind: "ui",
         surface: workspaceUiService.compile(block.surface),
       };
@@ -276,6 +282,7 @@ export function presentReplyBlock(
       const compiled = formUiService.compile(block.surface);
       return {
         id: block.id,
+        ...(block.revision !== undefined ? { revision: block.revision } : {}),
         kind: "ui",
         surface: compiled,
         actionBindings: block.surface.actionBindings,
@@ -285,6 +292,7 @@ export function presentReplyBlock(
       const surface = interactiveUiService.compile(block.surface);
       return {
         id: block.id,
+        ...(block.revision !== undefined ? { revision: block.revision } : {}),
         kind: "ui",
         surface,
         actionBindings: block.surface.actionBindings,
@@ -293,6 +301,7 @@ export function presentReplyBlock(
     const surface = uiSurfaceService.compileSurface(block.surface);
     return {
       id: block.id,
+      ...(block.revision !== undefined ? { revision: block.revision } : {}),
       kind: "ui",
       surface,
     };
@@ -304,6 +313,7 @@ export function presentReplyBlock(
     });
     return {
       id: block.id,
+      ...(block.revision !== undefined ? { revision: block.revision } : {}),
       kind: "text",
       text: block.surface.spec.fallbackText,
     };

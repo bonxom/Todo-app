@@ -17,6 +17,10 @@ export interface DurableChatEventWriter {
       replyEmissions?: Record<string, string>;
       replyRevision?: number;
       replyTransfers?: Record<string, ReplyTransferRecord>;
+      replyUpdateReceipts?: Record<
+        string,
+        import("../types/IReplyBlock.js").ReplyUpdateReceipt
+      >;
     },
   ): Promise<ChatStreamEvent[]>;
   flush(): Promise<void>;
@@ -255,6 +259,10 @@ export function createDurableChatEventWriter(
         replyEmissions?: Record<string, string>;
         replyRevision?: number;
         replyTransfers?: Record<string, ReplyTransferRecord>;
+        replyUpdateReceipts?: Record<
+          string,
+          import("../types/IReplyBlock.js").ReplyUpdateReceipt
+        >;
       },
     ): Promise<ChatStreamEvent[]> {
       assertHealthy();

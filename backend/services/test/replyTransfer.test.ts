@@ -82,3 +82,88 @@ describe("replyTransferService encoding and chunking", () => {
     });
   });
 });
+
+it("rejects decoded transfers larger than 160 KiB before emitting any frames", () => {
+  const block: PublicReplyBlock = {
+    id: "oversized",
+    kind: "ui",
+    surface: {
+      ...compFixture.readonly,
+      text: "safe",
+      a2ui: {
+        ...compFixture.readonly.a2ui,
+        messages: [
+          {
+            updateDataModel: {
+              surfaceId: compFixture.readonly.a2ui.surfaceId,
+              value: "X".repeat(161 * 1024),
+            },
+          },
+        ],
+      },
+    },
+  };
+  expect(() => encodeReplyTransfer({ block, revision: 1 })).toThrow();
+});
+it("bounds each decoded chunk to 6 KiB", () => {
+  const encoded = encodeReplyTransfer({
+    block: { id: "unicode", kind: "text", text: "あ".repeat(10000) },
+    revision: 1,
+  });
+  for (const event of encoded.events)
+    if (event.type === "reply.part")
+      expect(
+        Buffer.from(event.payload.chunk, "base64").length,
+      ).toBeLessThanOrEqual(6144);
+});
+
+it("rejects a public aggregate exceeding 512 KiB before acknowledging a new block", async () => {
+  const { commitReplyBlock } = await import("../replyTransferService.js");
+  const { vi } = await import("vitest");
+  const makeBlock = (index: number) => ({
+    id: `aggregate-${index}`,
+    kind: "ui" as const,
+    revision: 1,
+    surface: {
+      catalogId: "urn:orbit:a2ui:composition:v1" as const,
+      surfaceId: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+      spec: {
+        fallbackText: "safe",
+        components: [
+          {
+            id: "root",
+            component: "Column" as const,
+            children: ["text"],
+            gap: "md" as const,
+          },
+          {
+            id: "text",
+            component: "Text" as const,
+            value: { literal: "safe" },
+            emphasis: "normal" as const,
+          },
+        ],
+        displayData: { fill: "x".repeat(65000) },
+      },
+    },
+  });
+  const writer = {
+    enqueueDelta: vi.fn(),
+    enqueue: vi.fn(),
+    enqueueImmediate: vi.fn(),
+    flush: vi.fn(),
+  };
+  await expect(
+    commitReplyBlock({
+      writer,
+      storedBlock: makeBlock(8),
+      currentReply: {
+        version: 1,
+        blocks: Array.from({ length: 7 }, (_, i) => makeBlock(i + 1)),
+      },
+      currentEmissions: {},
+      nextRevision: 1,
+    }),
+  ).rejects.toThrow();
+  expect(writer.enqueueImmediate).not.toHaveBeenCalled();
+});

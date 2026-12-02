@@ -365,3 +365,34 @@ it("sends the browser time zone when starting a streaming turn", async () => {
     mock.restore();
   }
 });
+
+it("stops an oversized unterminated SSE frame before allocating an unbounded buffer", async () => {
+  vi.spyOn(authSession, "getAccessToken").mockResolvedValue("test-token");
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue(
+        new Response(
+          createMockStream([
+            new TextEncoder().encode("data: " + "X".repeat(40 * 1024)),
+          ]),
+          { headers: { "Content-Type": "text/event-stream" } },
+        ),
+      ),
+  );
+  try {
+    await expect(
+      chatStreamService.subscribeTurn({
+        conversationId: "conv",
+        turnId: "turn",
+        after: 0,
+        signal: new AbortController().signal,
+        onEvent: vi.fn(),
+      }),
+    ).rejects.toThrow();
+  } finally {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  }
+});
