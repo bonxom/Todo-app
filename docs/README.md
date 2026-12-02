@@ -18,6 +18,8 @@ Start with the row that matches the change. Open additional guides only when the
 | MCP transport, access policy, or smoke tests                             | [MCP local development](mcp/local-development.md)                                                                                                 |
 | CI, deployment, uploads, or notification workers                         | [CI and deployment](deployment.md), [MinIO storage](deployment/minio.md), or [notifications](deployment/notifications.md), as applicable          |
 
+For the proposed general-purpose assistant changes, see the [conversation, developer skills and minimal chat design](superpowers/specs/2026-12-03-general-agent-conversation-design.md) and the separate [document reading and search design](superpowers/specs/2026-12-03-agent-document-reading-design.md). These are specifications awaiting review, not implemented capabilities.
+
 For upcoming message blocks, form controls and progressive delivery, follow the [A2UI evolution roadmap](superpowers/specs/2026-11-27-a2ui-evolution-roadmap.md), which links each milestone's spec and plan.
 
 Specs, plans, and reviews under [`superpowers/`](superpowers/) describe individual changes. Open the entries for the feature at hand and check their implementation status against the current code. [UI audits](ui-audit/) record observations and screenshots from specific reviews.
