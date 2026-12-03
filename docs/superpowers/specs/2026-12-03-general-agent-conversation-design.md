@@ -1,6 +1,6 @@
 # General-purpose agent, developer skills, and minimal chat interactions
 
-Date: 2026-12-03. Status: proposed specification for user review; not implemented.
+Date: 2026-12-03. Status: approved by the user; not implemented. The A1 implementation plan requires separate review and approval.
 
 ## 1. Product direction and milestone boundaries
 
