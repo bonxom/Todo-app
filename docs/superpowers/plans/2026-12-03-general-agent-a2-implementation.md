@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** Proposed A2 plan awaiting review. A1 is accepted as completed based on the user's report; this planning task does not rerun or audit A1. No A2 implementation is authorized until this plan is approved.
+**Status:** Implemented on `feat/general-agent-a2` and verified in the [A2 evaluation and review](../reviews/2026-12-03-agent-a2-evaluation.md) (remaining real-provider `SR-4b #3` and `SR-5`–`SR-9` blocked by external DeepSeek `402 insufficient_balance_error`). A3–A5 and Document Reading remain unstarted.
 
 **Goal:** Let the agent publish useful suggested next messages and let users send their visible text through ordinary chat, with durable history and reliable streaming/reload behavior.
 

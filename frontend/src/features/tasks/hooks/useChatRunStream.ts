@@ -148,7 +148,7 @@ export function useChatRunStream(
       }
       const sessionRevision = useAuthStore.getState().sessionRevision;
       try {
-        const reply = await hydrateReply(
+        const hydrated = await hydrateReply(
           ref.turnId,
           conversationId,
           sessionRevision,
@@ -162,7 +162,8 @@ export function useChatRunStream(
         apply({
           type: "HYDRATE_REPLY_SUCCESS",
           turnId: ref.turnId,
-          reply,
+          reply: hydrated.reply,
+          suggestedReplies: hydrated.suggestedReplies,
         });
         if (onSnapshotChange && stateRef.current.snapshot) {
           onSnapshotChange(stateRef.current.snapshot);

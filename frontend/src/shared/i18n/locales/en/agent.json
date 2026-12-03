@@ -595,5 +595,7 @@
   "workspacePreviousStep": "Previous step",
   "workspaceNextStep": "Next step",
   "workspaceGoToStep": "Go to step {{index}}",
-  "workspaceSlideNavigation": "Workspace step navigation"
+  "workspaceSlideNavigation": "Workspace step navigation",
+  "suggestedRepliesGroupLabel": "Suggested replies",
+  "suggestedRepliesClearDraftFirst": "Send or clear your current draft before choosing a suggested message."
 }

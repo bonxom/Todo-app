@@ -14,6 +14,8 @@ import type {
   InteractionSelection,
   SkillReadMetadata,
 } from "../types/IChatTurn.js";
+import type { SuggestedReplies } from "../types/ISuggestedReplies.js";
+import { publicSuggestedReplies } from "../services/agentSuggestedReplyService.js";
 import type { AgentInteraction, AgentMode } from "../types/IAgent.js";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.js";
 import { AppError } from "../error/AppError.js";
@@ -308,6 +310,7 @@ export const chatTurnRepository = {
     reply?: StoredReply | null,
     replyEmissions?: Record<string, string>,
     developerSkillsUsed?: DeveloperSkillUse[],
+    suggestedReplies?: SuggestedReplies | null,
   ) {
     const result = await ChatTurn.updateOne(
       {
@@ -326,6 +329,7 @@ export const chatTurnRepository = {
           ...(reply !== undefined ? { reply } : {}),
           ...(replyEmissions !== undefined ? { replyEmissions } : {}),
           ...(developerSkillsUsed !== undefined ? { developerSkillsUsed } : {}),
+          ...(suggestedReplies !== undefined ? { suggestedReplies } : {}),
         },
       },
     );
@@ -362,9 +366,38 @@ export const chatTurnRepository = {
     uiSurface?: StoredUiSurface | null,
     reply?: StoredReply | null,
     replyEmissions?: Record<string, string>,
+    suggestedReplies?: SuggestedReplies | null,
   ) {
     // Commit final response and release the conversation together.
     await mongoose.connection.transaction(async (session) => {
+      const existing = await ChatTurn.findOne({
+        _id: id,
+        status: "processing",
+        expiresAt: { $gt: new Date() },
+        ...(executionToken === undefined ? {} : { executionToken }),
+      }).session(session);
+      if (!existing) return;
+
+      const candidateSuggestions =
+        status !== "completed"
+          ? null
+          : suggestedReplies !== undefined
+            ? suggestedReplies
+            : existing.suggestedReplies;
+      const publishedSuggestions = publicSuggestedReplies({
+        status,
+        response,
+        intent: existing.intent,
+        proposalId: existing.proposalId,
+        proposalResolution: existing.proposalResolution,
+        interactions: interaction
+          ? [...(existing.interactions ?? []), interaction]
+          : existing.interactions,
+        uiSurface: uiSurface !== undefined ? uiSurface : existing.uiSurface,
+        reply: reply !== undefined ? reply : existing.reply,
+        suggestedReplies: candidateSuggestions,
+      });
+
       const result = await ChatTurn.updateOne(
         {
           _id: id,
@@ -376,6 +409,7 @@ export const chatTurnRepository = {
           $set: {
             response,
             status,
+            suggestedReplies: publishedSuggestions ?? null,
             ...(skillsRead !== undefined ? { skillsRead } : {}),
             ...(uiSurface !== undefined ? { uiSurface } : {}),
             ...(reply !== undefined ? { reply } : {}),
@@ -455,6 +489,7 @@ export const chatTurnRepository = {
             response,
             status: "completed",
             proposalId,
+            suggestedReplies: null,
             ...(skillsRead !== undefined ? { skillsRead } : {}),
             ...(uiSurface !== undefined ? { uiSurface } : {}),
             ...(builtReply !== undefined ? { reply: builtReply } : {}),

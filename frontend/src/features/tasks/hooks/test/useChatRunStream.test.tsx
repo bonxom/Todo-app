@@ -5,6 +5,7 @@ import * as replyTransfer from "../replyTransferReducer";
 import type { ChatStreamEvent } from "@/shared/types/chatStream";
 import type { PublicReplyBlock } from "@/shared/types/replyBlocks";
 import { chatStreamService } from "@/shared/services/chatStreamService";
+import * as replyService from "@/shared/services/replyService";
 import type { TurnSnapshot } from "@/shared/types/chatStream";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
@@ -512,4 +513,75 @@ describe("chunk verification ordering", () => {
       }
     },
   );
+
+  it("defers resultRef suggestedReplies until hydration completes and merges metadata-only hydrations", async () => {
+    let deliver!: Parameters<
+      typeof chatStreamService.subscribeTurn
+    >[0]["onEvent"];
+    vi.spyOn(chatStreamService, "subscribeTurn").mockImplementation(
+      async ({ onEvent, signal }) => {
+        deliver = onEvent;
+        await new Promise<void>((resolve) =>
+          signal.addEventListener("abort", () => resolve(), { once: true }),
+        );
+      },
+    );
+    let resolveHydrate!: (value: {
+      reply?: { version: 1; blocks: PublicReplyBlock[] };
+      suggestedReplies?: { version: 1; replies: Array<{ text: string }> };
+    }) => void;
+    vi.spyOn(replyService, "hydrateReply").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveHydrate = resolve as typeof resolveHydrate;
+        }),
+    );
+
+    const notify = vi.fn();
+    const hook = renderHook(
+      () =>
+        useChatRunStream({
+          conversationId: snapshot.conversationId,
+          snapshot,
+          onSnapshotChange: notify,
+        }),
+      { wrapper },
+    );
+
+    try {
+      await act(async () => {
+        deliver(
+          event(1, "turn.finished", {
+            status: "completed",
+            result: {
+              turnId: snapshot.turnId,
+              conversationId: snapshot.conversationId,
+              status: "completed",
+              data: "Safe summary",
+            },
+            resultRef: { turnId: snapshot.turnId, replyVersion: 1 },
+          }),
+        );
+      });
+
+      expect(hook.result.current.messages[0].suggestedReplies).toBeUndefined();
+
+      await act(async () => {
+        resolveHydrate({
+          suggestedReplies: {
+            version: 1,
+            replies: [{ text: "Compare Redis and MongoDB" }],
+          },
+        });
+      });
+
+      expect(hook.result.current.messages[0].suggestedReplies).toEqual({
+        version: 1,
+        replies: [{ text: "Compare Redis and MongoDB" }],
+      });
+      expect(notify).toHaveBeenCalled();
+    } finally {
+      hook.unmount();
+    }
+  });
 });

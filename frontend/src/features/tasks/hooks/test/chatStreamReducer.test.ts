@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createInitialChatRunState,
+  projectMessage,
   reduceChatRun,
   type ChatRunState,
 } from "../chatStreamReducer";
@@ -774,4 +775,126 @@ it("does not consume snapshot preview text that does not match the committed pro
     },
   };
   expect(createInitialChatRunState(snapshot).messages[0].text).toBe("New text");
+});
+
+describe("chatStreamReducer A2 suggestedReplies projection and hydration", () => {
+  const validSuggestions = {
+    version: 1 as const,
+    replies: [{ text: "Compare Redis and MongoDB" }],
+  };
+
+  it("projects validated suggestedReplies only on completed answers and omits on processing/non-completed/malformed", () => {
+    const completedSnapshot: TurnSnapshot = {
+      turnId: "turn-sr-done",
+      conversationId: "conv-sr",
+      requestId: "req-sr",
+      status: "completed",
+      partialResponse: "Redis is an in-memory store.",
+      lastEventSeq: 3,
+      toolProgress: [],
+      deadlineAt: "2026-12-03T12:00:00.000Z",
+      result: {
+        success: true,
+        message: "ok",
+        data: "Redis is an in-memory store.",
+        suggestedReplies: validSuggestions,
+      },
+    };
+
+    expect(projectMessage(completedSnapshot, false).at(-1)).toMatchObject({
+      suggestedReplies: validSuggestions,
+    });
+
+    for (const status of [
+      "processing",
+      "stopping",
+      "failed",
+      "cancelled",
+      "timed_out",
+      "interrupted",
+    ] as const) {
+      expect(
+        projectMessage({ ...completedSnapshot, status }, false).at(-1)
+          ?.suggestedReplies,
+      ).toBeUndefined();
+    }
+
+    // Malformed metadata does not crash the message and is omitted
+    const malformed = {
+      ...completedSnapshot,
+      result: {
+        ...completedSnapshot.result!,
+        suggestedReplies: {
+          version: 1 as const,
+          replies: [{ text: "Bad\nline" }],
+        },
+      },
+    };
+    const projectedMalformed = projectMessage(malformed, false).at(-1);
+    expect(projectedMalformed?.text).toBe("Redis is an in-memory store.");
+    expect(projectedMalformed?.suggestedReplies).toBeUndefined();
+  });
+
+  it("withholds suggestedReplies while resultRef hydration is pending and shows them once reply or fallback settles", () => {
+    const baseState = createInitialChatRunState({
+      turnId: "turn-sr-ref",
+      conversationId: "conv-sr",
+      requestId: "req-sr-ref",
+      status: "processing",
+      partialResponse: "",
+      lastEventSeq: 1,
+      toolProgress: [],
+      deadlineAt: "2026-12-03T12:00:00.000Z",
+    });
+
+    const finishedWithRef = reduceChatRun(baseState, {
+      type: "EVENT",
+      event: {
+        id: "2",
+        event: "turn.finished",
+        data: {
+          version: 1,
+          turnId: "turn-sr-ref",
+          seq: 2,
+          occurredAt: "2026-12-03T12:00:00.000Z",
+          payload: {
+            status: "completed",
+            result: {
+              turnId: "turn-sr-ref",
+              conversationId: "conv-sr",
+              status: "completed",
+              data: "Safe summary",
+              suggestedReplies: validSuggestions,
+            },
+            resultRef: {
+              turnId: "turn-sr-ref",
+              replyVersion: 1,
+            },
+          },
+        },
+      },
+    });
+
+    // While reply is not hydrated yet, suggestions are withheld
+    expect(finishedWithRef.messages[0].suggestedReplies).toBeUndefined();
+
+    // After hydration succeeds (even if hydrated result omits suggestedReplies, terminal metadata is preserved)
+    const hydrated = reduceChatRun(finishedWithRef, {
+      type: "HYDRATE_REPLY_SUCCESS",
+      turnId: "turn-sr-ref",
+      reply: replyFixture.reply,
+    });
+    expect(hydrated.messages[0].reply).toEqual(replyFixture.reply);
+    expect(hydrated.messages[0].suggestedReplies).toEqual(validSuggestions);
+
+    // Or if hydration fails and final fallback is rendered, suggestions may appear
+    const fallbackFailed = reduceChatRun(finishedWithRef, {
+      type: "HYDRATE_REPLY_FAILED",
+      turnId: "turn-sr-ref",
+    });
+    expect(fallbackFailed.messages[0].replyLoadFailed).toBe(true);
+    expect(fallbackFailed.messages[0].suggestedReplies).toEqual(
+      validSuggestions,
+    );
+  });
 });

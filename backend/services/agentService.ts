@@ -67,6 +67,11 @@ import type {
   FormSurfaceSpec,
   StoredFormSurface,
 } from "../types/A2UI/IUiForm.js";
+import { UI_INTERACTIVE_V2_CATALOG_ID } from "../types/A2UI/IUiForm.js";
+import { isSuggestedRepliesEnabled } from "../config/suggestedReplies.js";
+import { suggestRepliesTool } from "./agentSuggestedReplyService.js";
+import { parseSuggestRepliesInput } from "../validations/suggestedReplyValidation.js";
+import type { SuggestedReplies } from "../types/ISuggestedReplies.js";
 import type { SurfaceSpec } from "../types/A2UI/IUiSurface.js";
 import {
   createPersonalSkillSession,
@@ -322,6 +327,9 @@ export const agentService = {
       skill_context_chars: number;
       time_to_first_business_tool_ms: number | null;
       blocked_tool_count: number;
+      suggestion_generated_count: number;
+      suggestion_replaced_count: number;
+      suggestion_invalid_count: number;
       developer_skills?: DeveloperSkillUse[];
     } = {
       provider_rounds: 0,
@@ -329,6 +337,9 @@ export const agentService = {
       skill_context_chars: 0,
       time_to_first_business_tool_ms: null,
       blocked_tool_count: 0,
+      suggestion_generated_count: 0,
+      suggestion_replaced_count: 0,
+      suggestion_invalid_count: 0,
     };
     let server: McpServer | undefined;
     let mcpClient: Client | undefined;
@@ -419,9 +430,15 @@ export const agentService = {
         (name !== "propose_tasks" &&
           name !== "grill_user" &&
           name !== "present_interactive_ui" &&
+          name !== "suggest_replies" &&
           (!taskWriteTools.includes(name) ||
             (resolution.status === "created" && name === "orbit_update_task")));
       const proposal = memory.intent === "task_proposal";
+      const canSuggestReplies =
+        isSuggestedRepliesEnabled() &&
+        Boolean(context.user?._id && memory.conversationId) &&
+        !proposal &&
+        !resolution;
       const proposalsEnabled = isTaskProposalsEnabled();
       const createRequiresProposal = false;
       const canClarify = true;
@@ -576,6 +593,7 @@ ${webSearchInstruction}`,
       let hasEmittedReplyBlock = false;
       let replyRevision = memory.replyRevision ?? 0;
       let developerSkillsUsed: DeveloperSkillUse[] | undefined;
+      let suggestedReplies: SuggestedReplies | null | undefined;
       const commitBlockProgressive = async (
         storedBlock: StoredReplyBlock,
         toolCallId: string,
@@ -603,8 +621,10 @@ ${webSearchInstruction}`,
           hasEmittedReplyBlock ? replyBuilder.reply : undefined,
           hasEmittedReplyBlock ? replyBuilder.emissions : undefined,
           developerSkillsUsed,
+          suggestedReplies,
         );
       const showMenu = async (interaction: AgentInteraction) => {
+        suggestedReplies = null;
         const completed = completeMenuMessages(
           messages.slice(historyLength),
           interaction,
@@ -736,6 +756,7 @@ ${webSearchInstruction}`,
           const presentInteractive = name === "present_interactive_ui";
           const isEmitBlock = name === "emit_reply_block";
           const isSurfaceUpdate = name === "update_reply_surface";
+          const isSuggestReplies = name === "suggest_replies";
           if (loader || name === "read_skill") metrics.skill_load_count++;
           if (!budget.canStartAction()) {
             metrics.blocked_tool_count++;
@@ -744,6 +765,62 @@ ${webSearchInstruction}`,
               "TURN_BUDGET_EXHAUSTED",
               "No time remains to start another action.",
             );
+            continue;
+          }
+          if (isSuggestReplies) {
+            if (!canSuggestReplies || !sourceRequestId) {
+              metrics.blocked_tool_count++;
+              await rejectCall(
+                toolCall.id,
+                "TOOL_NOT_ALLOWED",
+                "This tool is not available to this request.",
+              );
+              continue;
+            }
+            if (memory.stream?.signal.aborted) {
+              throw new AppError(AI_ERROR.PROVIDER_TIMEOUT);
+            }
+            let parsedSuggestions: SuggestedReplies;
+            try {
+              const rawArgs = toolCall.function.arguments || "{}";
+              if (rawArgs.length > 16000) {
+                throw new Error("Arguments too large");
+              }
+              const parsedObj = JSON.parse(rawArgs);
+              if (
+                !parsedObj ||
+                typeof parsedObj !== "object" ||
+                Array.isArray(parsedObj)
+              ) {
+                throw new Error("Expected object");
+              }
+              parsedSuggestions = parseSuggestRepliesInput(parsedObj);
+            } catch {
+              metrics.suggestion_invalid_count++;
+              await rejectCall(
+                toolCall.id,
+                "INVALID_TOOL_ARGUMENTS",
+                "Return valid JSON with 1 to 4 distinct single-line replies (1-200 chars each). Correct only this call or omit suggestions.",
+              );
+              continue;
+            }
+            const replacesPrevious = suggestedReplies != null;
+            suggestedReplies = parsedSuggestions;
+            if (replacesPrevious) {
+              metrics.suggestion_replaced_count++;
+            } else {
+              metrics.suggestion_generated_count++;
+            }
+            messages.push({
+              role: "tool",
+              tool_call_id: toolCall.id,
+              content: JSON.stringify({
+                ok: true,
+                count: parsedSuggestions.replies.length,
+                replacesPrevious,
+              }),
+            });
+            await checkpoint();
             continue;
           }
           if (
@@ -835,6 +912,7 @@ ${webSearchInstruction}`,
                 { ...args, resource: "changes" },
                 context.user,
               );
+              suggestedReplies = null;
               messages.push({
                 role: "tool",
                 tool_call_id: toolCall.id,
@@ -1042,6 +1120,9 @@ ${webSearchInstruction}`,
                 summary: getToolSummary(name, "succeeded"),
               },
             });
+            if (interactiveSurface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID) {
+              suggestedReplies = null;
+            }
             messages.push({
               role: "tool",
               tool_call_id: toolCall.id,
@@ -1229,6 +1310,12 @@ ${webSearchInstruction}`,
             hasEmittedReplyBlock = true;
             const emittedBlockId = replyBuilder.getBlockId(toolCall.id)!;
             const emittedBlock = replyBuilder.reply.blocks.at(-1);
+            if (
+              emittedBlock?.kind === "ui" &&
+              emittedBlock.surface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID
+            ) {
+              suggestedReplies = null;
+            }
             const alreadyCommitted = Boolean(prevEmissions[toolCall.id]);
             if (emittedBlock && !alreadyCommitted) {
               await commitBlockProgressive(
@@ -1478,6 +1565,7 @@ ${webSearchInstruction}`,
                 summary: getToolSummary(name, "succeeded"),
               },
             });
+            suggestedReplies = null;
             messages.push({
               role: "tool",
               tool_call_id: toolCall.id,
@@ -1769,6 +1857,7 @@ ${webSearchInstruction}`,
                   { resource: "changes", commands },
                   context.user,
                 );
+                suggestedReplies = null;
                 for (const call of pendingCalls(
                   messages.slice(historyLength),
                 )) {
@@ -1894,6 +1983,7 @@ ${webSearchInstruction}`,
           ...(canClarify && allowsContinuationTool("grill_user")
             ? [grillUserTool]
             : []),
+          ...(canSuggestReplies ? [suggestRepliesTool] : []),
           ...(canAnalyzeImages ? [analyzeImageTool] : []),
           ...(proposalsEnabled && allowsContinuationTool("propose_tasks")
             ? [

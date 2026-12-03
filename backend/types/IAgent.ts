@@ -30,6 +30,7 @@ export type AgentInteraction = {
 import type { AgentActivity } from "./IAgentActivity.js";
 import type { UiActionOutcome } from "./A2UI/IUiAction.js";
 import type { DeveloperSkillUse, SkillReadMetadata } from "./IChatTurn.js";
+import type { SuggestedReplies } from "./ISuggestedReplies.js";
 import type { PersonalSkillSnapshot } from "../services/agentPersonalSkillService.js";
 import type { ChatEventInput } from "./IChatStream.js";
 import type { StoredReply } from "./IReplyBlock.js";
@@ -85,5 +86,6 @@ export interface AgentMemory {
     reply?: StoredReply | null,
     replyEmissions?: Record<string, string>,
     developerSkillsUsed?: DeveloperSkillUse[],
+    suggestedReplies?: SuggestedReplies | null,
   ) => Promise<void>;
 }

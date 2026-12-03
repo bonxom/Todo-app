@@ -292,3 +292,61 @@ it("compacts old seeded conversation baseline text without mutating stored turns
   expect(JSON.stringify(history)).not.toContain("BASELINE_TEXT_SHOULD_COMPACT");
   expect(turns).toEqual(before);
 });
+
+it("projects suggestedReplies in resultFor and final bot turnMessages only when eligible and flag enabled", async () => {
+  const { resultFor, turnMessages } =
+    await import("../../utils/conversationView.js");
+  const prevFlag = process.env.CHAT_SUGGESTED_REPLIES_ENABLED;
+  process.env.CHAT_SUGGESTED_REPLIES_ENABLED = "true";
+  try {
+    const turn = {
+      _id: "turn-sr-1",
+      conversationId: "conv-1",
+      userId: "507f1f77bcf86cd799439011" as never,
+      requestId: "r-sr-1",
+      sequence: 1,
+      userInput: "Explain Redis",
+      status: "completed" as const,
+      mode: "auto" as const,
+      executionToken: "tok",
+      interactions: [],
+      response: "Redis is an in-memory store.",
+      messages: [],
+      suggestedReplies: {
+        version: 1 as const,
+        replies: [{ text: "Compare Redis and MongoDB" }],
+      },
+      expiresAt: new Date(Date.now() + 60000),
+      createdAt: new Date("2026-11-07T00:00:00.000Z"),
+      updatedAt: new Date("2026-11-07T00:00:00.000Z"),
+    };
+
+    expect(resultFor(turn).suggestedReplies).toEqual({
+      version: 1,
+      replies: [{ text: "Compare Redis and MongoDB" }],
+    });
+
+    const msgs = turnMessages(turn);
+    expect(msgs).toHaveLength(2);
+    expect(msgs[0]).not.toHaveProperty("suggestedReplies");
+    expect(
+      (msgs[1] as { suggestedReplies?: unknown }).suggestedReplies,
+    ).toEqual({
+      version: 1,
+      replies: [{ text: "Compare Redis and MongoDB" }],
+    });
+
+    process.env.CHAT_SUGGESTED_REPLIES_ENABLED = "false";
+    expect(resultFor(turn).suggestedReplies).toBeUndefined();
+    expect(
+      (turnMessages(turn)[1] as { suggestedReplies?: unknown })
+        .suggestedReplies,
+    ).toBeUndefined();
+  } finally {
+    if (prevFlag === undefined) {
+      delete process.env.CHAT_SUGGESTED_REPLIES_ENABLED;
+    } else {
+      process.env.CHAT_SUGGESTED_REPLIES_ENABLED = prevFlag;
+    }
+  }
+});

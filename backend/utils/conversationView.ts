@@ -11,6 +11,8 @@ import type { PublicReply, TerminalResultRef } from "../types/IReplyBlock.js";
 import type { AgentActivity } from "../types/IAgentActivity.js";
 import { interruptedReply } from "./interruptedReply.js";
 import { decodeFilename } from "./attachmentFile.js";
+import { publicSuggestedReplies } from "../services/agentSuggestedReplyService.js";
+import type { SuggestedReplies } from "../types/ISuggestedReplies.js";
 
 export function publicInteraction(i: AgentInteraction) {
   const {
@@ -48,6 +50,12 @@ export function resultFor(
     messages?: ChatTurn["messages"];
     activities?: AgentActivity[];
     skillsRead?: ChatTurn["skillsRead"];
+    suggestedReplies?: SuggestedReplies | null;
+    intent?: ChatTurn["intent"];
+    proposalId?: ChatTurn["proposalId"];
+    proposalResolution?: ChatTurn["proposalResolution"];
+    uiSurface?: ChatTurn["uiSurface"];
+    reply?: ChatTurn["reply"];
   },
   envelope?: {
     reply?: PublicReply;
@@ -65,6 +73,19 @@ export function resultFor(
     turn.status === "processing" && turn.expiresAt.getTime() <= Date.now();
   const interaction = turn.interactions?.find((i) => i.status === "pending");
   const hasCanonicalReply = envelope?.reply !== undefined;
+  const effectiveStatus = expired
+    ? ("failed" as const)
+    : turn.status === "awaiting_user"
+      ? ("completed" as const)
+      : turn.status;
+  const publishedSuggestions = publicSuggestedReplies(
+    {
+      ...turn,
+      status: effectiveStatus,
+      ...(interaction ? {} : {}),
+    },
+    envelope,
+  );
   return {
     ...(turn._id ? { turnId: turn._id } : {}),
     data: expired
@@ -75,13 +96,10 @@ export function resultFor(
       : {}),
     conversationId: turn.conversationId,
     requestId: turn.requestId,
-    status: expired
-      ? ("failed" as const)
-      : turn.status === "awaiting_user"
-        ? ("completed" as const)
-        : turn.status,
+    status: effectiveStatus,
     activities: turn.activities ?? [],
     skillsRead: turn.skillsRead ?? [],
+    ...(publishedSuggestions ? { suggestedReplies: publishedSuggestions } : {}),
     ...((turn.status === "completed" || turn.status === "awaiting_user") &&
     interaction
       ? { interaction: publicInteraction(interaction) }
@@ -133,6 +151,10 @@ export function turnMessages(
     incomplete ||
     expired;
   const interactions = turn.interactions ?? [];
+  const publishedSuggestions =
+    emitBotMessage && interactions.length === 0 && !expired && !incomplete
+      ? publicSuggestedReplies(turn, envelope)
+      : undefined;
 
   return [
     ...(!turn.proposalResolution
@@ -232,6 +254,9 @@ export function turnMessages(
               : {}),
             ...(!hasCanonicalReply && envelope?.companionText
               ? { companionText: envelope.companionText }
+              : {}),
+            ...(publishedSuggestions
+              ? { suggestedReplies: publishedSuggestions }
               : {}),
           },
         ]
