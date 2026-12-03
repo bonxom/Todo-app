@@ -120,6 +120,77 @@ describe.skipIf(!hasChatTestMongo())(
 
     afterAll(disconnectChatTestMongo);
 
+    it("retains a suggested-reply answer through legacy send, snapshot and history with either block flag", async () => {
+      vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "true");
+      const { userId, conversationIds } = await createUserAndConversations(2);
+      const user = (await User.findById(userId))!;
+      for (const [index, blockFlag] of ["false", "true"].entries()) {
+        vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", blockFlag);
+        const requestId = randomUUID();
+        completion
+          .mockResolvedValueOnce({
+            choices: [
+              {
+                message: {
+                  role: "assistant",
+                  content:
+                    "Redis stores data in memory; MongoDB stores documents.",
+                  tool_calls: [
+                    {
+                      id: "content-suggest",
+                      type: "function",
+                      function: {
+                        name: "suggest_replies",
+                        arguments: JSON.stringify({
+                          replies: [{ text: "Show me a caching example" }],
+                        }),
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          })
+          .mockResolvedValueOnce({
+            choices: [
+              {
+                message: {
+                  role: "assistant",
+                  content: "Choose a follow-up to explore further.",
+                },
+              },
+            ],
+          });
+        const result = await conversationService.send(
+          {
+            conversationId: conversationIds[index],
+            requestId,
+            userInput: "Compare Redis and MongoDB",
+          },
+          { user, requestId, scopes: ["tasks:write"] },
+        );
+        const answer =
+          "Redis stores data in memory; MongoDB stores documents.\n\nChoose a follow-up to explore further.";
+        expect(result.data).toBe(answer);
+        expect(result.suggestedReplies?.replies).toEqual([
+          { text: "Show me a caching example" },
+        ]);
+        const turn = (await ChatTurn.findOne({ requestId }).lean())!;
+        expect(turn.response).toBe(answer);
+        const history = await conversationService.get(
+          userId,
+          conversationIds[index],
+        );
+        expect(history?.messages.at(-1)?.text).toBe(answer);
+        const snapshot = await chatStreamRepository.getSnapshot(
+          userId,
+          conversationIds[index],
+          turn._id,
+        );
+        expect(snapshot.result?.data ?? snapshot.result?.response).toBe(answer);
+      }
+    });
+
     it("records only committed publication decisions without text or duplicate/stale finishes", async () => {
       vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "true");
       const log = vi.spyOn(console, "info").mockImplementation(() => {});

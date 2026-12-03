@@ -2215,6 +2215,30 @@ ${webSearchInstruction}`,
               response: concatenateReplyFallbackText(replyBuilder.reply),
             };
           }
+          if (canSuggestReplies && !memory.stream) {
+            // SSE already retains these text deltas. Preserve the same answer
+            // for legacy sends when suggestions were its only accompanying tool.
+            const suggestionAnswers = messages
+              .slice(historyLength)
+              .flatMap((entry) =>
+                entry.role === "assistant" &&
+                entry.tool_calls?.length &&
+                entry.tool_calls.every(
+                  (call) =>
+                    call.type === "function" &&
+                    call.function.name === "suggest_replies",
+                ) &&
+                typeof entry.content === "string" &&
+                entry.content.trim()
+                  ? [entry.content]
+                  : [],
+              );
+            if (suggestionAnswers.length) {
+              return [
+                ...new Set([...suggestionAnswers, message.content!]),
+              ].join("\n\n");
+            }
+          }
           return message.content!;
         }
       }

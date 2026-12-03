@@ -14,7 +14,7 @@ Acceptance: publication counts follow committed outcomes (including stop/deadlin
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** Implemented on `feat/general-agent-a2`; acceptance remains incomplete pending the real-provider and broader E2E gaps recorded in the [A2 evaluation and review](../reviews/2026-12-03-agent-a2-evaluation.md). The 2026-12-04 review follow-up corrects diagnostics, recovery cleanup and portable browser artifacts. A3–A5 and Document Reading remain unstarted.
+**Status:** Implemented on `feat/general-agent-a2`; real-provider checks resumed and passed after the 2026-12-04 user-voice and legacy-content corrections. Acceptance still has the broader E2E gaps recorded in the [A2 evaluation and review](../reviews/2026-12-03-agent-a2-evaluation.md#7-provider-resumption-and-content-corrections-2026-12-04). Earlier follow-up fixes cover diagnostics, recovery cleanup and portable browser artifacts. A3–A5 and Document Reading remain unstarted.
 
 **Goal:** Let the agent publish useful suggested next messages and let users send their visible text through ordinary chat, with durable history and reliable streaming/reload behavior.
 

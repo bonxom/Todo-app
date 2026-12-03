@@ -651,6 +651,50 @@ describe("A2 internal suggest_replies runtime integration", () => {
     ).toBe("Done");
   });
 
+  it.each(["false", "true"])(
+    "preserves the answer accompanying suggest_replies with block messages %s",
+    async (blockFlag) => {
+      vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "true");
+      vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", blockFlag);
+      completion
+        .mockResolvedValueOnce({
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content:
+                  "Redis stores data in memory; MongoDB stores documents.",
+                tool_calls: [
+                  call("answer-suggest", "suggest_replies", {
+                    replies: [{ text: "Show me a caching example" }],
+                  }),
+                ],
+              },
+            },
+          ],
+        })
+        .mockResolvedValueOnce({
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content: "Choose a follow-up to explore further.",
+              },
+            },
+          ],
+        });
+      expect(
+        await agentService.chatWithMcp(
+          "Compare Redis and MongoDB",
+          context,
+          convMemory(),
+        ),
+      ).toBe(
+        "Redis stores data in memory; MongoDB stores documents.\n\nChoose a follow-up to explore further.",
+      );
+    },
+  );
+
   it("rejects fabricated unavailable suggest_replies calls and omits tool when disabled, unmanaged, proposal, or continuation", async () => {
     const scenarios = [
       {
