@@ -1,10 +1,13 @@
 export const MAX_DOCUMENT_CHARS = 10_000;
 export const MAX_TURN_SKILL_CHARS = 30_000;
 
+export type SkillActivation = "always" | "on_demand";
+
 export type SkillSummary = Readonly<{
   id: string;
   description: string;
   version: string;
+  activation?: SkillActivation;
 }>;
 
 export type SkillDocument = Readonly<{

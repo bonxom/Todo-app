@@ -35,7 +35,7 @@ import {
   chatStreamRepository,
   toSnapshot,
 } from "../repositories/chatStreamRepository.js";
-import type { TurnOutcome } from "../types/IChatStream.js";
+import type { TurnOutcome, TurnSnapshot } from "../types/IChatStream.js";
 import { publicInteraction } from "../utils/conversationView.js";
 import { projectRepository } from "../repositories/projectRepository.js";
 import type { TurnExecution } from "./chatRunService.js";
@@ -265,6 +265,7 @@ export async function runConversationTurn(
           skillsRead,
           reply,
           replyEmissions,
+          developerSkillsUsed,
         ) => {
           latestMessages = [...messages];
           if (activities) {
@@ -287,6 +288,7 @@ export async function runConversationTurn(
             skillsRead,
             reply,
             replyEmissions,
+            developerSkillsUsed,
           );
         },
         onSkillsRead: (skillsRead) => {
@@ -482,6 +484,11 @@ export async function runConversationTurn(
               replyEmissions: response.replyEmissions ?? {},
             }
           : undefined;
+        if (execution) {
+          execution.signal.throwIfAborted();
+          await execution.writer?.flush();
+        }
+        let finalizedSnapshot: TurnSnapshot | undefined;
         const proposal = await repository.finishWithProposal(
           turn._id,
           turn.executionToken,
@@ -553,6 +560,7 @@ export async function runConversationTurn(
                       : "user_cancelled",
                   );
                 }
+                finalizedSnapshot = finalized;
               }
             : undefined,
           replyState,
@@ -604,13 +612,17 @@ export async function runConversationTurn(
             : undefined,
         );
         if (execution && proposal) {
+          const snapshot = finalizedSnapshot ?? toSnapshot(completedTurn);
           chatStreamRepository.postFinishNotification(
             turn._id,
             {
               status: "completed",
-              result: { ...finalResult, status: "completed" },
+              result: snapshot.result ?? {
+                ...finalResult,
+                status: "completed",
+              },
             },
-            toSnapshot(completedTurn),
+            snapshot,
           );
         }
         return finalResult;

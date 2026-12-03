@@ -10,6 +10,7 @@ import ChatTurn from "../models/ChatTurn.js";
 import ChatRunSlot from "../models/ChatRunSlot.js";
 import ChatTurnEvent from "../models/ChatTurnEvent.js";
 import type {
+  DeveloperSkillUse,
   InteractionSelection,
   SkillReadMetadata,
 } from "../types/IChatTurn.js";
@@ -306,6 +307,7 @@ export const chatTurnRepository = {
     skillsRead?: SkillReadMetadata[],
     reply?: StoredReply | null,
     replyEmissions?: Record<string, string>,
+    developerSkillsUsed?: DeveloperSkillUse[],
   ) {
     const result = await ChatTurn.updateOne(
       {
@@ -323,6 +325,7 @@ export const chatTurnRepository = {
           ...(skillsRead !== undefined ? { skillsRead } : {}),
           ...(reply !== undefined ? { reply } : {}),
           ...(replyEmissions !== undefined ? { replyEmissions } : {}),
+          ...(developerSkillsUsed !== undefined ? { developerSkillsUsed } : {}),
         },
       },
     );

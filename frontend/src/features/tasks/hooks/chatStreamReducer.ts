@@ -61,6 +61,7 @@ interface ResultEnvelope {
   companionText?: string;
   interaction?: ConversationMessage["interaction"];
   proposal?: ConversationMessage["proposal"];
+  a2ui?: ConversationMessage["a2ui"];
   surface?: ConversationMessage["surface"];
   actionBindings?: ConversationMessage["actionBindings"];
   uiActionOutcomes?: ConversationMessage["uiActionOutcomes"];
@@ -143,6 +144,7 @@ export function projectMessage(
     ...(res?.resultRef ? { resultRef: res.resultRef } : {}),
     ...(replyLoadFailed ? { replyLoadFailed: true } : {}),
     ...(!effectiveReply && res?.proposal ? { proposal: res.proposal } : {}),
+    ...(!effectiveReply && res?.a2ui ? { a2ui: res.a2ui } : {}),
     ...(!effectiveReply && res?.surface ? { surface: res.surface } : {}),
     ...(!effectiveReply && res?.actionBindings
       ? { actionBindings: res.actionBindings }

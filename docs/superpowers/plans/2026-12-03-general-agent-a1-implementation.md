@@ -2,7 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** Proposed plan awaiting review. Spec A was approved by the user on 2026-12-03. No implementation is authorized until this A1 plan is approved. The execution-skill instruction above applies only after approval; it does not authorize delegation or execution now.
+**Status:** Approved and executed on 2026-12-03 (`feat/general-agent-a1`). Spec A and this A1 plan were approved by the user on 2026-12-03.
+
+**Authorized execution note (SSE proposal passthrough):** During Step 6.1 browser E2E (`agent-task-creation-live.spec.ts`), enabling live `turn.finished` SSE delivery for proposals (`conversationTurnService.ts` `finishWithProposal` flushing writer and forwarding `finalizedSnapshot`) exposed an existing omission in `frontend/src/features/tasks/hooks/chatStreamReducer.ts` (`ResultEnvelope` and `projectMessage` omitted `a2ui`), causing live Ask-mode proposals to render `"Unable to display the interactive interface."` until reload. A 2-line `a2ui` passthrough in `chatStreamReducer.ts` plus a unit test in `chatStreamReducer.test.ts` were added so live SSE task proposals render cleanly without waiting for page reload.
 
 **Goal:** Give every agent turn versioned general-purpose guidance, discoverable on-demand developer skills, and durable evidence of the exact developer documents used, while preserving existing authorization and interaction contracts.
 
@@ -21,7 +23,7 @@
 - Skill limits remain **10,000 characters/document** and **30,000 developer-skill characters/turn**, with unique-document/version accounting.
 - Do not increase the existing six provider rounds, forty model-requested tool attempts, or deadline/reserve limits.
 - No hot reload, skill editor, dynamic tool registration, new capability flag, new provider service, or production-data migration.
-- Use `.js` for relative backend imports and preserve frontend import direction. Product frontend code is unchanged in A1; browser test code may be added.
+- Use `.js` for relative backend imports and preserve frontend import direction. No React UI/component redesigns or new frontend endpoints in A1; browser test code and minimal bug-fixes required for existing live SSE regression tests (`chatStreamReducer.ts` `a2ui` passthrough) are kept strictly within bug-fix scope.
 - Keep credentials, real environment files, generated logs, and private data out of Git. Use disposable replica-set databases for transactional tests.
 - Follow repository verification: failing acceptance tests first, implementation, relevant tests/browser checks, lint, formatting, then build/type-check and required baseline.
 
@@ -751,15 +753,15 @@ docker stop orbit-a1-mongo
 
 ### A1 acceptance
 
-- [ ] A01: Every provider turn, including Ask, explicit proposal and continuation, receives current baseline guidance before request zero, without an extra provider round.
-- [ ] A02: `orbit-workspace` is discoverable/loadable on demand, UI guidance follows actual capability, and existing CRUD remains available from round zero.
-- [ ] A03: Activation is versioned; exact seeded evidence is validated through the existing request-bound gate; stale/missing/modified evidence cannot grant gated tools.
-- [ ] A04: Personal versions/IDs and prior history cannot impersonate developer guidance; permissions and confirmed-outcome rules remain unchanged.
-- [ ] A18 (A1 portion): Developer guidance contains contextual positive/negative suggested-message examples and supported-capability constraints; no unavailable bubble tool is advertised.
-- [ ] Audit: Internal developer string/hash versions are checkpointed with matching evidence before dispatch, retained across finish paths, and absent from personal badge/public DTOs.
-- [ ] Readiness: Missing/invalid mandatory baseline fails both deployed readiness paths; successful health responses and disabled-MCP behavior remain compatible.
-- [ ] General assistance: Direct answers/plans, focused material clarification, explicit drafts/writes, image/web choice and persona defaults meet the A1 provider checks.
-- [ ] Regression: Required automated, integration and personally observed browser checks pass, with exact results/gaps recorded.
+- [x] A01: Every provider turn, including Ask, explicit proposal and continuation, receives current baseline guidance before request zero, without an extra provider round.
+- [x] A02: `orbit-workspace` is discoverable/loadable on demand, UI guidance follows actual capability, and existing CRUD remains available from round zero.
+- [x] A03: Activation is versioned; exact seeded evidence is validated through the existing request-bound gate; stale/missing/modified evidence cannot grant gated tools.
+- [x] A04: Personal versions/IDs and prior history cannot impersonate developer guidance; permissions and confirmed-outcome rules remain unchanged.
+- [x] A18 (A1 portion): Developer guidance contains contextual positive/negative suggested-message examples and supported-capability constraints; no unavailable bubble tool is advertised.
+- [x] Audit: Internal developer string/hash versions are checkpointed with matching evidence before dispatch, retained across finish paths, and absent from personal badge/public DTOs.
+- [x] Readiness: Missing/invalid mandatory baseline fails both deployed readiness paths; successful health responses and disabled-MCP behavior remain compatible.
+- [x] General assistance: Direct answers/plans, focused material clarification, explicit drafts/writes, image/web choice and persona defaults meet the A1 provider checks.
+- [x] Regression: Required automated, integration and personally observed browser checks pass, with exact results/gaps recorded in `docs/superpowers/reviews/2026-12-03-agent-a1-evaluation.md`.
 
 ### Commit boundaries
 

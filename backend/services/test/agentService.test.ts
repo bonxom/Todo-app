@@ -121,12 +121,28 @@ describe("agent mode runner", () => {
     vi.restoreAllMocks();
     completionCreate.mockReset();
   });
-  it("includes short, relevant options guidance in the Ask mode prompt", async () => {
+  it("includes Ask preview invariant in system and short options guidance in seeded conversation skill", async () => {
     completionCreate.mockResolvedValueOnce(done);
     await agentService.chatWithMcp("Help", askContext, { mode: "ask" });
-    const systemMessage = completionCreate.mock.calls[0][0].messages[0];
-    expect(systemMessage.content).toContain(
-      "Ask one short, direct question in the user's language. Offer two to four relevant options. Use at most one sentence per option description when it helps the user decide. Keep tool names and jargon out of the question.",
+    const messages = completionCreate.mock.calls[0][0].messages as Array<{
+      role: string;
+      content: string | null;
+    }>;
+    const systemMessage = messages.find((m) => m.role === "system");
+    expect(systemMessage?.content).toContain(
+      "Ask mode never executes a business write before the user clicks Apply",
+    );
+    const baselineToolMsg = messages.find(
+      (m) =>
+        m.role === "tool" &&
+        typeof m.content === "string" &&
+        m.content.includes('"skillId":"conversation"'),
+    );
+    expect(baselineToolMsg).toBeDefined();
+    const baselineText = JSON.parse(baselineToolMsg!.content!).text as string;
+    expect(baselineText).toContain("Offer **2–4 concrete, distinct options**");
+    expect(baselineText).toContain(
+      "keeping tool names and internal jargon out of the question",
     );
   });
 
@@ -158,7 +174,12 @@ describe("agent mode runner", () => {
     expect(read).toHaveBeenCalledTimes(1);
     expect(completionCreate).toHaveBeenCalledTimes(1);
     const results = saved.filter((message) => message.role === "tool");
-    expect(results).toHaveLength(4);
+    expect(
+      results.filter((message) =>
+        ["read1", "ask1", "read2"].includes(message.tool_call_id),
+      ),
+    ).toHaveLength(3);
+    expect(results).toHaveLength(5);
     expect(
       results.find((message) => message.tool_call_id === "ask1")?.content,
     ).toContain("question_displayed");
@@ -635,5 +656,86 @@ describe("Automatic task proposal selection", () => {
     );
     expect(exposedTools).toContain("orbit_update_task");
     expect(updateTask).toHaveBeenCalledOnce();
+  });
+
+  it("keeps behavioral guidance and persona in seeded conversation skill rather than system prompt", async () => {
+    completionCreate.mockResolvedValueOnce({
+      choices: [
+        {
+          message: {
+            role: "assistant",
+            content:
+              "A closure retains access to its outer lexical scope after the outer function returns.",
+          },
+        },
+      ],
+    });
+    const answer = await agentService.chatWithMcp(
+      "Explain closures",
+      askContext,
+      { mode: "ask" },
+    );
+    expect(answer).toContain("closure");
+    const payload = completionCreate.mock.calls[0][0];
+    const system = payload.messages.find(
+      (m: { role: string }) => m.role === "system",
+    ).content as string;
+    const toolResults = payload.messages
+      .filter((m: { role: string }) => m.role === "tool")
+      .map((m: { content: string }) => JSON.parse(m.content));
+    const baseline = toolResults.find(
+      (r: { skillId?: string; text?: string }) =>
+        r.skillId === "conversation" && r.text,
+    );
+    expect(system).not.toContain(
+      "Respond in a helpful, concise, and courteous classical Vietnamese",
+    );
+    expect(system).not.toContain(
+      "When the turn intent is task_proposal or the user explicitly asks to plan",
+    );
+    expect(system).not.toContain("proactively consider A2UI");
+    expect(system).toContain("Available developer skills (server metadata):");
+    expect(baseline?.text).toContain('"tại hạ"');
+    expect(baseline?.text).toContain('"thí chủ"');
+    expect(baseline?.text).toContain('"Ní hảo"');
+    expect(baseline?.text).toContain("Plan four weeks of React study.");
+    expect(baseline?.text).toContain("Explain how cache invalidation works");
+    expect(baseline?.text).toContain("Preview the deadline changes");
+    const exposedToolNames = payload.tools.map(
+      (t: { function: { name: string } }) => t.function.name,
+    );
+    expect(exposedToolNames).not.toContain("suggest_replies");
+    expect(JSON.stringify(payload.messages)).not.toContain(
+      "must call suggest_replies",
+    );
+  });
+
+  it("executes clear Auto task creation without requiring orbit-workspace and omits unconditional plan-to-proposal directives", async () => {
+    const create = vi
+      .spyOn(taskWriteService, "create")
+      .mockResolvedValueOnce({ task: {} } as never);
+    completionCreate
+      .mockImplementationOnce(async (payload) => {
+        const system = payload.messages[0].content as string;
+        expect(system).not.toContain(
+          "When the turn intent is task_proposal or the user explicitly asks to plan",
+        );
+        const grillDef = payload.tools.find(
+          (t: { function: { name: string } }) =>
+            t.function.name === "grill_user",
+        );
+        expect(grillDef.function.description).not.toContain(
+          "Offer two to four relevant options. Use at most one sentence",
+        );
+        return response(call("auto-create", "orbit_create_task", createArgs));
+      })
+      .mockResolvedValueOnce(done);
+
+    await expect(
+      agentService.chatWithMcp("Create task Test", askContext, {
+        mode: "auto",
+      }),
+    ).resolves.toBe("Done");
+    expect(create).toHaveBeenCalledOnce();
   });
 });

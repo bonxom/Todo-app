@@ -1,13 +1,13 @@
 # Personal Skills Architecture & Operational Reference
 
-Ngày cập nhật: 2026-11-06.
-Tham chiếu: `docs/superpowers/specs/2026-11-06-personal-skills.md`, `docs/superpowers/plans/2026-11-06-personal-skills.md`.
+Ngày cập nhật: 2026-12-03.
+Tham chiếu: `docs/superpowers/specs/2026-11-06-personal-skills.md`, `docs/superpowers/plans/2026-11-06-personal-skills.md`, `docs/superpowers/specs/2026-12-03-general-agent-conversation-design.md`.
 
 ## 1. Ba lớp tách biệt (Three-Tier Separation)
 
-1. **System & Server Rules**: Cấu hình server và prompt nền của Orbit, luôn áp dụng trước mọi chỉ dẫn khác. Trusted specialist tools và chính sách bảo mật thuộc quyền kiểm soát của server.
-2. **Personal Skills**: Tài liệu Markdown do chủ tài khoản tạo và sở hữu tại `/agent/skills`. Chỉ là advisory context cho model; tuyệt đối **không** cấp thêm quyền tools, database hay bypass security policies.
-3. **Templates**: Các mẫu read-only do nhà phát triển biên tập trong `backend/skills/templates/` (ví dụ: IELTS, Gym). User chủ động xem trước và nhập bản sao độc lập vào thư viện cá nhân.
+1. **System & Server Rules**: Cấu hình server, kiểm tra quyền/ownership và prompt bất biến của Orbit, luôn áp dụng trước mọi chỉ dẫn khác.
+2. **Developer Skills (Trusted code-owned catalog)**: Tài liệu hướng dẫn hành vi, workflow và A2UI do maintainer quản lý trong `backend/skills/content/` (`conversation` `activation: "always"`, `orbit-workspace` và `ui-composition` `activation: "on_demand"`). Dùng `load_skill` / `read_skill_document`, version là SHA-256 hash, nạp cố định theo restart server, và lưu kiểm toán nội bộ ở `ChatTurn.developerSkillsUsed` (tách biệt hoàn toàn khỏi `skillsRead`, không hiển thị lên `SkillReadBadge` hoặc public API).
+3. **Personal Skills & Templates**: Tài liệu Markdown do chủ tài khoản tạo tại `/agent/skills` (qua `/api/ai/skills`) và mẫu read-only trong `backend/skills/templates/` (ví dụ: IELTS, Gym). Chỉ là advisory context cho model (`list_skills`/`read_skill`, số nguyên version); tuyệt đối **không** cấp thêm quyền tools, database, mạo danh developer skills (`conversation`, `orbit-workspace`, `ui-composition`), hay bypass security policies.
 
 ## 2. API Quản lý Kỹ năng Cá nhân (`/api/ai/skills` & `/api/ai/skill-templates`)
 
