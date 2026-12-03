@@ -16,7 +16,12 @@ import {
   replyPresentationService,
   terminalReplyNotification,
 } from "../services/replyPresentationService.js";
-import { publicSuggestedReplies } from "../services/agentSuggestedReplyService.js";
+import {
+  publicSuggestedReplies,
+  suggestedReplyPublication,
+  recordSuggestionPublication,
+  type SuggestionPublication,
+} from "../services/agentSuggestedReplyService.js";
 import type {
   ChatEventInput,
   ChatStreamEvent,
@@ -698,7 +703,9 @@ export const chatStreamRepository = {
     outcome: TurnOutcome,
   ): Promise<TurnSnapshot> {
     let transitioned = false;
+    let publication: SuggestionPublication | undefined;
     const snapshot = await mongoose.connection.transaction(async (session) => {
+      publication = undefined;
       const prev = await ChatTurn.findById(turnId)
         .select("status")
         .session(session)
@@ -711,9 +718,18 @@ export const chatStreamRepository = {
         "interrupted",
       ];
       transitioned = Boolean(prev && !terminalStatuses.includes(prev.status));
-      return this.finishInSession(turnId, executionToken, outcome, session);
+      return this.finishInSession(
+        turnId,
+        executionToken,
+        outcome,
+        session,
+        (decision) => {
+          publication = decision;
+        },
+      );
     });
     if (transitioned) {
+      if (publication) recordSuggestionPublication(publication);
       this.postFinishNotification(turnId, outcome, snapshot);
     }
     return snapshot;
@@ -724,6 +740,7 @@ export const chatStreamRepository = {
     executionToken: string,
     outcome: TurnOutcome,
     session: mongoose.ClientSession,
+    onSuggestionPublication?: (decision: SuggestionPublication) => void,
   ): Promise<TurnSnapshot> {
     const turn = await ChatTurn.findOne({ _id: turnId }).session(session);
     if (!turn) {
@@ -746,13 +763,11 @@ export const chatStreamRepository = {
     }
 
     // Stop/deadline wins over a completion that has not committed yet.
-    let stopOrDeadlineWon = false;
     if (
       outcome.status === "completed" &&
       (turn.status === "stopping" ||
         (turn.deadlineAt && turn.deadlineAt.getTime() <= Date.now()))
     ) {
-      stopOrDeadlineWon = true;
       const status =
         turn.stopReason === "deadline" ||
         (turn.deadlineAt && turn.deadlineAt.getTime() <= Date.now())
@@ -827,21 +842,19 @@ export const chatStreamRepository = {
     if (outcome.uiSurface !== undefined) turn.uiSurface = outcome.uiSurface;
     if (outcome.proposalId) turn.proposalId = outcome.proposalId;
 
-    const candidateSuggestions =
-      stopOrDeadlineWon ||
-      outcome.status !== "completed" ||
-      Boolean(outcome.proposalId)
-        ? null
-        : outcome.suggestedReplies !== undefined
-          ? outcome.suggestedReplies
-          : turn.suggestedReplies;
-    const publishedSuggestions = publicSuggestedReplies(
+    const publication = suggestedReplyPublication(
       {
         ...(turn.toObject() as IChatTurn),
-        suggestedReplies: candidateSuggestions,
+        suggestedReplies:
+          outcome.status !== "completed"
+            ? (outcome.suggestedReplies ?? turn.suggestedReplies)
+            : outcome.suggestedReplies !== undefined
+              ? outcome.suggestedReplies
+              : turn.suggestedReplies,
       },
       presentedReply,
     );
+    const publishedSuggestions = publication.suggestedReplies;
     turn.suggestedReplies = publishedSuggestions ?? null;
 
     const { suggestedReplies: _staleOutcomeSuggestions, ...restOutcomeResult } =
@@ -997,6 +1010,7 @@ export const chatStreamRepository = {
       { session },
     );
 
+    onSuggestionPublication?.(publication);
     return toSnapshot(turn.toObject() as unknown as IChatTurn);
   },
 };

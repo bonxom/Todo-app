@@ -1,8 +1,20 @@
 # A2 Suggested Replies Implementation Plan
 
+## Review follow-up — 2026-12-04
+
+Authorized after the A2 validation review. This is a bounded correction to A2, not an A3–A5 implementation plan.
+
+1. Add failing integration assertions for committed suggestion publication/suppression diagnostics, duplicate/stale finish calls, and clarification clearing. Reuse the existing policy, metrics sink and disposable Mongo harness.
+2. Add low-cardinality publication/suppression metrics. Record terminal decisions only after a successful fenced transaction; record runtime clearing in the existing agent metrics. Do not log suggested text, alter persisted/public contracts or add storage.
+3. Replace the A2 screenshot directory with Playwright's per-test output path. Verify the existing browser scenarios and generated artifacts; no extra unit test for the path plumbing.
+4. Correct the focused Playwright command to `pnpm exec playwright test ...` and document fixture prerequisites/full-suite gaps honestly. Complete any available provider checks without claiming blocked cases passed.
+5. Run focused red/green, complete package tests, the enabled/disabled A2 browser suites, lint, format, builds and `git diff --check`. Update the A2 review with exact results and remaining blockers. Commit this follow-up separately and push `feat/general-agent-a2`.
+
+Acceptance: publication counts follow committed outcomes (including stop/deadline), stale/repeated finishes do not count again, suppression reasons contain no user text, screenshots stay in test artifacts, ordinary chat and Ask/Auto contracts remain unchanged. External provider/fixture blockers remain explicit acceptance gaps.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** Implemented on `feat/general-agent-a2` and verified in the [A2 evaluation and review](../reviews/2026-12-03-agent-a2-evaluation.md) (remaining real-provider `SR-4b #3` and `SR-5`–`SR-9` blocked by external DeepSeek `402 insufficient_balance_error`). A3–A5 and Document Reading remain unstarted.
+**Status:** Implemented on `feat/general-agent-a2`; acceptance remains incomplete pending the real-provider and broader E2E gaps recorded in the [A2 evaluation and review](../reviews/2026-12-03-agent-a2-evaluation.md). The 2026-12-04 review follow-up corrects diagnostics, recovery cleanup and portable browser artifacts. A3–A5 and Document Reading remain unstarted.
 
 **Goal:** Let the agent publish useful suggested next messages and let users send their visible text through ordinary chat, with durable history and reliable streaming/reload behavior.
 
@@ -535,7 +547,7 @@ CHAT_SUGGESTED_REPLIES_ENABLED=true pnpm exec tsx test/helpers/agentTaskCreation
 From `frontend/`, while that harness is running:
 
 ```bash
-VITE_SERVER_URL=http://127.0.0.1:3011 pnpm run test:e2e -- e2e/agent-suggested-replies-live.spec.ts --workers=1
+VITE_SERVER_URL=http://127.0.0.1:3011 pnpm exec playwright test e2e/agent-suggested-replies-live.spec.ts --workers=1
 ```
 
 The harness writes `/tmp/orbit_agent_browser_harness.json` and uses its existing API/provider setup. Missing fixture services are blockers, not passing skips. Ensure Vite is not reusing a task-owned instance with a different API URL. Stop only task-owned processes with their normal cleanup after verification.
@@ -622,7 +634,7 @@ Package/browser checks before lint/format/build:
 
 ```bash
 pnpm test
-VITE_SERVER_URL=http://127.0.0.1:3011 pnpm run test:e2e -- e2e/agent-suggested-replies-live.spec.ts --workers=1
+VITE_SERVER_URL=http://127.0.0.1:3011 pnpm exec playwright test e2e/agent-suggested-replies-live.spec.ts --workers=1
 pnpm run test:e2e
 pnpm run lint
 pnpm run format:check

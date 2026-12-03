@@ -69,7 +69,10 @@ import type {
 } from "../types/A2UI/IUiForm.js";
 import { UI_INTERACTIVE_V2_CATALOG_ID } from "../types/A2UI/IUiForm.js";
 import { isSuggestedRepliesEnabled } from "../config/suggestedReplies.js";
-import { suggestRepliesTool } from "./agentSuggestedReplyService.js";
+import {
+  suggestRepliesTool,
+  type SuggestionSuppressionReason,
+} from "./agentSuggestedReplyService.js";
 import { parseSuggestRepliesInput } from "../validations/suggestedReplyValidation.js";
 import type { SuggestedReplies } from "../types/ISuggestedReplies.js";
 import type { SurfaceSpec } from "../types/A2UI/IUiSurface.js";
@@ -330,6 +333,10 @@ export const agentService = {
       suggestion_generated_count: number;
       suggestion_replaced_count: number;
       suggestion_invalid_count: number;
+      suggestion_suppressed_count: number;
+      suggestion_suppression_reasons: Partial<
+        Record<SuggestionSuppressionReason, number>
+      >;
       developer_skills?: DeveloperSkillUse[];
     } = {
       provider_rounds: 0,
@@ -340,6 +347,8 @@ export const agentService = {
       suggestion_generated_count: 0,
       suggestion_replaced_count: 0,
       suggestion_invalid_count: 0,
+      suggestion_suppressed_count: 0,
+      suggestion_suppression_reasons: {},
     };
     let server: McpServer | undefined;
     let mcpClient: Client | undefined;
@@ -594,6 +603,14 @@ ${webSearchInstruction}`,
       let replyRevision = memory.replyRevision ?? 0;
       let developerSkillsUsed: DeveloperSkillUse[] | undefined;
       let suggestedReplies: SuggestedReplies | null | undefined;
+      const clearSuggestedReplies = (reason: SuggestionSuppressionReason) => {
+        if (suggestedReplies) {
+          metrics.suggestion_suppressed_count++;
+          metrics.suggestion_suppression_reasons[reason] =
+            (metrics.suggestion_suppression_reasons[reason] ?? 0) + 1;
+        }
+        suggestedReplies = null;
+      };
       const commitBlockProgressive = async (
         storedBlock: StoredReplyBlock,
         toolCallId: string,
@@ -624,7 +641,7 @@ ${webSearchInstruction}`,
           suggestedReplies,
         );
       const showMenu = async (interaction: AgentInteraction) => {
-        suggestedReplies = null;
+        clearSuggestedReplies("clarification");
         const completed = completeMenuMessages(
           messages.slice(historyLength),
           interaction,
@@ -912,7 +929,7 @@ ${webSearchInstruction}`,
                 { ...args, resource: "changes" },
                 context.user,
               );
-              suggestedReplies = null;
+              clearSuggestedReplies("editable_ui");
               messages.push({
                 role: "tool",
                 tool_call_id: toolCall.id,
@@ -1121,7 +1138,7 @@ ${webSearchInstruction}`,
               },
             });
             if (interactiveSurface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID) {
-              suggestedReplies = null;
+              clearSuggestedReplies("editable_ui");
             }
             messages.push({
               role: "tool",
@@ -1314,7 +1331,7 @@ ${webSearchInstruction}`,
               emittedBlock?.kind === "ui" &&
               emittedBlock.surface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID
             ) {
-              suggestedReplies = null;
+              clearSuggestedReplies("editable_ui");
             }
             const alreadyCommitted = Boolean(prevEmissions[toolCall.id]);
             if (emittedBlock && !alreadyCommitted) {
@@ -1565,7 +1582,7 @@ ${webSearchInstruction}`,
                 summary: getToolSummary(name, "succeeded"),
               },
             });
-            suggestedReplies = null;
+            clearSuggestedReplies("proposal");
             messages.push({
               role: "tool",
               tool_call_id: toolCall.id,
@@ -1857,7 +1874,7 @@ ${webSearchInstruction}`,
                   { resource: "changes", commands },
                   context.user,
                 );
-                suggestedReplies = null;
+                clearSuggestedReplies("editable_ui");
                 for (const call of pendingCalls(
                   messages.slice(historyLength),
                 )) {

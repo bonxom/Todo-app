@@ -3,6 +3,7 @@ import { isSuggestedRepliesEnabled } from "../../config/suggestedReplies.js";
 import { parseSuggestRepliesInput } from "../../validations/suggestedReplyValidation.js";
 import {
   publicSuggestedReplies,
+  suggestedReplyPublication,
   suggestRepliesTool,
 } from "../agentSuggestedReplyService.js";
 import { UI_COMPOSITION_CATALOG_ID } from "../../types/A2UI/IUiSurface.js";
@@ -14,6 +15,61 @@ describe("suggested reply config, validation, tool, and publication policy", () 
   afterEach(() => {
     vi.unstubAllEnvs();
   });
+
+  it.each([
+    { label: "disabled", flag: "false", turn: {}, reason: "disabled" },
+    {
+      label: "incomplete",
+      turn: { status: "failed" as const },
+      reason: "incomplete",
+    },
+    { label: "proposal", turn: { proposalId: "proposal" }, reason: "proposal" },
+    {
+      label: "clarification",
+      envelope: { interaction: {} },
+      reason: "clarification",
+    },
+    {
+      label: "editable UI",
+      envelope: { surface: { a2ui: { catalogId: UI_WORKSPACE_CATALOG_ID } } },
+      reason: "editable_ui",
+    },
+    { label: "empty answer", turn: { response: "" }, reason: "empty_answer" },
+    {
+      label: "invalid metadata",
+      turn: {
+        suggestedReplies: {
+          version: 1 as const,
+          replies: [{ text: "Bad\nline" }],
+        },
+      },
+      reason: "invalid_metadata",
+    },
+    {
+      label: "no candidate",
+      turn: { suggestedReplies: null },
+      reason: "no_candidate",
+    },
+  ])(
+    "explains $label suppression without returning candidate text",
+    ({ flag, turn, envelope, reason }) => {
+      vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", flag ?? "true");
+      expect(
+        suggestedReplyPublication(
+          {
+            status: "completed",
+            response: "Answer",
+            suggestedReplies: {
+              version: 1,
+              replies: [{ text: "Private wording" }],
+            },
+            ...turn,
+          },
+          envelope,
+        ),
+      ).toEqual({ suppressionReason: reason });
+    },
+  );
 
   it("defaults CHAT_SUGGESTED_REPLIES_ENABLED to false", () => {
     delete process.env.CHAT_SUGGESTED_REPLIES_ENABLED;

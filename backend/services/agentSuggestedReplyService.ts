@@ -132,25 +132,42 @@ export const suggestRepliesTool: ChatCompletionTool = {
   },
 };
 
-export function publicSuggestedReplies(
+export type SuggestionSuppressionReason =
+  | "no_candidate"
+  | "disabled"
+  | "incomplete"
+  | "proposal"
+  | "clarification"
+  | "editable_ui"
+  | "empty_answer"
+  | "invalid_metadata";
+
+export type SuggestionPublication = {
+  suggestedReplies?: SuggestedReplies;
+  suppressionReason?: SuggestionSuppressionReason;
+};
+
+export function suggestedReplyPublication(
   turn: SuggestionTurn,
   envelope?: SuggestionEnvelope,
-): SuggestedReplies | undefined {
-  if (!isSuggestedRepliesEnabled()) return undefined;
-  if (turn.status !== "completed") return undefined;
+): SuggestionPublication {
+  if (turn.suggestedReplies == null)
+    return { suppressionReason: "no_candidate" };
+  if (!isSuggestedRepliesEnabled()) return { suppressionReason: "disabled" };
+  if (turn.status !== "completed") return { suppressionReason: "incomplete" };
   if (
     turn.intent === "task_proposal" ||
     Boolean(turn.proposalId) ||
     Boolean(turn.proposalResolution) ||
     Boolean(envelope?.proposal)
   ) {
-    return undefined;
+    return { suppressionReason: "proposal" };
   }
   if (
     turn.interactions?.some((item) => item.status === "pending") ||
     Boolean(envelope?.interaction)
   ) {
-    return undefined;
+    return { suppressionReason: "clarification" };
   }
   if (
     isEditableOrProposalSurface(turn.uiSurface) ||
@@ -158,7 +175,7 @@ export function publicSuggestedReplies(
     hasEditableOrProposalBlock(turn.reply) ||
     hasEditableOrProposalBlock(envelope?.reply)
   ) {
-    return undefined;
+    return { suppressionReason: "editable_ui" };
   }
 
   const hasAnswer = Boolean(
@@ -170,7 +187,7 @@ export function publicSuggestedReplies(
     replyHasAnswerContent(turn.reply) ||
     replyHasAnswerContent(envelope?.reply),
   );
-  if (!hasAnswer) return undefined;
+  if (!hasAnswer) return { suppressionReason: "empty_answer" };
 
   const rawSuggested =
     turn.suggestedReplies &&
@@ -181,5 +198,29 @@ export function publicSuggestedReplies(
       ? (turn.suggestedReplies as { toObject: () => unknown }).toObject()
       : turn.suggestedReplies;
   const parsed = suggestedRepliesSchema.safeParse(rawSuggested);
-  return parsed.success ? parsed.data : undefined;
+  return parsed.success
+    ? { suggestedReplies: parsed.data }
+    : { suppressionReason: "invalid_metadata" };
+}
+
+export function publicSuggestedReplies(
+  turn: SuggestionTurn,
+  envelope?: SuggestionEnvelope,
+): SuggestedReplies | undefined {
+  return suggestedReplyPublication(turn, envelope).suggestedReplies;
+}
+
+// Called after terminal commit only; projections must remain side-effect free.
+export function recordSuggestionPublication(
+  decision: SuggestionPublication,
+): void {
+  if (decision.suppressionReason === "no_candidate") return;
+  console.info({
+    event: "suggested_reply_publication_metrics",
+    suggestion_published_count: decision.suggestedReplies ? 1 : 0,
+    suggestion_suppressed_count: decision.suggestedReplies ? 0 : 1,
+    ...(decision.suppressionReason
+      ? { suggestion_suppression_reason: decision.suppressionReason }
+      : {}),
+  });
 }

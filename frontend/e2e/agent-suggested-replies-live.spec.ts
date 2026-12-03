@@ -1,9 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import path from "node:path";
-
-const SCRATCH_DIR =
-  "/home/bonxom/.gemini/antigravity-cli/brain/9b93bdde-8a74-45db-8b48-56a74e8a3742/scratch";
+import { existsSync, readFileSync } from "node:fs";
 
 interface SavedHarness {
   token?: string;
@@ -156,9 +152,8 @@ async function assertLayoutAndTargets(
 }
 
 function captureScreenshot(page: Page, name: string) {
-  mkdirSync(SCRATCH_DIR, { recursive: true });
   return page.screenshot({
-    path: path.join(SCRATCH_DIR, `${name}.png`),
+    path: test.info().outputPath(`${name}.png`),
     fullPage: false,
   });
 }

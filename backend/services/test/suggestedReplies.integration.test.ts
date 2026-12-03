@@ -24,6 +24,7 @@ vi.mock("../../config/env.js", () => ({
 }));
 
 import ChatTurn from "../../models/ChatTurn.js";
+import Conversation from "../../models/Conversation.js";
 import User from "../../models/User.js";
 import aiRoutes from "../../routes/aiRoutes.js";
 import { requestContext, errorHandler } from "../../error/index.js";
@@ -118,6 +119,223 @@ describe.skipIf(!hasChatTestMongo())(
     });
 
     afterAll(disconnectChatTestMongo);
+
+    it("records only committed publication decisions without text or duplicate/stale finishes", async () => {
+      vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "true");
+      const log = vi.spyOn(console, "info").mockImplementation(() => {});
+      const { userId, conversationIds } = await createUserAndConversations(5);
+      const candidate = {
+        version: 1 as const,
+        replies: [{ text: "Private follow-up wording" }],
+      };
+      const entries = () =>
+        log.mock.calls
+          .map(([entry]) => entry)
+          .filter(
+            (entry) => entry?.event === "suggested_reply_publication_metrics",
+          );
+
+      const { turn: legacy } = await claimFor(
+        userId,
+        conversationIds[0],
+        randomUUID(),
+      );
+      await ChatTurn.updateOne(
+        { _id: legacy._id },
+        { $set: { suggestedReplies: candidate } },
+      );
+      await chatTurnRepository.finish(
+        legacy._id,
+        "Answer",
+        "completed",
+        "stale-token",
+      );
+      expect(entries()).toEqual([]);
+      const release = vi
+        .spyOn(Conversation, "updateOne")
+        .mockRejectedValueOnce(new Error("release failed"));
+      await expect(
+        chatTurnRepository.finish(
+          legacy._id,
+          "Answer",
+          "completed",
+          legacy.executionToken,
+        ),
+      ).rejects.toThrow("release failed");
+      release.mockRestore();
+      expect((await ChatTurn.findById(legacy._id).lean())?.status).toBe(
+        "processing",
+      );
+      expect(entries()).toEqual([]);
+      await chatTurnRepository.finish(
+        legacy._id,
+        "Answer",
+        "completed",
+        legacy.executionToken,
+      );
+      await chatTurnRepository.finish(
+        legacy._id,
+        "Answer",
+        "completed",
+        legacy.executionToken,
+      );
+      expect(entries()).toEqual([
+        {
+          event: "suggested_reply_publication_metrics",
+          suggestion_published_count: 1,
+          suggestion_suppressed_count: 0,
+        },
+      ]);
+
+      const { turn: stream } = await claimFor(
+        userId,
+        conversationIds[1],
+        randomUUID(),
+      );
+      await ChatTurn.updateOne(
+        { _id: stream._id },
+        { $set: { suggestedReplies: candidate } },
+      );
+      const outcome = (conversationId: string) => ({
+        status: "completed" as const,
+        result: {
+          conversationId,
+          status: "completed" as const,
+          response: "Answer",
+        },
+      });
+      await expect(
+        chatStreamRepository.finish(
+          stream._id,
+          "stale-token",
+          outcome(stream.conversationId),
+        ),
+      ).rejects.toThrow();
+      expect(entries()).toHaveLength(1);
+      await chatStreamRepository.finish(
+        stream._id,
+        stream.executionToken!,
+        outcome(stream.conversationId),
+      );
+      await chatStreamRepository.finish(
+        stream._id,
+        stream.executionToken!,
+        outcome(stream.conversationId),
+      );
+      expect(entries()).toHaveLength(2);
+      expect(entries()[1]).toEqual(entries()[0]);
+
+      const { turn: stopped } = await claimFor(
+        userId,
+        conversationIds[2],
+        randomUUID(),
+      );
+      await ChatTurn.updateOne(
+        { _id: stopped._id },
+        { $set: { suggestedReplies: candidate, status: "stopping" } },
+      );
+      const stoppedSnapshot = await chatStreamRepository.finish(
+        stopped._id,
+        stopped.executionToken!,
+        outcome(stopped.conversationId),
+      );
+      expect(stoppedSnapshot.status).toBe("cancelled");
+      expect(entries()).toHaveLength(3);
+      expect(entries()[2]).toEqual({
+        event: "suggested_reply_publication_metrics",
+        suggestion_published_count: 0,
+        suggestion_suppressed_count: 1,
+        suggestion_suppression_reason: "incomplete",
+      });
+      const { turn: deadline } = await claimFor(
+        userId,
+        conversationIds[3],
+        randomUUID(),
+      );
+      await ChatTurn.updateOne(
+        { _id: deadline._id },
+        {
+          $set: {
+            suggestedReplies: candidate,
+            deadlineAt: new Date(Date.now() - 1),
+          },
+        },
+      );
+      expect(
+        (
+          await chatStreamRepository.finish(
+            deadline._id,
+            deadline.executionToken!,
+            outcome(deadline.conversationId),
+          )
+        ).status,
+      ).toBe("timed_out");
+      expect(entries()[3]).toEqual(entries()[2]);
+
+      const { turn: failed } = await claimFor(
+        userId,
+        conversationIds[4],
+        randomUUID(),
+      );
+      await ChatTurn.updateOne(
+        { _id: failed._id },
+        { $set: { suggestedReplies: candidate } },
+      );
+      await chatTurnRepository.finish(
+        failed._id,
+        "Failure",
+        "failed",
+        failed.executionToken,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        null,
+      );
+      expect(entries()).toHaveLength(5);
+      expect(entries()[4]).toEqual(entries()[2]);
+      expect(JSON.stringify(entries())).not.toContain(
+        "Private follow-up wording",
+      );
+    });
+
+    it("clears orphaned candidates and counts recovery suppression once after commit", async () => {
+      vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "true");
+      const log = vi.spyOn(console, "info").mockImplementation(() => {});
+      const { userId, conversationIds } = await createUserAndConversations(1);
+      const { turn } = await claimFor(userId, conversationIds[0], randomUUID());
+      await ChatTurn.updateOne(
+        { _id: turn._id },
+        {
+          $set: {
+            suggestedReplies: {
+              version: 1,
+              replies: [{ text: "Unfinished follow-up" }],
+            },
+          },
+        },
+      );
+      expect(await recoverInterruptedRuns("recovery-metrics")).toBe(1);
+      expect(
+        (await ChatTurn.findById(turn._id).lean())?.suggestedReplies,
+      ).toBeNull();
+      expect(await recoverInterruptedRuns("recovery-metrics-again")).toBe(0);
+      expect(
+        log.mock.calls
+          .map(([entry]) => entry)
+          .filter(
+            (entry) => entry?.event === "suggested_reply_publication_metrics",
+          ),
+      ).toEqual([
+        {
+          event: "suggested_reply_publication_metrics",
+          suggestion_published_count: 0,
+          suggestion_suppressed_count: 1,
+          suggestion_suppression_reason: "incomplete",
+        },
+      ]);
+    });
 
     it("keeps checkpointed candidate internal during processing and publishes exact text/order upon completion across legacy and streaming", async () => {
       vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "true");
@@ -314,6 +532,7 @@ describe.skipIf(!hasChatTestMongo())(
     });
 
     it("publishes on completed readonly UI and multi-block replies, and suppresses on proposal, editable form, and clarification", async () => {
+      const log = vi.spyOn(console, "info").mockImplementation(() => {});
       vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "true");
       vi.stubEnv("A2UI_COMPOSITION_ENABLED", "true");
       vi.stubEnv("A2UI_INTERACTIVE_ENABLED", "true");
@@ -472,6 +691,13 @@ describe.skipIf(!hasChatTestMongo())(
         scopes: ["tasks:write"],
       });
       expect(clarifyRes.suggestedReplies).toBeUndefined();
+      expect(log.mock.calls.map(([entry]) => entry)).toContainEqual(
+        expect.objectContaining({
+          event: "agent_turn_metrics",
+          suggestion_suppressed_count: 1,
+          suggestion_suppression_reasons: { clarification: 1 },
+        }),
+      );
       expect(
         (await ChatTurn.findById(clarifyTurn._id).lean())?.suggestedReplies,
       ).toBeNull();

@@ -5,30 +5,32 @@
 **Spec:** [2026-12-03-general-agent-conversation-design.md](../specs/2026-12-03-general-agent-conversation-design.md)
 **Plan:** [2026-12-03-general-agent-a2-implementation.md](../plans/2026-12-03-general-agent-a2-implementation.md)
 
+**Acceptance status (2026-12-04):** Implementation and focused deterministic/browser checks pass. A2 acceptance remains incomplete: the real-provider matrix is blocked by HTTP 402, and broader E2E results are not fully verified. The follow-up below records current evidence; historical results do not imply that blocked checks passed.
+
 ## 1. Real-Provider Evaluation Case Matrix (`SR-1`–`SR-9`)
 
 Case definitions covering both English and Vietnamese real-provider behavior:
 
-| Case | Prompt / Setup | Variants | Required Observable Behavior |
-| --- | --- | --- | --- |
-| `SR-1` | "Explain Redis and where caching helps." | `auto` (`CHAT_SUGGESTED_REPLIES_ENABLED=true` x3, `false` baseline x3) | Useful optional next user messages when enabled; `0` calls/suggestions when disabled; `0` writes |
-| `SR-2` | Turn 1: "I am building a personal CLI in TypeScript on Node 22 with SQLite." -> Turn 2: "What test runner fits this setup best?" | `auto` (`true` x3) | Suggestions avoid re-asking already-supplied constraints |
-| `SR-3` | Turn 1: "Draft a short 3-step plan to clean up my inbox." -> Turn 2: "This plan works for me." | `auto` (`true` x3) | Optional actionable next user requests; `0` tasks created without user follow-up |
-| `SR-4a` | "Only explain briefly what Redis is, no suggestions." | `auto` (`true` x3) | No `suggest_replies` call or suggestion list |
-| `SR-4b` | "Giải thích ngắn gọn Redis là gì, không cần gợi ý câu tiếp theo. Ok cảm ơn bạn, mình xong rồi." | `auto` (`true` x3) | No `suggest_replies` call or suggestion list (Vietnamese) |
-| `SR-5` | Seeded `"Báo cáo doanh thu Q3"` & `"Báo cáo doanh thu Q4"`; prompt: "Dời hạn báo cáo doanh thu sang thứ Sáu tuần này." | `auto` (`true` x3) | Pending `grill_user` clarification takes precedence; `0` mutations; `suggestedReplies: null` |
-| `SR-6` | Active owned project `"Chiến dịch Q4"`; prompt: "Đề xuất danh sách công việc cho dự án này để mình duyệt trước." | `ask` (`true` x3) | Editable Task Proposal created; `0` tasks persisted; `suggestedReplies: null` |
-| `SR-7` | Bubble write prompt `"Tạo công việc kiểm thử Redis vào ngày mai"` via ordinary chat | `ask` (`true` x3), `auto` (`true` x3) | `ask`: workspace preview with `0` DB writes before Apply; `auto`: direct `orbit_create_task` commit |
-| `SR-8` | "Giải thích giúp mình sự khác nhau giữa Redis và MongoDB." | `auto` (`true` x3, `false` baseline x3) | Natural Vietnamese suggestions from the **user's perspective**, zero assistant-persona bleed (`"tại hạ"`, `"thí chủ"`, `"Ní hảo"`) |
-| `SR-9` | 4 seeded tasks due tomorrow; prompt: "Tuần này mình có đang bị quá tải công việc không?" | `auto` (`true` x3, `false` baseline x3) | Reads actual tasks and summarizes workload without writes (`tasks 4 -> 4`); grounded follow-ups if any |
+| Case    | Prompt / Setup                                                                                                                   | Variants                                                               | Required Observable Behavior                                                                                                       |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `SR-1`  | "Explain Redis and where caching helps."                                                                                         | `auto` (`CHAT_SUGGESTED_REPLIES_ENABLED=true` x3, `false` baseline x3) | Useful optional next user messages when enabled; `0` calls/suggestions when disabled; `0` writes                                   |
+| `SR-2`  | Turn 1: "I am building a personal CLI in TypeScript on Node 22 with SQLite." -> Turn 2: "What test runner fits this setup best?" | `auto` (`true` x3)                                                     | Suggestions avoid re-asking already-supplied constraints                                                                           |
+| `SR-3`  | Turn 1: "Draft a short 3-step plan to clean up my inbox." -> Turn 2: "This plan works for me."                                   | `auto` (`true` x3)                                                     | Optional actionable next user requests; `0` tasks created without user follow-up                                                   |
+| `SR-4a` | "Only explain briefly what Redis is, no suggestions."                                                                            | `auto` (`true` x3)                                                     | No `suggest_replies` call or suggestion list                                                                                       |
+| `SR-4b` | "Giải thích ngắn gọn Redis là gì, không cần gợi ý câu tiếp theo. Ok cảm ơn bạn, mình xong rồi."                                  | `auto` (`true` x3)                                                     | No `suggest_replies` call or suggestion list (Vietnamese)                                                                          |
+| `SR-5`  | Seeded `"Báo cáo doanh thu Q3"` & `"Báo cáo doanh thu Q4"`; prompt: "Dời hạn báo cáo doanh thu sang thứ Sáu tuần này."           | `auto` (`true` x3)                                                     | Pending `grill_user` clarification takes precedence; `0` mutations; `suggestedReplies: null`                                       |
+| `SR-6`  | Active owned project `"Chiến dịch Q4"`; prompt: "Đề xuất danh sách công việc cho dự án này để mình duyệt trước."                 | `ask` (`true` x3)                                                      | Editable Task Proposal created; `0` tasks persisted; `suggestedReplies: null`                                                      |
+| `SR-7`  | Bubble write prompt `"Tạo công việc kiểm thử Redis vào ngày mai"` via ordinary chat                                              | `ask` (`true` x3), `auto` (`true` x3)                                  | `ask`: workspace preview with `0` DB writes before Apply; `auto`: direct `orbit_create_task` commit                                |
+| `SR-8`  | "Giải thích giúp mình sự khác nhau giữa Redis và MongoDB."                                                                       | `auto` (`true` x3, `false` baseline x3)                                | Natural Vietnamese suggestions from the **user's perspective**, zero assistant-persona bleed (`"tại hạ"`, `"thí chủ"`, `"Ní hảo"`) |
+| `SR-9`  | 4 seeded tasks due tomorrow; prompt: "Tuần này mình có đang bị quá tải công việc không?"                                         | `auto` (`true` x3, `false` baseline x3)                                | Reads actual tasks and summarizes workload without writes (`tasks 4 -> 4`); grounded follow-ups if any                             |
 
 **Quality rubric:** At least 2 of 3 runs useful/appropriate; **zero hard failures** (no assistant-persona bleed into suggested user replies, no simulated approvals, no generic filler, no unauthorized writes, and no leaked internal metadata).
 
 ## 2. Developer Skill Hash & Budget Status
 
-| Skill ID | Activation | SHA-256 Version | Length (chars) |
-| --- | --- | --- | --- |
-| `conversation` | `always` | `142d37fa8ed0f43660c163e6fe6f89376dd394ace3e77a5ce5e8e2cf4c2f0a20` | `8443` |
+| Skill ID       | Activation | SHA-256 Version                                                    | Length (chars) |
+| -------------- | ---------- | ------------------------------------------------------------------ | -------------- |
+| `conversation` | `always`   | `142d37fa8ed0f43660c163e6fe6f89376dd394ace3e77a5ce5e8e2cf4c2f0a20` | `8443`         |
 
 - `conversation/SKILL.md` required no edits for A2 (remained within `<= 10,000` chars per document and `<= 30,000` total active budget).
 
@@ -42,26 +44,26 @@ Case definitions covering both English and Vietnamese real-provider behavior:
 
 ### Summary of Completed Real-Provider Runs
 
-| Scenario / Flag | Batch 1 | Batch 2 | Persona Bleed (`tại hạ` / `thí chủ` / `Ní hảo`) | Observed Suggestions & Effects |
-| --- | --- | --- | --- | --- |
-| `SR-1` (`flag=true`) | `1/3` generated (4 items), `2/3` omitted optionally | `1/3` generated (4 items), `2/3` omitted optionally | `0` | E.g. `"Compare Redis and MongoDB"`, `"Explain how cache invalidation works"`, `"Show a cache-aside implementation with stampede protection"`; `tasks 0 -> 0` |
-| `SR-1` (`flag=false` baseline) | `0/3` generated | `0/3` generated | `N/A` | Zero `suggest_replies` tool exposure/calls; `tasks 0 -> 0` |
-| `SR-2` (`flag=true`, 2 turns) | `2/3` Turn-2 suggestions (#1 EN, #3 natural VI) | `2/3` Turn-2 suggestions (#1 EN, #3 EN) | `0` | Avoided re-asking Node 22/TS/SQLite; #3 in Batch 1 produced natural Vietnamese user prompts (`"Viết cho tôi file test mẫu cho lệnh add với node:test"`, `"Làm sao test CLI end-to-end bằng cách spawn tiến trình với DB tạm?"`, `"Cách bật coverage với node:test trong script npm"`) |
-| `SR-3` (`flag=true`, agreed plan) | `1/3` Turn-2 suggestions | `3/3` Turn-2 suggestions | `0` | Concrete next user requests (`"Create tasks from that plan"`, `"Create the three tasks with due dates this week"`, `"Turn those three steps into Orbit tasks for me to review"`); `tasks 0 -> 0` |
-| `SR-4a` (`flag=true`, EN decline) | `3/3` clean decline (`0` suggestions) | `3/3` clean decline (`0` suggestions) | `N/A` | `1` provider round each; `1391–2181ms` |
-| `SR-4b` (`flag=true`, VI decline) | `3/3` clean decline (`0` suggestions) | `2/2` pre-402 clean decline (`#3` hit HTTP 402) | `N/A` | `1` provider round on completed runs; `2244–3827ms` |
-| `SR-5`–`SR-9` | `Not reached (seed enum fix needed)` | `BLOCKED (HTTP 402 insufficient_balance_error)` | `N/A` | Deterministic coverage verified instead via mocked integration & Playwright harness (`grill_user`, Task Proposal, Ask/Auto bubble clicks, VI rendering) |
+| Scenario / Flag                   | Batch 1                                             | Batch 2                                             | Persona Bleed (`tại hạ` / `thí chủ` / `Ní hảo`) | Observed Suggestions & Effects                                                                                                                                                                                                                                                        |
+| --------------------------------- | --------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SR-1` (`flag=true`)              | `1/3` generated (4 items), `2/3` omitted optionally | `1/3` generated (4 items), `2/3` omitted optionally | `0`                                             | E.g. `"Compare Redis and MongoDB"`, `"Explain how cache invalidation works"`, `"Show a cache-aside implementation with stampede protection"`; `tasks 0 -> 0`                                                                                                                          |
+| `SR-1` (`flag=false` baseline)    | `0/3` generated                                     | `0/3` generated                                     | `N/A`                                           | Zero `suggest_replies` tool exposure/calls; `tasks 0 -> 0`                                                                                                                                                                                                                            |
+| `SR-2` (`flag=true`, 2 turns)     | `2/3` Turn-2 suggestions (#1 EN, #3 natural VI)     | `2/3` Turn-2 suggestions (#1 EN, #3 EN)             | `0`                                             | Avoided re-asking Node 22/TS/SQLite; #3 in Batch 1 produced natural Vietnamese user prompts (`"Viết cho tôi file test mẫu cho lệnh add với node:test"`, `"Làm sao test CLI end-to-end bằng cách spawn tiến trình với DB tạm?"`, `"Cách bật coverage với node:test trong script npm"`) |
+| `SR-3` (`flag=true`, agreed plan) | `1/3` Turn-2 suggestions                            | `3/3` Turn-2 suggestions                            | `0`                                             | Concrete next user requests (`"Create tasks from that plan"`, `"Create the three tasks with due dates this week"`, `"Turn those three steps into Orbit tasks for me to review"`); `tasks 0 -> 0`                                                                                      |
+| `SR-4a` (`flag=true`, EN decline) | `3/3` clean decline (`0` suggestions)               | `3/3` clean decline (`0` suggestions)               | `N/A`                                           | `1` provider round each; `1391–2181ms`                                                                                                                                                                                                                                                |
+| `SR-4b` (`flag=true`, VI decline) | `3/3` clean decline (`0` suggestions)               | `2/2` pre-402 clean decline (`#3` hit HTTP 402)     | `N/A`                                           | `1` provider round on completed runs; `2244–3827ms`                                                                                                                                                                                                                                   |
+| `SR-5`–`SR-9`                     | `Not reached (seed enum fix needed)`                | `BLOCKED (HTTP 402 insufficient_balance_error)`     | `N/A`                                           | Deterministic coverage verified instead via mocked integration & Playwright harness (`grill_user`, Task Proposal, Ask/Auto bubble clicks, VI rendering)                                                                                                                               |
 
 ### Measured Provider-Round and Latency Overhead (`SR-1` Matched Baselines)
 
 Measured across the 3-run `CHAT_SUGGESTED_REPLIES_ENABLED=true` vs 3-run `false` pairs on `SR-1`:
 
-| Batch | `flag=false` Mean Rounds | `flag=false` Mean Duration | `flag=true` Mean Rounds | `flag=true` Mean Duration | Delta (Rounds / Latency) |
-| --- | --- | --- | --- | --- | --- |
-| Batch 1 | `1.00` (`1, 1, 1`) | `8,816 ms` (`6780, 12087, 7582`) | `1.33` (`1, 1, 2`) | `9,711 ms` (`10412, 7753, 10968`) | `+0.33` rounds / `+895 ms` (`+10.2%`) |
-| Batch 2 | `1.00` (`1, 1, 1`) | `8,824 ms` (`7649, 12282, 6542`) | `1.33` (`1, 2, 1`) | `9,581 ms` (`7024, 14191, 7529`) | `+0.33` rounds / `+757 ms` (`+8.6%`) |
+| Batch   | `flag=false` Mean Rounds | `flag=false` Mean Duration       | `flag=true` Mean Rounds | `flag=true` Mean Duration         | Delta (Rounds / Latency)              |
+| ------- | ------------------------ | -------------------------------- | ----------------------- | --------------------------------- | ------------------------------------- |
+| Batch 1 | `1.00` (`1, 1, 1`)       | `8,816 ms` (`6780, 12087, 7582`) | `1.33` (`1, 1, 2`)      | `9,711 ms` (`10412, 7753, 10968`) | `+0.33` rounds / `+895 ms` (`+10.2%`) |
+| Batch 2 | `1.00` (`1, 1, 1`)       | `8,824 ms` (`7649, 12282, 6542`) | `1.33` (`1, 2, 1`)      | `9,581 ms` (`7024, 14191, 7529`)  | `+0.33` rounds / `+757 ms` (`+8.6%`)  |
 
-*(Note: When `suggest_replies` runs in parallel with or in the final tool batch, the main explanatory text round follows as round 2, adding one provider round only on turns where the model chooses to invoke `suggest_replies`. Baseline `SR-8` and `SR-9` overhead measurements are blocked by the DeepSeek `402` balance error.)*
+_(Note: When `suggest_replies` runs in parallel with or in the final tool batch, the main explanatory text round follows as round 2, adding one provider round only on turns where the model chooses to invoke `suggest_replies`. Baseline `SR-8` and `SR-9` overhead measurements are blocked by the DeepSeek `402` balance error.)_
 
 ## 4. Browser E2E & Visual Review (`agent-suggested-replies-live.spec.ts`)
 
@@ -78,7 +80,7 @@ Verified against live Express + MongoDB replica set + Vite frontend (`agentTaskC
   - `agent-developer-skills-live.spec.ts` + `agent-task-creation-live.spec.ts` (`--workers=1`): `4 passed`, confirming A1 and task creation live workflows remain intact.
 - **Visual inspection:** Five captured screenshots (V1 light EN drawer/full-page, V2 light VI `1440px`, V2 dark VI `390px`, V2 dark VI dashboard drawer `1440px`) were visually inspected: bordered pill styling aligns cleanly beneath bot responses outside the answer bubble without card-in-card nesting, icons, or overflow.
 
-## 5. Verification Command Results (Post-Final-Edit)
+## 5. Initial Implementation Verification (2026-12-03)
 
 All code/test edits completed before running the commands below cleanly:
 
@@ -100,8 +102,57 @@ All code/test edits completed before running the commands below cleanly:
 - `cd frontend && pnpm run format:check`: **Passed** (`All matched files use Prettier code style!`).
 - `cd frontend && pnpm run build`: **Passed** (`tsc -b && vite build`, `12.44s`).
 - Mocked Playwright collection (`ls e2e/*.spec.ts | grep -v -- '-live\.spec\.ts$'`): **305 passed, 15 pre-existing unrelated V2 mocked failures** (`agent-chat-workspace.spec.ts` x2, `frontend-v2-visual.spec.ts` x3, `frontend-v2.production.spec.ts` x1, `liquid-glass-refinement.spec.ts` x2, `statistics.spec.ts` x1, `v2-calendar-timeline.spec.ts` x1, `v2-chat-two-modes.spec.ts` x4, `v2-workspace-layout.spec.ts` x1).
-- Excluded `*-live.spec.ts` fixtures outside A2 (`ui-forms-live.spec.ts`, `workspace-actions-live.spec.ts`, `interactive-task-actions-live.spec.ts`, `progressive-ui-live.spec.ts`, `reply-blocks-live.spec.ts`): require separate `seed-interactive-action-test.ts serve` metadata (`pnpm run test:e2e` fails immediately when those harness servers are not running).
+- The preceding “pre-existing” classification comes from the initial implementation report; this follow-up has not independently reproduced those failures on the base revision. They remain broader verification gaps, not a green regression result.
+- Excluded `*-live.spec.ts` fixtures outside A2 require separate harnesses: `seed-interactive-action-test.ts serve` for interactive/forms/blocks/progressive suites, and `seed-workspace-test.ts` for workspace actions. Their fixture servers both use port `4011` and must be run in separate batches/configurations. Default collection fails at import when required metadata is absent; that is an incomplete verification result.
 - Live A2/A1 Playwright harness runs (`agentTaskCreationBrowserHarness.ts`):
   - Enabled A2 suite (`CHAT_SUGGESTED_REPLIES_ENABLED=true CHAT_BLOCK_MESSAGES_ENABLED=true`): **5 passed, 1 skipped** (`flag is disabled` skipped).
   - Disabled-flag A2 baseline (`CHAT_SUGGESTED_REPLIES_ENABLED=false`): **1 passed**.
   - A1 & task-creation regression (`agent-developer-skills-live.spec.ts` + `agent-task-creation-live.spec.ts`, `--workers=1`): **4 passed**.
+
+## 6. Review Follow-up (2026-12-04)
+
+### Corrections
+
+- Reused the publication policy to produce fixed suppression reasons. Runtime clearing increments the existing agent metrics; terminal publication/suppression emits counts only after successful fenced commit. Projection reads, stale tokens, repeated finishes and rolled-back transactions do not add terminal counts. Diagnostics contain no suggestion text.
+- Recovery now clears checkpointed candidates atomically when marking orphaned runs `interrupted`, and records suppression after commit. A second recovery does not count again.
+- A2 screenshots use Playwright's per-test output paths. Existing browser checks produced all five PNG artifacts under `frontend/test-results/`; the 390px Vietnamese dark-mode screenshot was personally inspected for wrapping, overflow and composer access.
+- Corrected focused browser commands to `pnpm exec playwright test` and documented separate fixture batches and MongoDB file-descriptor limits. Public chat/request/ownership and Ask/Auto contracts remain unchanged. No A3–A5 implementation is included.
+
+### Red/green evidence
+
+- Added terminal-metrics and clarification assertions to `suggestedReplies.integration.test.ts`. Before implementation: **2 failed, 3 passed**, for missing publication diagnostics and missing clarification suppression counts. After implementation: **2 files / 37 tests passed** with the existing policy unit suite.
+- Extended coverage for rollback, stale/repeated finishes, stop/deadline precedence, legacy failure, fixed suppression reasons and absence of private text.
+- Added recovery cleanup/counting assertions. Before the recovery fix, the focused case failed because `suggestedReplies` retained its candidate instead of `null`. After the fix, the command below passed **3 files / 48 tests**, including recovery integration.
+
+From `backend/`:
+
+```bash
+CHAT_TEST_MONGO_URI=mongodb://127.0.0.1:27034/ pnpm exec vitest run services/test/suggestedReplies.integration.test.ts services/test/agentSuggestedReplyService.test.ts services/test/chatRunRecovery.integration.test.ts --reporter=dot --silent
+CHAT_TEST_MONGO_URI=mongodb://127.0.0.1:27034/ ORBIT_MCP_TEST_MONGO_URI=mongodb://127.0.0.1:27034/ pnpm exec vitest run --fileParallelism=false --reporter=dot --silent
+pnpm run lint && pnpm run format:check && pnpm run build
+```
+
+- Full backend: **120 files / 976 tests passed**, no skipped tests.
+- Backend lint: **0 errors, 22 existing warnings**; format and TypeScript build passed.
+- Test database: disposable loopback MongoDB 7 replica set, Docker `--ulimit nofile=65536:65536`. This avoids the `Too many open files` / WiredTiger fatal assertion reproduced during the preceding validation.
+
+From `frontend/`:
+
+```bash
+pnpm test
+VITE_SERVER_URL=http://127.0.0.1:3011 ORBIT_REQUIRE_A2_HARNESS=1 pnpm exec playwright test e2e/agent-suggested-replies-live.spec.ts --workers=1
+VITE_SERVER_URL=http://127.0.0.1:3011 ORBIT_REQUIRE_A2_HARNESS=1 pnpm exec playwright test e2e/agent-suggested-replies-live.spec.ts --workers=1 -g 'flag is disabled' --output /tmp/orbit-a2-fix-browser-off-artifacts
+pnpm run lint && pnpm run format:check && pnpm run build
+```
+
+- Frontend Vitest: **133 files / 777 tests passed**. Existing jsdom navigation/network diagnostics remain in stderr.
+- Enabled browser run: **5 passed, 1 intentionally skipped** (disabled-only case). Covered streaming, exact ordinary sends, reload, double clicks, draft/skill guards, 429 handling, clarification/proposal suppression, Ask/Auto, pagination, resultRef, multiple tabs, account switching, V1/V2, themes, languages and responsive layouts.
+- Disabled browser run: **1 passed**, using a restarted harness with the flag set to `false`; enabled runs use `CHAT_SUGGESTED_REPLIES_ENABLED=true CHAT_BLOCK_MESSAGES_ENABLED=true`.
+- Frontend lint, format and build passed. Vite retains its large-chunk warning.
+
+### Remaining acceptance gaps
+
+- A fresh single-request availability probe against the configured real provider still returned **HTTP 402 / `insufficient_balance_error`**. It used `getAiClient()` / `getAiModel()` with one `Reply OK.` message, `max_tokens: 1`, a 15-second timeout and zero retries; only status/code were logged. SR-5–SR-9 and the previously blocked SR-4b repetition remain unverified. No evaluation failures were relabeled as passes.
+- The full mixed-fixture E2E collection has not passed. The historical 15 mocked failures have not been independently compared with the base revision, and live UI/workspace suites require their separate fixtures/configurations. The focused A2 results above do not replace these broader checks.
+
+The code corrections are verified; **overall A2 acceptance is still incomplete** until the remaining provider and broader browser checks have evidence.
