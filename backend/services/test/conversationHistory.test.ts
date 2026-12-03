@@ -242,3 +242,53 @@ it("includes surface in resultFor and turnMessages when provided in envelope", a
   );
   expect(msgs.at(-1)).toMatchObject({ surface });
 });
+
+it("compacts old seeded conversation baseline text without mutating stored turns", () => {
+  const turns = [
+    {
+      messages: [
+        { role: "user" as const, content: "Explain closures" },
+        {
+          role: "assistant" as const,
+          content: null,
+          tool_calls: [
+            {
+              id: "call_dev_abc123",
+              type: "function" as const,
+              function: {
+                name: "load_skill",
+                arguments: '{"skillId":"conversation"}',
+              },
+            },
+          ],
+        },
+        {
+          role: "tool" as const,
+          tool_call_id: "call_dev_abc123",
+          content: JSON.stringify({
+            skillId: "conversation",
+            document: "SKILL.md",
+            version: "hash-v1",
+            uri: "skill://conversation/SKILL.md",
+            text: "BASELINE_TEXT_SHOULD_COMPACT",
+          }),
+        },
+        { role: "assistant" as const, content: "A closure captures scope." },
+      ],
+      status: "completed",
+    },
+  ];
+  const before = structuredClone(turns);
+  const history = prepareHistory(turns);
+  expect(history).toHaveLength(4);
+  const compacted = JSON.parse(history[2].content as string);
+  expect(compacted).toEqual({
+    skillId: "conversation",
+    document: "SKILL.md",
+    version: "hash-v1",
+    previouslyLoaded: true,
+    validForCurrentTurn: false,
+  });
+  expect(JSON.stringify(history)).not.toContain("BASELINE_TEXT_SHOULD_COMPACT");
+  expect(turns).toEqual(before);
+});

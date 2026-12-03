@@ -4,6 +4,7 @@ import cors from "cors";
 import morgan from "morgan";
 import { createCorsOptions, validateServerEnv } from "./config/env.js";
 import { connectDB } from "./config/db.js";
+import { getSkillRegistry } from "./skills/registry.js";
 import { AppError } from "./error/AppError.js";
 import { COMMON_ERROR } from "./error/definitions/commonErrors.js";
 import {
@@ -33,6 +34,7 @@ const ensureAppReady = async (): Promise<void> => {
   if (!startupPromise) {
     startupPromise = (async () => {
       validateServerEnv();
+      await getSkillRegistry();
       await connectDB();
     })().catch((error: unknown) => {
       startupPromise = undefined;

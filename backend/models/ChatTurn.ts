@@ -80,6 +80,22 @@ const schema = new Schema<ChatTurn>(
       ],
       default: [],
     },
+    developerSkillsUsed: {
+      type: [
+        {
+          _id: false,
+          id: { type: String, required: true },
+          document: { type: String, required: true },
+          version: { type: String, required: true },
+          activation: {
+            type: String,
+            enum: ["always", "on_demand"],
+            required: true,
+          },
+        },
+      ],
+      default: [],
+    },
     timeContext: { type: Schema.Types.Mixed },
     expiresAt: { type: Date, required: true },
   },

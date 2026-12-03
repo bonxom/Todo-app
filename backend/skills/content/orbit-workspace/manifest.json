@@ -1,0 +1,7 @@
+{
+  "id": "orbit-workspace",
+  "description": "Choose and execute Orbit task, project, and category workflows using the existing permissions and previews.",
+  "entrypoint": "SKILL.md",
+  "documents": ["SKILL.md"],
+  "activation": "on_demand"
+}

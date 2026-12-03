@@ -4,6 +4,7 @@ import type { SkillDocument, SkillRegistry } from "../../skills/types.js";
 import {
   createAgentSkillSession,
   parseLoaderArguments,
+  seedAlwaysDeveloperSkills,
 } from "../agentSkillService.js";
 
 const gym: SkillDocument = {
@@ -213,6 +214,131 @@ describe("agent skill session", () => {
     ).toThrow();
     session.recordResult("x", session.load("ielts"));
     expect(() => session.recordResult("x", ielts)).toThrow();
+  });
+
+  it("seeds only always guidance with valid request-bound evidence", () => {
+    const session = createAgentSkillSession(registry());
+    const catalog = [
+      {
+        id: "gym",
+        description: "Gym",
+        version: gym.version,
+        activation: "always" as const,
+      },
+      {
+        id: "ielts",
+        description: "IELTS",
+        version: ielts.version,
+        activation: "on_demand" as const,
+      },
+      {
+        id: "legacy",
+        description: "Legacy omitted activation",
+        version: "v1",
+      },
+    ];
+    const seeded = seedAlwaysDeveloperSkills(session, catalog);
+    expect(seeded).toHaveLength(2);
+    expect(seeded[0]).toMatchObject({
+      role: "assistant",
+      content: null,
+      tool_calls: [
+        expect.objectContaining({
+          id: expect.stringMatching(/^call_dev_/),
+          function: {
+            name: "load_skill",
+            arguments: JSON.stringify({ skillId: "gym" }),
+          },
+        }),
+      ],
+    });
+    const snapshot = session.snapshot("baseline-request", seeded);
+    expect(snapshot.documents.map((d) => d.skillId)).toEqual(["gym"]);
+    expect(session.canExpose("specialist_tool", snapshot)).toBe(false);
+    expect(session.canExpose("orbit_create_task", snapshot)).toBe(true);
+    expect(session.canExecute("orbit_create_task", "baseline-request")).toBe(
+      false,
+    );
+    session.acceptProviderContext(snapshot);
+    expect(session.canExecute("orbit_create_task", "baseline-request")).toBe(
+      true,
+    );
+
+    expect(session.resultFor(gym, seeded)).toMatchObject({
+      referencedToolCallId: (seeded[0] as { tool_calls: Array<{ id: string }> })
+        .tool_calls[0].id,
+    });
+    expect(session.resultFor(gym, [])).toEqual(gym);
+
+    // Tampered, missing, or duplicated seeded messages fail evidence validation
+    const tampered = structuredClone(seeded);
+    tampered[1] = {
+      role: "tool",
+      tool_call_id: (seeded[0] as { tool_calls: Array<{ id: string }> })
+        .tool_calls[0].id,
+      content: JSON.stringify({ ...gym, text: "Tampered" }),
+    };
+    expect(session.snapshot("tampered-req", tampered).documents).toEqual([]);
+    expect(session.snapshot("missing-call", [seeded[1]]).documents).toEqual([]);
+    expect(
+      session.snapshot("duplicated-req", [...seeded, seeded[1]]).documents,
+    ).toEqual([]);
+
+    // Fresh session must not trust seeded evidence from an earlier session
+    const foreignSession = createAgentSkillSession(registry());
+    expect(foreignSession.snapshot("foreign-req", seeded).documents).toEqual(
+      [],
+    );
+  });
+
+  it("counts seeded always-skill characters toward the 30000-character turn budget", () => {
+    const bigAlways: SkillDocument = {
+      skillId: "big-always",
+      document: "SKILL.md",
+      version: "v1",
+      uri: "skill://big-always/SKILL.md",
+      text: "a".repeat(10_000),
+    };
+    const b1: SkillDocument = {
+      ...bigAlways,
+      skillId: "b1",
+      uri: "skill://b1/SKILL.md",
+    };
+    const b2: SkillDocument = {
+      ...bigAlways,
+      skillId: "b2",
+      uri: "skill://b2/SKILL.md",
+    };
+    const b3: SkillDocument = {
+      ...bigAlways,
+      skillId: "b3",
+      uri: "skill://b3/SKILL.md",
+    };
+    const session = createAgentSkillSession(registry([bigAlways, b1, b2, b3]));
+    seedAlwaysDeveloperSkills(session, [
+      {
+        id: "big-always",
+        description: "Big",
+        version: "v1",
+        activation: "always",
+      },
+      { id: "b1", description: "B1", version: "v1", activation: "always" },
+      { id: "b2", description: "B2", version: "v1", activation: "always" },
+    ]);
+    expect(() => session.load("b3")).toThrow(/30.?000/);
+  });
+
+  it("updates load_skill description for general conversation, workflows, UI, and specialist tools", () => {
+    const session = createAgentSkillSession(registry());
+    const loadSkillDef = session.definitions.find(
+      (def) => def.type === "function" && def.function.name === "load_skill",
+    );
+    expect(loadSkillDef).toBeDefined();
+    if (loadSkillDef?.type === "function") {
+      expect(loadSkillDef.function.description).toBe(
+        "Load developer-configured guidance for conversation, workspace workflows, UI authoring, or available specialist tools.",
+      );
+    }
   });
 });
 

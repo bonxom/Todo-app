@@ -1,9 +1,8 @@
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
-import app from "./app.js";
-import { connectDB } from "./config/db.js";
-import { getServerConfig, validateServerEnv } from "./config/env.js";
+import app, { ensureAppReady } from "./app.js";
+import { getServerConfig } from "./config/env.js";
 import { readMcpConfig } from "./mcp/config.js";
 import { recoverInterruptedRuns } from "./services/chatRunRecoveryService.js";
 import { chatRunService } from "./services/chatRunService.js";
@@ -29,8 +28,7 @@ export async function handleShutdown(signal: string): Promise<void> {
 
 if (!process.env.VERCEL) {
   const start = async (): Promise<void> => {
-    validateServerEnv();
-    await connectDB();
+    await ensureAppReady();
     const recovered = await recoverInterruptedRuns(instanceId);
     if (recovered > 0) {
       console.log(`Recovered ${recovered} interrupted chat runs on startup.`);

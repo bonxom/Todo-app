@@ -46,6 +46,7 @@ VITE_SERVER_URL=http://localhost:3001 pnpm run dev
 ```
 
 - Backend `dev` starts a `tsx` watcher on `127.0.0.1` and enables local MCP. `pnpm run start` runs `server.ts` without watching. Outside the dev script the default bind address is `0.0.0.0`. The default port is `3001`.
+- Both standalone startup (`server.ts`) and Express initialization (`ensureAppReady()` in `app.ts`) validate server env and mandatory baseline developer skills (`getSkillRegistry()`, requiring `conversation` with `SKILL.md`) before connecting to MongoDB and serving `/healthz`. AI provider credentials are **not** required to pass `/healthz` readiness checks. Restart the backend process after editing `backend/skills/content/` so the immutable registry reloads.
 - Vite listens on `0.0.0.0:5000` and has no local API proxy. Use `pnpm run preview` to serve the built frontend locally.
 - `curl http://localhost:3001/healthz` checks API readiness after MongoDB connects.
 

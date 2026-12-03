@@ -352,6 +352,70 @@ describe("chatStreamReducer", () => {
     );
   });
 
+  it("preserves proposal alongside legacy a2ui envelope when turn.finished arrives", () => {
+    const proposal = {
+      id: "11111111-1111-4111-8111-111111111111",
+      conversationId,
+      turnId,
+      revision: 1,
+      status: "draft" as const,
+      protocolVersion: "v0.9" as const,
+      catalogId: "urn:orbit:a2ui:task-proposals:v1" as const,
+      items: [
+        {
+          id: "22222222-2222-4222-8222-222222222222",
+          title: "Khảo sát yêu cầu",
+          priority: "High" as const,
+        },
+      ],
+      selectedItemIds: ["22222222-2222-4222-8222-222222222222"],
+      createdTasks: [],
+    };
+    const a2ui = {
+      protocolVersion: "v0.9" as const,
+      catalogId: "urn:orbit:a2ui:task-proposals:v1",
+      surfaceId: "33333333-3333-4333-8333-333333333333",
+      messages: [
+        {
+          version: "v0.9",
+          createSurface: {
+            surfaceId: "33333333-3333-4333-8333-333333333333",
+            catalogId: "urn:orbit:a2ui:task-proposals:v1",
+          },
+        },
+      ],
+    };
+
+    const finished = reduceChatRun(initialState, {
+      type: "EVENT",
+      event: {
+        id: "2",
+        event: "turn.finished",
+        data: {
+          version: 1,
+          turnId,
+          seq: 2,
+          occurredAt: new Date().toISOString(),
+          payload: {
+            status: "completed" as const,
+            result: {
+              turnId,
+              conversationId,
+              status: "completed" as const,
+              mode: "ask" as const,
+              response: "Đề xuất công việc",
+              proposal,
+              a2ui,
+            },
+          },
+        },
+      },
+    });
+
+    expect(finished.messages[0]?.proposal).toEqual(proposal);
+    expect(finished.messages[0]?.a2ui).toEqual(a2ui);
+  });
+
   it("accumulates reasoning.delta blocks and preserves toolName and chronological order", () => {
     const r1 = reduceChatRun(initialState, {
       type: "EVENT",

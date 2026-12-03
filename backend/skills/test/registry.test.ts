@@ -3,7 +3,12 @@ import { mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { getSkillRegistry, loadSkillRegistry } from "../registry.js";
+import {
+  assertRequiredDeveloperSkills,
+  getSkillRegistry,
+  loadSkillRegistry,
+} from "../registry.js";
+import type { SkillRegistry } from "../types.js";
 
 const roots: string[] = [];
 async function fixture() {
@@ -52,6 +57,7 @@ describe("skill registry", () => {
         id: "demo",
         description: "Demo skill",
         version: expect.stringMatching(/^[a-f0-9]{64}$/),
+        activation: "on_demand",
       },
     ]);
     const doc = registry.read("demo");
@@ -100,10 +106,25 @@ describe("skill registry", () => {
     await skill(root, "demo", { "other.md": "Ref", "SKILL.md": "Main" });
     expect((await load(root)).read("demo").version).not.toBe(original);
   });
+  it("normalizes omitted activation and versions activation changes", async () => {
+    const root = await fixture();
+    await skill(root, "demo");
+    const legacy = await load(root);
+    expect(legacy.list()[0].activation).toBe("on_demand");
+    const version = legacy.read("demo").version;
+    await skill(root, "demo", undefined, { activation: "on_demand" });
+    expect((await load(root)).read("demo").version).toBe(version);
+    await skill(root, "demo", undefined, { activation: "always" });
+    const alwaysRegistry = await load(root);
+    expect(alwaysRegistry.list()[0].activation).toBe("always");
+    expect(alwaysRegistry.read("demo").version).not.toBe(version);
+  });
   it.each([
     { id: "different" },
     { description: " " },
     { extra: true },
+    { activation: "sometimes" },
+    { activation: true },
     { documents: ["SKILL.md", "SKILL.md"] },
     { entrypoint: "other.md" },
     { documents: ["../outside.md", "SKILL.md"] },
@@ -163,16 +184,95 @@ describe("skill registry", () => {
       expect.objectContaining({ code: "SKILL_CONTENT_TOO_LARGE" }),
     );
   });
+  it("validates mandatory baseline conversation skill and always-entrypoint budget", async () => {
+    const missingRoot = await fixture();
+    await skill(missingRoot, "orbit-workspace", undefined, {
+      activation: "on_demand",
+    });
+    const missingReg = await load(missingRoot);
+    expect(() => assertRequiredDeveloperSkills(missingReg)).toThrow(
+      expect.objectContaining({ code: "SKILL_REGISTRY_INVALID" }),
+    );
+
+    const onDemandRoot = await fixture();
+    await skill(onDemandRoot, "conversation", undefined, {
+      activation: "on_demand",
+    });
+    const onDemandReg = await load(onDemandRoot);
+    expect(() => assertRequiredDeveloperSkills(onDemandReg)).toThrow(
+      expect.objectContaining({ code: "SKILL_REGISTRY_INVALID" }),
+    );
+
+    const brokenReadRegistry: SkillRegistry = {
+      list: () => [
+        {
+          id: "conversation",
+          description: "Baseline",
+          version: "v1",
+          activation: "always",
+        },
+      ],
+      documents: () => [],
+      read: () => {
+        throw new Error("missing entrypoint");
+      },
+    };
+    expect(() => assertRequiredDeveloperSkills(brokenReadRegistry)).toThrow(
+      expect.objectContaining({ code: "SKILL_REGISTRY_INVALID" }),
+    );
+
+    const overBudgetRoot = await fixture();
+    await skill(
+      overBudgetRoot,
+      "conversation",
+      { "SKILL.md": "a".repeat(8_000) },
+      { activation: "always" },
+    );
+    for (const extra of ["b1", "b2", "b3"]) {
+      await skill(
+        overBudgetRoot,
+        extra,
+        { "SKILL.md": "b".repeat(8_000) },
+        { activation: "always" },
+      );
+    }
+    const overBudgetReg = await load(overBudgetRoot);
+    expect(() => assertRequiredDeveloperSkills(overBudgetReg)).toThrow(
+      expect.objectContaining({ code: "SKILL_CONTENT_TOO_LARGE" }),
+    );
+
+    const validBaselineOnlyRoot = await fixture();
+    await skill(
+      validBaselineOnlyRoot,
+      "conversation",
+      { "SKILL.md": "# Conversation baseline" },
+      { activation: "always" },
+    );
+    const validBaselineOnlyReg = await load(validBaselineOnlyRoot);
+    expect(() =>
+      assertRequiredDeveloperSkills(validBaselineOnlyReg),
+    ).not.toThrow();
+  });
   it("loads repository content independently of cwd and covers advisory references", async () => {
     const before = process.cwd();
     try {
       process.chdir(tmpdir());
       const registry = await getSkillRegistry();
-      expect(registry.list().map((s) => s.id)).toEqual(["ui-composition"]);
+      expect(registry.list()).toEqual([
+        expect.objectContaining({ id: "conversation", activation: "always" }),
+        expect.objectContaining({
+          id: "orbit-workspace",
+          activation: "on_demand",
+        }),
+        expect.objectContaining({
+          id: "ui-composition",
+          activation: "on_demand",
+        }),
+      ]);
       expect(registry.read("ui-composition").text).toContain(
         "TaskProposalActions",
       );
-      expect(registry.documents()).toHaveLength(1);
+      expect(registry.documents()).toHaveLength(3);
     } finally {
       process.chdir(before);
     }
