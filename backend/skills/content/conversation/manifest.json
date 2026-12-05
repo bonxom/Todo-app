@@ -1,0 +1,7 @@
+{
+  "id": "conversation",
+  "description": "General assistance, focused clarification, and useful user-perspective follow-ups.",
+  "entrypoint": "SKILL.md",
+  "documents": ["SKILL.md"],
+  "activation": "always"
+}

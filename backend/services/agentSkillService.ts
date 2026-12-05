@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import type {
   ChatCompletionMessageParam,
@@ -84,7 +84,7 @@ const definitions: ChatCompletionTool[] = [
     function: {
       name: "load_skill",
       description:
-        "Load developer-configured trusted prerequisites for an available specialist tool.",
+        "Load developer-configured guidance for conversation, workspace workflows, UI authoring, or available specialist tools.",
       parameters: z.toJSONSchema(loadSchema),
     },
   },
@@ -309,4 +309,35 @@ export function createAgentSkillSession(
       return snapshot !== undefined && permits(toolName, snapshot);
     },
   };
+}
+
+export function seedAlwaysDeveloperSkills(
+  session: AgentSkillSession,
+  catalog: readonly SkillSummary[],
+): ChatCompletionMessageParam[] {
+  const messages: ChatCompletionMessageParam[] = [];
+  for (const summary of catalog) {
+    if (summary.activation !== "always") continue;
+    const document = session.load(summary.id);
+    const id = `call_dev_${randomUUID().replaceAll("-", "")}`;
+    session.recordResult(id, document);
+    messages.push(
+      {
+        role: "assistant",
+        content: null,
+        tool_calls: [
+          {
+            id,
+            type: "function",
+            function: {
+              name: "load_skill",
+              arguments: JSON.stringify({ skillId: summary.id }),
+            },
+          },
+        ],
+      },
+      { role: "tool", tool_call_id: id, content: JSON.stringify(document) },
+    );
+  }
+  return messages;
 }

@@ -10,9 +10,15 @@ import ChatTurn from "../models/ChatTurn.js";
 import ChatRunSlot from "../models/ChatRunSlot.js";
 import ChatTurnEvent from "../models/ChatTurnEvent.js";
 import type {
+  DeveloperSkillUse,
   InteractionSelection,
   SkillReadMetadata,
 } from "../types/IChatTurn.js";
+import type { SuggestedReplies } from "../types/ISuggestedReplies.js";
+import {
+  suggestedReplyPublication,
+  recordSuggestionPublication,
+} from "../services/agentSuggestedReplyService.js";
 import type { AgentInteraction, AgentMode } from "../types/IAgent.js";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.js";
 import { AppError } from "../error/AppError.js";
@@ -306,6 +312,8 @@ export const chatTurnRepository = {
     skillsRead?: SkillReadMetadata[],
     reply?: StoredReply | null,
     replyEmissions?: Record<string, string>,
+    developerSkillsUsed?: DeveloperSkillUse[],
+    suggestedReplies?: SuggestedReplies | null,
   ) {
     const result = await ChatTurn.updateOne(
       {
@@ -323,6 +331,8 @@ export const chatTurnRepository = {
           ...(skillsRead !== undefined ? { skillsRead } : {}),
           ...(reply !== undefined ? { reply } : {}),
           ...(replyEmissions !== undefined ? { replyEmissions } : {}),
+          ...(developerSkillsUsed !== undefined ? { developerSkillsUsed } : {}),
+          ...(suggestedReplies !== undefined ? { suggestedReplies } : {}),
         },
       },
     );
@@ -359,43 +369,76 @@ export const chatTurnRepository = {
     uiSurface?: StoredUiSurface | null,
     reply?: StoredReply | null,
     replyEmissions?: Record<string, string>,
+    suggestedReplies?: SuggestedReplies | null,
   ) {
     // Commit final response and release the conversation together.
-    await mongoose.connection.transaction(async (session) => {
-      const result = await ChatTurn.updateOne(
-        {
+    const publication = await mongoose.connection.transaction(
+      async (session) => {
+        const existing = await ChatTurn.findOne({
           _id: id,
           status: "processing",
           expiresAt: { $gt: new Date() },
           ...(executionToken === undefined ? {} : { executionToken }),
-        },
-        {
-          $set: {
-            response,
-            status,
-            ...(skillsRead !== undefined ? { skillsRead } : {}),
-            ...(uiSurface !== undefined ? { uiSurface } : {}),
-            ...(reply !== undefined ? { reply } : {}),
-            ...(replyEmissions !== undefined ? { replyEmissions } : {}),
+        }).session(session);
+        if (!existing) return;
+
+        const decision = suggestedReplyPublication({
+          status,
+          response,
+          intent: existing.intent,
+          proposalId: existing.proposalId,
+          proposalResolution: existing.proposalResolution,
+          interactions: interaction
+            ? [...(existing.interactions ?? []), interaction]
+            : existing.interactions,
+          uiSurface: uiSurface !== undefined ? uiSurface : existing.uiSurface,
+          reply: reply !== undefined ? reply : existing.reply,
+          suggestedReplies:
+            status !== "completed"
+              ? (suggestedReplies ?? existing.suggestedReplies)
+              : suggestedReplies !== undefined
+                ? suggestedReplies
+                : existing.suggestedReplies,
+        });
+
+        const result = await ChatTurn.updateOne(
+          {
+            _id: id,
+            status: "processing",
+            expiresAt: { $gt: new Date() },
+            ...(executionToken === undefined ? {} : { executionToken }),
           },
-          ...(interaction ? { $push: { interactions: interaction } } : {}),
-        },
-        { session },
-      );
-      if (!result.matchedCount) return;
-      await ChatRunSlot.deleteOne(
-        {
-          turnId: id,
-          ...(executionToken === undefined ? {} : { executionToken }),
-        },
-        { session },
-      );
-      await Conversation.updateOne(
-        { activeTurn: id },
-        { $set: { activeTurn: null, busyUntil: null } },
-        { session },
-      );
-    });
+          {
+            $set: {
+              response,
+              status,
+              suggestedReplies: decision.suggestedReplies ?? null,
+              ...(skillsRead !== undefined ? { skillsRead } : {}),
+              ...(uiSurface !== undefined ? { uiSurface } : {}),
+              ...(reply !== undefined ? { reply } : {}),
+              ...(replyEmissions !== undefined ? { replyEmissions } : {}),
+            },
+            ...(interaction ? { $push: { interactions: interaction } } : {}),
+          },
+          { session },
+        );
+        if (!result.matchedCount) return;
+        await ChatRunSlot.deleteOne(
+          {
+            turnId: id,
+            ...(executionToken === undefined ? {} : { executionToken }),
+          },
+          { session },
+        );
+        await Conversation.updateOne(
+          { activeTurn: id },
+          { $set: { activeTurn: null, busyUntil: null } },
+          { session },
+        );
+        return decision;
+      },
+    );
+    if (publication) recordSuggestionPublication(publication);
   },
   async finishWithProposal(
     id: string,
@@ -452,6 +495,7 @@ export const chatTurnRepository = {
             response,
             status: "completed",
             proposalId,
+            suggestedReplies: null,
             ...(skillsRead !== undefined ? { skillsRead } : {}),
             ...(uiSurface !== undefined ? { uiSurface } : {}),
             ...(builtReply !== undefined ? { reply: builtReply } : {}),

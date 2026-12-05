@@ -27,9 +27,14 @@ import { formatDateTime } from "@/shared/utils/dateTime";
 import { TaskProposalMessage } from "./A2UI/TaskProposalMessage";
 import { UiSurfaceMessage } from "./A2UI/UiSurfaceMessage";
 import { ReplyBlocks } from "./ReplyBlocks";
+import SuggestedReplies from "./SuggestedReplies";
 import { SkillReadBadge } from "@/features/agent/skills/SkillReadBadge";
 import { ChatRunStatus } from "./ChatRunStatus";
 import AgentProcessPanel from "./AgentProcessPanel";
+import {
+  hasEditableOrProposalUi,
+  parseSuggestedReplies,
+} from "@/shared/services/suggestedReplyValidation";
 
 const USER_MESSAGE_STYLE = {
   color: "var(--chat-user-text, #fff)",
@@ -55,6 +60,10 @@ const ChatMessageItem = memo(function ChatMessageItem({
   disabled,
   wideTranscript,
   isStreamingMessage = false,
+  suggestedReplies = undefined,
+  suggestedRepliesDisabled = false,
+  suggestedRepliesDisabledReason = undefined,
+  onSelectSuggestedReply = undefined,
 }) {
   const { t } = useTranslation("agent");
   const isUser = message.sender === "user";
@@ -145,7 +154,7 @@ const ChatMessageItem = memo(function ChatMessageItem({
       className={`chat-message-row ${
         openReply
           ? "chat-message-row--agent chat-message-row--open grid grid-cols-[24px_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5 sm:grid-cols-[28px_minmax(0,1fr)] sm:items-start sm:gap-y-0"
-          : `flex items-start gap-[8px] ${isUser ? "chat-message-row--user flex-row-reverse" : "chat-message-row--agent"}`
+          : `flex flex-wrap items-start gap-[8px] ${isUser ? "chat-message-row--user flex-row-reverse" : "chat-message-row--agent"}`
       }`}
     >
       <ChatAvatar
@@ -295,6 +304,22 @@ const ChatMessageItem = memo(function ChatMessageItem({
         />
         {timestamp}
       </div>
+      {suggestedReplies?.replies?.length ? (
+        <div
+          className={
+            openReply
+              ? "col-span-2 row-start-3 min-w-0 sm:col-span-1 sm:col-start-2"
+              : "basis-full min-w-0 pl-9"
+          }
+        >
+          <SuggestedReplies
+            replies={suggestedReplies.replies}
+            disabled={suggestedRepliesDisabled}
+            disabledReason={suggestedRepliesDisabledReason}
+            onSelect={onSelectSuggestedReply}
+          />
+        </div>
+      ) : null}
     </div>
   );
 });
@@ -351,6 +376,7 @@ const ChatField = ({
 
   const [fileError, setFileError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [sendingSuggestion, setSendingSuggestion] = useState(false);
   const [stoppingTurn, setStoppingTurn] = useState(null);
   const [stopErrorTurn, setStopErrorTurn] = useState(null);
   const fileInputRef = useRef(null);
@@ -484,6 +510,100 @@ const ChatField = ({
   const scrollContainerRef = useRef(null);
   const isUserScrolledUp = useRef(false);
   const scrollRafId = useRef(null);
+  const suggestionLockRef = useRef(false);
+
+  const tailMessage = messages.at(-1);
+  const tailEligible = Boolean(
+    chat?.capabilities?.suggestedReplies &&
+    tailMessage &&
+    tailMessage.sender === "bot" &&
+    !tailMessage.turnStatus &&
+    !activeRun &&
+    !chat?.isStreaming &&
+    !isTyping &&
+    !chat?.interaction &&
+    !hasEditableOrProposalUi(tailMessage) &&
+    !(
+      tailMessage.resultRef &&
+      !tailMessage.reply &&
+      !tailMessage.replyLoadFailed
+    ) &&
+    (tailMessage.reply?.blocks?.length ||
+      tailMessage.replyLoadFailed ||
+      (typeof tailMessage.text === "string" &&
+        tailMessage.text.trim().length > 0)),
+  );
+  const validTailSuggestions = tailEligible
+    ? parseSuggestedReplies(tailMessage?.suggestedReplies)
+    : undefined;
+  const eligibleTailId = validTailSuggestions ? tailMessage?.id : null;
+
+  const hasComposerDraft = Boolean(
+    inputValue.trim() || files.length > 0 || selectedTool,
+  );
+  const suggestionsDisabled = Boolean(
+    disabled ||
+    chat?.loading ||
+    chat?.sending ||
+    chat?.pending ||
+    chat?.locked ||
+    submitting ||
+    sendingSuggestion ||
+    hasComposerDraft,
+  );
+  const suggestionsDisabledReason = hasComposerDraft
+    ? t("suggestedRepliesClearDraftFirst")
+    : undefined;
+
+  const latestConversationIdRef = useRef(chat?.conversationId);
+  const latestEligibleTailIdRef = useRef(eligibleTailId);
+  useEffect(() => {
+    latestConversationIdRef.current = chat?.conversationId;
+    latestEligibleTailIdRef.current = eligibleTailId;
+  }, [chat?.conversationId, eligibleTailId]);
+
+  const handleSelectSuggestedReply = useCallback(
+    async (text) => {
+      if (
+        suggestionLockRef.current ||
+        suggestionsDisabled ||
+        !eligibleTailId ||
+        !onSendMessage
+      ) {
+        return;
+      }
+      const startSessionRevision = useAuthStore.getState().sessionRevision;
+      const startConversationId = latestConversationIdRef.current;
+      const startTailId = eligibleTailId;
+      suggestionLockRef.current = true;
+      setSendingSuggestion(true);
+      try {
+        if (chat?.confirmDiscard) {
+          const ok = await chat.confirmDiscard();
+          if (!ok) return;
+        }
+        if (
+          useAuthStore.getState().sessionRevision !== startSessionRevision ||
+          latestConversationIdRef.current !== startConversationId ||
+          latestEligibleTailIdRef.current !== startTailId
+        ) {
+          return;
+        }
+        isUserScrolledUp.current = false;
+        await onSendMessage(text);
+      } catch (error) {
+        setFileError(
+          error instanceof Error
+            ? error.message
+            : t("unableToSendPleaseTryAgain"),
+        );
+      } finally {
+        suggestionLockRef.current = false;
+        setSendingSuggestion(false);
+      }
+    },
+    [suggestionsDisabled, eligibleTailId, onSendMessage, chat, t],
+  );
 
   const handleScroll = () => {
     const el = scrollContainerRef.current;
@@ -771,6 +891,18 @@ const ChatField = ({
                 isStreamingMessage={Boolean(
                   activeRun && message.id === `${activeRun.turnId}:bot`,
                 )}
+                suggestedReplies={
+                  message.id === eligibleTailId
+                    ? validTailSuggestions
+                    : undefined
+                }
+                suggestedRepliesDisabled={suggestionsDisabled}
+                suggestedRepliesDisabledReason={suggestionsDisabledReason}
+                onSelectSuggestedReply={
+                  message.id === eligibleTailId
+                    ? handleSelectSuggestedReply
+                    : undefined
+                }
               />
             ))
         )}

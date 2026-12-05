@@ -480,5 +480,203 @@ describe.skipIf(!hasChatTestMongo())(
         release.resolve();
       }
     });
+
+    it.each([false, true])(
+      "streams suggestedReplies on turn.finished, GET snapshot, history, and resultRef (blockMessages=%s)",
+      async (blockMessages) => {
+        vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "true");
+        vi.stubEnv(
+          "CHAT_BLOCK_MESSAGES_ENABLED",
+          blockMessages ? "true" : "false",
+        );
+
+        const maxSuggestions = [
+          { text: "So sánh chi tiết " + "a".repeat(183) },
+          { text: "Ví dụ thực tế " + "ê".repeat(186) },
+          { text: "Tạo công việc " + "ô".repeat(186) },
+          { text: "Kiểm tra giới hạn " + "ư".repeat(182) },
+        ];
+        const blockChunk = "Chi tiết kiến trúc hệ thống Orbit. ".repeat(300);
+        const largeBody = blockChunk.repeat(2);
+
+        customProviderHandler = async (request, res) => {
+          res.writeHead(200, { "Content-Type": "text/event-stream" });
+          const send = (delta: object, finish_reason: string | null = null) =>
+            res.write(
+              `data: ${JSON.stringify({ id: "sr-http", object: "chat.completion.chunk", created: 1, model: "fixture", choices: [{ index: 0, delta, finish_reason, logprobs: null }] })}\n\n`,
+            );
+          const hasSuggested = request.messages.some(
+            (m) =>
+              m.role === "tool" && m.tool_call_id === "sr-http-suggest-call",
+          );
+          const hasEmittedBlock1 = request.messages.some(
+            (m) => m.role === "tool" && m.tool_call_id === "sr-http-emit-1",
+          );
+          const hasEmittedBlock2 = request.messages.some(
+            (m) => m.role === "tool" && m.tool_call_id === "sr-http-emit-2",
+          );
+          if (!hasSuggested) {
+            send(
+              {
+                tool_calls: [
+                  {
+                    index: 0,
+                    id: "sr-http-suggest-call",
+                    type: "function",
+                    function: {
+                      name: "suggest_replies",
+                      arguments: JSON.stringify({ replies: maxSuggestions }),
+                    },
+                  },
+                ],
+              },
+              "tool_calls",
+            );
+          } else if (blockMessages && !hasEmittedBlock1) {
+            send(
+              {
+                tool_calls: [
+                  {
+                    index: 0,
+                    id: "sr-http-emit-1",
+                    type: "function",
+                    function: {
+                      name: "emit_reply_block",
+                      arguments: JSON.stringify({
+                        kind: "text",
+                        text: blockChunk,
+                      }),
+                    },
+                  },
+                ],
+              },
+              "tool_calls",
+            );
+          } else if (blockMessages && !hasEmittedBlock2) {
+            send(
+              {
+                tool_calls: [
+                  {
+                    index: 0,
+                    id: "sr-http-emit-2",
+                    type: "function",
+                    function: {
+                      name: "emit_reply_block",
+                      arguments: JSON.stringify({
+                        kind: "text",
+                        text: blockChunk,
+                      }),
+                    },
+                  },
+                ],
+              },
+              "tool_calls",
+            );
+          } else {
+            send(
+              { content: blockMessages ? "Summary complete." : largeBody },
+              "stop",
+            );
+          }
+          res.end("data: [DONE]\n\n");
+          return true;
+        };
+
+        try {
+          const { userId, conversationIds } =
+            await createUserAndConversations(1);
+          const token = jwt.sign({ id: userId }, "fixture-only-jwt-secret", {
+            expiresIn: "1h",
+          });
+          const headers = {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          };
+          const convId = conversationIds[0];
+          const base = `${backendUrl}/api/ai/conversations/${convId}/turns`;
+
+          const start = await fetch(base, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              requestId: randomUUID(),
+              userInput: "Explain Redis architecture",
+              mode: "auto",
+            }),
+          });
+          expect(start.status).toBe(202);
+          const { data: initial } = await start.json();
+          const turnId = initial.turnId;
+
+          const streamRes = await fetch(`${base}/${turnId}/events?after=0`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const rawSse = await streamRes.text();
+          const finishedFrame = rawSse
+            .split("\n\n")
+            .find((frame) => frame.includes("event: turn.finished"));
+          expect(finishedFrame).toBeDefined();
+          const dataLine = finishedFrame!
+            .split("\n")
+            .find((line) => line.startsWith("data: "));
+          const finishedEvent = JSON.parse(dataLine!.slice(6));
+          expect(
+            Buffer.byteLength(JSON.stringify(finishedEvent.payload), "utf8"),
+          ).toBeLessThanOrEqual(16 * 1024);
+          if (blockMessages) {
+            expect(finishedEvent.payload.resultRef).toEqual({
+              turnId,
+              replyVersion: 1,
+            });
+          } else {
+            expect(finishedEvent.payload.resultRef).toEqual({ turnId });
+            expect(
+              finishedEvent.payload.result.response.length,
+            ).toBeGreaterThan(0);
+            expect(
+              largeBody.startsWith(finishedEvent.payload.result.response),
+            ).toBe(true);
+            expect(
+              Buffer.byteLength(finishedEvent.payload.result.response, "utf8"),
+            ).toBeLessThanOrEqual(2048);
+          }
+          expect(finishedEvent.payload).toMatchObject({
+            status: "completed",
+            result: {
+              suggestedReplies: {
+                version: 1,
+                replies: maxSuggestions,
+              },
+            },
+          });
+
+          const snap = await fetch(`${base}/${turnId}`, { headers }).then((r) =>
+            r.json(),
+          );
+          expect(snap.data.result.suggestedReplies).toEqual({
+            version: 1,
+            replies: maxSuggestions,
+          });
+          if (!blockMessages) {
+            expect(snap.data.result.response).toBe(largeBody);
+          }
+
+          const history = await fetch(
+            `${backendUrl}/api/ai/conversations/${convId}`,
+            { headers },
+          ).then((r) => r.json());
+          expect(history.data.capabilities.suggestedReplies).toBe(true);
+          expect(history.data.messages.at(-1).suggestedReplies).toEqual({
+            version: 1,
+            replies: maxSuggestions,
+          });
+        } finally {
+          customProviderHandler = null;
+          vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "false");
+          vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", "false");
+        }
+      },
+      10000,
+    );
   },
 );

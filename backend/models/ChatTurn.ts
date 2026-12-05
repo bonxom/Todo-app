@@ -82,6 +82,35 @@ const schema = new Schema<ChatTurn>(
       ],
       default: [],
     },
+    developerSkillsUsed: {
+      type: [
+        {
+          _id: false,
+          id: { type: String, required: true },
+          document: { type: String, required: true },
+          version: { type: String, required: true },
+          activation: {
+            type: String,
+            enum: ["always", "on_demand"],
+            required: true,
+          },
+        },
+      ],
+      default: [],
+    },
+    suggestedReplies: {
+      type: {
+        _id: false,
+        version: { type: Number, enum: [1] },
+        replies: [
+          {
+            _id: false,
+            text: { type: String, maxlength: 200 },
+          },
+        ],
+      },
+      default: null,
+    },
     timeContext: { type: Schema.Types.Mixed },
     expiresAt: { type: Date, required: true },
   },

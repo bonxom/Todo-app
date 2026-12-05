@@ -4,6 +4,7 @@ import { writeFileSync, unlinkSync } from "node:fs";
 import jwt from "jsonwebtoken";
 import User from "../../models/User.js";
 import Category from "../../models/Category.js";
+import { getSkillRegistry } from "../../skills/registry.js";
 import {
   connectChatTestMongo,
   disconnectChatTestMongo,
@@ -29,6 +30,7 @@ process.env.AI_MODEL_NAME = "fixture";
 export interface HarnessState {
   backendServer: http.Server;
   providerServer: http.Server;
+  providerPort: number;
   token: string;
   user: {
     _id: string;
@@ -46,13 +48,57 @@ export async function startBrowserHarness(): Promise<HarnessState> {
     process.env.ORBIT_MCP_TEST_MONGO_URI ||
     "mongodb://127.0.0.1:27034/";
   process.env.MONGO_NAME = dbName;
+  const skillRegistry = await getSkillRegistry();
+  const expectedConversationVersion =
+    skillRegistry.read("conversation").version;
+
+  let held = false;
+  let holdWaiters: Array<() => void> = [];
+  const recordedRequests: Array<{ tools: unknown; userText?: string }> = [];
 
   let providerServer!: http.Server;
   const providerPortPromise = new Promise<number>((resolve) => {
     providerServer = http.createServer(async (req, res) => {
+      if (req.url === "/__test/hold" && req.method === "POST") {
+        held = true;
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end('{"held":true}');
+        return;
+      }
+      if (req.url === "/__test/release" && req.method === "POST") {
+        held = false;
+        const waiters = holdWaiters;
+        holdWaiters = [];
+        waiters.forEach((w) => w());
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end('{"released":true}');
+        return;
+      }
+      if (req.url === "/__test/requests" && req.method === "GET") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ requests: recordedRequests }));
+        return;
+      }
+      if (req.url === "/__test/reset" && req.method === "POST") {
+        held = false;
+        const waiters = holdWaiters;
+        holdWaiters = [];
+        waiters.forEach((w) => w());
+        recordedRequests.length = 0;
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end('{"reset":true}');
+        return;
+      }
+
+      if (held) {
+        await new Promise<void>((release) => {
+          holdWaiters.push(release);
+        });
+      }
+
       let body = "";
       for await (const chunk of req) body += chunk;
-      const request = JSON.parse(body);
+      const request = JSON.parse(body || "{}");
 
       const messages: Array<{
         role: string;
@@ -201,6 +247,7 @@ export async function startBrowserHarness(): Promise<HarnessState> {
 
       const calledTools = messagesInCurrentTurn
         .flatMap((m) => (m.role === "assistant" ? m.tool_calls || [] : []))
+        .filter((c) => !c.id?.startsWith("call_dev_"))
         .map((c) => c.function?.name)
         .filter((name) => Boolean(name) && name !== "list_skills");
 
@@ -245,19 +292,6 @@ export async function startBrowserHarness(): Promise<HarnessState> {
         });
       }
 
-      // If a business tool was called in this turn, return its completion text
-      if (lastCalledTool === "orbit_create_task") {
-        return sendContent("Đã tạo công việc thành công.");
-      }
-      if (lastCalledTool === "propose_tasks") {
-        return sendContent(
-          "Tôi đã lập kế hoạch gồm 3 công việc bên dưới. Bạn có thể chỉnh sửa trước khi xác nhận.",
-        );
-      }
-      if (lastCalledTool === "grill_user") {
-        return sendContent("Vui lòng chọn thời gian bạn muốn tập.");
-      }
-
       // Check user prompt from the last user message
       let lastUserMessage: (typeof messagesInCurrentTurn)[number] | undefined;
       for (let i = messagesInCurrentTurn.length - 1; i >= 0; i--) {
@@ -270,6 +304,263 @@ export async function startBrowserHarness(): Promise<HarnessState> {
         typeof lastUserMessage?.content === "string"
           ? lastUserMessage.content
           : "";
+
+      // If a business tool was called in this turn, return its completion text
+      if (lastCalledTool === "orbit_create_task") {
+        return sendContent(
+          userText === "A1: Auto create task"
+            ? "Created A1 Auto Task."
+            : userText === "Create a task to benchmark Redis" ||
+                userText === "A2: Propose a Redis benchmark task"
+              ? "Created task Benchmark Redis."
+              : "Đã tạo công việc thành công.",
+        );
+      }
+      if (lastCalledTool === "propose_tasks") {
+        return sendContent(
+          "Tôi đã lập kế hoạch gồm 3 công việc bên dưới. Bạn có thể chỉnh sửa trước khi xác nhận.",
+        );
+      }
+      if (lastCalledTool === "grill_user") {
+        return sendContent("Vui lòng chọn thời gian bạn muốn tập.");
+      }
+
+      const verifyA1Evidence = (): string | null => {
+        const devCallIds = new Set(
+          messages
+            .flatMap((m) => (m.role === "assistant" ? m.tool_calls || [] : []))
+            .filter((c) => c.id?.startsWith("call_dev_"))
+            .map((c) => c.id),
+        );
+        const hasConversationSeed = messages.some((m) => {
+          if (
+            m.role !== "tool" ||
+            !m.tool_call_id ||
+            !devCallIds.has(m.tool_call_id)
+          ) {
+            return false;
+          }
+          try {
+            const parsed = JSON.parse(m.content || "{}");
+            return (
+              parsed.skillId === "conversation" &&
+              parsed.version === expectedConversationVersion &&
+              typeof parsed.text === "string" &&
+              parsed.text.length > 0
+            );
+          } catch {
+            return false;
+          }
+        });
+        if (!hasConversationSeed) {
+          return "Missing seeded conversation skill document/version.";
+        }
+        if (
+          !systemMessage.includes(
+            "Available developer skills (server metadata):",
+          ) ||
+          !systemMessage.includes('"conversation"') ||
+          !systemMessage.includes('"orbit-workspace"') ||
+          !systemMessage.includes('"ui-composition"')
+        ) {
+          return "Missing developer skill catalog metadata in system message.";
+        }
+        const toolNames = tools.map((t) => t.function.name);
+        if (
+          !toolNames.includes("orbit_list_tasks") ||
+          !toolNames.includes("orbit_create_task")
+        ) {
+          return "Missing round-zero core workspace tools.";
+        }
+        if (
+          process.env.CHAT_SUGGESTED_REPLIES_ENABLED !== "true" &&
+          toolNames.includes("suggest_replies")
+        ) {
+          return "Unexpected suggest_replies tool advertised in A1.";
+        }
+        return null;
+      };
+
+      recordedRequests.push({ tools, userText });
+      if (recordedRequests.length > 100) recordedRequests.shift();
+
+      const hasSuggestTool = tools.some(
+        (t) => t.function.name === "suggest_replies",
+      );
+
+      if (userText === "A2: Explain Redis vs MongoDB") {
+        if (!calledTools.includes("suggest_replies") && hasSuggestTool) {
+          return sendToolCall("suggest_replies", {
+            replies: [
+              { text: "Compare Redis persistence options" },
+              { text: "Create a task to benchmark Redis" },
+            ],
+          });
+        }
+        return sendContent(
+          "Redis runs in memory while MongoDB stores documents.",
+        );
+      }
+
+      if (userText === "Compare Redis persistence options") {
+        if (!calledTools.includes("suggest_replies") && hasSuggestTool) {
+          return sendToolCall("suggest_replies", {
+            replies: [{ text: "When should I enable AOF fsync?" }],
+          });
+        }
+        return sendContent(
+          "Redis offers RDB snapshots and AOF append-only logs for durability.",
+        );
+      }
+
+      if (userText === "A2: Ambiguous delete request") {
+        return sendToolCall("grill_user", {
+          question: "Which task would you like me to delete?",
+          options: [
+            { id: "t1", label: "Task A" },
+            { id: "t2", label: "Task B" },
+          ],
+        });
+      }
+
+      if (
+        userText === "A2: Propose a Redis benchmark task" ||
+        userText === "Create a task to benchmark Redis"
+      ) {
+        if (lastCalledTool === "orbit_create_task") {
+          return sendContent("Created task Benchmark Redis.");
+        }
+        return sendToolCall("orbit_create_task", {
+          idempotencyKey: randomUUID(),
+          title: "Benchmark Redis",
+        });
+      }
+
+      if (userText.startsWith("A2: Quiet ping ")) {
+        const suffix = userText.replace("A2: Quiet ping ", "");
+        return sendContent(`Ack ${suffix}`);
+      }
+
+      if (userText === "A2: Large multi-block reply") {
+        const blockCount = calledTools.filter(
+          (name) => name === "emit_reply_block",
+        ).length;
+        if (blockCount === 0) {
+          return sendToolCall("emit_reply_block", {
+            kind: "text",
+            text: `Section 1: ${"A".repeat(8500)}`,
+          });
+        }
+        if (blockCount === 1) {
+          return sendToolCall("emit_reply_block", {
+            kind: "text",
+            text: `Section 2: ${"B".repeat(8500)}`,
+          });
+        }
+        if (!calledTools.includes("suggest_replies") && hasSuggestTool) {
+          return sendToolCall("suggest_replies", {
+            replies: [
+              { text: "Summarize Section 2 in 3 bullets" },
+              { text: "Show key metrics" },
+            ],
+          });
+        }
+        return sendContent("Summary overview complete.");
+      }
+
+      if (userText === "Summarize Section 2 in 3 bullets") {
+        return sendContent("Summary of Section 2 ready.");
+      }
+
+      if (userText === "A2: Giải thích Redis và MongoDB") {
+        if (!calledTools.includes("suggest_replies") && hasSuggestTool) {
+          return sendToolCall("suggest_replies", {
+            replies: [
+              {
+                text: "So sánh chi tiết hiệu năng Redis và MongoDB giúp mình nhé",
+              },
+              { text: "Cho mình xem ví dụ cấu hình Redis" },
+            ],
+          });
+        }
+        return sendContent(
+          "Redis lưu dữ liệu trên RAM còn MongoDB lưu tài liệu JSON trên đĩa.",
+        );
+      }
+
+      if (
+        userText === "So sánh chi tiết hiệu năng Redis và MongoDB giúp mình nhé"
+      ) {
+        if (!calledTools.includes("suggest_replies") && hasSuggestTool) {
+          return sendToolCall("suggest_replies", {
+            replies: [{ text: "Khi nào mình nên bật AOF fsync?" }],
+          });
+        }
+        return sendContent(
+          "Redis nhanh hơn cho cache RAM, còn MongoDB mạnh về truy vấn tài liệu.",
+        );
+      }
+
+      if (userText.startsWith("A1:")) {
+        const evidenceError = verifyA1Evidence();
+        if (evidenceError) {
+          return sendContent(`A1_EVIDENCE_ERROR: ${evidenceError}`);
+        }
+        if (userText === "A1: Explain closures") {
+          return sendContent("A closure keeps access to its lexical scope.");
+        }
+        if (userText === "A1: Plan four weeks of React study") {
+          return sendContent(
+            "Week 1: JSX & props. Week 2: State & effects. Week 3: Routing & data fetching. Week 4: Testing & performance.",
+          );
+        }
+        if (userText === "A1: Preview task creation") {
+          return sendToolCall("orbit_create_task", {
+            idempotencyKey: randomUUID(),
+            title: "A1 Preview Task",
+          });
+        }
+        if (userText === "A1: Auto create task") {
+          return sendToolCall("orbit_create_task", {
+            idempotencyKey: randomUUID(),
+            title: "A1 Auto Task",
+          });
+        }
+        if (userText === "A1: Apply my personal note style") {
+          if (lastCalledTool === "read_skill") {
+            return sendContent("Applied concise note style.");
+          }
+          const listCallIds = new Set(
+            messagesInCurrentTurn
+              .flatMap((m) =>
+                m.role === "assistant" ? m.tool_calls || [] : [],
+              )
+              .filter((c) => c.function?.name === "list_skills")
+              .map((c) => c.id),
+          );
+          const listResultMsg = messagesInCurrentTurn.find(
+            (m) =>
+              m.role === "tool" &&
+              m.tool_call_id &&
+              listCallIds.has(m.tool_call_id),
+          );
+          const listed = JSON.parse(listResultMsg?.content || "{}") as {
+            skills?: Array<{ id: string; name: string; version: number }>;
+          };
+          const targetSkill = listed.skills?.find(
+            (s) => s.name === "Concise Notes",
+          );
+          if (!targetSkill) {
+            return sendContent(
+              "A1_EVIDENCE_ERROR: Missing Concise Notes in list_skills.",
+            );
+          }
+          return sendToolCall("read_skill", {
+            skillId: targetSkill.id,
+            version: targetSkill.version,
+          });
+        }
+      }
 
       // 1. Scenario 1: Auto direct creation
       if (
@@ -290,7 +581,7 @@ export async function startBrowserHarness(): Promise<HarnessState> {
         return sendToolCall("orbit_create_task", {
           idempotencyKey: randomUUID(),
           title: "Gửi báo cáo",
-          dueDate: "2026-11-27T17:00:00.000Z",
+          dueDate: new Date(Date.now() + 7 * 86_400_000).toISOString(),
         });
       }
 
@@ -336,11 +627,14 @@ export async function startBrowserHarness(): Promise<HarnessState> {
         userText.includes("Plan project") ||
         userText.includes("kế hoạch dự án")
       ) {
-        // In Ask mode: orbit_create_task must NOT be offered
+        // Ask mode exposes both propose_tasks and orbit_create_task (for server preview interception)
         const toolNames = tools.map((t) => t.function.name);
-        if (toolNames.includes("orbit_create_task")) {
+        if (
+          !toolNames.includes("propose_tasks") ||
+          !toolNames.includes("orbit_create_task")
+        ) {
           return sendContent(
-            "Lỗi: Ask mode có proposals enabled không được cung cấp orbit_create_task.",
+            "Lỗi: Ask mode phải cung cấp propose_tasks và orbit_create_task.",
           );
         }
         return sendToolCall("propose_tasks", {
@@ -519,6 +813,7 @@ export async function startBrowserHarness(): Promise<HarnessState> {
   return {
     backendServer,
     providerServer,
+    providerPort,
     token,
     user,
     dbName,
@@ -553,6 +848,7 @@ if (
             token: state.token,
             user: state.user,
             port: HARNESS_PORT,
+            providerPort: state.providerPort,
             dbName: state.dbName,
           }),
         );

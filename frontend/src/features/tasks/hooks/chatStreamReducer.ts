@@ -7,7 +7,14 @@ import type {
   ReplyPartPayload,
   ToolProgress,
 } from "@/shared/types/chatStream";
-import type { ConversationMessage } from "@/shared/types/domain";
+import type {
+  ConversationMessage,
+  SuggestedReplies,
+} from "@/shared/types/domain";
+import {
+  hasEditableOrProposalUi,
+  parseSuggestedReplies,
+} from "@/shared/services/suggestedReplyValidation";
 import type {
   PublicReply,
   PublicReplyBlock,
@@ -39,7 +46,12 @@ export type ChatRunAction =
   | { type: "SET_SNAPSHOT"; snapshot: TurnSnapshot }
   | { type: "SET_CONNECTION"; connection: ConnectionState }
   | { type: "SET_RECONNECT_ATTEMPTS"; attempts: number }
-  | { type: "HYDRATE_REPLY_SUCCESS"; turnId: string; reply: PublicReply }
+  | {
+      type: "HYDRATE_REPLY_SUCCESS";
+      turnId: string;
+      reply?: PublicReply;
+      suggestedReplies?: SuggestedReplies;
+    }
   | { type: "HYDRATE_REPLY_FAILED"; turnId: string }
   | {
       type: "COMMIT_REPLY_BLOCK";
@@ -62,11 +74,13 @@ interface ResultEnvelope {
   companionText?: string;
   interaction?: ConversationMessage["interaction"];
   proposal?: ConversationMessage["proposal"];
+  a2ui?: ConversationMessage["a2ui"];
   surface?: ConversationMessage["surface"];
   actionBindings?: ConversationMessage["actionBindings"];
   uiActionOutcomes?: ConversationMessage["uiActionOutcomes"];
   reply?: PublicReply;
   resultRef?: TerminalResultRef;
+  suggestedReplies?: SuggestedReplies;
 }
 
 interface EventPayload {
@@ -121,6 +135,28 @@ export function projectMessage(
       ? streamedCompanion
       : undefined);
 
+  const awaitingHydration = Boolean(
+    res?.resultRef && !res?.reply && !snapshot.reply && !replyLoadFailed,
+  );
+  const hasAnswer = Boolean(
+    text.trim() ||
+    companionText ||
+    effectiveReply?.blocks?.length ||
+    res?.surface?.text?.trim(),
+  );
+  const suggestedReplies =
+    snapshot.status === "completed" &&
+    !awaitingHydration &&
+    hasAnswer &&
+    !hasEditableOrProposalUi({
+      interaction: res?.interaction,
+      proposal: res?.proposal,
+      surface: res?.surface,
+      reply: effectiveReply,
+    })
+      ? parseSuggestedReplies(res?.suggestedReplies)
+      : undefined;
+
   const botMessage: ConversationMessage = {
     id: botMessageId,
     turnId: res?.turnId ?? snapshot.turnId,
@@ -142,8 +178,10 @@ export function projectMessage(
     ...(res?.interaction ? { interaction: res.interaction } : {}),
     ...(effectiveReply ? { reply: effectiveReply } : {}),
     ...(res?.resultRef ? { resultRef: res.resultRef } : {}),
+    ...(suggestedReplies ? { suggestedReplies } : {}),
     ...(replyLoadFailed ? { replyLoadFailed: true } : {}),
     ...(!effectiveReply && res?.proposal ? { proposal: res.proposal } : {}),
+    ...(!effectiveReply && res?.a2ui ? { a2ui: res.a2ui } : {}),
     ...(!effectiveReply && res?.surface ? { surface: res.surface } : {}),
     ...(!effectiveReply && res?.actionBindings
       ? { actionBindings: res.actionBindings }
@@ -249,16 +287,23 @@ export function reduceChatRun(
       if (!state.snapshot || state.snapshot.turnId !== action.turnId) {
         return state;
       }
+      const nextReply = action.reply ?? state.snapshot.reply;
+      const baseResult = state.snapshot.result ?? {
+        success: state.snapshot.status === "completed",
+        message: "Chat response",
+        data: state.snapshot.partialResponse ?? "",
+      };
+      const { resultRef: existingRef, ...restResult } = baseResult;
+      const nextSuggested =
+        action.suggestedReplies ?? baseResult.suggestedReplies;
       const nextSnapshot: TurnSnapshot = {
         ...state.snapshot,
-        reply: action.reply,
+        ...(nextReply ? { reply: nextReply } : {}),
         result: {
-          ...(state.snapshot.result ?? {
-            success: state.snapshot.status === "completed",
-            message: "Chat response",
-            data: state.snapshot.partialResponse ?? "",
-          }),
-          reply: action.reply,
+          ...restResult,
+          ...(nextReply ? { reply: nextReply } : {}),
+          ...(nextReply && existingRef ? { resultRef: existingRef } : {}),
+          ...(nextSuggested ? { suggestedReplies: nextSuggested } : {}),
         },
       };
       const transfer = syncTransferFromSnapshot(nextSnapshot);

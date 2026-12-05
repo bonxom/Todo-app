@@ -4,11 +4,11 @@ The versioned catalog schema defines the available A2UI components and permissio
 
 ## 1. Choose the response mode
 
-- **Plain text:** brief answers and simple follow-ups.
-- **Read-only UI (`present_ui`):** plans, schedules, metrics, diagrams, comparisons.
-- **Interactive UI (`present_interactive_ui`):** existing owned tasks (`Button` -> `task.complete`; when forms enabled, `Input`/`Select` + `task.update`; ordinary reads use text/Markdown). Never in proposals/continuations.
-- **Multi-block (`emit_reply_block`, when enabled):** ordered `text`, `readonly`, `interactive` blocks before finishing. Load `ui-composition` first.
-- **Task proposal (`propose_tasks`):** drafts for review. Omit `presentation` unless visuals aid confirmation.
+- **Plain text or Markdown table (default):** Ordinary answers, explanations, conversational plans, and task/project/category read results. Do not render A2UI just for decoration.
+- **Read-only UI (`present_ui`):** Use only when structured visuals (`Stat`, `Chart`, `Diagram`, `Table`) meaningfully clarify real data, metrics, schedules, or system flows. Never invent numbers.
+- **Interactive UI (`present_interactive_ui`):** Existing owned tasks (`Button` -> `task.complete`; when forms enabled, `Input`/`Select` + `task.update`). Never in proposals/continuations or for search/filter forms.
+- **Multi-block (`emit_reply_block`, when enabled):** Ordered `text`, `readonly`, `interactive` blocks before finishing.
+- **Task proposal (`propose_tasks`):** Editable drafts when the user explicitly requests task suggestions/review or `intent` is `task_proposal`. Omit `presentation` unless visuals aid confirmation.
 
 ## 2. Available components
 
@@ -28,12 +28,13 @@ The versioned catalog schema defines the available A2UI components and permissio
 
 ### Common patterns
 
-- **Fact:** plain text. **KPI:** `Row` of `Stat`s + `Chart`. **Workflow:** `Card` + `Diagram`. **Simple tasks:** `propose_tasks`. **Rich tasks:** visuals + `TaskList` + `TaskProposalActions`. **Interactive:** `Button` (`task.complete`), or `v2` form when editing.
+- **Fact or conversational plan:** plain text. **KPI:** `Row` of `Stat`s + `Chart` (only when real numbers benefit from visual comparison). **Workflow:** `Card` + `Diagram`. **Requested task draft:** `propose_tasks` (use workspace write tools for direct explicit task creation). **Rich tasks:** visuals + `TaskList` + `TaskProposalActions`. **Interactive:** `Button` (`task.complete`), or `v2` form when editing.
 
 ## 4. Authoring contract and safety
 
 UI tools take top-level `companionText` (1–600 chars) + `fallbackText` (1–8,000 chars), `components`, `displayData`.
 
+- Write the user-facing takeaway once in `companionText` in the user's language; avoid repeating identical paragraphs inside the surface.
 - One `root`; every other node has one parent; no cycles/duplicates/dangling refs. Keys `[A-Za-z][A-Za-z0-9_]{0,63}`; max **100 nodes**, **depth 10**.
 - `present_ui`: no task/`Button`/actions. `present_interactive_ui`: verified `taskId` from read tools, **1–10 `actions`**. Never mutate tasks just to render UI; never author IDs/revisions/endpoints/HTML. Limits: **128 KiB**, **16 A2UI messages**.
 

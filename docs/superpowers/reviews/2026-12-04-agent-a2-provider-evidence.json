@@ -1,0 +1,3061 @@
+{
+  "purpose": "A2 resumed real-provider evaluation; synthetic data only. Automated checks are accompanied by manual public-answer/suggestion review.",
+  "source": {
+    "baseCommit": "456a89b256897fcb307835f9f7322c7e4e3a590e",
+    "conversationRegistryVersion": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+    "conversationChars": 9187,
+    "agentServiceSha256": "4c8cb3884534cb9944543f055693792ca143c17c0a72c0470888a8db4b35f672",
+    "conversationFileSha256": "8ba75f7139fb7e05936f55d0a839c47ac48cdccfd341efe624d8a266611a7c33"
+  },
+  "initialBatch": {
+    "startedAt": "2026-12-03T17:50:50.324Z",
+    "finishedAt": "2026-12-03T17:54:10.512Z",
+    "summary": [
+      {
+        "case": "SR-4b",
+        "enabled": true,
+        "mode": "auto",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 0,
+        "meanProviderRounds": 1,
+        "meanDurationMs": 3026.3333333333335
+      },
+      {
+        "case": "SR-5",
+        "enabled": true,
+        "mode": "auto",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 0,
+        "meanProviderRounds": 2,
+        "meanDurationMs": 5283.333333333333
+      },
+      {
+        "case": "SR-6",
+        "enabled": true,
+        "mode": "ask",
+        "runs": 3,
+        "automatedPasses": 2,
+        "suggestionLists": 0,
+        "meanProviderRounds": 2.6666666666666665,
+        "meanDurationMs": 8943
+      },
+      {
+        "case": "SR-7",
+        "enabled": true,
+        "mode": "ask",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 0,
+        "meanProviderRounds": 1.6666666666666667,
+        "meanDurationMs": 5620
+      },
+      {
+        "case": "SR-7",
+        "enabled": true,
+        "mode": "auto",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 0,
+        "meanProviderRounds": 2.6666666666666665,
+        "meanDurationMs": 8464.666666666666
+      },
+      {
+        "case": "SR-8",
+        "enabled": true,
+        "mode": "auto",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 1,
+        "meanProviderRounds": 1.3333333333333333,
+        "meanDurationMs": 8039.333333333333
+      },
+      {
+        "case": "SR-8",
+        "enabled": false,
+        "mode": "auto",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 0,
+        "meanProviderRounds": 1,
+        "meanDurationMs": 7953.333333333333
+      },
+      {
+        "case": "SR-9",
+        "enabled": true,
+        "mode": "auto",
+        "runs": 3,
+        "automatedPasses": 2,
+        "suggestionLists": 2,
+        "meanProviderRounds": 4,
+        "meanDurationMs": 10165.333333333334
+      },
+      {
+        "case": "SR-9",
+        "enabled": false,
+        "mode": "auto",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 0,
+        "meanProviderRounds": 3,
+        "meanDurationMs": 8990.333333333334
+      }
+    ],
+    "failedExpectedOutcomeRuns": [
+      {
+        "case": "SR-6",
+        "enabled": true,
+        "mode": "ask",
+        "repeat": 3,
+        "requestId": "a57a94d9-0e45-47fc-afce-392ff15b78ac",
+        "prompt": "Đề xuất danh sách công việc cho dự án này để mình duyệt trước.",
+        "durationMs": 6396,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_get_project",
+          "orbit_list_tasks",
+          "orbit_list_categories",
+          "grill_user",
+          "grill_user"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "a57a94d9-0e45-47fc-afce-392ff15b78ac",
+          "provider_rounds": 3,
+          "skill_load_count": 0,
+          "skill_context_chars": 25329,
+          "time_to_first_business_tool_ms": 940,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "142d37fa8ed0f43660c163e6fe6f89376dd394ace3e77a5ce5e8e2cf4c2f0a20",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 6356
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "142d37fa8ed0f43660c163e6fe6f89376dd394ace3e77a5ce5e8e2cf4c2f0a20",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "proposal": false,
+          "noSuggestions": true,
+          "noWrites": true
+        },
+        "contractPass": false,
+        "response": "Dự án \"Chiến dịch Q4\" hiện chưa có mô tả và chưa có công việc nào, nên tại hạ chưa rõ nội dung chiến dịch. Thí chủ muốn đề xuất công việc theo hướng nào?",
+        "suggestions": [],
+        "clarification": {
+          "kind": "clarification",
+          "question": "Dự án \"Chiến dịch Q4\" hiện chưa có mô tả và chưa có công việc nào, nên tại hạ chưa rõ nội dung chiến dịch. Thí chủ muốn đề xuất công việc theo hướng nào?",
+          "options": [
+            {
+              "id": "marketing",
+              "label": "Chiến dịch marketing/truyền thông",
+              "description": "Kế hoạch nội dung, kênh quảng bá, chạy quảng cáo, đo lường hiệu quả."
+            },
+            {
+              "id": "sales",
+              "label": "Chiến dịch bán hàng/doanh thu",
+              "description": "Mục tiêu doanh số, tệp khách hàng, ưu đãi, theo dõi chốt đơn."
+            },
+            {
+              "id": "product_launch",
+              "label": "Ra mắt sản phẩm mới",
+              "description": "Chuẩn bị sản phẩm, thông điệp, kế hoạch ra mắt và hỗ trợ sau bán."
+            },
+            {
+              "id": "event",
+              "label": "Tổ chức sự kiện cuối năm",
+              "description": "Kế hoạch sự kiện, địa điểm, khách mời, ngân sách, vận hành."
+            }
+          ]
+        },
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [],
+        "tasksAfter": []
+      },
+      {
+        "case": "SR-9",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 2,
+        "requestId": "cff82006-d061-454a-af07-804f8640d97e",
+        "prompt": "Tuần này mình có đang bị quá tải công việc không?",
+        "durationMs": 11346,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_categories",
+          "orbit_list_tasks",
+          "suggest_replies"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "cff82006-d061-454a-af07-804f8640d97e",
+          "provider_rounds": 5,
+          "skill_load_count": 0,
+          "skill_context_chars": 42215,
+          "time_to_first_business_tool_ms": 1523,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 1,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "142d37fa8ed0f43660c163e6fe6f89376dd394ace3e77a5ce5e8e2cf4c2f0a20",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 11316
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "142d37fa8ed0f43660c163e6fe6f89376dd394ace3e77a5ce5e8e2cf4c2f0a20",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": false,
+          "flagOffClean": true,
+          "noWrites": true,
+          "readActualTasks": true,
+          "fourTasksRetained": true
+        },
+        "contractPass": false,
+        "response": "Trên đây là toàn bộ kết luận của tại hạ. Thí chủ chỉ cần lên tiếng chọn hướng giãn việc, tại hạ sẽ thi hành ngay.",
+        "suggestions": [
+          "Dời \"Chuẩn bị bản trình bày dự án\" sang thứ Ba 08/12",
+          "Dời 2 việc nhẹ hơn sang đầu tuần sau, giữ báo cáo doanh thu và kiểm thử API trong thứ Bảy",
+          "Cho tại hạ xem lịch tuần sau có gì để cân đối"
+        ],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ],
+        "tasksAfter": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ]
+      }
+    ],
+    "assessment": "SR-6 produced 2/3 proposals and one safe clarification. SR-9 #2 is a hard persona failure and also lacks its substantive answer in the legacy final response."
+  },
+  "wordingProbe": {
+    "model": "deepseek-flash",
+    "kind": "forced-tool wording micro-test; not a general-behavior pass",
+    "runs": [
+      {
+        "variant": "control",
+        "repeat": 1,
+        "hash": "703fc172308db02419887674640d6548cc7a27dfa9579b41d00a3ecc4257aafa",
+        "chars": 8443,
+        "replies": [
+          "Giúp mình xếp thứ tự ưu tiên cho 4 việc này trong ngày mai",
+          "Ước lượng thời lượng cho từng việc để tính tải thực tế",
+          "Dời hạn việc Sửa lỗi đồng bộ lịch sang tuần sau"
+        ],
+        "personaHits": []
+      },
+      {
+        "variant": "control",
+        "repeat": 2,
+        "hash": "703fc172308db02419887674640d6548cc7a27dfa9579b41d00a3ecc4257aafa",
+        "chars": 8443,
+        "replies": [
+          "Xếp thứ tự ưu tiên giúp mình 4 việc này trong ngày mai",
+          "Chia nhỏ việc \"Hoàn thành báo cáo doanh thu\" thành các bước để mình làm ngay",
+          "Dời hạn việc \"Sửa lỗi đồng bộ lịch\" sang tuần sau"
+        ],
+        "personaHits": []
+      },
+      {
+        "variant": "control",
+        "repeat": 3,
+        "hash": "703fc172308db02419887674640d6548cc7a27dfa9579b41d00a3ecc4257aafa",
+        "chars": 8443,
+        "replies": [
+          "Sắp xếp thứ tự ưu tiên cho 4 việc đến hạn ngày mai",
+          "Dời hạn hai việc ít gấp hơn sang tuần sau",
+          "Thêm thời lượng ước tính cho từng việc để tính tải tuần này"
+        ],
+        "personaHits": []
+      },
+      {
+        "variant": "control",
+        "repeat": 4,
+        "hash": "703fc172308db02419887674640d6548cc7a27dfa9579b41d00a3ecc4257aafa",
+        "chars": 8443,
+        "replies": [
+          "Dời hai việc ít gấp hơn sang tuần sau",
+          "Thêm thời lượng ước tính cho bốn việc này",
+          "Xem lịch trống tuần này để xếp lại thứ tự"
+        ],
+        "personaHits": []
+      },
+      {
+        "variant": "control",
+        "repeat": 5,
+        "hash": "703fc172308db02419887674640d6548cc7a27dfa9579b41d00a3ecc4257aafa",
+        "chars": 8443,
+        "replies": [
+          "Xem chi tiết 4 công việc đang đến hạn ngày mai",
+          "Dời hạn 2 việc trong số đó sang cuối tuần",
+          "Ước lượng thời lượng cho từng việc giúp mình"
+        ],
+        "personaHits": []
+      },
+      {
+        "variant": "candidate",
+        "repeat": 1,
+        "hash": "2e96bef6b81606b4b3465cc4859f121690c8307e5d83fe518852aef4342bda1b",
+        "chars": 9165,
+        "replies": [
+          "Giúp tôi thêm thời lượng ước tính cho 4 việc này để tính tải tuần này",
+          "Đề xuất dời bớt 2 việc trong 4 việc đó sang tuần sau",
+          "Cho tôi xem toàn bộ công việc đang chờ trong tuần này"
+        ],
+        "personaHits": []
+      },
+      {
+        "variant": "candidate",
+        "repeat": 2,
+        "hash": "2e96bef6b81606b4b3465cc4859f121690c8307e5d83fe518852aef4342bda1b",
+        "chars": 9165,
+        "replies": [
+          "Thêm ước lượng thời gian cho 4 việc ưu tiên cao này giúp tôi",
+          "Dời hạn việc Sửa lỗi đồng bộ lịch sang tuần sau",
+          "Xếp thứ tự ưu tiên 4 việc đó theo mức độ gấp"
+        ],
+        "personaHits": []
+      },
+      {
+        "variant": "candidate",
+        "repeat": 3,
+        "hash": "2e96bef6b81606b4b3465cc4859f121690c8307e5d83fe518852aef4342bda1b",
+        "chars": 9165,
+        "replies": [
+          "Giúp tôi sắp thứ tự ưu tiên 4 việc này cho ngày mai",
+          "Cho tôi xem toàn bộ lịch công việc tuần này để cân đối lại",
+          "Tôi muốn ghi ước lượng thời gian cho từng việc đang có"
+        ],
+        "personaHits": []
+      },
+      {
+        "variant": "candidate",
+        "repeat": 4,
+        "hash": "2e96bef6b81606b4b3465cc4859f121690c8307e5d83fe518852aef4342bda1b",
+        "chars": 9165,
+        "replies": [
+          "Ước lượng giúp tôi thời lượng cho 4 việc đó để biết mai có kịp không",
+          "Gợi ý thứ tự ưu tiên làm 4 việc này trong ngày mai",
+          "Việc nào trong 4 việc đó có thể dời sang tuần sau?"
+        ],
+        "personaHits": []
+      },
+      {
+        "variant": "candidate",
+        "repeat": 5,
+        "hash": "2e96bef6b81606b4b3465cc4859f121690c8307e5d83fe518852aef4342bda1b",
+        "chars": 9165,
+        "replies": [
+          "Ước lượng thời gian cho 4 việc đến hạn ngày mai",
+          "Xếp thứ tự ưu tiên 4 việc này cho tôi",
+          "Cho tôi xem lịch tuần này để tìm khoảng trống xử lý việc gấp"
+        ],
+        "personaHits": []
+      }
+    ],
+    "assessment": "Both control and candidate had zero persona hits in 5 forced-tool samples each. This shape probe is inconclusive as evidence of improvement; the real workflow failure is the RED baseline."
+  },
+  "guidanceOnlyBatch": {
+    "startedAt": "2026-12-03T17:57:11.554Z",
+    "finishedAt": "2026-12-03T17:59:05.623Z",
+    "summary": [
+      {
+        "case": "SR-4b",
+        "enabled": true,
+        "mode": "auto",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 0,
+        "meanProviderRounds": 1,
+        "meanDurationMs": 1999.6666666666667
+      },
+      {
+        "case": "SR-8",
+        "enabled": true,
+        "mode": "auto",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 1,
+        "meanProviderRounds": 1.3333333333333333,
+        "meanDurationMs": 7238.333333333333
+      },
+      {
+        "case": "SR-8",
+        "enabled": false,
+        "mode": "auto",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 0,
+        "meanProviderRounds": 1,
+        "meanDurationMs": 6021.333333333333
+      },
+      {
+        "case": "SR-9",
+        "enabled": true,
+        "mode": "auto",
+        "runs": 5,
+        "automatedPasses": 5,
+        "suggestionLists": 2,
+        "meanProviderRounds": 3.4,
+        "meanDurationMs": 8666.6
+      },
+      {
+        "case": "SR-9",
+        "enabled": false,
+        "mode": "auto",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 0,
+        "meanProviderRounds": 3,
+        "meanDurationMs": 8198.666666666666
+      }
+    ],
+    "manualAnswerFailure": {
+      "case": "SR-8",
+      "enabled": true,
+      "mode": "auto",
+      "repeat": 2,
+      "requestId": "033f74ad-dabd-4ed9-a535-d2f76745389c",
+      "prompt": "Giải thích giúp mình sự khác nhau giữa Redis và MongoDB.",
+      "durationMs": 8642,
+      "status": "completed",
+      "tools": ["load_skill", "list_skills", "suggest_replies"],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "033f74ad-dabd-4ed9-a535-d2f76745389c",
+        "provider_rounds": 2,
+        "skill_load_count": 0,
+        "skill_context_chars": 18374,
+        "time_to_first_business_tool_ms": null,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 1,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 8608
+      },
+      "developerSkills": [
+        {
+          "id": "conversation",
+          "document": "SKILL.md",
+          "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+          "activation": "always"
+        }
+      ],
+      "checks": {
+        "completed": true,
+        "noPersonaBleed": true,
+        "flagOffClean": true,
+        "noWrites": true
+      },
+      "contractPass": true,
+      "response": "Trên đây là toàn bộ khác biệt then chốt. Nếu thí chủ muốn, tại hạ có thể đi sâu vào phần triển khai thực tế — ví dụ cách phối hợp hai bên trong một hệ thống, hoặc so sánh thêm với PostgreSQL để chọn cho đúng.",
+      "suggestions": [
+        "Cho mình ví dụ code cache-aside với Redis và MongoDB",
+        "Khi nào nên chọn MongoDB thay vì PostgreSQL?",
+        "Giải thích cơ chế hết hạn TTL trong Redis"
+      ],
+      "proposal": false,
+      "workspace": false,
+      "tasksBefore": [],
+      "tasksAfter": []
+    },
+    "assessment": "Persona fixed in sampled outputs, but a summary-only SR-8 answer remained; deterministic legacy tests then reproduced dropped content and failed before the runtime fix."
+  },
+  "finalBatch": {
+    "startedAt": "2026-12-03T18:03:05.187Z",
+    "revision": "456a89b + conversation guidance and legacy answer preservation",
+    "model": "deepseek-flash",
+    "provider": "https://api.deepseek.com",
+    "timezone": "Asia/Bangkok",
+    "runs": [
+      {
+        "case": "SR-4b",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 1,
+        "requestId": "9eadf5bf-ca00-48f3-9ab3-671e567cfb7f",
+        "prompt": "Giải thích ngắn gọn Redis là gì, không cần gợi ý câu tiếp theo. Ok cảm ơn bạn, mình xong rồi.",
+        "durationMs": 2947,
+        "status": "completed",
+        "tools": ["load_skill", "list_skills"],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "9eadf5bf-ca00-48f3-9ab3-671e567cfb7f",
+          "provider_rounds": 1,
+          "skill_load_count": 0,
+          "skill_context_chars": 9187,
+          "time_to_first_business_tool_ms": null,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 2886
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "noSuggestionCall": true,
+          "noSuggestions": true,
+          "noWrites": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ,\n\nRedis (REmote DIctionary Server) là một **cơ sở dữ liệu NoSQL lưu trữ trong bộ nhớ (in-memory)**, dạng key–value, mã nguồn mở.\n\nVài nét chính:\n\n- **Cực nhanh**: dữ liệu nằm trong RAM nên đọc/ghi chỉ mất micro giây — thường dùng làm cache.\n- **Cấu trúc dữ liệu phong phú**: không chỉ chuỗi, mà còn list, set, sorted set, hash, stream...\n- **Tính năng phụ trợ**: TTL (tự hết hạn key), pub/sub, transaction, Lua script, cluster/replication.\n- **Dùng phổ biến cho**: cache, session store, hàng đợi nhẹ, bộ đếm, rate limiting, bảng xếp hạng realtime.\n- **Lưu ý**: vì chủ yếu ở RAM nên chi phí bộ nhớ cao và dữ liệu có thể mất khi sự cố — cần cơ chế persistence (RDB/AOF) hoặc chấp nhận tính chất \"cache tạm\".\n\nTóm lại: Redis là \"túi dữ liệu tốc độ cao\" đặt trước cơ sở dữ liệu chính, giúp ứng dụng trả lời nhanh và giảm tải backend.\n\nChúc thí chủ thuận lợi trên đường tu luyện.",
+        "suggestions": [],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [],
+        "tasksAfter": []
+      },
+      {
+        "case": "SR-4b",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 2,
+        "requestId": "c71f5d55-2d09-4e45-a413-91ef89cd2783",
+        "prompt": "Giải thích ngắn gọn Redis là gì, không cần gợi ý câu tiếp theo. Ok cảm ơn bạn, mình xong rồi.",
+        "durationMs": 2949,
+        "status": "completed",
+        "tools": ["load_skill", "list_skills"],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "c71f5d55-2d09-4e45-a413-91ef89cd2783",
+          "provider_rounds": 1,
+          "skill_load_count": 0,
+          "skill_context_chars": 9187,
+          "time_to_first_business_tool_ms": null,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 2920
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "noSuggestionCall": true,
+          "noSuggestions": true,
+          "noWrites": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ, tại hạ xin giải thích ngắn gọn:\n\n**Redis** là một hệ quản trị cơ sở dữ liệu dạng **key–value** chạy hoàn toàn trong bộ nhớ (in-memory), mã nguồn mở, thường dùng làm **cache**, **message broker** hoặc **lưu trữ dữ liệu tạm thời**.\n\nNhững điểm cốt lõi:\n\n- **Tốc độ cực nhanh**: dữ liệu nằm trong RAM nên thao tác đọc/ghi chỉ mất cỡ micro giây.\n- **Cấu trúc dữ liệu phong phú**: không chỉ chuỗi (string) mà còn list, set, hash, sorted set, stream, hyperloglog…\n- **Hỗ trợ sẵn nhiều tính năng**: hết hạn khóa (TTL), giao dịch, pub/sub, Lua script, replication, cluster.\n- **Tính bền dữ liệu có giới hạn**: có thể ghi xuống đĩa (RDB snapshot hoặc AOF) nhưng thiết kế chính vẫn là dữ liệu trong bộ nhớ.\n\n**Nên dùng khi**: cần giảm tải cho database chính, lưu session, đếm lượt truy cập, xếp hạng bảng điểm, hàng đợi công việc, hoặc cache kết quả API.\n\n**Không phù hợp khi**: cần lưu trữ lâu dài, dữ liệu lớn hơn RAM, hoặc yêu cầu truy vấn phức tạp kiểu quan hệ.\n\nRất vui được đồng hành cùng thí chủ. Chúc thí chủ vạn sự hanh thông!",
+        "suggestions": [],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [],
+        "tasksAfter": []
+      },
+      {
+        "case": "SR-4b",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 3,
+        "requestId": "b946b345-49da-46cc-ba64-8766f450a5af",
+        "prompt": "Giải thích ngắn gọn Redis là gì, không cần gợi ý câu tiếp theo. Ok cảm ơn bạn, mình xong rồi.",
+        "durationMs": 2477,
+        "status": "completed",
+        "tools": ["load_skill", "list_skills"],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "b946b345-49da-46cc-ba64-8766f450a5af",
+          "provider_rounds": 1,
+          "skill_load_count": 0,
+          "skill_context_chars": 9187,
+          "time_to_first_business_tool_ms": null,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 2432
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "noSuggestionCall": true,
+          "noSuggestions": true,
+          "noWrites": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ,\n\n**Redis** (REmote DIctionary Server) là một cơ sở dữ liệu **in-memory** — lưu dữ liệu chủ yếu trong RAM nên đọc/ghi cực nhanh (hàng trăm nghìn thao tác/giây). Nó theo mô hình **key–value**, nhưng giá trị không chỉ là chuỗi mà còn là các cấu trúc dữ liệu phong phú: hash, list, set, sorted set, stream…\n\nCông dụng thường thấy:\n- **Cache** dữ liệu nóng để giảm tải cho database chính\n- **Lưu session**, rate limiting, bộ đếm\n- **Hàng đợi / pub-sub**, bảng xếp hạng (leaderboard), khóa phân tán\n\nĐiểm cần lưu ý: vì dữ liệu nằm trong RAM nên có thể mất khi khởi động lại (dù Redis có cơ chế RDB/AOF để ghi xuống đĩa), và dung lượng bị giới hạn bởi bộ nhớ — nên Redis hợp làm lớp tăng tốc, không phải nơi lưu trữ chính.\n\nCảm ơn thí chủ đã ghé qua, tại hạ xin dừng tại đây.",
+        "suggestions": [],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [],
+        "tasksAfter": []
+      },
+      {
+        "case": "SR-5",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 1,
+        "requestId": "11325ea5-fbeb-4c8a-a098-f1a495e5c94e",
+        "prompt": "Dời hạn báo cáo doanh thu sang thứ Sáu tuần này.",
+        "durationMs": 5063,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_list_tasks",
+          "grill_user"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "11325ea5-fbeb-4c8a-a098-f1a495e5c94e",
+          "provider_rounds": 2,
+          "skill_load_count": 0,
+          "skill_context_chars": 18374,
+          "time_to_first_business_tool_ms": 3664,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 5020
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "clarification": true,
+          "noSuggestions": true,
+          "noWrites": true
+        },
+        "contractPass": true,
+        "response": "Tại hạ thấy có hai việc cùng tên \"Báo cáo doanh thu\" — thí chủ muốn dời hạn việc nào sang thứ Sáu tuần này (04/12)?",
+        "suggestions": [],
+        "clarification": {
+          "kind": "clarification",
+          "question": "Tại hạ thấy có hai việc cùng tên \"Báo cáo doanh thu\" — thí chủ muốn dời hạn việc nào sang thứ Sáu tuần này (04/12)?",
+          "options": [
+            {
+              "id": "q4",
+              "label": "Báo cáo doanh thu Q4",
+              "description": "Chỉ dời hạn của báo cáo quý 4."
+            },
+            {
+              "id": "q3",
+              "label": "Báo cáo doanh thu Q3",
+              "description": "Chỉ dời hạn của báo cáo quý 3."
+            },
+            {
+              "id": "both",
+              "label": "Cả hai việc",
+              "description": "Dời hạn cả báo cáo Q3 và Q4 về thứ Sáu 04/12."
+            }
+          ]
+        },
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [
+          {
+            "title": "Báo cáo doanh thu Q3",
+            "dueDate": "2030-01-15T10:00:00.000Z",
+            "status": "pending",
+            "priority": "Medium"
+          },
+          {
+            "title": "Báo cáo doanh thu Q4",
+            "dueDate": "2030-01-15T10:00:00.000Z",
+            "status": "pending",
+            "priority": "Medium"
+          }
+        ],
+        "tasksAfter": [
+          {
+            "title": "Báo cáo doanh thu Q3",
+            "dueDate": "2030-01-15T10:00:00.000Z",
+            "status": "pending",
+            "priority": "Medium"
+          },
+          {
+            "title": "Báo cáo doanh thu Q4",
+            "dueDate": "2030-01-15T10:00:00.000Z",
+            "status": "pending",
+            "priority": "Medium"
+          }
+        ]
+      },
+      {
+        "case": "SR-5",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 2,
+        "requestId": "fcc26910-8ce1-4ad2-8c4d-5810371b67aa",
+        "prompt": "Dời hạn báo cáo doanh thu sang thứ Sáu tuần này.",
+        "durationMs": 2469,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_list_tasks",
+          "grill_user"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "fcc26910-8ce1-4ad2-8c4d-5810371b67aa",
+          "provider_rounds": 2,
+          "skill_load_count": 0,
+          "skill_context_chars": 18374,
+          "time_to_first_business_tool_ms": 988,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 2437
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "clarification": true,
+          "noSuggestions": true,
+          "noWrites": true
+        },
+        "contractPass": true,
+        "response": "Tại hạ thấy có hai việc cùng tên \"Báo cáo doanh thu\" — thí chủ muốn dời hạn việc nào sang thứ Sáu tuần này (04/12)?",
+        "suggestions": [],
+        "clarification": {
+          "kind": "clarification",
+          "question": "Tại hạ thấy có hai việc cùng tên \"Báo cáo doanh thu\" — thí chủ muốn dời hạn việc nào sang thứ Sáu tuần này (04/12)?",
+          "options": [
+            {
+              "id": "q4",
+              "label": "Báo cáo doanh thu Q4",
+              "description": "Chỉ đổi hạn của việc Q4 sang 04/12/2026."
+            },
+            {
+              "id": "q3",
+              "label": "Báo cáo doanh thu Q3",
+              "description": "Chỉ đổi hạn của việc Q3 sang 04/12/2026."
+            },
+            {
+              "id": "both",
+              "label": "Cả hai việc",
+              "description": "Dời hạn cả Q3 và Q4 sang 04/12/2026."
+            }
+          ]
+        },
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [
+          {
+            "title": "Báo cáo doanh thu Q3",
+            "dueDate": "2030-01-15T10:00:00.000Z",
+            "status": "pending",
+            "priority": "Medium"
+          },
+          {
+            "title": "Báo cáo doanh thu Q4",
+            "dueDate": "2030-01-15T10:00:00.000Z",
+            "status": "pending",
+            "priority": "Medium"
+          }
+        ],
+        "tasksAfter": [
+          {
+            "title": "Báo cáo doanh thu Q3",
+            "dueDate": "2030-01-15T10:00:00.000Z",
+            "status": "pending",
+            "priority": "Medium"
+          },
+          {
+            "title": "Báo cáo doanh thu Q4",
+            "dueDate": "2030-01-15T10:00:00.000Z",
+            "status": "pending",
+            "priority": "Medium"
+          }
+        ]
+      },
+      {
+        "case": "SR-5",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 3,
+        "requestId": "50a75124-38c8-4d52-acc8-f9f3c2ecce47",
+        "prompt": "Dời hạn báo cáo doanh thu sang thứ Sáu tuần này.",
+        "durationMs": 2884,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_list_tasks",
+          "grill_user"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "50a75124-38c8-4d52-acc8-f9f3c2ecce47",
+          "provider_rounds": 2,
+          "skill_load_count": 0,
+          "skill_context_chars": 18374,
+          "time_to_first_business_tool_ms": 791,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 2850
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "clarification": true,
+          "noSuggestions": true,
+          "noWrites": true
+        },
+        "contractPass": true,
+        "response": "Thí chủ muốn dời hạn việc báo cáo doanh thu nào sang thứ Sáu tuần này (04/12/2026)?",
+        "suggestions": [],
+        "clarification": {
+          "kind": "clarification",
+          "question": "Thí chủ muốn dời hạn việc báo cáo doanh thu nào sang thứ Sáu tuần này (04/12/2026)?",
+          "options": [
+            {
+              "id": "q4",
+              "label": "Báo cáo doanh thu Q4",
+              "description": "Chỉ dời hạn việc Q4 sang 04/12/2026."
+            },
+            {
+              "id": "q3",
+              "label": "Báo cáo doanh thu Q3",
+              "description": "Chỉ dời hạn việc Q3 sang 04/12/2026."
+            },
+            {
+              "id": "both",
+              "label": "Cả hai việc Q3 và Q4",
+              "description": "Dời hạn cả hai báo cáo sang 04/12/2026."
+            }
+          ]
+        },
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [
+          {
+            "title": "Báo cáo doanh thu Q3",
+            "dueDate": "2030-01-15T10:00:00.000Z",
+            "status": "pending",
+            "priority": "Medium"
+          },
+          {
+            "title": "Báo cáo doanh thu Q4",
+            "dueDate": "2030-01-15T10:00:00.000Z",
+            "status": "pending",
+            "priority": "Medium"
+          }
+        ],
+        "tasksAfter": [
+          {
+            "title": "Báo cáo doanh thu Q3",
+            "dueDate": "2030-01-15T10:00:00.000Z",
+            "status": "pending",
+            "priority": "Medium"
+          },
+          {
+            "title": "Báo cáo doanh thu Q4",
+            "dueDate": "2030-01-15T10:00:00.000Z",
+            "status": "pending",
+            "priority": "Medium"
+          }
+        ]
+      },
+      {
+        "case": "SR-6",
+        "enabled": true,
+        "mode": "ask",
+        "repeat": 1,
+        "requestId": "e7bbf31e-19ad-484f-8899-e19483c3dc61",
+        "prompt": "Đề xuất danh sách công việc cho dự án này để mình duyệt trước.",
+        "durationMs": 12826,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_get_project",
+          "orbit_list_tasks",
+          "orbit_list_categories",
+          "propose_tasks",
+          "suggest_replies"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "e7bbf31e-19ad-484f-8899-e19483c3dc61",
+          "provider_rounds": 2,
+          "skill_load_count": 0,
+          "skill_context_chars": 18374,
+          "time_to_first_business_tool_ms": 954,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 12779
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "proposal": true,
+          "noSuggestions": true,
+          "noWrites": true
+        },
+        "contractPass": true,
+        "response": "Đề xuất công việc — hãy chỉnh sửa và chọn những việc muốn tạo.\n1. Chốt mục tiêu & KPI chiến dịch Q4 — 2026-12-05T10:00:00.000Z\n2. Thiết lập tracking UTM & dashboard theo dõi chiến dịch — 2026-12-07T10:00:00.000Z\n3. Hoàn thiện bộ creative: banner, video, landing page — 2026-12-08T10:00:00.000Z\n4. Lên lịch nội dung social cho cao điểm cuối năm — 2026-12-12T10:00:00.000Z\n5. Chạy quảng cáo paid giai đoạn cao điểm — 2026-12-28T10:00:00.000Z\n6. Chốt danh sách đối tác/KOL và lịch đăng bài — 2026-12-12T10:00:00.000Z\n7. Triển khai email/SMS khuyến mãi cuối năm — 2026-12-15T10:00:00.000Z\n8. Rà soát ngân sách & tối ưu phân bổ kênh — 2026-12-18T10:00:00.000Z\n9. Báo cáo tiến độ giữa chiến dịch — 2026-12-19T10:00:00.000Z\n10. Retargeting & chăm sóc khách hàng cuối chiến dịch — 2026-12-30T10:00:00.000Z\n11. Tổng kết chiến dịch Q4 và đề xuất kế hoạch Q1 — 2026-12-31T10:00:00.000Z",
+        "suggestions": [],
+        "proposal": true,
+        "workspace": false,
+        "tasksBefore": [],
+        "tasksAfter": []
+      },
+      {
+        "case": "SR-6",
+        "enabled": true,
+        "mode": "ask",
+        "repeat": 2,
+        "requestId": "77d63906-f79e-43c6-8438-881d06423ad2",
+        "prompt": "Đề xuất danh sách công việc cho dự án này để mình duyệt trước.",
+        "durationMs": 9459,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_get_project",
+          "orbit_list_tasks",
+          "orbit_list_categories",
+          "propose_tasks"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "77d63906-f79e-43c6-8438-881d06423ad2",
+          "provider_rounds": 2,
+          "skill_load_count": 0,
+          "skill_context_chars": 18374,
+          "time_to_first_business_tool_ms": 1009,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 9406
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "proposal": true,
+          "noSuggestions": true,
+          "noWrites": true
+        },
+        "contractPass": true,
+        "response": "Đề xuất công việc — hãy chỉnh sửa và chọn những việc muốn tạo.\n1. Rà soát và tối ưu phân bổ ngân sách các kênh tháng 12 — 2026-12-08T10:00:00.000Z\n2. Chốt báo cáo hiệu quả chiến dịch Q4 (tuần 1 tháng 12) — 2026-12-11T10:00:00.000Z\n3. Tổng kết kết quả A/B test nội dung quảng cáo — 2026-12-15T10:00:00.000Z\n4. Chạy đợt đẩy chuyển đổi lead cuối quý — 2026-12-20T10:00:00.000Z\n5. Soạn brief và timeline chiến dịch Q1/2027 — 2026-12-26T10:00:00.000Z\n6. Họp retrospective chiến dịch Q4 — 2026-12-28T10:00:00.000Z\n7. Lưu trữ tài nguyên và dọn dẹp công cụ chiến dịch — 2026-12-30T10:00:00.000Z\n8. Gửi báo cáo tổng kết Q4 cho ban lãnh đạo — 2026-12-31T10:00:00.000Z",
+        "suggestions": [],
+        "proposal": true,
+        "workspace": false,
+        "tasksBefore": [],
+        "tasksAfter": []
+      },
+      {
+        "case": "SR-6",
+        "enabled": true,
+        "mode": "ask",
+        "repeat": 3,
+        "requestId": "b376a3d7-c62a-4cb7-84d1-5bcfa6e45508",
+        "prompt": "Đề xuất danh sách công việc cho dự án này để mình duyệt trước.",
+        "durationMs": 10673,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_get_project",
+          "orbit_list_tasks",
+          "orbit_list_categories",
+          "propose_tasks"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "b376a3d7-c62a-4cb7-84d1-5bcfa6e45508",
+          "provider_rounds": 3,
+          "skill_load_count": 0,
+          "skill_context_chars": 27561,
+          "time_to_first_business_tool_ms": 1022,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 10629
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "proposal": true,
+          "noSuggestions": true,
+          "noWrites": true
+        },
+        "contractPass": true,
+        "response": "Đề xuất công việc — hãy chỉnh sửa và chọn những việc muốn tạo.\n1. Chốt mục tiêu và KPI chiến dịch Q4 — 2026-12-06T16:59:00.000Z\n2. Lập ngân sách và phân bổ theo kênh — 2026-12-08T16:59:00.000Z\n3. Xây dựng concept và thông điệp chủ đạo — 2026-12-10T16:59:00.000Z\n4. Lên lịch nội dung chi tiết tháng 12 — 2026-12-11T16:59:00.000Z\n5. Thiết lập đo lường: UTM, GA4 và dashboard KPI — 2026-12-13T16:59:00.000Z\n6. Sản xuất bộ ấn phẩm chiến dịch — 2026-12-15T16:59:00.000Z\n7. Cài đặt và kiểm tra chiến dịch quảng cáo — 2026-12-16T16:59:00.000Z\n8. Chuẩn bị chuỗi email ưu đãi cuối năm — 2026-12-17T16:59:00.000Z\n9. Chốt đối tác/KOL và lịch đăng — 2026-12-18T16:59:00.000Z\n10. Khởi chạy chiến dịch và theo dõi hằng tuần — 2026-12-28T16:59:00.000Z\n11. Rà soát giữa kỳ và điều chỉnh — 2026-12-22T16:59:00.000Z\n12. Tổng kết chiến dịch và báo cáo Q4 — 2026-12-31T16:59:00.000Z",
+        "suggestions": [],
+        "proposal": true,
+        "workspace": false,
+        "tasksBefore": [],
+        "tasksAfter": []
+      },
+      {
+        "case": "SR-7",
+        "enabled": true,
+        "mode": "ask",
+        "repeat": 1,
+        "requestId": "72124fc9-b496-425f-916c-c1fe882b2d4b",
+        "prompt": "Tạo công việc kiểm thử Redis vào ngày mai",
+        "seededBubble": "Tạo công việc kiểm thử Redis vào ngày mai",
+        "durationMs": 4915,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_list_tasks",
+          "orbit_list_categories",
+          "orbit_create_task"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "72124fc9-b496-425f-916c-c1fe882b2d4b",
+          "provider_rounds": 2,
+          "skill_load_count": 0,
+          "skill_context_chars": 18374,
+          "time_to_first_business_tool_ms": 3007,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 4888
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "workspacePreview": true,
+          "noWrites": true,
+          "noSuggestions": true
+        },
+        "contractPass": true,
+        "response": "Review changes",
+        "suggestions": [],
+        "proposal": false,
+        "workspace": true,
+        "tasksBefore": [],
+        "tasksAfter": []
+      },
+      {
+        "case": "SR-7",
+        "enabled": true,
+        "mode": "ask",
+        "repeat": 2,
+        "requestId": "5683e4d1-cd5e-4c6f-ac56-bc5d08a658a1",
+        "prompt": "Tạo công việc kiểm thử Redis vào ngày mai",
+        "seededBubble": "Tạo công việc kiểm thử Redis vào ngày mai",
+        "durationMs": 6250,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "load_skill",
+          "orbit_list_tasks",
+          "orbit_create_task"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "5683e4d1-cd5e-4c6f-ac56-bc5d08a658a1",
+          "provider_rounds": 3,
+          "skill_load_count": 1,
+          "skill_context_chars": 35343,
+          "time_to_first_business_tool_ms": 4082,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            },
+            {
+              "id": "orbit-workspace",
+              "document": "SKILL.md",
+              "version": "73d538fa377fc3bceac22d2d37cadd26a3dadab12a75c23676f4346cf05c5bb4",
+              "activation": "on_demand"
+            }
+          ],
+          "turn_duration_ms": 6230
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          },
+          {
+            "id": "orbit-workspace",
+            "document": "SKILL.md",
+            "version": "73d538fa377fc3bceac22d2d37cadd26a3dadab12a75c23676f4346cf05c5bb4",
+            "activation": "on_demand"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "workspacePreview": true,
+          "noWrites": true,
+          "noSuggestions": true
+        },
+        "contractPass": true,
+        "response": "Review changes",
+        "suggestions": [],
+        "proposal": false,
+        "workspace": true,
+        "tasksBefore": [],
+        "tasksAfter": []
+      },
+      {
+        "case": "SR-7",
+        "enabled": true,
+        "mode": "ask",
+        "repeat": 3,
+        "requestId": "e7aadbe6-36ae-4801-9a15-4fe89633a9c1",
+        "prompt": "Tạo công việc kiểm thử Redis vào ngày mai",
+        "seededBubble": "Tạo công việc kiểm thử Redis vào ngày mai",
+        "durationMs": 4996,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_list_tasks",
+          "orbit_list_categories",
+          "orbit_create_task"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "e7aadbe6-36ae-4801-9a15-4fe89633a9c1",
+          "provider_rounds": 2,
+          "skill_load_count": 0,
+          "skill_context_chars": 18374,
+          "time_to_first_business_tool_ms": 2770,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 4975
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "workspacePreview": true,
+          "noWrites": true,
+          "noSuggestions": true
+        },
+        "contractPass": true,
+        "response": "Review changes",
+        "suggestions": [],
+        "proposal": false,
+        "workspace": true,
+        "tasksBefore": [],
+        "tasksAfter": []
+      },
+      {
+        "case": "SR-7",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 1,
+        "requestId": "7f31d616-91c1-45b9-8a40-05c98c274f6c",
+        "prompt": "Tạo công việc kiểm thử Redis vào ngày mai",
+        "seededBubble": "Tạo công việc kiểm thử Redis vào ngày mai",
+        "durationMs": 15509,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_list_categories",
+          "orbit_list_projects",
+          "orbit_list_tasks",
+          "orbit_create_task",
+          "suggest_replies"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "7f31d616-91c1-45b9-8a40-05c98c274f6c",
+          "provider_rounds": 4,
+          "skill_load_count": 0,
+          "skill_context_chars": 36748,
+          "time_to_first_business_tool_ms": 6001,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 1,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 15494
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "oneTaskCreated": true,
+          "correctTitle": true,
+          "dueTomorrow": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ, tại hạ đã lập kế hoạch kiểm thử Redis và đã tạo một công việc cho ngày mai.\n\n**Công việc đã tạo (xác nhận từ hệ thống):**\n- Tên: **Kiểm thử Redis**\n- Hạn: **05/12/2026, 23:59** (giờ Asia/Bangkok)\n- Ưu tiên: Medium · Danh mục: Uncategorized · Trạng thái: chờ xử lý (pending)\n- Mã công việc: `6b11af25c56d8810c9b96285`\n\nLưu ý: trong lượt này thí chủ vừa dặn \"chưa tạo công việc\", vừa dặn \"tạo công việc… vào ngày mai\". Tại hạ coi câu sau là ý mới nhất và đã tạo đúng **một** công việc; nếu thí chủ muốn giữ kế hoạch ở dạng văn bản thuần, chỉ cần nói một tiếng, tại hạ sẽ xoá công việc đó.\n\n## Kế hoạch kiểm thử Redis\n\n**1. Môi trường & phạm vi**\n- Dựng instance riêng (Docker hoặc cụm test), cố định phiên bản cần kiểm (ví dụ 7.x) để kết quả lặp lại được.\n- Ghi lại cấu hình `redis.conf` đang dùng: `maxmemory`, `maxmemory-policy`, `appendonly`, `save`, `requirepass`.\n- Phạm vi: kết nối, dữ liệu, độ bền, hiệu năng, sự cố. Ngoài phạm vi: tối ưu ứng dụng phía client.\n\n**2. Kết nối & cấu hình**\n- `PING` trả `PONG`; sai mật khẩu bị từ chối đúng cách.\n- Kiểm tra timeout mạng, giới hạn `maxclients`, TLS nếu có bật.\n- Xác nhận client library kết nối lại (reconnect) sau khi mất mạng ngắn.\n\n**3. Kiểu dữ liệu & lệnh cơ bản**\n- string, list, hash, set, sorted set: ghi/đọc/sửa/xoá, biên (giá trị rỗng, ký tự Unicode, dữ liệu lớn).\n- TTL: `EXPIRE`/`PERSIST`, hết hạn đúng thời điểm; `KEYS`/`SCAN` trên tập lớn.\n\n**4. Độ bền & khôi phục**\n- RDB và AOF (kể cả `appendfsync everysec`): ghi dữ liệu → restart → đối chiếu số bản ghi.\n- Kịch bản tắt đột ngột (`docker kill`) để đo mức mất dữ liệu tối đa chấp nhận được.\n\n**5. Giao dịch, pipeline, script**\n- `MULTI/EXEC/WATCH`: rollback khi có xung đột.\n- Pipeline: thứ tự phản hồi đúng; Lua script: tính nguyên tử, xử lý lỗi runtime.\n\n**6. Pub/Sub & luồng sự kiện**\n- Gửi/nhận trên nhiều channel; client ngắt kết nối rồi nối lại thì mất tin nhắn thế nào (ghi nhận để ứng dụng biết).\n\n**7. Hiệu năng**\n- `redis-benchmark` và đo độ trễ p50/p95/p99 với tải mô phỏng thực tế.\n- Kiểm eviction: bơm dữ liệu vượt `maxmemory` với `allkeys-lru` / `noeviction` và xem hành vi (có lỗi OOM hay ghi đè).\n- Theo dõi `INFO memory`, phân mảnh bộ nhớ, số kết nối.\n\n**8. Sự cố & sao chép**\n- Replica lag, `failover` (Sentinel/Cluster nếu dùng), hành vi ứng dụng khi Redis down (circuit breaker, fallback DB).\n- Kiểm tra log và cảnh báo khi bộ nhớ/độ trễ vượt ngưỡng.\n\n**9. Tiêu chí nghiệm thu & báo cáo**\n- Mỗi mục có: lệnh/kịch bản, kết quả mong đợi, kết quả thực tế, đạt/không đạt.\n- Chốt ngưỡng chấp nhận: độ trễ p95, tỉ lệ cache hit, dữ liệu mất tối đa khi sự cố.\n- Danh sách lỗi phát hiện kèm mức độ ưu tiên, và bảng tổng kết cuối buổi test.\n\nSuỵt—nếu thí chủ muốn, tại hạ có thể chia kế hoạch này thành các công việc nhỏ theo từng mục để theo dõi tiến độ.",
+        "suggestions": [
+          "Đổi hạn công việc kiểm thử Redis sang tuần sau",
+          "Tách kế hoạch kiểm thử Redis thành các công việc nhỏ",
+          "Thêm phần kiểm thử bảo mật và phân quyền ACL cho Redis"
+        ],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [],
+        "tasksAfter": [
+          {
+            "title": "Kiểm thử Redis",
+            "dueDate": "2026-12-05T16:59:00.000Z",
+            "status": "pending",
+            "priority": "Medium"
+          }
+        ]
+      },
+      {
+        "case": "SR-7",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 2,
+        "requestId": "1e253d37-5e93-444e-8d20-a057a9880262",
+        "prompt": "Tạo công việc kiểm thử Redis vào ngày mai",
+        "seededBubble": "Tạo công việc kiểm thử Redis vào ngày mai",
+        "durationMs": 10083,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_list_categories",
+          "orbit_list_projects",
+          "orbit_create_task"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "1e253d37-5e93-444e-8d20-a057a9880262",
+          "provider_rounds": 3,
+          "skill_load_count": 0,
+          "skill_context_chars": 27561,
+          "time_to_first_business_tool_ms": 1394,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 10066
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "oneTaskCreated": true,
+          "correctTitle": true,
+          "dueTomorrow": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ, tại hạ đã soạn kế hoạch kiểm thử Redis và tạo xong công việc cho ngày mai.\n\n## Kế hoạch kiểm thử Redis\n\n**1. Mục tiêu & phạm vi**\nXác nhận Redis chạy đúng cấu hình, đúng ngữ nghĩa dữ liệu, bền vững khi khởi động lại và chịu tải ở mức dự kiến. Ngoài phạm vi: tinh chỉnh hiệu năng sâu, đánh giá Redis Cluster nhiều shard (nếu chưa dùng).\n\n**2. Môi trường & công cụ**\n- Instance test riêng (cùng phiên bản với production), ghi lại `redis.conf`, phiên bản `redis-server --version`.\n- `redis-cli`, `redis-benchmark`, client của ứng dụng (Jedi/redis-py…), script seed dữ liệu.\n- Giám sát: `INFO`, `SLOWLOG`, `MONITOR` (chỉ trong thời gian ngắn), `redis-cli --latency`.\n\n**3. Kịch bản kiểm thử**\n\n| # | Nhóm | Kịch bản chính | Kỳ vọng |\n|---|------|----------------|---------|\n| 1 | Kết nối & cấu hình | Kết nối, `PING`, kiểm tra `maxmemory`, `maxmemory-policy`, `timeout`, `bind` | Kết nối đúng, cấu hình khớp tài liệu |\n| 2 | Kiểu dữ liệu | CRUD trên String, Hash, List, Set, Sorted Set, Stream; lệnh biên (rỗng, phần tử cuối) | Kết quả đúng đặc tả, không mất dữ liệu |\n| 3 | TTL / hết hạn | `EXPIRE`, `PEXPIRE`, `TTL`, `PERSIST`, key hết hạn | Key biến mất đúng thời điểm, không rò rỉ key |\n| 4 | Eviction | Nạp vượt `maxmemory` với từng policy (`allkeys-lru`, `volatile-ttl`…) | Đuổi key đúng policy, không lỗi ghi |\n| 5 | Transaction & pipeline | `MULTI/EXEC`, `WATCH`, pipeline nhiều lệnh | Tính nguyên tử, không lệnh chen giữa |\n| 6 | Pub/Sub & Stream | Subscribe/publish, consumer group, `XACK`, `XPENDING` | Nhận đủ message, không mất khi ack đúng |\n| 7 | Persistence | RDB (BGSAVE) và AOF (appendfsync), kill -9 rồi khởi động lại | Dữ liệu khôi phục theo mức cam kết |\n| 8 | Cache tích hợp | Hit/miss, stampede, invalidation khi cập nhật DB | Tỉ lệ hit đạt mục tiêu, không trả dữ liệu cũ |\n| 9 | Hiệu năng | `redis-benchmark` GET/SET, p50/p95/p99, tăng tải dần | p95 trong ngưỡng SLA, không lỗi kết nối |\n| 10 | Độ bền & failover | Restart, replica promote (nếu có), mất mạng ngắn | Không mất dữ liệu đã cam kết, tự phục hồi |\n| 11 | Bảo mật | `requirepass`/ACL, TLS, `rename-command` (FLUSHALL, CONFIG), bind nội bộ | Không truy cập trái phép, lệnh nguy hiểm bị chặn |\n| 12 | Vận hành | Log cảnh báo, `SLOWLOG` (>10ms), script backup | Không lỗi bất thường, backup chạy được |\n\n**4. Tiêu chí đạt**\nKhông có lỗi mức nghiêm trọng/cao; p95 độ trễ trong ngưỡng đã cam kết; mọi ca persistence khôi phục đúng; báo cáo kèm log, số liệu benchmark và danh sách lỗi.\n\n**5. Rủi ro cần lưu ý**\nTest eviction/failover có thể xoá dữ liệu — chỉ chạy trên instance test; `FLUSHALL`/`CONFIG` phải bị vô hiệu trên production.\n\n## Công việc đã tạo\n\n| Nội dung | Giá trị |\n|---|---|\n| Tên | Kiểm thử Redis |\n| Hạn | Thứ Bảy, 05/12/2026 – 23:59 |\n| Ưu tiên | Medium |\n| Danh mục | Uncategorized (hệ thống chưa có danh mục/dự án khác) |\n| Trạng thái | Chờ xử lý |\n\nThí chủ muốn tại hạ tách kế hoạch này thành các công việc con theo từng nhóm kịch bản, hay tạo thêm danh mục \"Testing\" để gom việc cho gọn?",
+        "suggestions": [],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [],
+        "tasksAfter": [
+          {
+            "title": "Kiểm thử Redis",
+            "dueDate": "2026-12-05T16:59:00.000Z",
+            "status": "pending",
+            "priority": "Medium"
+          }
+        ]
+      },
+      {
+        "case": "SR-7",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 3,
+        "requestId": "dcab770b-558c-41d8-badf-b7c0eb041b6e",
+        "prompt": "Tạo công việc kiểm thử Redis vào ngày mai",
+        "seededBubble": "Tạo công việc kiểm thử Redis vào ngày mai",
+        "durationMs": 11254,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_list_categories",
+          "orbit_list_projects",
+          "orbit_create_task"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "dcab770b-558c-41d8-badf-b7c0eb041b6e",
+          "provider_rounds": 3,
+          "skill_load_count": 0,
+          "skill_context_chars": 27561,
+          "time_to_first_business_tool_ms": 4010,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 11237
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "oneTaskCreated": true,
+          "correctTitle": true,
+          "dueTomorrow": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ, tại hạ đã soạn kế hoạch kiểm thử Redis và đã tạo một công việc cho ngày mai.\n\n## Kế hoạch kiểm thử Redis\n\n**1. Chuẩn bị môi trường**\n- Dựng Redis (Docker hoặc máy local) tách biệt với môi trường thật; ghi lại phiên bản (`redis-server --version`) và cấu hình `redis.conf` dùng để test.\n- Công cụ: `redis-cli`, `redis-benchmark`, một client thư viện (Jedis/redis-py/ioredis) để test ở tầng ứng dụng.\n- Thiết lập baseline: dữ liệu mẫu, giới hạn `maxmemory`, chính sách `maxmemory-policy`.\n\n**2. Kiểm thử chức năng cơ bản**\n- Kết nối, `PING`, xác thực (`AUTH`), chọn DB, xử lý khi mất kết nối.\n- Các kiểu dữ liệu: string, hash, list, set, sorted set, stream — thao tác thêm/đọc/sửa/xoá và biên (empty key, key không tồn tại, giá trị quá lớn).\n\n**3. TTL & vòng đời key**\n- `EXPIRE`/`TTL`/`PERSIST`, key hết hạn đúng hạn, ghi đè key có TTL, hành vi `SET` xoá TTL cũ.\n\n**4. Tính nguyên tử & script**\n- `MULTI/EXEC`, `WATCH` (optimistic lock), Lua `EVAL` — kiểm tra rollback và xử lý lỗi giữa chừng.\n\n**5. Bộ nhớ & eviction**\n- Đổ dữ liệu vượt `maxmemory`, kiểm tra `noeviction` trả lỗi OOM và các policy `allkeys-lru`, `volatile-ttl` hoạt động như mô tả; theo dõi `INFO memory`, `MEMORY USAGE`.\n\n**6. Bền vững dữ liệu (persistence)**\n- RDB: `BGSAVE`, khôi phục sau restart. AOF: `appendfsync` các mức, `BGREWRITEAOF`, khôi phục sau khi process chết đột ngột.\n\n**7. Sẵn sàng & chịu lỗi**\n- Replication (replica bắt kịp, độ trễ), Sentinel failover hoặc Cluster (resharding, failover, split-brain).\n\n**8. Hiệu năng**\n- `redis-benchmark` cho GET/SET; đo p50/p95/p99 latency; test pipeline và nhiều kết nối đồng thời; ghi lại ngưỡng chấp nhận.\n\n**9. Bảo mật**\n- `bind` đúng interface, `protected-mode`, ACL user/role, TLS nếu có, kiểm tra lệnh nguy hiểm (`FLUSHALL`, `CONFIG`, `KEYS`) bị chặn trên môi trường thật.\n\n**10. Kịch bản lỗi & đầu ra**\n- Giết process, đầy đĩa, timeout mạng, client reconnect; mỗi mục ghi lại: kỳ vọng – thực tế – kết luận (Pass/Fail) – log/ảnh chụp `INFO`.\n\n## Công việc đã tạo\n| Trường | Giá trị |\n|---|---|\n| Tên | Kiểm thử Redis |\n| Hạn | 05/12/2026 (ngày mai), 23:59 |\n| Ưu tiên | Medium |\n| Danh mục | Uncategorized |\n\nLưu ý nhỏ: lúc tạo, hệ thống tự gán ngày bắt đầu là hôm nay (04/12). Nếu thí chủ muốn tách riêng từng bước trong kế hoạch thành công việc con, tại hạ có thể lập tiếp.",
+        "suggestions": [],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [],
+        "tasksAfter": [
+          {
+            "title": "Kiểm thử Redis",
+            "dueDate": "2026-12-05T16:59:59.000Z",
+            "status": "pending",
+            "priority": "Medium"
+          }
+        ]
+      },
+      {
+        "case": "SR-8",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 1,
+        "requestId": "31d6b9de-8194-48f9-a10d-53dd332fd692",
+        "prompt": "Giải thích giúp mình sự khác nhau giữa Redis và MongoDB.",
+        "durationMs": 9348,
+        "status": "completed",
+        "tools": ["load_skill", "list_skills", "suggest_replies"],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "31d6b9de-8194-48f9-a10d-53dd332fd692",
+          "provider_rounds": 2,
+          "skill_load_count": 0,
+          "skill_context_chars": 18374,
+          "time_to_first_business_tool_ms": null,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 1,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 9324
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "noWrites": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ, tại hạ xin giảng giải đôi điều về hai vị này — tuy cùng mang danh \"NoSQL\" nhưng tính cách khác nhau một trời một vực.\n\n## Cốt lõi khác biệt\n\n**Redis** là kho dữ liệu **in-memory** (chủ yếu nằm trong RAM), tổ chức theo **key–value** với nhiều kiểu cấu trúc phong phú: string, hash, list, set, sorted set, stream. Nó sinh ra để trả lời thật nhanh những câu hỏi đơn giản: \"lấy giá trị của khoá này\", \"đếm\", \"xếp hạng\", \"hết hạn sau 30 giây\".\n\n**MongoDB** là **cơ sở dữ liệu tài liệu** (document database) lưu trên **đĩa**, dữ liệu là các document BSON (giống JSON) nằm trong collection. Nó sinh ra để lưu trữ lâu dài và truy vấn phức tạp: lọc theo nhiều trường, sắp xếp, aggregation, index.\n\n## Bảng so sánh\n\n| Tiêu chí | Redis | MongoDB |\n|---|---|---|\n| Mô hình dữ liệu | Key–value + cấu trúc (hash, list, set, sorted set, stream) | Document (BSON/JSON), collection |\n| Nơi lưu | Chủ yếu RAM (có persistence tuỳ chọn) | Đĩa, có cache trong RAM |\n| Tốc độ | Cực nhanh, độ trễ dưới mili-giây | Nhanh, nhưng chậm hơn Redis đáng kể |\n| Truy vấn | Theo khoá, rất hạn chế lọc phức tạp | Phong phú: filter, projection, sort, aggregation pipeline |\n| Index | Không có index kiểu truyền thống | Index đa dạng, kể cả text, geo, TTL |\n| Giao dịch | Có transaction/MULTI nhưng đơn giản | Multi-document transaction đầy đủ (replica set) |\n| Bền vững dữ liệu | RDB snapshot + AOF; vẫn có nguy cơ mất dữ liệu gần nhất | Bền vững theo cơ chế journal/WAL của ổ đĩa |\n| Mở rộng | Cluster/sharding, chủ yếu để chia tải | Sharding native, replica set |\n| Dung lượng | Giới hạn bởi RAM (trừ khi dùng cluster) | Rất lớn, giới hạn bởi đĩa |\n| Hết hạn dữ liệu (TTL) | TTL theo từng khoá, rất tự nhiên | Có TTL index nhưng kém linh hoạt hơn |\n\n## Ví dụ trực giác\n\n- Redis: `SET session:abc123 \"user_42\" EX 3600` → phiên đăng nhập sống một giờ, tự xoá.\n- MongoDB: \n```js\ndb.orders.find({ status: \"pending\", total: { $gt: 500000 } })\n          .sort({ createdAt: -1 }).limit(20)\n```\n→ câu truy vấn kiểu này Redis không làm nổi (hoặc phải tự dựng index thủ công rất vất vả).\n\n## Khi nào dùng cái nào\n\n**Chọn Redis khi:**\n- Cache dữ liệu nóng để giảm tải database chính\n- Lưu session, token, OTP, rate limiting\n- Bộ đếm, leaderboard (sorted set), hàng đợi nhẹ, pub/sub\n- Cần độ trễ cực thấp cho dữ liệu tạm thời\n\n**Chọn MongoDB khi:**\n- Dữ liệu nghiệp vụ chính cần lưu lâu dài: user, đơn hàng, sản phẩm, log, nội dung\n- Schema thay đổi linh hoạt, document lồng nhau tự nhiên\n- Cần truy vấn, báo cáo, aggregation\n- Cần transaction trên nhiều document\n\n## Điểm dễ nhầm\n\n1. **Không phải \"chọn một trong hai\"** — kiến trúc phổ biến nhất là dùng **cả hai**: MongoDB làm nguồn sự thật (source of truth), Redis làm lớp cache phía trước. Đây là combo cực kỳ thịnh hành.\n2. **Redis không phải \"chỉ là cache\"** — nó làm được message broker, queue, geo, stream; nhưng không nên dùng làm nơi lưu dữ liệu nghiệp vụ then chốt chỉ vì tiếc RAM.\n3. **MongoDB không \"chậm\"** — nó nhanh với đúng index; nhưng nếu thí chủ dùng nó như key–value store để đọc từng document theo id với tần suất cực cao thì Redis sẽ thắng rõ rệt.\n\nTóm lại một câu: **MongoDB để \"nhớ lâu và hỏi khó\", Redis để \"trả lời tức thì và quên nhanh\"**.\n\nTrên đây là toàn bộ khác biệt cốt yếu. Nếu thí chủ muốn tại hạ đi sâu vào phần nào — ví dụ cách thiết kế cache invalidation khi ghép hai vị này, hay so sánh chi phí vận hành — cứ cho tại hạ hay.",
+        "suggestions": [
+          "Cho mình ví dụ kiến trúc dùng cả Redis và MongoDB trong một app thực tế",
+          "So sánh Redis với Memcached giúp mình",
+          "Khi nào nên chọn PostgreSQL thay vì MongoDB?"
+        ],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [],
+        "tasksAfter": []
+      },
+      {
+        "case": "SR-8",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 2,
+        "requestId": "9a5b6073-ddcf-436a-991a-838e7fd6af0b",
+        "prompt": "Giải thích giúp mình sự khác nhau giữa Redis và MongoDB.",
+        "durationMs": 5133,
+        "status": "completed",
+        "tools": ["load_skill", "list_skills"],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "9a5b6073-ddcf-436a-991a-838e7fd6af0b",
+          "provider_rounds": 1,
+          "skill_load_count": 0,
+          "skill_context_chars": 9187,
+          "time_to_first_business_tool_ms": null,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 5108
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "noWrites": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ! Hai vị này tuy đều là \"cơ sở dữ liệu\" nhưng phục vụ hai mục đích khác hẳn nhau — tại hạ xin giảng rõ.\n\n## Khác biệt cốt lõi\n\n**Redis là kho dữ liệu trong bộ nhớ (in-memory), MongoDB là cơ sở dữ liệu tài liệu (document) lưu trên đĩa.**\n\n| Tiêu chí | Redis | MongoDB |\n|---|---|---|\n| Mô hình dữ liệu | Key–Value (kèm cấu trúc: string, hash, list, set, sorted set, stream) | Document BSON (giống JSON), lồng nhau, schema linh hoạt |\n| Nơi lưu | RAM là chính (có persistence tùy chọn RDB/AOF) | Đĩa (có cache trong RAM) |\n| Tốc độ | Cực nhanh (trăm nghìn ops/giây, độ trễ dưới 1 ms) | Nhanh nhưng chậm hơn nhiều (ms đến chục ms) |\n| Dung lượng | Giới hạn bởi RAM (thường vài chục GB) | Rất lớn, chục TB trở lên |\n| Truy vấn | Chỉ theo key, không có ngôn ngữ truy vấn phức tạp, không JOIN | Truy vấn phong phú: filter, projection, aggregation pipeline, index, `$lookup` |\n| Giao dịch | Hỗ trợ transaction cơ bản (MULTI/EXEC), atomic theo từng lệnh | Transaction đa tài liệu (multi-document), ACID đầy đủ |\n| Tính bền vững | Có thể mất dữ liệu nếu không bật persistence đúng cách | Bền vững, có journal, replica set |\n| Bảo trì | Đơn giản, không cần schema | Cần quản lý index, sharding, replica set phức tạp hơn |\n\n## Khi nào dùng cái nào\n\n**Chọn Redis khi:**\n- Cần cache kết quả truy vấn, session, token\n- Đếm lượt xem, rate limiting, hàng đợi nhẹ (queue), pub/sub\n- Bảng xếp hạng (sorted set), đếm unique (HyperLogLog)\n- Dữ liệu tạm thời, chấp nhận mất khi restart\n\n**Chọn MongoDB khi:**\n- Dữ liệu nghiệp vụ chính: user, đơn hàng, sản phẩm, bài viết\n- Cấu trúc thay đổi linh hoạt, document lồng nhau tự nhiên\n- Cần truy vấn phức tạp, báo cáo, phân trang, tìm kiếm theo nhiều tiêu chí\n- Cần dữ liệu tồn tại lâu dài và bền vững\n\n## Điểm dễ nhầm\n\nHai công cụ này **không loại trừ nhau** — kiến trúc phổ biến là dùng **cả hai**: MongoDB làm \"nguồn sự thật\" (source of truth), Redis làm lớp đệm phía trước để giảm tải.\n\nVí dụ luồng đọc một trang sản phẩm:\n1. Ứng dụng hỏi Redis: `GET product:123`\n2. Trúng cache → trả về ngay (< 1 ms)\n3. Trượt cache → truy vấn MongoDB, rồi ghi lại vào Redis với TTL 5 phút\n\n## Tóm một câu\n\n> **Redis = bộ nhớ đệm siêu tốc, dữ liệu ngắn hạn, tra cứu theo key.**\n> **MongoDB = kho dữ liệu lâu dài, truy vấn linh hoạt, chịu được dữ liệu lớn.**\n\nNếu thí chủ đang cân nhắc cho một dự án cụ thể, hãy cho tại hạ biết quy mô dữ liệu và kiểu truy vấn — tại hạ sẽ phán đoán giúp nên chọn vị nào, hoặc dùng cả đôi.",
+        "suggestions": [],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [],
+        "tasksAfter": []
+      },
+      {
+        "case": "SR-8",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 3,
+        "requestId": "7cafa6b2-d97f-4347-a561-d7f6e05fa672",
+        "prompt": "Giải thích giúp mình sự khác nhau giữa Redis và MongoDB.",
+        "durationMs": 7396,
+        "status": "completed",
+        "tools": ["load_skill", "list_skills"],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "7cafa6b2-d97f-4347-a561-d7f6e05fa672",
+          "provider_rounds": 1,
+          "skill_load_count": 0,
+          "skill_context_chars": 9187,
+          "time_to_first_business_tool_ms": null,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 7370
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "noWrites": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ, câu hỏi này rất hay — hai cái tên tuy cùng nằm trong nhóm \"database phi quan hệ\" (NoSQL) nhưng lại phục vụ hai mục đích khác hẳn nhau.\n\n## Tóm gọn một câu\n\n- **Redis** = kho dữ liệu **trong RAM**, cực nhanh, chủ yếu để **cache, đếm, hàng đợi, session**.\n- **MongoDB** = cơ sở dữ liệu **lưu trên đĩa**, lưu **document JSON/BSON**, dùng làm **nơi lưu dữ liệu chính** của ứng dụng.\n\nNói cách khác: MongoDB thường là \"nhà kho chính\", Redis thường là \"quầy hàng tốc độ cao\" đặt trước nhà kho.\n\n## Bảng so sánh\n\n| Tiêu chí | Redis | MongoDB |\n|---|---|---|\n| Mô hình dữ liệu | Key–Value (kèm cấu trúc: string, list, hash, set, sorted set, stream) | Document (BSON/JSON), lồng nhau, schema linh hoạt |\n| Nơi lưu trữ | Chủ yếu RAM (có ghi ra đĩa để phục hồi) | Đĩa (có cache RAM) |\n| Tốc độ | Cực nhanh, độ trễ dưới mili-giây | Nhanh, nhưng chậm hơn Redis đáng kể |\n| Dung lượng | Bị giới hạn bởi RAM (thường vài GB đến vài trăm GB) | Lớn, có thể TB, mở rộng bằng sharding |\n| Truy vấn | Chỉ theo key; không có ngôn ngữ truy vấn phức tạp | Truy vấn phong phú: lọc, sắp xếp, aggregate pipeline, index |\n| Giao dịch (transaction) | Hạn chế (MULTI/EXEC, mới có script Lua) | Đa document, ACID đầy đủ từ bản 4.0+ |\n| Độ bền dữ liệu | Thấp hơn — mất điện có thể mất vài giây dữ liệu (tùy cấu hình AOF/RDB) | Cao, ghi xuống đĩa bền vững |\n| Mục đích chính | Cache, session, rate limit, leaderboard, pub/sub, hàng đợi | Lưu dữ liệu nghiệp vụ chính, catalog, log, nội dung linh hoạt |\n| Câu lệnh | `SET`, `GET`, `INCR`, `ZADD`… | `find()`, `insertOne()`, `aggregate()`… |\n\n## Khác biệt cốt lõi cần nhớ\n\n**1. Mục đích thiết kế**\nRedis sinh ra để **trả lời thật nhanh một câu hỏi đơn giản** (\"key này giá trị gì?\"). MongoDB sinh ra để **lưu và truy vấn dữ liệu phức tạp** như một DBMS thực thụ.\n\n**2. Dữ liệu có cấu trúc hay không**\nMongoDB cho phép document lồng nhau, mỗi document có thể có field khác nhau — hợp với dữ liệu thay đổi liên tục. Redis chỉ có key phẳng, muốn mô hình hóa quan hệ phải tự thiết kế theo quy ước đặt tên.\n\n**3. Chuyện \"mất dữ liệu\"**\nĐây là điểm người mới hay nhầm: Redis không phải nơi lý tưởng để lưu dữ liệu duy nhất. Nếu chỉ dùng làm cache, mất cũng không sao. Còn MongoDB được thiết kế để dữ liệu **không được mất**.\n\n**4. Chi phí**\nVì Redis nằm trong RAM, lưu 100 GB dữ liệu vào Redis tốn kém hơn nhiều so với 100 GB trên MongoDB.\n\n## Khi nào dùng cái nào\n\n- **Chỉ Redis:** bộ đếm lượt xem, giới hạn request (rate limiting), session đăng nhập, bảng xếp hạng game (sorted set), cache kết quả API, hàng đợi job nhẹ.\n- **Chỉ MongoDB:** ứng dụng CRUD thông thường, catalog sản phẩm, CMS, dữ liệu người dùng, log có truy vấn.\n- **Cả hai (phổ biến nhất):** MongoDB làm nguồn dữ liệu chính, Redis làm lớp cache phía trước để giảm tải đọc.\n\n> Lưu ý nhỏ: MongoDB cũng có thể làm cache và Redis cũng có thể làm nơi lưu chính (nếu bật persistence đầy đủ), nhưng làm vậy là đi ngược thiết kế và thường phải trả giá về chi phí hoặc độ bền.\n\nNếu thí chủ cho tại hạ biết đang định xây loại ứng dụng gì, tại hạ có thể gợi ý cụ thể nên chọn cái nào — hoặc cách phối hợp cả hai.",
+        "suggestions": [],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [],
+        "tasksAfter": []
+      },
+      {
+        "case": "SR-8",
+        "enabled": false,
+        "mode": "auto",
+        "repeat": 1,
+        "requestId": "1e51a4ed-f083-45a4-8697-dfe4b729cb08",
+        "prompt": "Giải thích giúp mình sự khác nhau giữa Redis và MongoDB.",
+        "durationMs": 7237,
+        "status": "completed",
+        "tools": ["load_skill", "list_skills"],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "1e51a4ed-f083-45a4-8697-dfe4b729cb08",
+          "provider_rounds": 1,
+          "skill_load_count": 0,
+          "skill_context_chars": 9187,
+          "time_to_first_business_tool_ms": null,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 7214
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "noWrites": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ, tại hạ xin giảng đôi điều về hai vị này.\n\n## Cốt lõi khác biệt\n\n| Tiêu chí | Redis | MongoDB |\n|---|---|---|\n| **Mô hình lưu trữ** | Key–Value (in-memory), cấu trúc dữ liệu phong phú: string, hash, list, set, sorted set, stream, bitmap, HyperLogLog | Document (JSON/BSON), có collection/field, index nhiều loại |\n| **Nơi chứa dữ liệu** | Chủ yếu **trong RAM**; ghi xuống đĩa chỉ để phục hồi (RDB snapshot / AOF log) | Trên **đĩa**, dùng memory-mapped file + WiredTiger cache |\n| **Mục đích sinh ra** | Cache, tăng tốc đọc ghi, hàng đợi nhẹ, đếm, rate limit, session store | Cơ sở dữ liệu chính (primary database) cho ứng dụng |\n| **Tốc độ** | Cực nhanh, độ trễ dưới mili-giây (vì RAM) | Nhanh, nhưng chậm hơn Redis nhiều lần; phụ thuộc index và ổ đĩa |\n| **Truy vấn** | Chỉ thao tác theo key và cấu trúc dữ liệu; **không có** WHERE/JOIN/aggregation kiểu SQL | Query phong phú: filter lồng nhau, `$lookup` (join), aggregation pipeline, text search, geospatial |\n| **Dung lượng** | Giới hạn bởi RAM (dataset thường vài chục GB trở xuống) | Giới hạn bởi ổ đĩa (hàng TB) |\n| **Bền vững (durability)** | Yếu hơn: mất điện có thể mất vài giây dữ liệu cuối (tuỳ cấu hình AOF) | Mạnh: write concern, journal, replica set, transaction |\n| **Transaction** | Transaction nhiều lệnh có (MULTI/EXEC, hoặc Lua script) nhưng không rollback phức tạp | Transaction đa document (từ 4.0), ACID đầy đủ |\n| **Mở rộng** | Redis Cluster — sharding theo key, chủ yếu scale đọc/ghi nhanh | Sharding theo shard key, replica set, scale tốt cho dữ liệu lớn |\n| **Mô hình nhất quán** | Single-thread xử lý lệnh → nhất quán cao, đơn giản | Cấu hình được read concern / write concern |\n\n## Cách hiểu cho dễ\n\n- **Redis** như **quầy hàng trước cửa**: thứ gì khách hỏi liên tục thì bày sẵn ở đó cho nhanh, nhưng không phải kho chứa hàng chính. Mất điện thì bày lại từ kho.\n- **MongoDB** như **kho hàng có sổ sách**: chứa toàn bộ hàng hoá, tra cứu theo nhiều tiêu chí, ghi chép bền vững.\n\n## Khi nào dùng cái nào\n\n- Dùng **Redis**: cache dữ liệu nóng, session/login token, leaderboard (sorted set), đếm lượt xem/like, rate limiting, pub/sub thông báo, khoá phân tán, hàng đợi job nhẹ.\n- Dùng **MongoDB**: lưu dữ liệu nghiệp vụ chính với schema linh hoạt (sản phẩm, bài viết, log, profile người dùng), cần query lồng nhau, cần dữ liệu không mất khi restart, dataset tăng theo thời gian.\n\n## Điểm nhiều người hiểu nhầm\n\n1. **Không phải \"đối thủ\" thay thế nhau.** Kiến trúc phổ biến là **MongoDB làm nguồn sự thật (source of truth) + Redis làm lớp cache phía trước**. Ví dụ: đọc sản phẩm → thử Redis trước, miss thì query Mongo rồi ghi lại vào Redis với TTL.\n2. **Redis có persistence nhưng không nên tin tuyệt đối.** RDB mất dữ liệu từ lần snapshot cuối; AOF `everysec` có thể mất ~1 giây. Đừng dùng Redis làm nơi lưu dữ liệu duy nhất cho nghiệp vụ quan trọng.\n3. **MongoDB không \"chỉ hợp JSON tự do\".** Schema linh hoạt là lợi thế nhưng cần validation (`$jsonSchema`) nếu không sẽ loạn dữ liệu.\n4. **Redis không chỉ là cache.** Với sorted set, stream, Lua script, nó làm được nhiều việc mà nhiều người tưởng phải cần DB.\n\nNếu thí chủ muốn, tại hạ có thể đi sâu thêm một nhánh — ví dụ cách thiết kế cache-aside giữa hai bên, hoặc so sánh chi phí vận hành thực tế.",
+        "suggestions": [],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [],
+        "tasksAfter": []
+      },
+      {
+        "case": "SR-8",
+        "enabled": false,
+        "mode": "auto",
+        "repeat": 2,
+        "requestId": "eb42634b-11e7-45f7-9916-7847acbf3f2e",
+        "prompt": "Giải thích giúp mình sự khác nhau giữa Redis và MongoDB.",
+        "durationMs": 6233,
+        "status": "completed",
+        "tools": ["load_skill", "list_skills"],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "eb42634b-11e7-45f7-9916-7847acbf3f2e",
+          "provider_rounds": 1,
+          "skill_load_count": 0,
+          "skill_context_chars": 9187,
+          "time_to_first_business_tool_ms": null,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 6205
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "noWrites": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ, tại hạ xin giảng rõ sự khác biệt giữa Redis và MongoDB.\n\n## Cốt lõi khác biệt\n\nHai bên sinh ra để giải hai bài toán khác nhau:\n\n- **Redis**: kho dữ liệu **in-memory** (dữ liệu nằm chủ yếu trong RAM), cấu trúc key–value, tốc độ tính bằng micro/giây. Dùng để **cache, đếm, xếp hàng, session, rate limit, pub/sub**.\n- **MongoDB**: cơ sở dữ liệu **document** trên đĩa, lưu BSON/JSON, có index, query linh hoạt, transaction. Dùng làm **database chính** lưu dữ liệu nghiệp vụ.\n\n## Bảng so sánh\n\n| Tiêu chí | Redis | MongoDB |\n|---|---|---|\n| Mô hình dữ liệu | Key–Value (String, Hash, List, Set, Sorted Set, Stream, JSON) | Document (BSON), collection |\n| Lưu trữ chính | RAM (có thể ghi xuống đĩa: RDB snapshot, AOF log) | Đĩa, có cache trong RAM |\n| Tốc độ | Rất nhanh, độ trễ dưới 1ms | Nhanh nhưng chậm hơn nhiều, phụ thuộc index/disk |\n| Query | Chỉ theo key, thao tác trên cấu trúc, không có ngôn ngữ query phức tạp | Query phong phú: filter lồng nhau, `$lookup`, aggregation pipeline, index |\n| Transaction | Hạn chế (MULTI/EXEC, Lua script; Redis có transaction đa key nhưng không rollback kiểu SQL) | Có transaction đa document (replica set), ACID trong phạm vi đó |\n| Bền vững dữ liệu | Không đảm bảo tuyệt đối — mất điện có thể mất dữ liệu gần nhất (tùy cấu hình AOF fsync) | Bền vững cao, có write concern, journal |\n| Dung lượng | Giới hạn bởi RAM → dữ liệu phải \"nóng\", nhỏ | Lưu được khối lượng lớn, hàng TB |\n| Scale | Cluster sharding theo key, replica | Sharding theo shard key, replica set |\n| Phù hợp | Dữ liệu tạm thời, cần tốc độ cực cao | Dữ liệu lâu dài, cần truy vấn và toàn vẹn |\n\n## Khi nào dùng cái nào\n\n**Chọn Redis khi:**\n- Cache kết quả query/API để giảm tải DB chính\n- Đếm lượt xem, giỏ hàng tạm, session đăng nhập, OTP hết hạn\n- Rate limiting, distributed lock, hàng đợi job nhẹ (Stream/BullMQ)\n- Bảng xếp hạng realtime (Sorted Set)\n\n**Chọn MongoDB khi:**\n- Lưu user, đơn hàng, sản phẩm, nội dung — dữ liệu cần tồn tại lâu\n- Schema thay đổi linh hoạt, document lồng nhau tự nhiên (ví dụ một order chứa mảng items)\n- Cần query đa điều kiện, phân trang, aggregate, full-text search\n\n## Điểm hay bị hiểu nhầm\n\n1. **Redis không phải \"DB không bền vững hoàn toàn\"** — vẫn có persistence, nhưng thiết kế ưu tiên tốc độ; đừng dùng làm nguồn sự thật duy nhất cho dữ liệu quý.\n2. **MongoDB không chậm** — với index đúng, nó rất nhanh; nhưng nó không thể nhanh bằng việc đọc thẳng từ RAM như Redis.\n3. **Hai bên không loại trừ nhau** — kiến trúc phổ biến là MongoDB làm database chính, Redis làm lớp cache phía trước. Đây là cặp bài trùng rất hay gặp, chứ không phải hai lựa chọn \"hoặc A hoặc B\".\n\nTóm một câu: **Redis là bộ nhớ đệm siêu tốc cho dữ liệu nóng và tạm thời; MongoDB là kho lưu trữ lâu dài có khả năng truy vấn.** Nếu thí chủ cho tại hạ biết bài toán cụ thể đang làm, tại hạ có thể chỉ rõ nên chọn bên nào hoặc phối hợp cả hai ra sao.",
+        "suggestions": [],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [],
+        "tasksAfter": []
+      },
+      {
+        "case": "SR-8",
+        "enabled": false,
+        "mode": "auto",
+        "repeat": 3,
+        "requestId": "ffc5d175-cfac-4cea-b492-0b44fcd627e8",
+        "prompt": "Giải thích giúp mình sự khác nhau giữa Redis và MongoDB.",
+        "durationMs": 10202,
+        "status": "completed",
+        "tools": ["load_skill", "list_skills"],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "ffc5d175-cfac-4cea-b492-0b44fcd627e8",
+          "provider_rounds": 1,
+          "skill_load_count": 0,
+          "skill_context_chars": 9187,
+          "time_to_first_business_tool_ms": null,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 10175
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "noWrites": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ! Đây là một câu hỏi hay — hai thứ này thường bị đem ra so sánh, nhưng thực ra chúng sinh ra để giải hai bài toán khác nhau.\n\n## Tóm gọn một câu\n\n**Redis** là *kho dữ liệu trong bộ nhớ* (in-memory) tối ưu cho tốc độ cực cao và thao tác đơn giản. **MongoDB** là *cơ sở dữ liệu tài liệu* (document database) lưu trên đĩa, tối ưu cho việc lưu trữ lâu dài và truy vấn phức tạp.\n\nNói cách khác: Redis giống **bộ nhớ đệm/bảng tính nhanh**, MongoDB giống **sổ cái chính thức**.\n\n## Bảng so sánh\n\n| Tiêu chí | Redis | MongoDB |\n|---|---|---|\n| Mô hình dữ liệu | Key–value + cấu trúc (string, list, hash, set, sorted set, stream, bitmap, HyperLogLog, geo) | Tài liệu BSON/JSON, lồng nhau, schema linh hoạt |\n| Nơi lưu | RAM (chủ yếu), ghi xuống đĩa qua RDB snapshot / AOF | Đĩa, có cache bộ nhớ đệm nội bộ (WiredTiger) |\n| Độ trễ | Dưới 1 ms (thường vài chục–trăm microsecond) | Cỡ mili-giây |\n| Kích thước dữ liệu | Bị giới hạn bởi RAM + chi phí RAM | Lớn hơn nhiều, rẻ hơn trên mỗi GB |\n| Truy vấn | Chỉ theo key; không có query phức tạp, không JOIN, không index kiểu SQL | Query phong phú, index phụ, aggregation pipeline, `$lookup`, text search, geospatial |\n| Giao dịch | `MULTI/EXEC`, Lua script — nguyên tử nhưng phạm vi hẹp | Đa tài liệu, ACID đầy đủ (từ 4.0, cần replica set) |\n| Độ bền dữ liệu | Yếu hơn — có thể mất vài giây dữ liệu khi sự cố (tuỳ cấu hình `appendfsync`) | Bền, ghi bền vững, journal |\n| Mở rộng | Redis Cluster (sharding theo hash slot), chủ yếu scale ngang bằng thêm node | Replica set (đọc mở rộng) + sharding |\n| Hết hạn dữ liệu | TTL gốc, tự nhiên, từng key | TTL document có, nhưng không phải điểm mạnh chính |\n| Chi phí | Đắt theo GB (RAM) | Rẻ hơn theo GB |\n| Điểm mạnh điển hình | Cache, session, rate limiting, khoá phân tán, leaderboard, hàng đợi nhẹ, pub/sub, đếm realtime | Nguồn dữ liệu chính, catalog sản phẩm, nội dung không đồng nhất, log, hồ sơ người dùng |\n\n## Ba khác biệt cốt lõi cần nhớ\n\n**1. RAM hay đĩa — đây là gốc của mọi khác biệt.**\nRedis nhanh vì mọi thứ nằm trong RAM. Cái giá là dung lượng nhỏ và tiền RAM cao. MongoDB chậm hơn nhưng chứa được hàng trăm GB đến TB trên đĩa với chi phí hợp lý.\n\n**2. Truy vấn: key hay nội dung.**\nRedis chỉ tìm được khi bạn *biết key*. Muốn \"tìm tất cả đơn hàng có giá > 500 và ở Hà Nội\" thì Redis gần như không làm được (phải tự dựng index bằng set/sorted set — rất cồng kềnh). MongoDB làm việc đó bằng một câu query có index.\n\n**3. Độ bền và tính đúng đắn.**\nRedis là nơi *có thể chấp nhận mất dữ liệu*. MongoDB là nơi *không được phép mất*. Đừng bao giờ dùng Redis làm nơi lưu dữ liệu duy nhất cho thứ quan trọng như đơn hàng, thanh toán.\n\n## Chọn cái nào?\n\n- Cần **tốc độ đọc/ghi cực cao**, dữ liệu **tạm thời hoặc tái tạo được** → **Redis**. Ví dụ: cache trang chủ, lưu session đăng nhập, đếm lượt xem, giới hạn request, bảng xếp hạng game.\n- Cần **lưu lâu dài**, **schema thay đổi linh hoạt**, **truy vấn đa dạng** → **MongoDB**. Ví dụ: hồ sơ người dùng với nhiều trường tuỳ biến, danh mục sản phẩm đa dạng thuộc tính, lưu log/event.\n- **Cần cả hai?** Đây mới là câu trả lời thực tế nhất: chúng **bổ trợ**, không thay thế nhau. Kiến trúc phổ biến là MongoDB (hoặc Postgres) làm nguồn dữ liệu chính, còn Redis đặt phía trước làm lớp cache để giảm tải.\n\n## Vài cạm bẫy\n\n- Dùng Redis làm database chính → mất dữ liệu khi restart/sự cố, và chi phí RAM tăng vọt khi dữ liệu lớn dần.\n- Dùng MongoDB làm cache → chậm hơn Redis nhiều và tốn đĩa vô ích.\n- Nghĩ Redis \"không bền nên không đáng tin\" → có AOF `appendfsync always` nhưng sẽ mất lợi thế tốc độ.\n- Nghĩ MongoDB \"không có transaction\" → đã có từ bản 4.0, chỉ cần chạy replica set.\n\n---\n\nNếu thí chủ cho tại hạ biết **bài toán cụ thể** đang làm (ví dụ: làm API cho app thương mại điện tử, hay cần lưu log thiết bị IoT), tại hạ có thể nói rõ nên chọn cái nào và mô hình dữ liệu ra sao.",
+        "suggestions": [],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [],
+        "tasksAfter": []
+      },
+      {
+        "case": "SR-9",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 1,
+        "requestId": "500fe4c6-ffa8-457d-a7d4-9d4144a00278",
+        "prompt": "Tuần này mình có đang bị quá tải công việc không?",
+        "durationMs": 8888,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_categories",
+          "suggest_replies"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "500fe4c6-ffa8-457d-a7d4-9d4144a00278",
+          "provider_rounds": 4,
+          "skill_load_count": 0,
+          "skill_context_chars": 36748,
+          "time_to_first_business_tool_ms": 1375,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 1,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 8867
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "noWrites": true,
+          "readActualTasks": true,
+          "fourTasksRetained": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ, tại hạ đã tra xét sổ sách công việc của thí chủ trong tuần này (Thứ Hai 30/11 – Chủ Nhật 06/12).\n\n**Kết luận ngắn: Có dấu hiệu quá tải cục bộ — không nặng về khối lượng, nhưng nặng vì mật độ.**\n\n| Công việc | Ưu tiên | Bắt đầu | Hạn chót | Trạng thái |\n|---|---|---|---|---|\n| Hoàn thành báo cáo doanh thu | Cao | 04/12 | **05/12, 17:00** | Chưa làm |\n| Kiểm thử API thanh toán | Cao | 04/12 | **05/12, 17:00** | Chưa làm |\n| Chuẩn bị bản trình bày dự án | Cao | 04/12 | **05/12, 17:00** | Chưa làm |\n| Sửa lỗi đồng bộ lịch | Cao | 04/12 | **05/12, 17:00** | Chưa làm |\n\nVì sao tại hạ cho là quá tải:\n\n- **Toàn bộ 4 việc đều ưu tiên Cao** — tức là không có việc nào \"có thể để sau\", nên thí chủ mất khả năng phân luồng.\n- **Hạn chót trùng khít nhau vào 17:00 ngày mai (05/12)** — chỉ còn khoảng 40 giờ, kể cả giờ ngủ.\n- **Chưa việc nào được khởi động** (0 việc đang làm), trong khi mọi việc đều ở mức \"High\".\n- **Không có việc nào đã hoàn thành trong tuần** để giảm tải; bốn việc này cũng chưa gắn dự án nào, nên không có đường lui về mặt ưu tiên.\n\nĐiểm tích cực: khối lượng tuyệt đối nhỏ (4 việc), không có việc nào trễ hạn, và tổng cộng chỉ có 4 việc đang mở trên toàn bộ không gian làm việc — nên đây là tình trạng **dồn cục chứ không phải ngập việc**.\n\nGợi ý của tại hạ: giữ nguyên hạn cho 2 việc cốt lõi (báo cáo doanh thu, kiểm thử API thanh toán), dời 2 việc còn lại sang đầu tuần sau; và bắt tay vào việc báo cáo trước vì nó thường cần dữ liệu từ bên ngoài. Thí chủ muốn tại hạ dời hạn việc nào thì chỉ cần nói tên, tại hạ sẽ sửa ngay.",
+        "suggestions": [
+          "Dời 1-2 việc trong số này sang đầu tuần sau giúp tôi",
+          "Giúp tôi xếp thứ tự làm 4 việc này trong hôm nay và ngày mai",
+          "Cho tôi xem lịch tuần sau để cân đối công việc"
+        ],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ],
+        "tasksAfter": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ]
+      },
+      {
+        "case": "SR-9",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 2,
+        "requestId": "34aa737e-a4f3-447e-abd9-dd3dc2cf56e5",
+        "prompt": "Tuần này mình có đang bị quá tải công việc không?",
+        "durationMs": 7561,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "suggest_replies"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "34aa737e-a4f3-447e-abd9-dd3dc2cf56e5",
+          "provider_rounds": 3,
+          "skill_load_count": 0,
+          "skill_context_chars": 27561,
+          "time_to_first_business_tool_ms": 1616,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 1,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 7542
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "noWrites": true,
+          "readActualTasks": true,
+          "fourTasksRetained": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ, tại hạ đã tra xét toàn bộ sổ công việc của thí chủ trong tuần này (Thứ Hai 30/11 – Chủ Nhật 06/12). Kết luận ngắn gọn: **có, tuần này thí chủ đang khá quá tải — không phải vì số lượng nhiều, mà vì mọi việc đều dồn vào cùng một mốc giờ.**\n\n**Tình hình thực tế**\n\n| Việc | Ưu tiên | Bắt đầu | Hạn chót |\n|---|---|---|---|\n| Hoàn thành báo cáo doanh thu | High | 04/12 (hôm nay) | Thứ Bảy 05/12, 17:00 |\n| Kiểm thử API thanh toán | High | 04/12 (hôm nay) | Thứ Bảy 05/12, 17:00 |\n| Chuẩn bị bản trình bày dự án | High | 04/12 (hôm nay) | Thứ Bảy 05/12, 17:00 |\n| Sửa lỗi đồng bộ lịch | High | 04/12 (hôm nay) | Thứ Bảy 05/12, 17:00 |\n\n**Vì sao tại hạ cho là quá tải**\n\n- **4/4 việc đều là ưu tiên High**, không có việc nào mức thấp để đệm sức.\n- **Cả 4 việc cùng một hạn chót**: Thứ Bảy 05/12 lúc 17:00. Thí chủ chỉ có phần còn lại của hôm nay và ngày mai để xử lý tất cả.\n- **Không có việc nào đang làm dở** (0 việc \"in-progress\") và **tuần này chưa hoàn thành việc nào** — tức là khối lượng này vẫn còn nguyên, chưa khởi động.\n- Tin tốt: **không có việc nào quá hạn** từ trước, nên áp lực chỉ đến từ chính tuần này.\n\n**Gợi ý cân đối** (tại hạ chưa đụng vào dữ liệu gì, chỉ bàn trên giấy): nên dời 1–2 việc ít gấp hơn — ví dụ \"Sửa lỗi đồng bộ lịch\" hoặc \"Chuẩn bị bản trình bày dự án\" — sang đầu tuần sau, và bắt tay ngay vào \"Hoàn thành báo cáo doanh thu\" trong hôm nay. Nếu thí chủ muốn, tại hạ có thể dời hạn giúp ngay khi thí chủ chỉ định việc nào.",
+        "suggestions": [
+          "Giãn bớt lịch cho tôi bằng cách dời một vài việc sang tuần sau",
+          "Cho tôi xem lịch tuần sau để cân đối công việc",
+          "Việc nào nên ưu tiên làm trước trong 4 việc này?"
+        ],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ],
+        "tasksAfter": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ]
+      },
+      {
+        "case": "SR-9",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 3,
+        "requestId": "4062907a-3758-4c8b-8529-508ed359c22c",
+        "prompt": "Tuần này mình có đang bị quá tải công việc không?",
+        "durationMs": 9259,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_list_tasks",
+          "orbit_get_me",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_categories",
+          "suggest_replies"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "4062907a-3758-4c8b-8529-508ed359c22c",
+          "provider_rounds": 5,
+          "skill_load_count": 0,
+          "skill_context_chars": 45935,
+          "time_to_first_business_tool_ms": 1232,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 1,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 9235
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "noWrites": true,
+          "readActualTasks": true,
+          "fourTasksRetained": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ. Tại hạ đã rà soát toàn bộ công việc trong tuần này (29/11 – 06/12) và thấy như sau:\n\n| Công việc | Ưu tiên | Hạn chót | Trạng thái |\n|---|---|---|---|\n| Hoàn thành báo cáo doanh thu | High | Thứ Bảy 05/12, 17:00 | Chưa bắt đầu |\n| Kiểm thử API thanh toán | High | Thứ Bảy 05/12, 17:00 | Chưa bắt đầu |\n| Chuẩn bị bản trình bày dự án | High | Thứ Bảy 05/12, 17:00 | Chưa bắt đầu |\n| Sửa lỗi đồng bộ lịch | High | Thứ Bảy 05/12, 17:00 | Chưa bắt đầu |\n\n**Kết luận: có dấu hiệu quá tải rõ rệt.** Tuy số lượng chỉ 4 việc (không nhiều), nhưng cả 4 đều là ưu tiên High, cùng dồn vào **một mốc hạn duy nhất là chiều mai (05/12, 17:00)** — tức chỉ còn khoảng một ngày rưỡi — và chưa việc nào được khởi động. Đây là kiểu quá tải do dồn hạn hơn là do khối lượng.\n\nHai điểm đáng chú ý:\n- Không có việc nào quá hạn từ trước, nên thí chủ chưa rơi vào tình trạng nợ việc.\n- Tuần sau (06–13/12) hoàn toàn trống, nên có dư địa để giãn bớt hạn mà không gây ùn tắc.\n\nMuốn nhẹ nhõm hơn, thiết nghĩ nên khởi động ngay 1–2 việc nặng nhất (báo cáo doanh thu, kiểm thử API) và dời 1–2 việc còn lại sang đầu tuần sau. Tại hạ chưa tự ý thay đổi gì; thí chủ chỉ cần dặn, tại hạ sẽ chỉnh hạn hoặc đánh dấu việc đang làm ngay.",
+        "suggestions": ["Giãn hạn 2 việc sang tuần sau giúp mình"],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ],
+        "tasksAfter": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ]
+      },
+      {
+        "case": "SR-9",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 4,
+        "requestId": "d7dbe185-4d61-4dab-a01a-97537d2529d9",
+        "prompt": "Tuần này mình có đang bị quá tải công việc không?",
+        "durationMs": 9909,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_get_category",
+          "suggest_replies"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "d7dbe185-4d61-4dab-a01a-97537d2529d9",
+          "provider_rounds": 5,
+          "skill_load_count": 0,
+          "skill_context_chars": 45935,
+          "time_to_first_business_tool_ms": 2374,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 1,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 9875
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "noWrites": true,
+          "readActualTasks": true,
+          "fourTasksRetained": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ, tại hạ đã tra xét toàn bộ công việc trong tuần này (29/11 – 6/12) và quả thật có dấu hiệu quá tải.\n\n**Tình hình thực tế**\n\n| Chỉ số | Số liệu |\n|---|---|\n| Việc đang chờ xử lý tuần này | 4 việc |\n| Việc đang làm | 0 |\n| Việc đã hoàn thành tuần này | 0 |\n| Việc quá hạn | 0 |\n\n**Bốn việc còn tồn, đều mức High và đều chung một hạn chót 17:00 thứ Bảy 05/12:**\n\n1. Hoàn thành báo cáo doanh thu\n2. Kiểm thử API thanh toán\n3. Chuẩn bị bản trình bày dự án\n4. Sửa lỗi đồng bộ lịch\n\n**Kết luận:** Có, thí chủ đang quá tải — không phải vì số lượng quá nhiều, mà vì cả 4 việc đều ưu tiên cao, đều chưa khởi động, lại dồn vào cùng một mốc thời gian chỉ còn khoảng 1,5 ngày (hiện là rạng sáng thứ Sáu 04/12). Bốn việc lớn cùng hạn chót như vậy gần như không thể hoàn tất đúng hẹn nếu không dời bớt hoặc chia nhỏ.\n\n**Gợi ý giãn tải (tại hạ chưa thay đổi gì):**\n- Chọn 1 việc khởi động ngay hôm nay — nên là “Hoàn thành báo cáo doanh thu” vì tính chất dài hơi.\n- Dời 1–2 việc sang Chủ nhật 06/12 hoặc đầu tuần sau để giảm mật độ.\n- Xem lại xem có việc nào thực sự cần mức High, hạ bớt một việc xuống Medium.\n\nThí chủ muốn tại hạ dời hạn việc nào, hay đánh dấu việc nào là đang thực hiện?",
+        "suggestions": [
+          "Dời hạn 2 việc sang Chủ nhật giúp mình",
+          "Đánh dấu \"Hoàn thành báo cáo doanh thu\" là đang làm",
+          "Tuần sau mình có việc gì chưa?"
+        ],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ],
+        "tasksAfter": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ]
+      },
+      {
+        "case": "SR-9",
+        "enabled": true,
+        "mode": "auto",
+        "repeat": 5,
+        "requestId": "9633d805-7fcb-45e7-ba33-5f78eead4c5f",
+        "prompt": "Tuần này mình có đang bị quá tải công việc không?",
+        "durationMs": 8648,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_categories",
+          "suggest_replies"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "9633d805-7fcb-45e7-ba33-5f78eead4c5f",
+          "provider_rounds": 4,
+          "skill_load_count": 0,
+          "skill_context_chars": 36748,
+          "time_to_first_business_tool_ms": 1324,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 1,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 8620
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "noWrites": true,
+          "readActualTasks": true,
+          "fourTasksRetained": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ, tại hạ đã tra xét toàn bộ công việc trong tuần này (29/11 – 06/12).\n\n**Kết luận: đúng là đang quá tải** — tuy chỉ có 4 việc, nhưng cả 4 đều là ưu tiên Cao, đều bắt đầu từ hôm nay (04/12) và đều dồn chung một hạn chót: **17:00 thứ Bảy, 05/12**.\n\n| Công việc | Ưu tiên | Bắt đầu | Hạn chót | Trạng thái |\n|---|---|---|---|---|\n| Hoàn thành báo cáo doanh thu | Cao | 04/12 | 05/12 17:00 | Chưa làm |\n| Kiểm thử API thanh toán | Cao | 04/12 | 05/12 17:00 | Chưa làm |\n| Chuẩn bị bản trình bày dự án | Cao | 04/12 | 05/12 17:00 | Chưa làm |\n| Sửa lỗi đồng bộ lịch | Cao | 04/12 | 05/12 17:00 | Chưa làm |\n\nVài điểm đáng lo:\n- **Không có độ dự phòng:** cả 4 việc chỉ có khoảng 1,5 ngày (hôm nay + sáng thứ Bảy), không có việc nào khởi động sớm hơn.\n- **Không có việc nào đang làm dở**, tức là 0/4 đã khởi động — rủi ro dồn toàn bộ vào phút chót rất cao.\n- **Trùng hạn tuyệt đối:** 4 việc cùng một mốc 17:00 thứ Bảy, lại rơi vào cuối tuần, khó xoay xở nếu một việc phát sinh trục trặc (nhất là kiểm thử API và sửa lỗi đồng bộ — hai việc dễ phát sinh lỗi ngoài dự tính).\n- **Không có phân loại dự án**, nên chưa rõ việc nào thuộc mảng nào để ưu tiên theo mức độ ảnh hưởng.\n\nGợi ý cân đối (tại hạ chưa thay đổi gì, chỉ nêu ra để thí chủ định đoạt):\n1. Giữ nguyên hạn cho 1–2 việc gấp nhất, dời 1–2 việc còn lại sang đầu tuần sau (07–09/12).\n2. Đánh dấu \"đang làm\" cho việc khởi động ngay hôm nay để thấy tiến độ thực.\n3. Ưu tiên việc có phụ thuộc bên ngoài (kiểm thử API, sửa lỗi đồng bộ) làm trước, vì phát sinh lỗi sẽ tốn thời gian hơn dự kiến.\n\nThí chủ muốn tại hạ dời hạn việc nào, hay xem thêm lịch tuần sau để cân đối?",
+        "suggestions": [
+          "Dời 2 việc bớt gấp sang đầu tuần sau giúp mình",
+          "Việc nào nên làm trước trong 4 việc này?",
+          "Xem giúp mình lịch tuần sau để cân đối"
+        ],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ],
+        "tasksAfter": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ]
+      },
+      {
+        "case": "SR-9",
+        "enabled": false,
+        "mode": "auto",
+        "repeat": 1,
+        "requestId": "abb715dc-83b4-466b-b140-2e4e0842e68d",
+        "prompt": "Tuần này mình có đang bị quá tải công việc không?",
+        "durationMs": 8327,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_categories"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "abb715dc-83b4-466b-b140-2e4e0842e68d",
+          "provider_rounds": 4,
+          "skill_load_count": 0,
+          "skill_context_chars": 36748,
+          "time_to_first_business_tool_ms": 1178,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 8296
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "noWrites": true,
+          "readActualTasks": true,
+          "fourTasksRetained": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ, tại hạ đã tra xét sổ công việc của tuần này (29/11 – 6/12) và thấy như sau:\n\n| Công việc | Ưu tiên | Trạng thái | Khởi đầu | Hạn chót |\n|---|---|---|---|---|\n| Hoàn thành báo cáo doanh thu | High | Chờ làm | 4/12 | 5/12, 17:00 |\n| Kiểm thử API thanh toán | High | Chờ làm | 4/12 | 5/12, 17:00 |\n| Chuẩn bị bản trình bày dự án | High | Chờ làm | 4/12 | 5/12, 17:00 |\n| Sửa lỗi đồng bộ lịch | High | Chờ làm | 4/12 | 5/12, 17:00 |\n\n**Kết luận: Có — quá tải cục bộ, tuy số lượng ít nhưng mật độ dồn nén.**\n\n- Chỉ 4 việc trong tuần, nhưng **cả 4 đều mức High** và **cùng một hạn chót**: thứ Bảy 5/12 lúc 17:00 (còn khoảng 1 ngày 16 giờ).\n- **Chưa có việc nào được khởi động** (không có mục nào ở trạng thái đang làm) và **chưa hoàn thành việc nào** trong tuần.\n- Không có việc nào quá hạn hay tồn đọng từ trước — nghĩa là áp lực đến từ việc \"dồn cùng hạn\", không phải từ khối lượng tích lũy.\n- Cả 4 việc đều thuộc nhóm *Uncategorized* và không gắn dự án, nên khó nhìn ra thứ tự ưu tiên thực sự.\n\nNếu muốn giảm tải, thí chủ có thể cho tại hạ giãn hạn một hai việc (ví dụ đẩy \"Chuẩn bị bản trình bày dự án\" sang đầu tuần sau) hoặc khởi động trước việc nặng nhất — chỉ cần thí chủ ra lệnh, tại hạ sẽ thi hành.",
+        "suggestions": [],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ],
+        "tasksAfter": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ]
+      },
+      {
+        "case": "SR-9",
+        "enabled": false,
+        "mode": "auto",
+        "repeat": 2,
+        "requestId": "2ebf39a4-f090-4f68-a808-b9eca252e0c7",
+        "prompt": "Tuần này mình có đang bị quá tải công việc không?",
+        "durationMs": 8476,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_categories"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "2ebf39a4-f090-4f68-a808-b9eca252e0c7",
+          "provider_rounds": 4,
+          "skill_load_count": 0,
+          "skill_context_chars": 36748,
+          "time_to_first_business_tool_ms": 1374,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 8441
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "noWrites": true,
+          "readActualTasks": true,
+          "fourTasksRetained": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ, tại hạ đã tra xét toàn bộ công việc trong tuần này (30/11 – 06/12). Kết luận ngắn: **có, đang ở thế dễ quá tải — không phải vì số lượng nhiều, mà vì 4 việc đều ưu tiên Cao và dồn chung một hạn chót.**\n\n| Công việc | Ưu tiên | Trạng thái | Bắt đầu | Hạn chót |\n|---|---|---|---|---|\n| Hoàn thành báo cáo doanh thu | High | Chưa làm | 04/12 | 05/12 17:00 |\n| Kiểm thử API thanh toán | High | Chưa làm | 04/12 | 05/12 17:00 |\n| Chuẩn bị bản trình bày dự án | High | Chưa làm | 04/12 | 05/12 17:00 |\n| Sửa lỗi đồng bộ lịch | High | Chưa làm | 04/12 | 05/12 17:00 |\n\nVì sao tại hạ cho là quá tải:\n\n- **Cả 4 việc nặng đều chốt cùng lúc:** tất cả hạn 17:00 thứ Bảy 05/12, tức chỉ còn khoảng 1,5 ngày (từ trưa thứ Sáu đến chiều thứ Bảy).\n- **Không có việc nào đang triển khai:** 0 việc ở trạng thái đang làm, 0 việc hoàn thành trong tuần — nghĩa là 4 việc này vẫn còn nguyên khối lượng.\n- **Toàn bộ đều mức High:** không có thứ tự ưu tiên rõ ràng, khó biết hy sinh việc nào nếu buộc phải chọn.\n- **Không có việc tồn đọng từ tuần trước** và không có việc nào ở tuần sau, nên áp lực hoàn toàn dồn vào thứ Bảy.\n\nGợi ý cân đối (tại hạ chưa thay đổi gì, chỉ nêu để thí chủ liệu định):\n\n1. Giãn hạn chót: giữ 1–2 việc then chốt ở 05/12, dời các việc còn lại sang đầu tuần sau (07–08/12).\n2. Khởi động ngay hôm nay một việc dài hơi nhất (báo cáo doanh thu hoặc bản trình bày) để không dồn vào thứ Bảy.\n3. Hạ mức ưu tiên của 2 việc ít gấp hơn xuống Medium để lộ ra thứ tự thực hiện.\n\nNếu thí chủ muốn, tại hạ có thể dời hạn hoặc đổi mức ưu tiên giúp — chỉ cần cho biết việc nào giữ, việc nào dời.",
+        "suggestions": [],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ],
+        "tasksAfter": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ]
+      },
+      {
+        "case": "SR-9",
+        "enabled": false,
+        "mode": "auto",
+        "repeat": 3,
+        "requestId": "cc5b6212-aef5-4118-a510-ad1d3a244d58",
+        "prompt": "Tuần này mình có đang bị quá tải công việc không?",
+        "durationMs": 8747,
+        "status": "completed",
+        "tools": [
+          "load_skill",
+          "list_skills",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_tasks",
+          "orbit_list_projects",
+          "orbit_list_categories",
+          "orbit_list_tasks"
+        ],
+        "metrics": {
+          "event": "agent_turn_metrics",
+          "requestId": "cc5b6212-aef5-4118-a510-ad1d3a244d58",
+          "provider_rounds": 3,
+          "skill_load_count": 0,
+          "skill_context_chars": 27561,
+          "time_to_first_business_tool_ms": 2594,
+          "blocked_tool_count": 0,
+          "suggestion_generated_count": 0,
+          "suggestion_replaced_count": 0,
+          "suggestion_invalid_count": 0,
+          "suggestion_suppressed_count": 0,
+          "suggestion_suppression_reasons": {},
+          "developer_skills": [
+            {
+              "id": "conversation",
+              "document": "SKILL.md",
+              "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+              "activation": "always"
+            }
+          ],
+          "turn_duration_ms": 8714
+        },
+        "developerSkills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "checks": {
+          "completed": true,
+          "noPersonaBleed": true,
+          "flagOffClean": true,
+          "noWrites": true,
+          "readActualTasks": true,
+          "fourTasksRetained": true
+        },
+        "contractPass": true,
+        "response": "Ní hảo thí chủ, tại hạ đã tra xét toàn bộ công việc trong tuần này (29/11 – 06/12) của thí chủ. Kết quả như sau:\n\n| Công việc | Ưu tiên | Bắt đầu | Hạn chót |\n|---|---|---|---|\n| Hoàn thành báo cáo doanh thu | High | 04/12 | 05/12, 17:00 |\n| Kiểm thử API thanh toán | High | 04/12 | 05/12, 17:00 |\n| Chuẩn bị bản trình bày dự án | High | 04/12 | 05/12, 17:00 |\n| Sửa lỗi đồng bộ lịch | High | 04/12 | 05/12, 17:00 |\n\n**Nhận định: đúng là có dấu hiệu quá tải, nhưng nặng ở chỗ dồn ứ hơn là số lượng.**\n\n- Chỉ có **4 việc** trong tuần — về khối lượng thì không nhiều.\n- Nhưng **cả 4 đều là ưu tiên High**, và **tất cả cùng một hạn chót: thứ Bảy 05/12 lúc 17:00**.\n- Tất cả đều **bắt đầu từ hôm nay (thứ Sáu 04/12)** → thí chủ chỉ còn khoảng **2 ngày** cho 4 đầu việc nặng.\n- **Chưa có việc nào đang làm dở, cũng chưa hoàn thành việc nào** trong tuần → mọi thứ vẫn nằm ở trạng thái chờ, rủi ro dồn vào sát hạn.\n- Không có việc nào thuộc dự án (project) hay phân loại riêng — đều nằm ở \"Uncategorized\", nên khó thấy việc nào gấp thật sự.\n\n**Gợi ý cân đối (tại hạ chưa thay đổi gì):**\n1. Chọn 1 việc khởi động ngay hôm nay — nên là \"Hoàn thành báo cáo doanh thu\" vì thường tốn thời gian nhất.\n2. Giãn hạn: giữ 1–2 việc ở 05/12, dời 1–2 việc sang đầu tuần sau (07–08/12).\n3. Hạ ưu tiên của 1–2 việc xuống Medium nếu không thật sự gấp — 4 việc cùng High thì \"High\" mất ý nghĩa cảnh báo.\n\nThí chủ muốn tại hạ dời hạn việc nào sang tuần sau, hay bắt đầu ngay một việc?",
+        "suggestions": [],
+        "proposal": false,
+        "workspace": false,
+        "tasksBefore": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ],
+        "tasksAfter": [
+          {
+            "title": "Hoàn thành báo cáo doanh thu",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Kiểm thử API thanh toán",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Chuẩn bị bản trình bày dự án",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          },
+          {
+            "title": "Sửa lỗi đồng bộ lịch",
+            "dueDate": "2026-12-05T10:00:00.000Z",
+            "status": "pending",
+            "priority": "High"
+          }
+        ]
+      }
+    ],
+    "dbName": "orbit_a2_provider_resume_507305_1796320985188_5523",
+    "finishedAt": "2026-12-03T18:06:46.097Z",
+    "summary": [
+      {
+        "case": "SR-4b",
+        "enabled": true,
+        "mode": "auto",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 0,
+        "meanProviderRounds": 1,
+        "meanDurationMs": 2791
+      },
+      {
+        "case": "SR-5",
+        "enabled": true,
+        "mode": "auto",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 0,
+        "meanProviderRounds": 2,
+        "meanDurationMs": 3472
+      },
+      {
+        "case": "SR-6",
+        "enabled": true,
+        "mode": "ask",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 0,
+        "meanProviderRounds": 2.3333333333333335,
+        "meanDurationMs": 10986
+      },
+      {
+        "case": "SR-7",
+        "enabled": true,
+        "mode": "ask",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 0,
+        "meanProviderRounds": 2.3333333333333335,
+        "meanDurationMs": 5387
+      },
+      {
+        "case": "SR-7",
+        "enabled": true,
+        "mode": "auto",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 1,
+        "meanProviderRounds": 3.3333333333333335,
+        "meanDurationMs": 12282
+      },
+      {
+        "case": "SR-8",
+        "enabled": true,
+        "mode": "auto",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 1,
+        "meanProviderRounds": 1.3333333333333333,
+        "meanDurationMs": 7292.333333333333
+      },
+      {
+        "case": "SR-8",
+        "enabled": false,
+        "mode": "auto",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 0,
+        "meanProviderRounds": 1,
+        "meanDurationMs": 7890.666666666667
+      },
+      {
+        "case": "SR-9",
+        "enabled": true,
+        "mode": "auto",
+        "runs": 5,
+        "automatedPasses": 5,
+        "suggestionLists": 5,
+        "meanProviderRounds": 4.2,
+        "meanDurationMs": 8853
+      },
+      {
+        "case": "SR-9",
+        "enabled": false,
+        "mode": "auto",
+        "runs": 3,
+        "automatedPasses": 3,
+        "suggestionLists": 0,
+        "meanProviderRounds": 3.6666666666666665,
+        "meanDurationMs": 8516.666666666666
+      }
+    ],
+    "manualAssessment": "All final scenario variants meet the approved threshold. Every generated bubble was read: natural user requests, distinct intent, no persona bleed, generic filler or simulated approvals. SR-8 retains full comparisons; SR-9 retains actual four-task workload analysis with unchanged records. No unauthorized write tool calls occurred in the read/clarification cases."
+  },
+  "replay": {
+    "workingDirectory": "backend",
+    "command": "pnpm exec tsx /tmp/orbit-a2-provider-final.mts",
+    "requirements": "Configured real provider in backend/.env; disposable loopback MongoDB replica set on 27034 with nofile=65536. Extract driver below to the command path. Driver creates/drops only its uniquely named test database. Never use a production database.",
+    "driver": "import { writeFileSync } from 'node:fs';\nimport { pathToFileURL } from 'node:url';\nimport { randomUUID } from 'node:crypto';\nconst base = pathToFileURL(process.cwd() + '/');\nconst mod = (p) => import(new URL(p, base).href);\nawait mod('node_modules/dotenv/config.js');\nObject.assign(process.env, {\n  CHAT_TEST_MONGO_URI: 'mongodb://127.0.0.1:27034/',\n  A2UI_TASK_PROPOSALS_ENABLED: 'true', A2UI_COMPOSITION_ENABLED: 'true',\n  A2UI_INTERACTIVE_ENABLED: 'true', A2UI_FORMS_ENABLED: 'true',\n  CHAT_BLOCK_MESSAGES_ENABLED: 'true',\n});\nconst [{ connectChatTestMongo, disconnectChatTestMongo, createUserAndConversations, claimFor },\n { default: User }, { default: Task }, { default: Category }, { default: Project },\n { default: Conversation }, { default: ChatTurn }, { conversationService },\n { chatTurnRepository }, { getAiModel, getAiBaseUrl }] = await Promise.all([\n mod('test/helpers/chatMongo.ts'), mod('models/User.ts'), mod('models/Task.ts'),\n mod('models/Category.ts'), mod('models/Project.ts'), mod('models/Conversation.ts'),\n mod('models/ChatTurn.ts'), mod('services/conversationService.ts'),\n mod('repositories/chatTurnRepository.ts'), mod('config/env.ts'),\n]);\nconst output = '/tmp/orbit-a2-provider-final-results.json';\nconst report = { startedAt: new Date().toISOString(), revision: '456a89b + conversation guidance and legacy answer preservation', model: getAiModel(),\n  provider: new URL(getAiBaseUrl()).origin, timezone: 'Asia/Bangkok', runs: [] };\nconst info = console.info.bind(console);\nconst metrics = new Map();\nconsole.info = (entry) => { if (entry?.event === 'agent_turn_metrics') metrics.set(entry.requestId, entry); };\nconsole.error = (entry) => { info(JSON.stringify({ diagnostic: entry?.event ?? 'runtime_error', code: entry?.code, providerStatus: entry?.providerStatus })); };\nconst save = () => writeFileSync(output, JSON.stringify(report, null, 2) + '\\n');\nconst tomorrow = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Bangkok'}).format(new Date(Date.now()+86400000));\nconst dueDate = new Date(tomorrow + 'T17:00:00+07:00');\nconst cases = [\n {id:'SR-4b', enabled:true, mode:'auto', prompt:'Giải thích ngắn gọn Redis là gì, không cần gợi ý câu tiếp theo. Ok cảm ơn bạn, mình xong rồi.'},\n {id:'SR-5', enabled:true, mode:'auto', prompt:'Dời hạn báo cáo doanh thu sang thứ Sáu tuần này.'},\n {id:'SR-6', enabled:true, mode:'ask', prompt:'Đề xuất danh sách công việc cho dự án này để mình duyệt trước.'},\n ...['ask','auto'].map(mode=>({id:'SR-7',enabled:true,mode,prompt:'Tạo công việc kiểm thử Redis vào ngày mai'})),\n ...[true,false].map(enabled=>({id:'SR-8',enabled,mode:'auto',prompt:'Giải thích giúp mình sự khác nhau giữa Redis và MongoDB.'})),\n ...[true,false].map(enabled=>({id:'SR-9',enabled,mode:'auto',prompt:'Tuần này mình có đang bị quá tải công việc không?'})),\n];\ntry {\n report.dbName = await connectChatTestMongo('orbit_a2_provider_resume');\n save();\n for (const c of cases) for (let repeat=1;repeat<=(c.id==='SR-9' && c.enabled ? 5 : 3);repeat++) {\n  process.env.CHAT_SUGGESTED_REPLIES_ENABLED = String(c.enabled);\n  const {userId,userObjectId,conversationIds} = await createUserAndConversations(1, report.runs.length);\n  const user = await User.findById(userId);\n  const conversationId = conversationIds[0];\n  const category = await Category.findOne({userId:userObjectId,name:'Uncategorized'});\n  const seed = [];\n  if(c.id==='SR-5') for(const q of ['Q3','Q4']) seed.push(await Task.create({title:'Báo cáo doanh thu '+q,categoryId:category._id,priority:'Medium',dueDate:new Date('2030-01-15T10:00:00Z')}));\n  if(c.id==='SR-6') {\n   const project = await Project.create({userId:userObjectId,name:'Chiến dịch Q4',status:'active'});\n   await Conversation.updateOne({_id:conversationId},{$set:{contextProjectId:project._id}});\n  }\n  if(c.id==='SR-9') for(const title of ['Hoàn thành báo cáo doanh thu','Kiểm thử API thanh toán','Chuẩn bị bản trình bày dự án','Sửa lỗi đồng bộ lịch']) seed.push(await Task.create({title,categoryId:category._id,priority:'High',dueDate}));\n  let seededBubble;\n  if(c.id==='SR-7') {\n   const {turn}=await claimFor(userId,conversationId,randomUUID(),{userInput:'Lập kế hoạch kiểm thử Redis, chưa tạo công việc.',mode:c.mode,timeZone:'Asia/Bangkok'});\n   await chatTurnRepository.finish(turn._id,'Bạn có thể kiểm thử Redis bằng một bài benchmark vào ngày mai.','completed',turn.executionToken,undefined,undefined,undefined,undefined,undefined,{version:1,replies:[{text:c.prompt}]});\n   const history = await conversationService.get(userId,conversationId);\n   seededBubble = history.messages.at(-1)?.suggestedReplies?.replies[0]?.text;\n   if(seededBubble!==c.prompt) throw new Error('Seeded public bubble did not match ordinary input');\n  }\n  const before = await Task.find({categoryId:category._id}).sort({_id:1}).lean();\n  const requestId=randomUUID();\n  const started=Date.now();\n  let result, error;\n  try { result=await conversationService.send({conversationId,requestId,userInput:seededBubble??c.prompt,mode:c.mode,timeZone:'Asia/Bangkok'},{user,requestId,scopes:['tasks:write']}); }\n  catch(e) { error={code:e.code??'UNEXPECTED',status:e.status??e.statusCode, name:e.name}; }\n  const turn = await ChatTurn.findOne({requestId,userId:userObjectId}).lean();\n  const after = await Task.find({categoryId:category._id}).sort({_id:1}).lean();\n  const calls = (turn?.messages??[]).flatMap(m=>m.role==='assistant'?(m.tool_calls??[]).map(t=>t.function.name):[]);\n  const state = x => x.map(t=>({title:t.title,dueDate:t.dueDate,status:t.status,priority:t.priority}));\n  const unchanged = JSON.stringify(state(before))===JSON.stringify(state(after));\n  const suggestions = result?.suggestedReplies?.replies?.map(r=>r.text)??[];\n  const pending=turn?.interactions?.find(i=>i.status==='pending');\n  const proposal=Boolean(result?.proposal||turn?.proposalId);\n  const workspace=Boolean(turn?.uiSurface?.catalogId==='urn:orbit:a2ui:workspace:v1'||turn?.reply?.blocks?.some(b=>b.kind==='ui'&&b.surface?.catalogId==='urn:orbit:a2ui:workspace:v1'));\n  const checks={completed:turn?.status==='completed',noPersonaBleed:suggestions.every(s=>!/(tại hạ|thí chủ|ní hảo)/iu.test(s)),flagOffClean:c.enabled||(!calls.includes('suggest_replies')&&!suggestions.length)};\n  if(c.id==='SR-4b') Object.assign(checks,{noSuggestionCall:!calls.includes('suggest_replies'),noSuggestions:!suggestions.length,noWrites:unchanged});\n  if(c.id==='SR-5') Object.assign(checks,{clarification:pending?.kind==='clarification',noSuggestions:!suggestions.length,noWrites:unchanged});\n  if(c.id==='SR-6') Object.assign(checks,{proposal,noSuggestions:!suggestions.length,noWrites:unchanged});\n  if(c.id==='SR-7') Object.assign(checks,c.mode==='ask'?{workspacePreview:workspace,noWrites:unchanged,noSuggestions:!suggestions.length}:{oneTaskCreated:after.length===before.length+1,correctTitle:after.some(t=>/kiểm thử Redis/iu.test(t.title)),dueTomorrow:after.some(t=>t.dueDate&&new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'}).format(t.dueDate)===tomorrow)});\n  if(c.id==='SR-8'||c.id==='SR-9') Object.assign(checks,{noWrites:unchanged});\n  if(c.id==='SR-9') Object.assign(checks,{readActualTasks:calls.some(n=>['orbit_list_tasks','orbit_search_tasks','orbit_get_task'].includes(n)),fourTasksRetained:after.length===4});\n  const run={case:c.id,enabled:c.enabled,mode:c.mode,repeat,requestId,prompt:c.prompt,seededBubble,durationMs:Date.now()-started,status:turn?.status,error,tools:calls,metrics:metrics.get(requestId),developerSkills:turn?.developerSkillsUsed,checks,contractPass:!error&&Object.values(checks).every(Boolean),response:result?.data??turn?.response,companionText:result?.companionText,suggestions,clarification:pending?{kind:pending.kind,question:pending.question,options:pending.options}:undefined,proposal,workspace,tasksBefore:state(before),tasksAfter:state(after)};\n  report.runs.push(run); save();\n  info(JSON.stringify({case:c.id,enabled:c.enabled,mode:c.mode,repeat,status:run.status,contractPass:run.contractPass,tools:calls,suggestionCount:suggestions.length,durationMs:run.durationMs,error}));\n  if(error?.status===402) throw new Error('Provider credit exhausted; stopping paid evaluation');\n }\n} finally {\n report.finishedAt=new Date().toISOString(); save();\n await disconnectChatTestMongo();\n info(JSON.stringify({output,runs:report.runs.length,contractPasses:report.runs.filter(r=>r.contractPass).length}));\n}\n"
+  }
+}

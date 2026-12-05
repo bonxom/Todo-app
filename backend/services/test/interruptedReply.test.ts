@@ -127,6 +127,10 @@ describe("interrupted reply", () => {
         "token",
         undefined,
         [],
+        undefined,
+        undefined,
+        undefined,
+        null,
       );
     } finally {
       warn.mockRestore();

@@ -650,7 +650,11 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
       mode: "ask",
     });
     const oldTurn = await ChatTurn.findOne({ conversationId });
-    expect(oldTurn!.messages.filter((m) => m.role === "tool")).toHaveLength(3);
+    expect(
+      oldTurn!.messages.filter(
+        (m) => m.role === "tool" && !m.tool_call_id?.startsWith("call_dev_"),
+      ),
+    ).toHaveLength(3);
     const payload = choose(
       conversationId,
       menu.body.interaction,
@@ -1628,7 +1632,11 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
     const path = `conversations/${conversationId}/proposals/${proposal.id}/actions`;
     let result: unknown;
     completion.mockImplementationOnce(async ({ messages }) => {
-      result = JSON.parse(messages.at(-1).content);
+      const proposalMsg = messages.findLast(
+        (m: { role: string; tool_call_id?: string }) =>
+          m.role === "tool" && !m.tool_call_id?.startsWith("call_dev_"),
+      );
+      result = JSON.parse(proposalMsg.content);
       return streamReply("You cancelled that proposal.");
     });
     const cancelled = await post(path, action);
@@ -1724,7 +1732,10 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
     let toolResult: unknown;
     let resumedToolCallId: unknown;
     completion.mockImplementationOnce(async ({ messages }) => {
-      const last = messages.at(-1);
+      const last = messages.findLast(
+        (m: { role: string; tool_call_id?: string }) =>
+          m.role === "tool" && !m.tool_call_id?.startsWith("call_dev_"),
+      );
       resumedToolCallId = last.tool_call_id;
       toolResult = JSON.parse(last.content);
       return streamReply("The two selected tasks were created.");
@@ -2088,6 +2099,7 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
       blockMessages: false,
       progressiveUi: false,
       surfaceUpdates: false,
+      suggestedReplies: false,
       uiActions: ["task.complete"],
     });
     expect(reloadRes.body.data.messages[1].uiActionOutcomes).toHaveLength(3);

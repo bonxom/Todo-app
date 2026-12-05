@@ -18,6 +18,7 @@ import { toProposalView } from "./A2UI/taskProposalGenerationService.js";
 import { replyPresentationService } from "./replyPresentationService.js";
 import { uiActionService } from "./A2UI/uiActionService.js";
 import { isTaskProposalsEnabled } from "../config/A2UI/a2ui.js";
+import { isSuggestedRepliesEnabled } from "../config/suggestedReplies.js";
 import {
   isBlockMessagesEnabled,
   isProgressiveUiEnabled,
@@ -145,6 +146,7 @@ export const conversationService = {
         blockMessages: isBlockMessagesEnabled(),
         progressiveUi: isProgressiveUiEnabled(),
         surfaceUpdates: isSurfaceUpdatesEnabled(),
+        suggestedReplies: isSuggestedRepliesEnabled(),
         uiActions: [
           ...(interactiveUi ? ["task.complete"] : []),
           ...(uiForms ? ["task.update", "tasks.preview"] : []),

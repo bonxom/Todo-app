@@ -242,3 +242,111 @@ it("includes surface in resultFor and turnMessages when provided in envelope", a
   );
   expect(msgs.at(-1)).toMatchObject({ surface });
 });
+
+it("compacts old seeded conversation baseline text without mutating stored turns", () => {
+  const turns = [
+    {
+      messages: [
+        { role: "user" as const, content: "Explain closures" },
+        {
+          role: "assistant" as const,
+          content: null,
+          tool_calls: [
+            {
+              id: "call_dev_abc123",
+              type: "function" as const,
+              function: {
+                name: "load_skill",
+                arguments: '{"skillId":"conversation"}',
+              },
+            },
+          ],
+        },
+        {
+          role: "tool" as const,
+          tool_call_id: "call_dev_abc123",
+          content: JSON.stringify({
+            skillId: "conversation",
+            document: "SKILL.md",
+            version: "hash-v1",
+            uri: "skill://conversation/SKILL.md",
+            text: "BASELINE_TEXT_SHOULD_COMPACT",
+          }),
+        },
+        { role: "assistant" as const, content: "A closure captures scope." },
+      ],
+      status: "completed",
+    },
+  ];
+  const before = structuredClone(turns);
+  const history = prepareHistory(turns);
+  expect(history).toHaveLength(4);
+  const compacted = JSON.parse(history[2].content as string);
+  expect(compacted).toEqual({
+    skillId: "conversation",
+    document: "SKILL.md",
+    version: "hash-v1",
+    previouslyLoaded: true,
+    validForCurrentTurn: false,
+  });
+  expect(JSON.stringify(history)).not.toContain("BASELINE_TEXT_SHOULD_COMPACT");
+  expect(turns).toEqual(before);
+});
+
+it("projects suggestedReplies in resultFor and final bot turnMessages only when eligible and flag enabled", async () => {
+  const { resultFor, turnMessages } =
+    await import("../../utils/conversationView.js");
+  const prevFlag = process.env.CHAT_SUGGESTED_REPLIES_ENABLED;
+  process.env.CHAT_SUGGESTED_REPLIES_ENABLED = "true";
+  try {
+    const turn = {
+      _id: "turn-sr-1",
+      conversationId: "conv-1",
+      userId: "507f1f77bcf86cd799439011" as never,
+      requestId: "r-sr-1",
+      sequence: 1,
+      userInput: "Explain Redis",
+      status: "completed" as const,
+      mode: "auto" as const,
+      executionToken: "tok",
+      interactions: [],
+      response: "Redis is an in-memory store.",
+      messages: [],
+      suggestedReplies: {
+        version: 1 as const,
+        replies: [{ text: "Compare Redis and MongoDB" }],
+      },
+      expiresAt: new Date(Date.now() + 60000),
+      createdAt: new Date("2026-11-07T00:00:00.000Z"),
+      updatedAt: new Date("2026-11-07T00:00:00.000Z"),
+    };
+
+    expect(resultFor(turn).suggestedReplies).toEqual({
+      version: 1,
+      replies: [{ text: "Compare Redis and MongoDB" }],
+    });
+
+    const msgs = turnMessages(turn);
+    expect(msgs).toHaveLength(2);
+    expect(msgs[0]).not.toHaveProperty("suggestedReplies");
+    expect(
+      (msgs[1] as { suggestedReplies?: unknown }).suggestedReplies,
+    ).toEqual({
+      version: 1,
+      replies: [{ text: "Compare Redis and MongoDB" }],
+    });
+
+    process.env.CHAT_SUGGESTED_REPLIES_ENABLED = "false";
+    expect(resultFor(turn).suggestedReplies).toBeUndefined();
+    expect(
+      (turnMessages(turn)[1] as { suggestedReplies?: unknown })
+        .suggestedReplies,
+    ).toBeUndefined();
+  } finally {
+    if (prevFlag === undefined) {
+      delete process.env.CHAT_SUGGESTED_REPLIES_ENABLED;
+    } else {
+      process.env.CHAT_SUGGESTED_REPLIES_ENABLED = prevFlag;
+    }
+  }
+});

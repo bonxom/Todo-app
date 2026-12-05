@@ -109,27 +109,23 @@ export function formatDeveloperUiSkillContext(
     .map((s) => ({ id: s.id, description: s.description }));
 
   const interactiveGuidance = isUiInteractiveEnabled()
-    ? `\nInteractive task action surfaces (present_interactive_ui) are also enabled for existing owned tasks (currently action "task.complete"). Only use present_interactive_ui when showing or acting on existing tasks—never during task proposals or proposal continuations. Resolve task IDs first via read tools, load the ui-composition skill, and never call task write tools merely to render an interactive Button.`
+    ? `\nInteractive task action surfaces (present_interactive_ui) are enabled for existing owned tasks (currently action "task.complete"). Resolve task IDs first via read tools, load ui-composition, and never use present_interactive_ui during task proposals or proposal continuations.`
     : "";
 
   const formGuidance =
     isUiInteractiveEnabled() && isUiFormsEnabled()
-      ? `\nInteractive v2 form surfaces (catalog "urn:orbit:a2ui:interactive:v2" via present_interactive_ui or emit_reply_block) are also enabled: use bounded Input and Select controls with Button action "task.update" (purpose "task.edit" for existing owned tasks). Search/filter forms have been removed; use read tools and natural text or Markdown tables. Resolve task IDs first via read tools, never invent options/validators/endpoints, never mutate tasks during form generation, and never use forms during task proposals or proposal continuations.`
+      ? `\nInteractive v2 form surfaces (catalog "urn:orbit:a2ui:interactive:v2" via present_interactive_ui or emit_reply_block) are enabled: use bounded Input and Select controls with Button action "task.update" (purpose "task.edit" for existing owned tasks). Search/filter forms have been removed; use read tools and natural text or Markdown tables. Never invent options, validators, or endpoints.`
       : "";
 
   const blockGuidance = isBlockMessagesEnabled()
-    ? `\nMulti-block replies (emit_reply_block) are enabled: use emit_reply_block to interleave text blocks and multiple validated readonly/interactive UI blocks in one assistant reply before writing your final closing text. Load ui-composition before emitting readonly or interactive blocks.`
+    ? `\nMulti-block replies (emit_reply_block) are enabled for ordered text, readonly, and interactive UI blocks. Load ui-composition before emitting readonly or interactive blocks.`
     : "";
 
   const surfaceUpdateGuidance = isSurfaceUpdatesEnabled()
-    ? `\nCoherent surface updates (update_reply_surface) are enabled: update presentation components or /display values on an already emitted surface using surfaceId and baseRevision without mutating forms, controls, or actions.`
+    ? `\nCoherent surface updates (update_reply_surface) are enabled to update presentation nodes or /display values on an emitted surface using surfaceId and baseRevision without mutating forms, controls, or actions.`
     : "";
 
-  return `Developer UI composition guidance is enabled. Available code-owned developer UI skills: ${JSON.stringify(summaries)}.
-When the user asks for statistics, a summary, a progress report, comparisons, a schedule, or an explanation of a process, proactively consider A2UI if a visual layout makes the answer easier to understand. Do not wait for an explicit request for a chart or dashboard.
-When a visual response is useful, call load_skill for the available developer UI skill and read its guidance before calling present_ui or passing presentation to propose_tasks.
-Write the user-facing answer in the tool's top-level companionText field. Explain the key takeaway in the user's language and let the visual carry the detail.
-Gather the required data before presenting; never invent numbers to create a chart. Use plain text for brief answers or when the user requests text only. Do not ask for permission merely to choose a visual format.${interactiveGuidance}${formGuidance}${blockGuidance}${surfaceUpdateGuidance}`;
+  return `Developer UI composition capability is enabled (${JSON.stringify(summaries)}). Call load_skill for ui-composition before calling present_ui or passing presentation to propose_tasks. Gather required real data first, never invent numbers, never mutate tasks just to render UI, and write the concise user-facing takeaway in companionText.${interactiveGuidance}${formGuidance}${blockGuidance}${surfaceUpdateGuidance}`;
 }
 
 const uiCompanionTextSchema = z

@@ -1,10 +1,17 @@
 import { useAuthStore } from "@/stores/useAuthStore";
+import type { SuggestedReplies } from "@/shared/types/domain";
 import type { PublicReply } from "@/shared/types/replyBlocks";
 import { chatStreamService } from "./chatStreamService";
 import { parsePublicReply } from "./replyValidation";
+import { parseSuggestedReplies } from "./suggestedReplyValidation";
 
-const inflightHydrations = new Map<string, Promise<PublicReply>>();
-const completedHydrations = new Map<string, PublicReply>();
+export type HydratedReply = {
+  reply?: PublicReply;
+  suggestedReplies?: SuggestedReplies;
+};
+
+const inflightHydrations = new Map<string, Promise<HydratedReply>>();
+const completedHydrations = new Map<string, HydratedReply>();
 const MAX_HYDRATION_CACHE_ENTRIES = 200;
 
 function cacheKey(
@@ -24,7 +31,7 @@ export async function hydrateReply(
   turnId: string,
   conversationId: string,
   sessionRevision: number,
-): Promise<PublicReply> {
+): Promise<HydratedReply> {
   if (useAuthStore.getState().sessionRevision !== sessionRevision) {
     throw new Error("Session changed before reply hydration");
   }
@@ -46,13 +53,23 @@ export async function hydrateReply(
       if (useAuthStore.getState().sessionRevision !== sessionRevision) {
         throw new Error("Session changed during reply hydration");
       }
-      const parsed = parsePublicReply(snapshot.result?.reply);
+      const rawReply = snapshot.result?.reply ?? snapshot.reply;
+      const reply =
+        rawReply !== undefined ? parsePublicReply(rawReply) : undefined;
+      const suggestedReplies =
+        snapshot.status === "completed"
+          ? parseSuggestedReplies(snapshot.result?.suggestedReplies)
+          : undefined;
+      const hydrated: HydratedReply = {
+        ...(reply ? { reply } : {}),
+        ...(suggestedReplies ? { suggestedReplies } : {}),
+      };
       if (completedHydrations.size >= MAX_HYDRATION_CACHE_ENTRIES) {
         const oldest = completedHydrations.keys().next().value;
         if (oldest !== undefined) completedHydrations.delete(oldest);
       }
-      completedHydrations.set(key, parsed);
-      return parsed;
+      completedHydrations.set(key, hydrated);
+      return hydrated;
     } finally {
       inflightHydrations.delete(key);
     }

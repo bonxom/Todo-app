@@ -172,6 +172,15 @@ import type { AnyActionBinding } from "./A2UI/uiForm";
 import type { UiSurfaceEnvelope } from "./A2UI/uiSurface";
 import type { PublicReply, TerminalResultRef } from "./replyBlocks";
 
+export type SuggestedReplyItem = {
+  text: string;
+};
+
+export type SuggestedReplies = {
+  version: 1;
+  replies: SuggestedReplyItem[];
+};
+
 export interface ChatPayload {
   attachmentIds?: string[];
   selection?: InteractionSelection;
@@ -248,6 +257,7 @@ export interface ChatResponse extends ApiEnvelope<string> {
   uiActionOutcomes?: UiActionOutcome[];
   reply?: PublicReply;
   resultRef?: TerminalResultRef;
+  suggestedReplies?: SuggestedReplies;
   activities?: AgentActivity[];
 }
 
@@ -267,6 +277,7 @@ export interface ConversationMessage {
   uiActionOutcomes?: UiActionOutcome[];
   reply?: PublicReply;
   resultRef?: TerminalResultRef;
+  suggestedReplies?: SuggestedReplies;
   replyLoadFailed?: boolean;
   id: string;
   sender: string;
@@ -294,6 +305,8 @@ export interface ConversationSnapshot {
     uiForms?: boolean;
     blockMessages?: boolean;
     progressiveUi?: boolean;
+    surfaceUpdates?: boolean;
+    suggestedReplies?: boolean;
     uiActions?: string[];
   };
   activeRun?: TurnSnapshot | null;

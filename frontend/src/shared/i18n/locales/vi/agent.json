@@ -595,5 +595,7 @@
   "workspacePreviousStep": "Bước trước",
   "workspaceNextStep": "Bước tiếp theo",
   "workspaceGoToStep": "Đến bước {{index}}",
-  "workspaceSlideNavigation": "Điều hướng từng bước"
+  "workspaceSlideNavigation": "Điều hướng từng bước",
+  "suggestedRepliesGroupLabel": "Tin nhắn gợi ý",
+  "suggestedRepliesClearDraftFirst": "Gửi hoặc xóa bản nháp hiện tại trước khi chọn tin nhắn gợi ý."
 }

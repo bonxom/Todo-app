@@ -3,8 +3,17 @@ import { readdir, readFile, realpath, stat } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import { MAX_DOCUMENT_CHARS, SkillError } from "./types.js";
-import type { SkillDocument, SkillRegistry, SkillSummary } from "./types.js";
+import {
+  MAX_DOCUMENT_CHARS,
+  MAX_TURN_SKILL_CHARS,
+  SkillError,
+} from "./types.js";
+import type {
+  SkillActivation,
+  SkillDocument,
+  SkillRegistry,
+  SkillSummary,
+} from "./types.js";
 
 const documentPath = z
   .string()
@@ -24,6 +33,7 @@ const manifestSchema = z
     description: z.string().trim().min(1),
     entrypoint: documentPath,
     documents: z.array(documentPath).min(1),
+    activation: z.enum(["always", "on_demand"]).default("on_demand"),
   })
   .refine(
     (manifest) =>
@@ -107,6 +117,7 @@ export async function loadSkillRegistry(root: URL): Promise<SkillRegistry> {
         }
         pairs.push([document, text]);
       }
+      const activation: SkillActivation = manifest.activation;
       const version = contentHash(
         JSON.stringify({
           manifest: {
@@ -114,6 +125,7 @@ export async function loadSkillRegistry(root: URL): Promise<SkillRegistry> {
             description: manifest.description,
             entrypoint: manifest.entrypoint,
             documents: paths,
+            activation,
           },
           documents: pairs,
         }),
@@ -124,6 +136,7 @@ export async function loadSkillRegistry(root: URL): Promise<SkillRegistry> {
           id: manifest.id,
           description: manifest.description,
           version,
+          activation,
         }),
       );
       entrypoints.set(manifest.id, manifest.entrypoint);
@@ -171,14 +184,49 @@ export async function loadSkillRegistry(root: URL): Promise<SkillRegistry> {
   }
 }
 
+export function assertRequiredDeveloperSkills(registry: SkillRegistry): void {
+  const summaries = registry.list();
+  const baseline = summaries.find((summary) => summary.id === "conversation");
+  if (!baseline || baseline.activation !== "always") {
+    throw new SkillError(
+      "SKILL_REGISTRY_INVALID",
+      "Required baseline skill 'conversation' must be enabled with activation 'always'.",
+    );
+  }
+  let totalAlwaysChars = 0;
+  for (const summary of summaries) {
+    if (summary.activation !== "always") continue;
+    let doc: SkillDocument;
+    try {
+      doc = registry.read(summary.id);
+    } catch (error) {
+      throw new SkillError(
+        "SKILL_REGISTRY_INVALID",
+        `Unable to read required always-activated skill entrypoint: ${summary.id}`,
+        { cause: error },
+      );
+    }
+    totalAlwaysChars += doc.text.length;
+    if (totalAlwaysChars > MAX_TURN_SKILL_CHARS) {
+      throw new SkillError(
+        "SKILL_CONTENT_TOO_LARGE",
+        `Always-activated skill entrypoints exceed ${MAX_TURN_SKILL_CHARS} characters.`,
+      );
+    }
+  }
+}
+
 let cached: Promise<SkillRegistry> | undefined;
 /** Restart the process after editing deployed content; failed loads can be retried. */
 export function getSkillRegistry(): Promise<SkillRegistry> {
-  cached ??= loadSkillRegistry(new URL("./content/", import.meta.url)).catch(
-    (error: unknown) => {
+  cached ??= loadSkillRegistry(new URL("./content/", import.meta.url))
+    .then((registry) => {
+      assertRequiredDeveloperSkills(registry);
+      return registry;
+    })
+    .catch((error: unknown) => {
       cached = undefined;
       throw error;
-    },
-  );
+    });
   return cached;
 }

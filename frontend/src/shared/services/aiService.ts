@@ -41,6 +41,7 @@ export const aiService = {
     blockMessages?: boolean;
     progressiveUi?: boolean;
     surfaceUpdates?: boolean;
+    suggestedReplies?: boolean;
     uiActions?: string[];
   }> => {
     const response = await axiosInstance.get<{
@@ -51,6 +52,7 @@ export const aiService = {
       blockMessages?: boolean;
       progressiveUi?: boolean;
       surfaceUpdates?: boolean;
+      suggestedReplies?: boolean;
       uiActions?: string[];
     }>("/api/ai/conversations/capabilities");
     return response.data;

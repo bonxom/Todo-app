@@ -2,6 +2,10 @@ import i18n from "@/shared/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/shared/services/apiError";
 import { aiService } from "@/shared/services/aiService";
+import {
+  hasEditableOrProposalUi,
+  parseSuggestedReplies,
+} from "@/shared/services/suggestedReplyValidation";
 import { generateUUID } from "@/shared/utils/id";
 import { useAuthStore } from "@/stores/useAuthStore";
 import type { TurnSnapshot } from "@/shared/types/chatStream";
@@ -42,12 +46,14 @@ export function useConversationSession(options?: ConversationSessionOptions) {
     uiComposition?: boolean;
     interactiveUi?: boolean;
     blockMessages?: boolean;
+    suggestedReplies?: boolean;
     uiActions?: string[];
   }>({
     taskProposals: false,
     uiComposition: false,
     interactiveUi: false,
     blockMessages: false,
+    suggestedReplies: false,
     uiActions: [],
   });
   const [error, setError] = useState<string | null>(null);
@@ -92,11 +98,15 @@ export function useConversationSession(options?: ConversationSessionOptions) {
         aiService.getConversation(id),
         aiService
           .getConversationCapabilities()
-          .catch(() => ({ taskProposals: false })),
+          .catch(() => ({ taskProposals: false, suggestedReplies: false })),
       ]);
       if (!isCurrent() || version !== loadVersion.current) return;
       blank.current = !result;
-      if (caps) setCapabilities(caps);
+      setCapabilities({
+        suggestedReplies: false,
+        ...caps,
+        ...(result?.capabilities ?? {}),
+      });
       setConversationId(result?.conversationId);
       setMessages(result?.messages ?? []);
       setBefore(result?.before ?? null);
@@ -147,7 +157,8 @@ export function useConversationSession(options?: ConversationSessionOptions) {
       void aiService
         .getConversationCapabilities()
         .then((caps) => {
-          if (isCurrent()) setCapabilities(caps);
+          if (isCurrent())
+            setCapabilities({ suggestedReplies: false, ...caps });
         })
         .catch(() => {});
       return () => {
@@ -283,6 +294,18 @@ export function useConversationSession(options?: ConversationSessionOptions) {
         return [...previous, ...newOnes];
       });
     }
+    const suggestedReplies =
+      result.status !== "processing" &&
+      result.status !== "failed" &&
+      result.status !== "cancelled" &&
+      !hasEditableOrProposalUi(result) &&
+      Boolean(
+        result.data?.trim() ||
+        result.reply?.blocks?.length ||
+        result.surface?.text?.trim(),
+      )
+        ? parseSuggestedReplies(result.suggestedReplies)
+        : undefined;
     if (result.data || result.interaction || result.reply)
       setMessages((previous) => [
         ...previous.filter((message) => message.id !== `${requestId}:bot`),
@@ -293,6 +316,7 @@ export function useConversationSession(options?: ConversationSessionOptions) {
           skillsRead: result.skillsRead ?? [],
           text: result.interaction?.question ?? result.data,
           ...(result.reply ? { reply: result.reply } : {}),
+          ...(suggestedReplies ? { suggestedReplies } : {}),
           ...(!result.reply && result.companionText
             ? { companionText: result.companionText }
             : {}),
