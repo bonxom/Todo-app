@@ -74,6 +74,10 @@ export interface AgentMemory {
   cancelledProposals?: CancelledProposalContext[];
   uiActionOutcomes?: UiActionOutcome[];
   proposalResolution?: ProposalResolution;
+  replyUpdateReceipts?: Record<
+    string,
+    import("./IReplyBlock.js").ReplyUpdateReceipt
+  >;
   replyRevision?: number;
   history?: ChatCompletionMessageParam[];
   personalSnapshot?: PersonalSkillSnapshot;

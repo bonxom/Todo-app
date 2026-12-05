@@ -437,3 +437,60 @@ describe("replySurfaceUpdateService", () => {
     expect(turnUpdates.replyRevision).toBe(2);
   });
 });
+
+it("uses canonical per-surface revisions independently of other emitted blocks", () => {
+  const first = { ...makeReadonlyBlock(), revision: 1 };
+  const updated = replySurfaceUpdateService.prepare(first, {
+    surfaceId: first.surface.surfaceId,
+    baseRevision: 1,
+    displayData: { headline: "new" },
+  });
+  expect(updated.revision).toBe(2);
+  expect(() =>
+    replySurfaceUpdateService.prepare(updated, {
+      surfaceId: first.surface.surfaceId,
+      baseRevision: 1,
+      displayData: { headline: "stale" },
+    }),
+  ).toThrow();
+  expect(
+    replySurfaceUpdateService.prepare(updated, {
+      surfaceId: first.surface.surfaceId,
+      baseRevision: 2,
+      displayData: { headline: "next" },
+    }).revision,
+  ).toBe(3);
+});
+
+it("acknowledges an already committed update using its original revision", async () => {
+  const original = { ...makeReadonlyBlock(), revision: 1 };
+  const updated = replySurfaceUpdateService.prepare(original, {
+    surfaceId: original.surface.surfaceId,
+    baseRevision: 1,
+    displayData: { headline: "Updated" },
+  });
+  const writer = {
+    enqueueDelta: vi.fn(),
+    enqueue: vi.fn(),
+    enqueueImmediate: vi.fn(),
+    flush: vi.fn(),
+  };
+  const result = await commitSurfaceUpdate({
+    writer,
+    updatedBlock: updated,
+    toolCallId: "retry-update",
+    currentReply: { version: 1, blocks: [{ ...updated, revision: 3 }] },
+    currentEmissions: { "retry-update": original.id },
+    currentReceipts: {
+      "retry-update": {
+        blockId: original.id,
+        surfaceId: original.surface.surfaceId,
+        revision: 2,
+      },
+    },
+    baseRevision: 1,
+    nextRevision: 2,
+  });
+  expect(result.revision).toBe(2);
+  expect(writer.enqueueImmediate).not.toHaveBeenCalled();
+});

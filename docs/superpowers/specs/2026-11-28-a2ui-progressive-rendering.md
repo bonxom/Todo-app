@@ -1,6 +1,6 @@
 # Progressive A2UI with durable replay
 
-Status: proposed for review; documentation only. Milestone 4 of the [roadmap](2026-11-27-a2ui-evolution-roadmap.md). [Implementation plan](../plans/2026-11-28-a2ui-progressive-rendering.md). Requires [block messages](2026-11-28-a2ui-block-messages.md); form-state rules integrate the [form spec](2026-11-28-a2ui-form-controls.md) when that catalog is enabled.
+Status: implemented and verified; completion verification and compatibility decisions are recorded in the [2026-12-02 verification report](../reviews/2026-12-02-a2ui-milestone-4-verification.md). Milestone 4 of the [roadmap](2026-11-27-a2ui-evolution-roadmap.md). [Original implementation plan](../plans/2026-11-28-a2ui-progressive-rendering.md), [completion plan](../plans/2026-12-02-a2ui-milestone-4-completion.md). The report supersedes the original framing sketch where explicitly stated.
 
 ## Goal and observed baseline
 

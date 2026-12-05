@@ -1,4 +1,4 @@
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useChatRunStream } from "../useChatRunStream";
 import * as replyTransfer from "../replyTransferReducer";
@@ -417,11 +417,14 @@ describe("chunk verification ordering", () => {
       let resolveVerification!: (
         value: Awaited<ReturnType<typeof replyTransfer.commitReplyTransfer>>,
       ) => void;
+      const realCommit = replyTransfer.commitReplyTransfer;
       vi.spyOn(replyTransfer, "commitReplyTransfer").mockImplementation(
-        () =>
-          new Promise((resolve) => {
-            resolveVerification = resolve;
-          }),
+        (state, payload) =>
+          payload.inline
+            ? realCommit(state, payload)
+            : new Promise((resolve) => {
+                resolveVerification = resolve;
+              }),
       );
       const hook = renderHook(() =>
         useChatRunStream({ conversationId: snapshot.conversationId, snapshot }),
@@ -445,7 +448,7 @@ describe("chunk verification ordering", () => {
               kind: "text",
               revision: 1,
               inline: true,
-              sha256: "a".repeat(64),
+              sha256: await hashBlock(first),
               block: first,
             }),
           );
@@ -453,7 +456,7 @@ describe("chunk verification ordering", () => {
             event(2, "reply.part", {
               transferId: "tx",
               blockId: "large",
-              revision: 2,
+              revision: 1,
               partIndex: 0,
               totalParts: 1,
               chunk: "AA==",
@@ -463,7 +466,7 @@ describe("chunk verification ordering", () => {
             event(3, "reply.block.committed", {
               blockId: "large",
               kind: "text",
-              revision: 2,
+              revision: 1,
               inline: false,
               transferId: "tx",
               totalParts: 1,
@@ -474,9 +477,9 @@ describe("chunk verification ordering", () => {
             event(4, "reply.block.committed", {
               blockId: "last",
               kind: "text",
-              revision: 3,
+              revision: 1,
               inline: true,
-              sha256: "a".repeat(64),
+              sha256: await hashBlock(last),
               block: last,
             }),
           );
@@ -493,18 +496,29 @@ describe("chunk verification ordering", () => {
             );
         });
         expect(hook.result.current.snapshot?.status).toBe("processing");
+        await waitFor(() => expect(resolveVerification).toBeTypeOf("function"));
         await act(async () => {
           resolveVerification({
             verified: true,
-            state: replyTransfer.createInitialReplyTransferState(),
+            state: replyTransfer.upsertCommittedBlock(
+              replyTransfer.upsertCommittedBlock(
+                replyTransfer.createInitialReplyTransferState(),
+                first,
+                1,
+              ),
+              large,
+              1,
+            ),
             block: large,
           });
         });
-        expect(
-          hook.result.current.messages[0].reply?.blocks.map(
-            (block) => block.id,
-          ),
-        ).toEqual(["first", "large", "last"]);
+        await waitFor(() =>
+          expect(
+            hook.result.current.messages[0].reply?.blocks.map(
+              (block) => block.id,
+            ),
+          ).toEqual(["first", "large", "last"]),
+        );
         expect(hook.result.current.snapshot?.status).toBe(
           finish ? "completed" : "processing",
         );
@@ -584,4 +598,124 @@ describe("chunk verification ordering", () => {
       hook.unmount();
     }
   });
+});
+
+it("resyncs an invalid inline commit without ever publishing its unverified block", async () => {
+  vi.restoreAllMocks();
+  const snapshot: TurnSnapshot = {
+    turnId: "bad-inline",
+    conversationId: "conv",
+    requestId: "req",
+    status: "processing",
+    lastEventSeq: 0,
+    toolProgress: [],
+    deadlineAt: "2026-12-02T00:00:00Z",
+  };
+  let deliver!: Parameters<
+    typeof chatStreamService.subscribeTurn
+  >[0]["onEvent"];
+  vi.spyOn(chatStreamService, "subscribeTurn").mockImplementation(
+    async ({ onEvent, signal }) => {
+      deliver = onEvent;
+      await new Promise<void>((resolve) =>
+        signal.addEventListener("abort", () => resolve(), { once: true }),
+      );
+    },
+  );
+  const fetched = vi
+    .spyOn(chatStreamService, "getTurn")
+    .mockResolvedValue({ ...snapshot, lastEventSeq: 1 });
+  const hook = renderHook(() =>
+    useChatRunStream({ conversationId: "conv", snapshot }),
+  );
+  try {
+    await act(async () => {
+      deliver({
+        id: "1",
+        event: "reply.block.committed",
+        data: {
+          version: 1,
+          turnId: snapshot.turnId,
+          seq: 1,
+          occurredAt: snapshot.deadlineAt,
+          payload: {
+            blockId: "bad",
+            kind: "text",
+            revision: 1,
+            inline: true,
+            sha256: "0".repeat(64),
+            block: { id: "bad", kind: "text", text: "MUST NOT APPEAR" },
+          },
+        },
+      });
+    });
+    expect(hook.result.current.messages[0]?.reply?.blocks ?? []).toEqual([]);
+    await waitFor(() =>
+      expect(fetched).toHaveBeenCalledWith("conv", "bad-inline"),
+    );
+  } finally {
+    hook.unmount();
+    vi.restoreAllMocks();
+  }
+});
+
+async function hashBlock(block: PublicReplyBlock) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(JSON.stringify(block)),
+  );
+  return Array.from(new Uint8Array(digest), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+it("hydrates an oversized legacy terminal result even when its sequence skips events", async () => {
+  vi.restoreAllMocks();
+  const snapshot: TurnSnapshot = {
+    turnId: "legacy-gap",
+    conversationId: "conv",
+    requestId: "req",
+    status: "processing",
+    lastEventSeq: 0,
+    toolProgress: [],
+    deadlineAt: "2026-12-02T00:00:00Z",
+  };
+  const full = "Full legacy response ".repeat(2000);
+  const fetched = vi.spyOn(chatStreamService, "getTurn").mockResolvedValue({
+    ...snapshot,
+    status: "completed",
+    lastEventSeq: 9,
+    result: { success: true, message: "ok", data: full },
+  });
+  vi.spyOn(chatStreamService, "subscribeTurn").mockImplementation(
+    async ({ onEvent }) => {
+      onEvent({
+        id: "9",
+        event: "turn.finished",
+        data: {
+          version: 1,
+          turnId: snapshot.turnId,
+          seq: 9,
+          occurredAt: snapshot.deadlineAt,
+          payload: {
+            status: "completed",
+            result: { data: "short summary" },
+            resultRef: { turnId: snapshot.turnId },
+          },
+        },
+      });
+    },
+  );
+  const hook = renderHook(() =>
+    useChatRunStream({ conversationId: "conv", snapshot }),
+  );
+  try {
+    await waitFor(() =>
+      expect(hook.result.current.messages[0]?.text).toBe(full),
+    );
+    expect(fetched).toHaveBeenCalled();
+  } finally {
+    hook.unmount();
+    vi.restoreAllMocks();
+  }
 });

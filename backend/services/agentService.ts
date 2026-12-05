@@ -55,7 +55,6 @@ import { concatenateReplyFallbackText } from "./replyPresentationService.js";
 import { commitReplyBlock } from "./replyTransferService.js";
 import {
   commitSurfaceUpdate,
-  MAX_SURFACE_UPDATES_PER_TURN,
   replySurfaceUpdateService,
 } from "./replySurfaceUpdateService.js";
 import type { StoredReply, StoredReplyBlock } from "../types/IReplyBlock.js";
@@ -599,8 +598,8 @@ ${webSearchInstruction}`,
 
       const activities: AgentActivity[] = [];
       const replyBuilder = createReplyBuilder();
+      const updateReceipts = { ...memory.replyUpdateReceipts };
       let hasEmittedReplyBlock = false;
-      let replyRevision = memory.replyRevision ?? 0;
       let developerSkillsUsed: DeveloperSkillUse[] | undefined;
       let suggestedReplies: SuggestedReplies | null | undefined;
       const clearSuggestedReplies = (reason: SuggestionSuppressionReason) => {
@@ -626,7 +625,7 @@ ${webSearchInstruction}`,
           toolCallId,
           currentReply: prevReply,
           currentEmissions: prevEmissions,
-          nextRevision: ++replyRevision,
+          nextRevision: storedBlock.revision ?? 1,
         });
       };
       const historyLength = 1 + (memory.history?.length ?? 0);
@@ -1357,7 +1356,10 @@ ${webSearchInstruction}`,
               content: JSON.stringify({
                 status: "emitted",
                 blockId: emittedBlockId,
-                revision: replyRevision,
+                revision:
+                  replyBuilder.reply.blocks.find(
+                    (block) => block.id === emittedBlockId,
+                  )?.revision ?? 1,
                 ...(emittedSurfaceId ? { surfaceId: emittedSurfaceId } : {}),
               }),
             });
@@ -1388,27 +1390,13 @@ ${webSearchInstruction}`,
               );
               continue;
             }
-            if (
-              Object.prototype.hasOwnProperty.call(
-                replyBuilder.emissions,
-                toolCall.id,
-              )
-            ) {
-              metrics.blocked_tool_count++;
-              await rejectCall(
-                toolCall.id,
-                "DUPLICATE_TOOL_CALL",
-                "This surface update tool call was already processed.",
-              );
-              continue;
-            }
-            if (replyRevision >= MAX_SURFACE_UPDATES_PER_TURN) {
-              metrics.blocked_tool_count++;
-              await rejectCall(
-                toolCall.id,
-                "REVISION_LIMIT_EXCEEDED",
-                "Surface update revision limit reached for this turn.",
-              );
+            const receipt = updateReceipts[toolCall.id];
+            if (receipt) {
+              messages.push({
+                role: "tool",
+                tool_call_id: toolCall.id,
+                content: JSON.stringify({ status: "updated", ...receipt }),
+              });
               continue;
             }
 
@@ -1466,7 +1454,7 @@ ${webSearchInstruction}`,
               updatedBlock = replySurfaceUpdateService.prepare(
                 targetBlock,
                 parsedUpdate,
-                { currentRevision: replyRevision },
+                { currentRevision: targetBlock.revision ?? 1 },
               );
               replyBuilder.replaceSurface(updatedBlock, toolCall.id);
             } catch (error) {
@@ -1489,7 +1477,7 @@ ${webSearchInstruction}`,
             }
 
             const baseRevision = parsedUpdate.baseRevision;
-            const nextRevision = ++replyRevision;
+            const nextRevision = baseRevision + 1;
             if (memory.stream?.writer) {
               await commitSurfaceUpdate({
                 writer: memory.stream.writer,
@@ -1497,11 +1485,17 @@ ${webSearchInstruction}`,
                 toolCallId: toolCall.id,
                 currentReply: prevReply,
                 currentEmissions: prevEmissions,
+                currentReceipts: updateReceipts,
                 baseRevision,
                 nextRevision,
               });
             }
 
+            updateReceipts[toolCall.id] = {
+              blockId: updatedBlock.id,
+              surfaceId: updatedBlock.surface.surfaceId,
+              revision: nextRevision,
+            };
             hasEmittedReplyBlock = true;
             await memory.stream?.emit({
               type: "tool.finished",

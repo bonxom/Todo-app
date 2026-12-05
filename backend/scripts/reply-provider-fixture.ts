@@ -304,8 +304,28 @@ function buildRoundOutcome(
     };
   }
 
-  if (state.scenario === "surface-update-form" && !hasUpdateResult) {
+  if (
+    state.scenario === "surface-update-form" &&
+    !messages.some(
+      (m) => m.role === "tool" && m.tool_call_id === "call_fixture_emit_2",
+    )
+  ) {
     state.round = 3;
+    return {
+      round: 3,
+      content: null as string | null,
+      toolCall: {
+        id: "call_fixture_emit_2",
+        type: "function" as const,
+        function: {
+          name: "emit_reply_block",
+          arguments: JSON.stringify({ kind: "readonly", spec: readonlySpec }),
+        },
+      },
+    };
+  }
+  if (state.scenario === "surface-update-form" && !hasUpdateResult) {
+    state.round = 4;
     let surfaceId: string;
     let baseRevision = 1;
     try {
@@ -321,7 +341,7 @@ function buildRoundOutcome(
       surfaceId = "";
     }
     return {
-      round: 3,
+      round: 4,
       toolCall: {
         id: "call_fixture_update_1",
         type: "function" as const,
@@ -360,7 +380,7 @@ function buildRoundOutcome(
     };
   }
 
-  state.round = state.scenario === "surface-update-form" ? 4 : 3;
+  state.round = state.scenario === "surface-update-form" ? 5 : 3;
   return {
     round: state.round,
     toolCall: null,

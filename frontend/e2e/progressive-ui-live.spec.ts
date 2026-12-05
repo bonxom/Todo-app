@@ -438,6 +438,79 @@ test.describe("Live Progressive A2UI & Recovery", () => {
     ).toBeVisible();
   });
 
+  test("P4: reloads after receiving only part of a real chunked transfer", async ({
+    page,
+    request,
+    context,
+  }) => {
+    test.skip(RESUME_MODE === "setup" || RESUME_MODE === "verify");
+    await resetFixture(request, { scenario: "large-unicode" });
+    await page.goto("/agent");
+    const composer = page.getByRole("textbox", { name: "Message" });
+    await expect(composer).toBeVisible();
+    // Simulate a proxy dropping the connection after a genuine part frame.
+    // Delay only real response bytes; never create or modify any SSE payload.
+    await page.evaluate(() => {
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        const response = await originalFetch(input, init);
+        const url = typeof input === "string" ? input : input.url;
+        if (!url.includes("/events") || !response.body) return response;
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffered = "";
+        let held = false;
+        const body = new ReadableStream<Uint8Array>({
+          async pull(controller) {
+            if (held) return new Promise<void>(() => {});
+            const { value, done } = await reader.read();
+            if (done) {
+              controller.close();
+              return;
+            }
+            buffered += decoder.decode(value, { stream: true });
+            const part = buffered.indexOf("event: reply.part");
+            const boundary = part < 0 ? -1 : buffered.indexOf("\n\n", part);
+            if (boundary >= 0) {
+              controller.enqueue(
+                new TextEncoder().encode(buffered.slice(0, boundary + 2)),
+              );
+              held = true;
+              (
+                window as unknown as { __orbitHeldPartial: boolean }
+              ).__orbitHeldPartial = true;
+            } else if (part < 0 && buffered.endsWith("\n\n")) {
+              controller.enqueue(new TextEncoder().encode(buffered));
+              buffered = "";
+            }
+          },
+          cancel: () => reader.cancel(),
+        });
+        return new Response(body, {
+          status: response.status,
+          headers: response.headers,
+        });
+      };
+    });
+    await composer.fill("Large transfer interrupted at the network");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(
+      () =>
+        (window as unknown as { __orbitHeldPartial: boolean })
+          .__orbitHeldPartial,
+    );
+    await expect(
+      page.getByText(/Ôn tập 📚 日本語 — Focus session #40/),
+    ).toHaveCount(0);
+    await expect.poll(() => startedTurns.length).toBeGreaterThanOrEqual(1);
+    await context.setOffline(true);
+    await context.setOffline(false);
+    await page.goto(`/agent?conversation=${startedTurns[0].conversationId}`);
+    await expect(
+      page.getByText(/Ôn tập 📚 日本語 — Focus session #40/),
+    ).toHaveCount(1);
+  });
+
   test("3. P4: reloads mid-stream after early block and converges cleanly without duplicate blocks", async ({
     page,
     request,
@@ -525,16 +598,24 @@ test.describe("Live Progressive A2UI & Recovery", () => {
     const titleInput = page.getByLabel("Task title");
     await expect(titleInput).toHaveValue("Original");
 
+    const priority = page.getByLabel("Priority", { exact: true });
+    await priority.selectOption("High");
     await titleInput.click();
     await titleInput.press("End");
     await page.keyboard.type(" draft");
     await expect(titleInput).toHaveValue("Original draft");
     await expect(titleInput).toBeFocused();
 
-    // Release Round 3 -> server runs update_reply_surface on existing form surface
+    await expect(
+      page.getByRole("button", { name: "Save changes" }),
+    ).toBeDisabled();
+
+    // Release Round 3 -> emit another block, then update the original surface.
     await releaseFixture(request);
 
     await expect(page.getByText("Updated live metrics")).toBeVisible();
+    await expect(page.getByText("Fixture Study Plan")).toBeVisible();
+    await expect(priority).toHaveValue("High");
     await expect(page.getByText("Completed blocks")).toBeVisible();
     await expect(titleInput).toHaveValue("Original draft");
     await expect(titleInput).toBeFocused();
@@ -555,6 +636,47 @@ test.describe("Live Progressive A2UI & Recovery", () => {
         return (await res.json()).title;
       })
       .toBe("Original draft");
+  });
+
+  test("P9 flags-off plain SSE retains durable text streaming", async ({
+    page,
+    request,
+  }) => {
+    test.skip(process.env.ORBIT_LIVE_FLAGS_OFF !== "true");
+    await resetFixture(request, { scenario: "streaming-text" });
+    await startPromptInFreshChat(
+      page,
+      "Plain streaming with progressive flags off",
+    );
+    const expected = Array.from(
+      { length: 64 },
+      (_, i) => `token${String(i).padStart(2, "0")}`,
+    ).join(" ");
+    await expect(page.getByText(expected, { exact: true })).toHaveCount(1);
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (
+            window as unknown as {
+              __orbitSseObserver: { observedFrames: Array<{ event: string }> };
+            }
+          ).__orbitSseObserver.observedFrames.some(
+            (frame) => frame.event === "turn.finished",
+          ),
+        ),
+      )
+      .toBe(true);
+    const names = await page.evaluate(() =>
+      (
+        window as unknown as {
+          __orbitSseObserver: { observedFrames: Array<{ event: string }> };
+        }
+      ).__orbitSseObserver.observedFrames.map((frame) => frame.event),
+    );
+    expect(names).toContain("assistant.delta");
+    expect(names).not.toContain("reply.part");
+    expect(names).not.toContain("reply.block.committed");
+    expect(names).not.toContain("surface.updated");
   });
 
   test("6a. P3 setup: starts held turn and saves handoff metadata for SIGKILL", async ({

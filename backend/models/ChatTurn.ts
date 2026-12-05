@@ -46,7 +46,9 @@ const schema = new Schema<ChatTurn>(
     uiSurface: { type: Schema.Types.Mixed, default: null },
     reply: { type: Schema.Types.Mixed, default: null },
     replyEmissions: { type: Schema.Types.Mixed, default: {} },
+    replyTransferBytes: { type: Number, default: 0 },
     replyRevision: { type: Number, default: 0 },
+    replyUpdateReceipts: { type: Schema.Types.Mixed, default: {} },
     replyTransfers: { type: Schema.Types.Mixed, default: {} },
     contextProjectId: {
       type: Schema.Types.ObjectId,

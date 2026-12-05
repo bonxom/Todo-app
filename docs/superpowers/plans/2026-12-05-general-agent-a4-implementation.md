@@ -28,7 +28,9 @@
 
 ## 1. Accepted baseline and branches
 
-Use **`01e2508`**, `feat/general-agent-a3`, as the accepted baseline supplied by the user. A3 is treated as complete; this planning task does not audit or rerun it. Planning branch: **`docs/general-agent-a4-plan`**.
+Use **`a17078e`**, current `origin/main` when this plan was refreshed on 2026-12-05, as the implementation baseline. It contains A1–A3, the progressive durability/replay fixes (`374b04f`) and the Suggested Replies integration resolution (`da22199`). Planning branch: **`docs/general-agent-a4-plan`**, synchronized with that main commit. A3 is treated as complete; this planning task does not audit or rerun it.
+
+The earlier plan was based on the standalone A3 commit `01e2508`; do not start implementation from that older snapshot. At implementation start, fetch `main` and incorporate any newer changes before editing. Preserve the reviewed plan and resolve any material contract drift before proceeding.
 
 Relevant A4 code observations, from reading the presentation and session owners:
 
@@ -38,14 +40,27 @@ Relevant A4 code observations, from reading the presentation and session owners:
 - `WorkspaceSurfaceMessage` owns command drafts, a slide/list toggle, slide navigation and the single Apply/Cancel footer. Its `frozen` input and in-flight ref implement uncertain/partial retry. List rows currently navigate to the slide rather than expose their own editors.
 - `UiSurfaceMessage` routes existing catalogs to proposal, workspace, task-action and task-edit hosts. `InteractiveSurfaceMessage` / `useUiAction` and `FormSurfaceMessage` / `useUiForm` already manage action/form states, retries, conflicts and account-scoped sessions.
 - `FormSurfaceMessage` strips historical `tasks.preview` controls. Genuine task-edit forms use server-bound title **and** priority. This compatibility handling must stay.
+- `useUiForm` now derives source-turn availability over local request state: edits may update local dirty/valid values during generation, but returned action states **and** `/actionState/*` data patches stay unavailable until the source turn completes. Compact controls must consume those existing values rather than infer availability from dirty/valid state alone.
 - `A2uiHost` owns the live processor, shadow-validates incremental updates and retains the baseline on invalid patches. Do not replace this mechanism or key it by disclosure/view state.
 - `ReplyBlocks` preserves block order and isolates failures. `ChatField` already chooses canonical blocks over legacy companion text; characterize this before changing it. `TaskProposalMessage` additionally renders outcome feedback, which can duplicate a terminal summary.
 - `presentationComponents.tsx`, `interactiveComponents.tsx`, `formComponents.tsx` and targeted rules in `styles/index.css` contribute nested framing/glass effects. Component-only class changes can be overridden by the existing `:has(.task-proposal)` / `:has(.a2ui-form-field)` rules, so inspect computed styles during implementation.
 
+### Main contracts added since the original plan
+
+These are existing behavior to preserve, not new A4 implementation tasks:
+
+| Existing owner                                              | Required baseline behavior                                                                                                                                                                                                                                            |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `replyBuilder`, `replySurfaceUpdateService`, `agentService` | Revisions belong to individual blocks/surfaces; persisted `replyUpdateReceipts` replay accepted update calls without a second mutation. A disclosure toggle must not generate a revision or update call.                                                              |
+| `durableChatEventWriter`, `chatStreamRepository`            | Canonical blocks and event cursor are committed together. Snapshot content and cursor come from the same database read; live terminal publication reuses the persisted event. Keep event/transfer budgets and the reserved terminal slot.                             |
+| `replyTransferReducer`, `useChatRunStream`                  | Verify digest and complete-block validation before advancing visible content/cursor. Malformed or missing transfers resynchronize through the authenticated snapshot; terminal state discards staged transfer bytes.                                                  |
+| `chatStreamRepository`, `useChatRunStream`, reply service   | Large terminal events remain bounded. A v1 reply reference hydrates the canonical reply; a reference without `replyVersion: 1` fetches the full authenticated snapshot. Validated suggestions survive terminal compaction/hydration and publication remains one-time. |
+| `useUiForm`                                                 | Local input during generation does not enable a write; source-turn availability overlays both returned states and renderer data patches without erasing the draft.                                                                                                    |
+
 ### Commit boundaries
 
-1. **Documentation now:** this plan and `docs/README.md` link only; commit/push the documentation branch for review.
-2. **Implementation after approval:** create `feat/general-agent-a4` from the reviewed plan/A3 baseline; finish Tasks 1–6 and their checks, then make a dedicated `feat(agent): simplify embedded A2UI presentation` commit with implementation, tests and review evidence.
+1. **Documentation now:** synchronize this branch with current `main`, update this plan and retain its `docs/README.md` link; commit/push for review. Relative to `main`, the branch must contain only those two documentation files.
+2. **Implementation after approval:** create `feat/general-agent-a4` from the synchronized, reviewed plan branch (including current main); finish Tasks 1–6 and their checks, then make a dedicated `feat(agent): simplify embedded A2UI presentation` commit with implementation, tests and review evidence.
 3. Tasks are implementation/review checkpoints, not separate user releases or a reason to commit a partially broken milestone. Preserve A1–A3 history. No A5 implementation plan is included.
 
 ## 2. Presentation and state contract
@@ -68,6 +83,8 @@ Relevant A4 code observations, from reading the presentation and session owners:
 - Keep form/control components mounted across presentation toggles where needed; native `<details>` is suitable. Do not conditionally destroy an `A2uiHost` to collapse it. Stable React keys and registry lifetime preserve input DOM and focus across valid updates.
 - Expand the row containing a validation error before focusing its field/error region. Use actual field metadata; do not parse localized error strings to guess a field. When only row-level errors exist, focus that row's labelled error region.
 - Incoming presentation changes must use current dirty-value/conflict reconciliation. They do not overwrite local edits with a new `value`/`defaultValue`, auto-save, rebind an action or grant a newer version.
+- Preserve per-block revision sequencing and persisted update receipts; never replace them with a layout-owned global revision. Source-turn completion remains a separate prerequisite for action availability, even when a field is locally valid and dirty.
+- Keep transfer validation, snapshot resynchronization and both result-reference hydration paths in their current owners. A compact terminal summary uses authoritative hydrated content and cannot infer success from a transport preview or a partially received block.
 - Account/conversation switches and stale asynchronous callbacks retain existing isolation checks. Do not introduce shared, unscoped draft or disclosure caches.
 
 ### What does not change on the wire
@@ -103,6 +120,8 @@ These are existing payload examples, not new endpoint schemas. Actual form field
 | Browser fixtures/specs                                                     | Existing `frontend/e2e/task-proposal-slide-deck.spec.ts`, `task-proposals.spec.ts`, `workspace-actions-live.spec.ts`, `interactive-task-actions-live.spec.ts`, `ui-forms-live.spec.ts`, `reply-blocks-live.spec.ts`, `progressive-ui-live.spec.ts`; existing backend seed/provider scripts only if an A4 scenario is missing                                                                            |
 | Copy/guidance/docs                                                         | `frontend/src/shared/i18n/locales/en/agent.json`, `vi/agent.json`; relevant `backend/skills/content/ui-composition/` documents only if needed for demonstrated authoring behavior; `docs/agent-chat-architecture.md`, `a2ui-task-proposals.md`, `development.md`, `README.md`; future review `docs/superpowers/reviews/2026-12-05-agent-a4-evaluation.md`                                               |
 
+Also inspect, and retain as regression-only owners: `backend/services/replyBuilder.ts`, `replySurfaceUpdateService.ts`, `replyTransferService.ts`, `durableChatEventWriter.ts`, `backend/repositories/chatStreamRepository.ts`; `frontend/src/features/tasks/hooks/replyTransferReducer.ts`, `chatStreamReducer.ts`, `useChatRunStream.ts` and the existing reply service. Their transport/state implementation is already present on main; do not rewrite it as part of styling.
+
 No expected backend domain/schema/receipt changes. Do not remove schema compatibility merely because a slide component or historical preview control is no longer visible.
 
 ## 4. Task 1 — Establish behavior and fixture contracts
@@ -111,6 +130,7 @@ No expected backend domain/schema/receipt changes. Do not remove schema compatib
 
 - [ ] **1.1 Add missing characterization assertions to existing suites**, without changing production code. Preserve native and composition proposal paths, fallback forms, supported editor fields, selection, save, confirm, cancel, ownership, versions, partial receipts, pending replay and cache invalidation.
 - [ ] **1.2 Record current behavior of compatibility paths.** Read-only and historical `tasks.preview`/mixed surfaces must not start hidden queries or render removed search controls; malformed/unknown catalogs keep their fallback; one failed block must not remove siblings. These may already pass and are recorded as characterization GREEN.
+- [ ] **1.2a Retain main's existing regression cases.** Keep the local-edit/source-turn-lock test in `hooks/A2UI/test/useUiForm.test.tsx`, per-block update/replay tests, verified-transfer/reload tests and bounded-terminal/suggestion hydration tests. Add only missing A4 assertions at the presentation boundary; do not recreate their protocols or turn existing passing behavior into artificial RED tests.
 - [ ] **1.3 Define the meaningful regressions in the table below.** Keep real editor/hooks and catalog hosts active in component tests. Mock only transport/external operations. Use actual typed fixtures and literal expected payloads, not snapshots of private component structure.
 
 | Concern                | Required observable assertion                                                                                                                        |
@@ -236,7 +256,7 @@ expect(retriedFormPayload).toEqual(savedFormPayload);
 Use a real hook/catalog host and transport spy so losing a required title, base version or frozen payload fails the test. Do not assert only that a mock button rendered.
 
 - [ ] **4.2 Simplify the existing catalog component styling and host wrappers.** Use the existing `Text`/`Row`/`Card`/`Button` components, bound IDs and dispatch callbacks. Scope action-row layout to the interactive host where appropriate; do not add a `TaskRow` protocol node, manufacture action bindings or rewrite historical payload trees.
-- [ ] **4.3 Keep task-edit as one small labelled group**, with title and priority visible together by default. Inputs/options/validators/seeds remain server-owned; preserve validation, invalid-field focus, explicit Save, dirty feedback, Keep editing/discard conflict handling and same-request retry. Keep the host mounted and its form registry stable through visual changes.
+- [ ] **4.3 Keep task-edit as one small labelled group**, with title and priority visible together by default. Inputs/options/validators/seeds remain server-owned; preserve validation, invalid-field focus, explicit Save, dirty feedback, Keep editing/discard conflict handling and same-request retry. Keep the host mounted and its form registry stable through visual changes. Retain main's source-turn availability overlay for both returned `actionStates` and renderer `dataPatches`: editing a streaming form may preserve a local draft but must not unlock Save. Confirm the same draft remains when the turn completes and the action becomes available.
 - [ ] **4.4 Retain loading/ready/pending/succeeded/unavailable/error/uncertain states.** Reduce duplicated visible success banners while retaining accessible announcements and useful failure/recovery controls. Never substitute a local success style for a committed receipt or re-enable an uncertain action as a fresh request.
 - [ ] **4.5 Keep `removePreviewControls` and historical preview-only fallback.** No search/status/result-limit controls or hidden queries are reintroduced. A historical mixed surface retains its genuine task-edit controls while removed read-only preview controls stay absent.
 - [ ] **4.6 Run action/form/session tests GREEN**, including account changes, stale versions, dirty-discard cancellation, field completeness and query invalidation. Hook production edits require a demonstrated regression; this task is not a new session implementation.
@@ -262,7 +282,7 @@ Existing once-only rendering may already pass; do not rewrite it or remove disti
 
 - [ ] **5.2 Reduce framing in `presentationComponents` and the affected hosts.** Preserve semantic headings, field labels, content, chart/table alternatives and tone meaning. Remove decorative nested borders/gloss/shadows from embedded proposal/form/action content. Change only the targeted `index.css` selectors that otherwise override new component styles; retain V2 shell styling and reduced-motion/transparency/forced-color usability. Remove unused glass pseudo-effects only after checking their live consumers.
 - [ ] **5.3 Keep the existing companion/block ownership rule.** Canonical blocks render in order; legacy companion text renders once outside the singular host. Host fallbacks retain `surface.text`; proposal validated fallback retains its usable controls when supported. Do not aggregate all UI blocks into one component or replace each block's error boundary with a whole-message failure.
-- [ ] **5.4 Add/retain progressive identity and focus tests.** With a dirty title field focused, apply a valid presentation update and assert the same input element, typed value, selection/focus and dirty state survive. Collapse/reopen a row, then patch a sibling; no request or draft loss is allowed. An invalid candidate update retains the baseline and sibling blocks. Preserve reply/resultRef hydration and actionable-state gating before completion.
+- [ ] **5.4 Add/retain progressive identity and focus tests.** With a dirty title field focused, apply a valid presentation update and assert the same input element, typed value, selection/focus and dirty state survive. Collapse/reopen a row, then patch a sibling; no request or draft loss is allowed. An invalid candidate update retains the baseline and sibling blocks. Preserve per-block revision sequencing, accepted-update receipt replay, verified-transfer resynchronization and reply/resultRef hydration. Check both canonical v1 hydration and full-snapshot hydration for legacy large terminal replies, retaining validated suggestions. Source-turn action gating must survive local edits and presentation patches before completion.
 - [ ] **5.5 Run protocol/form/update/block tests GREEN.** Avoid new keys based on view/expansion/reply revision, new processor instances for each disclosure, or manual patching that bypasses the current host validation/quarantine behavior.
 
 ## 9. Task 6 — Real-API visual acceptance, evaluation and delivery
@@ -314,6 +334,7 @@ Backend (domain regression; expected unchanged):
 
 ```bash
 pnpm exec vitest run services/test/taskProposalActions.integration.test.ts services/test/workspaceAction.integration.test.ts services/test/workspaceCommand.integration.test.ts services/test/uiAction.integration.test.ts services/test/replyTransfer.integration.test.ts --fileParallelism=false
+pnpm exec vitest run repositories/test/chatStreamRepository.integration.test.ts services/test/chatStreamingHttp.integration.test.ts services/test/suggestedReplies.integration.test.ts services/test/replySurfaceUpdate.test.ts services/test/replyTransfer.test.ts --fileParallelism=false
 pnpm exec vitest run --fileParallelism=false
 pnpm run lint
 pnpm run format:check
@@ -325,6 +346,7 @@ Frontend:
 ```bash
 pnpm exec vitest run src/features/tasks/components/test/TaskProposalSlideDeck.test.tsx src/features/tasks/components/test/TaskProposalProtocol.test.tsx src/features/tasks/components/test/TaskProposalRetry.test.tsx src/features/tasks/components/chat/A2UI/test/WorkspaceSurfaceMessage.test.tsx src/features/tasks/components/chat/A2UI/test/FormSurfaceMessage.test.tsx src/features/tasks/components/chat/A2UI/test/HistoricalPreviewSurface.test.tsx src/features/tasks/components/test/ReplyBlocks.test.tsx src/features/tasks/components/test/UiSurfaceMessage.test.tsx
 pnpm exec vitest run src/features/tasks/hooks/test/useTaskProposal.test.tsx src/features/tasks/hooks/A2UI/test/useUiAction.test.tsx src/features/tasks/hooks/A2UI/test/useUiForm.test.tsx src/features/tasks/hooks/A2UI/test/uiFormSession.test.ts src/shared/A2UI/test/interactiveProtocol.test.tsx src/shared/A2UI/test/formProtocol.test.tsx src/shared/A2UI/test/surfaceUpdate.test.tsx src/shared/A2UI/test/compositionProtocol.test.tsx
+pnpm exec vitest run src/features/tasks/hooks/test/chatStreamReducer.test.ts src/features/tasks/hooks/test/replyTransferReducer.test.ts src/features/tasks/hooks/test/useChatRunStream.test.tsx src/shared/services/test/chatStreamService.test.ts
 pnpm test
 ```
 
@@ -387,21 +409,49 @@ From `frontend/`, run these configurations **sequentially**, letting each manage
 pnpm exec playwright test --config playwright.interactive.config.ts
 ORBIT_LIVE_FRONTEND_PORT=5011 pnpm exec playwright test --config playwright.forms.config.ts
 ORBIT_LIVE_FRONTEND_PORT=5011 pnpm exec playwright test --config playwright.blocks.config.ts
-ORBIT_LIVE_FRONTEND_PORT=5011 pnpm exec playwright test --config playwright.progressive.config.ts --grep-invert 'P3 setup|P3 verify'
+ORBIT_LIVE_FRONTEND_PORT=5011 pnpm exec playwright test --config playwright.progressive.config.ts --grep-invert 'P3 setup|P3 verify|P9 flags-off' --workers=1
 ```
+
+The normal progressive batch includes main's partial-chunk reload test as well as early block, large Unicode, cancellation and dirty-form focus cases. It excludes the process-restart and flags-off cases because they require separate server lifecycles below; do not count configuration skips as evidence for those paths.
 
 Existing screenshot paths in affected tests must use `test.info().outputPath(...)` or their supported screenshot-directory environment setting; do not introduce/retain machine-specific home directories in new A4 evidence. Fixture metadata must exist and the required scenario must actually run; missing fixtures are blockers, not passing skips.
 
 The progressive process-restart P3 checks are staged separately. Record their result separately, without claiming the whole configuration passed from the ordinary run:
 
 ```bash
-ORBIT_LIVE_FRONTEND_PORT=5011 ORBIT_LIVE_RESUME_MODE=setup pnpm exec playwright test --config playwright.progressive.config.ts --grep 'P3 setup'
+ORBIT_LIVE_FRONTEND_PORT=5011 ORBIT_LIVE_RESUME_MODE=setup pnpm exec playwright test --config playwright.progressive.config.ts --grep 'P3 setup' --workers=1
 # Stop only this test-owned seed process with SIGKILL; keep its DB/metadata.
-# From backend, restart the same fixture using: pnpm exec tsx scripts/seed-interactive-action-test.ts resume
-ORBIT_LIVE_FRONTEND_PORT=5011 ORBIT_LIVE_RESUME_MODE=verify pnpm exec playwright test --config playwright.progressive.config.ts --grep 'P3 verify'
 ```
 
-Identify the exact task-owned child server PID before SIGKILL; never use a broad process-name kill. Keep the provider and fixture flags above when resuming. If this staged check is blocked, report it as incomplete rather than silently counting it as passed. After finishing, stop only owned fixtures with their normal cleanup and remove only their disposable databases/containers.
+Identify the exact task-owned child server PID before SIGKILL; never use a broad process-name kill. Keep the provider alive, and resume the same DB/metadata from `backend/` with the original flags:
+
+```bash
+ORBIT_REPLY_PROVIDER_FIXTURE=true A2UI_FORMS_ENABLED=true CHAT_BLOCK_MESSAGES_ENABLED=true A2UI_PROGRESSIVE_ENABLED=true A2UI_SURFACE_UPDATES_ENABLED=true pnpm exec tsx scripts/seed-interactive-action-test.ts resume
+```
+
+Then from `frontend/`:
+
+```bash
+ORBIT_LIVE_FRONTEND_PORT=5011 ORBIT_LIVE_RESUME_MODE=verify pnpm exec playwright test --config playwright.progressive.config.ts --grep 'P3 verify' --workers=1
+```
+
+If either staged check is blocked, report recovery verification as incomplete rather than silently counting it as passed.
+
+### Flags-off ordinary SSE batch
+
+After the restart/recovery batch, stop the task-owned interactive seed gracefully so its disposable DB/metadata is cleaned up. Start a fresh seed from `backend/`, keeping the provider alive and using the loopback test MongoDB environment above:
+
+```bash
+ORBIT_REPLY_PROVIDER_FIXTURE=true A2UI_FORMS_ENABLED=true CHAT_BLOCK_MESSAGES_ENABLED=false A2UI_PROGRESSIVE_ENABLED=false A2UI_SURFACE_UPDATES_ENABLED=false pnpm exec tsx scripts/seed-interactive-action-test.ts serve
+```
+
+From `frontend/`:
+
+```bash
+ORBIT_LIVE_FRONTEND_PORT=5011 ORBIT_LIVE_FLAGS_OFF=true pnpm exec playwright test --config playwright.progressive.config.ts --grep 'P9 flags-off' --workers=1
+```
+
+Expected: durable ordinary text SSE completes without `reply.part`, `reply.block.committed` or `surface.updated`; the composer unlocks and the complete text appears once. Do not run the feature-on progressive cases against this seed. Report normal, restart and flags-off batches individually. After finishing, stop only owned fixtures with their normal cleanup and remove only their disposable databases/containers.
 
 ### Final checks
 
@@ -432,6 +482,6 @@ Do not use an unprepared `pnpm run test:e2e` collection as evidence for these mu
 | Section 7 — plain content, no search forms, companion once                    | Tasks 4–6 historical preview suppression, text ownership, authoring evaluation and fallback checks                        |
 | Operational compatibility                                                     | Unchanged endpoints/catalogs/bindings/receipts, existing fixture batches, package and browser verification                |
 
-Only this plan and its docs index link are edited during planning. Verify formatting, local links, scope and `git diff --check`; do not run application tests/provider evaluations or recheck A3 in this turn.
+This refresh merges existing main history and changes only this plan and its docs index link relative to `origin/main`. Verify formatting, local links, scope (`git diff origin/main --name-only`), main ancestry (`git merge-base --is-ancestor origin/main HEAD` after committing) and `git diff --check`; do not run application tests/provider evaluations or recheck A3 in this turn. Earlier merge-verification results describe that earlier commit, not validation of the future A4 implementation.
 
 **Wait for explicit A4 plan approval before implementation.** No A5 plan or application change is included.

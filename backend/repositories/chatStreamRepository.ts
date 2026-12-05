@@ -15,6 +15,7 @@ import { toProposalView } from "../services/A2UI/taskProposalGenerationService.j
 import {
   replyPresentationService,
   terminalReplyNotification,
+  truncateUtf8,
 } from "../services/replyPresentationService.js";
 import {
   publicSuggestedReplies,
@@ -240,6 +241,43 @@ function applyEventToTurn(
   }
 }
 
+function boundedTerminalPayload(
+  payload: Extract<ChatEventInput, { type: "turn.finished" }>["payload"],
+  turnId: string,
+): Extract<ChatEventInput, { type: "turn.finished" }>["payload"] {
+  if (
+    !payload.resultRef &&
+    Buffer.byteLength(JSON.stringify(payload), "utf8") <= limits.maxPayloadBytes
+  )
+    return payload;
+  const response = truncateUtf8(
+    payload.result.response ?? payload.result.data ?? "",
+    2048,
+  );
+  const compact = {
+    status: payload.status,
+    ...(payload.terminalReason
+      ? { terminalReason: truncateUtf8(payload.terminalReason, 512) }
+      : {}),
+    result: {
+      turnId,
+      conversationId: payload.result.conversationId,
+      status: payload.status,
+      response,
+      data: response,
+      ...(payload.result.suggestedReplies
+        ? { suggestedReplies: payload.result.suggestedReplies }
+        : {}),
+    },
+    resultRef: payload.resultRef ?? { turnId },
+  };
+  if (
+    Buffer.byteLength(JSON.stringify(compact), "utf8") > limits.maxPayloadBytes
+  )
+    throw new AppError(AI_ERROR.CHAT_OUTPUT_LIMIT);
+  return compact;
+}
+
 export const chatStreamRepository = {
   _resetPushDedupForTest() {
     dispatchedPushTurns.clear();
@@ -324,21 +362,8 @@ export const chatStreamRepository = {
         baseSnapshot.result = cleanResult;
       }
     }
-    const live = chatStreamBus.getLiveSnapshot(turnId);
-
-    if (live) {
-      return {
-        ...baseSnapshot,
-        status: live.status,
-        partialResponse: live.partialResponse,
-        lastEventSeq: live.lastEventSeq,
-        toolProgress: live.toolProgress,
-        ...(live.reasoningBlocks?.length
-          ? { reasoningBlocks: live.reasoningBlocks }
-          : {}),
-      };
-    }
-
+    // Canonical blocks and cursor must come from the same database read.
+    // Every live event is already durable; overlaying a later bus cursor can skip a transfer.
     return baseSnapshot;
   },
 
@@ -405,6 +430,10 @@ export const chatStreamRepository = {
       replyEmissions?: Record<string, string>;
       replyRevision?: number;
       replyTransfers?: Record<string, ReplyTransferRecord>;
+      replyUpdateReceipts?: Record<
+        string,
+        import("../types/IReplyBlock.js").ReplyUpdateReceipt
+      >;
     },
   ): Promise<ChatStreamEvent[]> {
     if (events.length === 0 && !options) {
@@ -433,8 +462,21 @@ export const chatStreamRepository = {
           throw new AppError(AI_ERROR.PROVIDER_TIMEOUT);
         }
 
+        const transferBytes = events.reduce(
+          (total, event) =>
+            total +
+            (event.type === "reply.part" ||
+            event.type === "reply.block.committed"
+              ? Buffer.byteLength(JSON.stringify(event.payload), "utf8")
+              : 0),
+          0,
+        );
+        if ((turn.replyTransferBytes ?? 0) + transferBytes > 4 * 1024 * 1024)
+          throw new AppError(AI_ERROR.CHAT_OUTPUT_LIMIT);
+        turn.replyTransferBytes =
+          (turn.replyTransferBytes ?? 0) + transferBytes;
         const currentSeq = turn.lastEventSeq ?? 0;
-        if (currentSeq + events.length > limits.maxEventCount) {
+        if (currentSeq + events.length >= limits.maxEventCount) {
           throw new AppError(AI_ERROR.CHAT_OUTPUT_LIMIT);
         }
 
@@ -478,6 +520,10 @@ export const chatStreamRepository = {
         }
         if (options?.replyRevision !== undefined) {
           turn.replyRevision = options.replyRevision;
+        }
+        if (options?.replyUpdateReceipts !== undefined) {
+          turn.replyUpdateReceipts = options.replyUpdateReceipts;
+          turn.markModified("replyUpdateReceipts");
         }
         if (options?.replyTransfers !== undefined) {
           turn.replyTransfers = {
@@ -572,6 +618,14 @@ export const chatStreamRepository = {
         turn.stopReason = reason;
 
         const nextSeq = (turn.lastEventSeq ?? 0) + 1;
+        if (nextSeq >= limits.maxEventCount) {
+          // Persist stop state without consuming the reserved terminal event slot.
+          await turn.save({ session });
+          return {
+            snapshot: toSnapshot(turn as unknown as IChatTurn),
+            stopEvent: undefined,
+          };
+        }
         turn.lastEventSeq = nextSeq;
         await turn.save({ session });
 
@@ -616,79 +670,36 @@ export const chatStreamRepository = {
     return snapshot;
   },
 
-  postFinishNotification(
+  async postFinishNotification(
     turnId: string,
-    outcome: TurnOutcome,
+    _outcome: TurnOutcome,
     snapshot: TurnSnapshot,
-  ): void {
-    const terminalStatuses = [
-      "completed",
-      "failed",
-      "cancelled",
-      "timed_out",
-      "interrupted",
-    ];
-    const committedStatus = terminalStatuses.includes(snapshot.status)
-      ? (snapshot.status as TurnOutcome["status"])
-      : outcome.status;
-    const committedReason =
-      snapshot.terminalReason ??
-      snapshot.result?.terminalReason ??
-      (committedStatus === outcome.status ? outcome.terminalReason : undefined);
-    const resolvedResultRef =
-      snapshot.result?.resultRef ??
-      (committedStatus === outcome.status
-        ? outcome.result.resultRef
-        : undefined);
-    const finishPayload =
-      resolvedResultRef !== undefined
-        ? {
-            status: committedStatus,
-            ...(committedReason ? { terminalReason: committedReason } : {}),
-            result: snapshot.result
-              ? (() => {
-                  const { reply: _omitted, ...rest } = snapshot.result;
-                  return rest;
-                })()
-              : {
-                  turnId,
-                  conversationId: snapshot.conversationId,
-                  status: committedStatus,
-                  response: snapshot.partialResponse || "",
-                },
-            resultRef: resolvedResultRef,
-          }
-        : {
-            status: committedStatus,
-            ...(committedReason ? { terminalReason: committedReason } : {}),
-            result: snapshot.result ?? {
-              turnId,
-              conversationId: snapshot.conversationId,
-              status: committedStatus,
-              response: snapshot.partialResponse || "",
-            },
-          };
-
+  ): Promise<void> {
     if (chatStreamBus.hasLiveTurn(turnId)) {
-      const finishEvent: ChatStreamEvent = {
-        id: String(snapshot.lastEventSeq),
-        event: "turn.finished",
-        data: {
-          version: 1,
-          turnId,
-          seq: snapshot.lastEventSeq,
-          occurredAt: new Date().toISOString(),
-          payload: finishPayload,
-        },
-      };
-      chatStreamBus.publishCommitted(turnId, finishEvent);
-      chatStreamBus.scheduleCleanup(turnId, 60_000);
+      const committed = await ChatTurnEvent.findOne({
+        turnId,
+        type: "turn.finished",
+      })
+        .sort({ seq: -1 })
+        .lean();
+      if (committed) {
+        chatStreamBus.publishCommitted(turnId, {
+          id: String(committed.seq),
+          event: committed.type,
+          data: {
+            version: 1,
+            turnId,
+            seq: committed.seq,
+            occurredAt: committed.createdAt.toISOString(),
+            payload: committed.payload,
+          },
+        });
+        chatStreamBus.scheduleCleanup(turnId, 60_000);
+      }
     } else {
       chatStreamBus.publish(turnId);
     }
-
     if (
-      committedStatus === "completed" &&
       snapshot.status === "completed" &&
       getWebPushConfig().supported &&
       trackCompletedPushTurn(turnId)
@@ -730,7 +741,7 @@ export const chatStreamRepository = {
     });
     if (transitioned) {
       if (publication) recordSuggestionPublication(publication);
-      this.postFinishNotification(turnId, outcome, snapshot);
+      await this.postFinishNotification(turnId, outcome, snapshot);
     }
     return snapshot;
   },
@@ -789,17 +800,10 @@ export const chatStreamRepository = {
       turn.replyEmissions = outcome.replyEmissions;
     }
 
-    const live = chatStreamBus.getLiveSnapshot(turnId);
-    const dbLastSeq = turn.lastEventSeq ?? 0;
-    const liveTurn = chatStreamBus.getLiveTurn(turnId);
-    const unpersistedLiveEvents = liveTurn
-      ? liveTurn.events.filter((e) => e.data.seq > dbLastSeq)
-      : [];
-    const finalPartial = live?.partialResponse || turn.partialResponse || "";
-    const finalToolProgress = live?.toolProgress || turn.toolProgress || [];
-    const finalReasoningBlocks =
-      live?.reasoningBlocks || turn.reasoningBlocks || [];
-    const finalLastSeq = Math.max(dbLastSeq, live?.lastEventSeq ?? 0);
+    const finalPartial = turn.partialResponse || "";
+    const finalToolProgress = turn.toolProgress || [];
+    const finalReasoningBlocks = turn.reasoningBlocks || [];
+    const finalLastSeq = turn.lastEventSeq ?? 0;
 
     let presentedReply:
       ReturnType<typeof replyPresentationService.forTurn> | undefined;
@@ -916,7 +920,7 @@ export const chatStreamRepository = {
       );
     }
 
-    const finishPayload: {
+    let finishPayload: {
       status: TurnOutcome["status"];
       terminalReason?: string;
       result: PublicChatResult;
@@ -949,29 +953,21 @@ export const chatStreamRepository = {
       if (publishedSuggestions) {
         finishPayload.result.suggestedReplies = publishedSuggestions;
       }
-      turn.finalResult = {
-        ...finishPayload.result,
-        ...(finishPayload.resultRef
-          ? { resultRef: finishPayload.resultRef }
-          : {}),
-      };
     }
+    finishPayload = boundedTerminalPayload(finishPayload, turnId);
+    turn.finalResult = {
+      ...canonicalResult,
+      ...(finishPayload.resultRef
+        ? { resultRef: finishPayload.resultRef }
+        : {}),
+    };
 
     const nextSeq = finalLastSeq + 1;
     turn.lastEventSeq = nextSeq;
     await turn.save({ session });
 
-    if (unpersistedLiveEvents.length > 0) {
-      const docsToInsert = [
-        ...unpersistedLiveEvents.map((e) => ({
-          turnId,
-          userId: turn.userId,
-          conversationId: turn.conversationId,
-          seq: e.data.seq,
-          type: e.event,
-          payload: e.data.payload,
-          createdAt: new Date(e.data.occurredAt || Date.now()),
-        })),
+    await ChatTurnEvent.create(
+      [
         {
           turnId,
           userId: turn.userId,
@@ -981,27 +977,9 @@ export const chatStreamRepository = {
           payload: finishPayload,
           createdAt: new Date(),
         },
-      ];
-      await ChatTurnEvent.insertMany(docsToInsert, {
-        session,
-        ordered: false,
-      }).catch(() => {});
-    } else {
-      await ChatTurnEvent.create(
-        [
-          {
-            turnId,
-            userId: turn.userId,
-            conversationId: turn.conversationId,
-            seq: nextSeq,
-            type: "turn.finished",
-            payload: finishPayload,
-            createdAt: new Date(),
-          },
-        ],
-        { session },
-      );
-    }
+      ],
+      { session },
+    );
 
     await ChatRunSlot.deleteOne({ turnId, executionToken }, { session });
     await Conversation.updateOne(
