@@ -2150,4 +2150,366 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
     );
     expect(flagOffAction.status).toBe(409);
   });
+
+  it("supersedes a pending duration question on ordinary Docker text without answered clarification or task writes", async () => {
+    const conversationId = await create();
+    const tasksBefore = await Task.find({
+      categoryId: { $exists: true },
+    }).lean();
+    completion.mockResolvedValueOnce(
+      tool("grill_user", {
+        question: "How many weeks should the study plan cover?",
+        options: [
+          { id: "two", label: "Two weeks" },
+          { id: "four", label: "Four weeks" },
+        ],
+        allowCustomAnswer: true,
+      }),
+    );
+    const menu = await post("chat-mcp", {
+      conversationId,
+      requestId: randomUUID(),
+      userInput: "Plan React study",
+      mode: "auto",
+    });
+    expect(menu.status).toBe(200);
+    const questionId = menu.body.interaction.id;
+
+    let observedSystem = "";
+    let observedUser = "";
+    completion.mockImplementationOnce(async ({ messages }) => {
+      observedSystem =
+        messages.find((m: { role: string }) => m.role === "system")?.content ??
+        "";
+      observedUser =
+        messages.findLast((m: { role: string }) => m.role === "user")
+          ?.content ?? "";
+      return answer(
+        "Docker packages applications and their dependencies into isolated containers.",
+      );
+    });
+
+    const dockerRequestId = randomUUID();
+    const dockerRes = await post("chat-mcp", {
+      conversationId,
+      requestId: dockerRequestId,
+      userInput: "Never mind, explain Docker",
+      mode: "auto",
+    });
+    expect(dockerRes.status).toBe(200);
+    expect(dockerRes.body.status).toBe("completed");
+    expect(dockerRes.body.data).toContain("Docker");
+
+    const oldTurn = await ChatTurn.findOne({
+      conversationId,
+      "interactions.id": questionId,
+    }).lean();
+    expect(oldTurn?.interactions[0]?.status).toBe("cancelled");
+    const nextTurn = await ChatTurn.findOne({
+      requestId: dockerRequestId,
+    }).lean();
+    expect(nextTurn?.selection).toBeUndefined();
+    expect(observedUser).toBe("Never mind, explain Docker");
+    expect(observedSystem).not.toContain(
+      "Answered clarification (server data):",
+    );
+    expect(observedSystem).not.toContain("Approved action");
+    const tasksAfter = await Task.find({
+      categoryId: { $exists: true },
+    }).lean();
+    expect(tasksAfter).toEqual(tasksBefore);
+    expect(
+      (await get(`conversations/${conversationId}`)).body.data.interaction,
+    ).toBeUndefined();
+  });
+
+  it("treats ordinary 'Six weeks' without selection as superseding chat and explicit selection as answered clarification", async () => {
+    const convOrdinary = await create();
+    completion.mockResolvedValueOnce(
+      tool("grill_user", {
+        question: "How many weeks should the study plan cover?",
+        options: [
+          { id: "two", label: "Two weeks" },
+          { id: "four", label: "Four weeks" },
+        ],
+        allowCustomAnswer: true,
+      }),
+    );
+    const q1 = await post("chat-mcp", {
+      conversationId: convOrdinary,
+      requestId: randomUUID(),
+      userInput: "Plan React study",
+      mode: "auto",
+    });
+    let ordinarySystem = "";
+    completion.mockImplementationOnce(async ({ messages }) => {
+      ordinarySystem =
+        messages.find((m: { role: string }) => m.role === "system")?.content ??
+        "";
+      return answer("Here is a 6-week outline using our conversation history.");
+    });
+    const ordinaryReqId = randomUUID();
+    const ordinaryRes = await post("chat-mcp", {
+      conversationId: convOrdinary,
+      requestId: ordinaryReqId,
+      userInput: "Six weeks",
+      mode: "auto",
+    });
+    expect(ordinaryRes.status).toBe(200);
+    expect(ordinarySystem).not.toContain(
+      "Answered clarification (server data):",
+    );
+    const ordinaryTurn = await ChatTurn.findOne({
+      requestId: ordinaryReqId,
+    }).lean();
+    expect(ordinaryTurn?.selection).toBeUndefined();
+    const q1Turn = await ChatTurn.findOne({
+      conversationId: convOrdinary,
+      "interactions.id": q1.body.interaction.id,
+    }).lean();
+    expect(q1Turn?.interactions[0]?.status).toBe("cancelled");
+
+    const convCustom = await create();
+    completion.mockResolvedValueOnce(
+      tool("grill_user", {
+        question: "How many weeks should the study plan cover?",
+        options: [
+          { id: "two", label: "Two weeks" },
+          { id: "four", label: "Four weeks" },
+        ],
+        allowCustomAnswer: true,
+      }),
+    );
+    const q2 = await post("chat-mcp", {
+      conversationId: convCustom,
+      requestId: randomUUID(),
+      userInput: "Plan React study",
+      mode: "auto",
+    });
+    let customSystem = "";
+    completion.mockImplementationOnce(async ({ messages }) => {
+      customSystem =
+        messages.find((m: { role: string }) => m.role === "system")?.content ??
+        "";
+      return answer("Built a 6-week plan.");
+    });
+    const customRes = await post("chat-mcp", {
+      conversationId: convCustom,
+      requestId: randomUUID(),
+      userInput: "Six weeks",
+      mode: "auto",
+      selection: {
+        interactionId: q2.body.interaction.id,
+        customAnswer: "Six weeks",
+      },
+    });
+    expect(customRes.status).toBe(200);
+    expect(customSystem).toContain("Answered clarification (server data):");
+    expect(customSystem).toContain("Six weeks");
+    const q2Turn = await ChatTurn.findOne({
+      conversationId: convCustom,
+      "interactions.id": q2.body.interaction.id,
+    }).lean();
+    expect(q2Turn?.interactions[0]?.status).toBe("answered");
+    expect(q2Turn?.interactions[0]?.answer).toEqual({
+      customAnswer: "Six weeks",
+    });
+
+    const convOption = await create();
+    completion.mockResolvedValueOnce(
+      tool("grill_user", {
+        question: "How many weeks?",
+        options: [
+          { id: "two", label: "Two weeks" },
+          { id: "four", label: "Four weeks" },
+        ],
+        allowCustomAnswer: true,
+      }),
+    );
+    const q3 = await post("chat-mcp", {
+      conversationId: convOption,
+      requestId: randomUUID(),
+      userInput: "Plan React study",
+      mode: "auto",
+    });
+    completion.mockResolvedValueOnce(answer("Built a 4-week plan."));
+    const optionPayload = {
+      conversationId: convOption,
+      requestId: randomUUID(),
+      userInput: "Four weeks",
+      mode: "auto",
+      selection: {
+        interactionId: q3.body.interaction.id,
+        optionId: "four",
+      },
+    };
+    const firstOption = await post("chat-mcp", optionPayload);
+    expect(firstOption.status).toBe(200);
+    const replayOption = await post("chat-mcp", optionPayload);
+    expect(replayOption.body).toEqual(firstOption.body);
+    expect(await ChatTurn.countDocuments({ conversationId: convOption })).toBe(
+      2,
+    );
+  });
+
+  it("supersedes legacy confirmation without approval, rejects stale/foreign selections, and rolls back failed attachment claim", async () => {
+    const convConfirm = await create();
+    const confirmId = randomUUID();
+    await ChatTurn.create({
+      _id: randomUUID(),
+      conversationId: convConfirm,
+      userId: users[0],
+      requestId: randomUUID(),
+      sequence: 1,
+      userInput: "Delete old tasks",
+      status: "completed",
+      mode: "ask",
+      response: "Confirm deleting 2 tasks?",
+      expiresAt: new Date(Date.now() + 60000),
+      messages: [{ role: "user", content: "Delete old tasks" }],
+      interactions: [
+        {
+          id: confirmId,
+          kind: "confirmation",
+          question: "Confirm deleting 2 tasks?",
+          options: [
+            { id: "confirm", label: "Confirm" },
+            { id: "cancel", label: "Cancel" },
+          ],
+          allowCustomAnswer: false,
+          status: "pending",
+        },
+      ],
+    });
+    let confirmSystem = "";
+    completion.mockImplementationOnce(async ({ messages }) => {
+      confirmSystem =
+        messages.find((m: { role: string }) => m.role === "system")?.content ??
+        "";
+      return answer("Docker uses Linux namespaces and cgroups.");
+    });
+    const supRes = await post("chat-mcp", {
+      conversationId: convConfirm,
+      requestId: randomUUID(),
+      userInput: "Never mind, explain Docker",
+      mode: "ask",
+    });
+    expect(supRes.status).toBe(200);
+    expect(supRes.body.data).toContain("Docker");
+    expect(confirmSystem).not.toContain("Approved");
+    expect(confirmSystem).not.toContain("Answered clarification");
+    const confirmTurn = await ChatTurn.findOne({
+      conversationId: convConfirm,
+      "interactions.id": confirmId,
+    }).lean();
+    expect(confirmTurn?.interactions[0]?.status).toBe("cancelled");
+
+    const staleRes = await post("chat-mcp", {
+      conversationId: convConfirm,
+      requestId: randomUUID(),
+      userInput: "Confirm",
+      mode: "ask",
+      selection: { interactionId: confirmId, optionId: "confirm" },
+    });
+    expect(staleRes.status).toBe(409);
+    expect(staleRes.body.code).toBe("AI_0010");
+
+    const convPending = await create();
+    completion.mockResolvedValueOnce(
+      tool("grill_user", {
+        question: "Pick duration",
+        options: [
+          { id: "two", label: "Two weeks" },
+          { id: "four", label: "Four weeks" },
+        ],
+        allowCustomAnswer: true,
+      }),
+    );
+    const pendingRes = await post("chat-mcp", {
+      conversationId: convPending,
+      requestId: randomUUID(),
+      userInput: "Plan React",
+      mode: "auto",
+    });
+    const pendingId = pendingRes.body.interaction.id;
+
+    const foreignRes = await post(
+      "chat-mcp",
+      {
+        conversationId: convPending,
+        requestId: randomUUID(),
+        userInput: "Four weeks",
+        mode: "auto",
+        selection: { interactionId: pendingId, optionId: "four" },
+      },
+      1,
+    );
+    expect(foreignRes.status).toBe(404);
+
+    const badAttachmentRes = await post("chat-mcp", {
+      conversationId: convPending,
+      requestId: randomUUID(),
+      userInput: "Never mind, explain Docker",
+      mode: "auto",
+      attachmentIds: [randomUUID()],
+    });
+    expect(badAttachmentRes.status).toBeGreaterThanOrEqual(400);
+    expect(badAttachmentRes.status).toBeLessThan(500);
+    const stillPending = await get(`conversations/${convPending}`);
+    expect(stillPending.body.data.interaction?.id).toBe(pendingId);
+    expect(stillPending.body.data.interaction?.status).toBe("pending");
+  });
+
+  it("handles concurrent selection vs superseding text in two tabs with exactly one winner", async () => {
+    const conversationId = await create();
+    completion.mockResolvedValueOnce(
+      tool("grill_user", {
+        question: "How many weeks?",
+        options: [
+          { id: "two", label: "Two weeks" },
+          { id: "four", label: "Four weeks" },
+        ],
+        allowCustomAnswer: true,
+      }),
+    );
+    const menu = await post("chat-mcp", {
+      conversationId,
+      requestId: randomUUID(),
+      userInput: "Plan React",
+      mode: "auto",
+    });
+    const interactionId = menu.body.interaction.id;
+
+    let releaseWinner!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      releaseWinner = resolve;
+    });
+    let winnerSeen = false;
+    completion.mockImplementationOnce(async () => {
+      winnerSeen = true;
+      await gate;
+      return answer("Winner response");
+    });
+
+    const tabA = post("chat-mcp", {
+      conversationId,
+      requestId: randomUUID(),
+      userInput: "Four weeks",
+      mode: "auto",
+      selection: { interactionId, optionId: "four" },
+    }).then((r) => r);
+    const tabB = post("chat-mcp", {
+      conversationId,
+      requestId: randomUUID(),
+      userInput: "Never mind, explain Docker",
+      mode: "auto",
+    }).then((r) => r);
+
+    await vi.waitFor(() => expect(winnerSeen).toBe(true));
+    releaseWinner();
+    const [resA, resB] = await Promise.all([tabA, tabB]);
+    const statuses = [resA.status, resB.status].sort((a, b) => a - b);
+    expect(statuses).toEqual([200, 409]);
+    expect(await ChatTurn.countDocuments({ conversationId })).toBe(2);
+  });
 });

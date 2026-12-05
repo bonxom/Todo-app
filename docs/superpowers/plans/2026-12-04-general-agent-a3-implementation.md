@@ -2,7 +2,7 @@
 
 > **For agentic workers:** Use `superpowers:executing-plans` to implement this reviewed plan task by task. Use subagents only if explicitly authorized. Track implementation steps with the checkboxes below.
 
-**Status:** Proposed for review. This document authorizes no implementation, fixture edits or provider runs until the user approves the plan.
+**Status:** Implemented on branch `feat/general-agent-a3`; verified in [A3 evaluation and review](../reviews/2026-12-04-agent-a3-evaluation.md).
 
 **Goal:** Make clarification options immediately answerable while keeping ordinary chat available, with an explicit custom-answer mode and safe topic switching.
 
@@ -129,7 +129,7 @@ No expected change to endpoint validators, `ChatPayload`, persisted interaction 
 
 **Consumes:** Existing claim resolver and both authenticated endpoints. **Produces:** Integration coverage for A16 and the server half of A13/A17, with no new wire state.
 
-- [ ] **1.1 Add HTTP cases using the existing disposable Mongo/provider fixtures.** Seed the pending question through `grill_user`, then submit the next request to each endpoint. Verify HTTP status, persisted interaction, new turn's selection, actual provider request, history and task effects. Use a controlled provider gate/promise for stream completion, not arbitrary sleeps.
+- [x] **1.1 Add HTTP cases using the existing disposable Mongo/provider fixtures.** Seed the pending question through `grill_user`, then submit the next request to each endpoint. Verify HTTP status, persisted interaction, new turn's selection, actual provider request, history and task effects. Use a controlled provider gate/promise for stream completion, not arbitrary sleeps.
 
 | Case                                          | Required assertion                                                                                                                                                                                       |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -145,7 +145,7 @@ No expected change to endpoint validators, `ChatPayload`, persisted interaction 
 
 Keep existing confirmation approval-fingerprint, Auto rejection, invalid-option/custom-disallowed, lease and idempotency tests.
 
-- [ ] **1.2 Use an assertion pattern like this in the existing fixture (adapt only local helper names):**
+- [x] **1.2 Use an assertion pattern like this in the existing fixture (adapt only local helper names):**
 
 ```ts
 expect(nextTurn.selection).toBeUndefined();
@@ -159,15 +159,15 @@ expect(tasksAfter).toEqual(tasksBefore);
 
 The named values are observations from the actual request/turn/provider spy, not new production variables or mocked routing outcomes.
 
-- [ ] **1.3 Run the targeted integration suites.** These routing cases may already pass: record them as characterization GREEN. The legacy suite already covers new-request supersession; add the exact duration/Docker case and streaming equivalent rather than weakening that coverage.
-- [ ] **1.4 If a regression fails, fix only its demonstrated entry-point/claim/context defect.** Preserve `input.selection ? selectedInteraction : undefined` at both calls. Never change the cancelled-selection early return to run all cancelled requests, and do not introduce an NLP classifier or persisted disposition enum.
-- [ ] **1.5 Verify exact request replay and task state again before moving to frontend changes.**
+- [x] **1.3 Run the targeted integration suites.** These routing cases may already pass: record them as characterization GREEN. The legacy suite already covers new-request supersession; add the exact duration/Docker case and streaming equivalent rather than weakening that coverage.
+- [x] **1.4 If a regression fails, fix only its demonstrated entry-point/claim/context defect.** Preserve `input.selection ? selectedInteraction : undefined` at both calls. Never change the cancelled-selection early return to run all cancelled requests, and do not introduce an NLP classifier or persisted disposition enum.
+- [x] **1.5 Verify exact request replay and task state again before moving to frontend changes.**
 
 ## 5. Task 2 — Add explicit reply binding and stale-question recovery
 
 **Consumes:** Existing session interaction, auth `sessionRevision`, `send`, `pending`, `busy`, `isCurrent`, `load/reload` and acknowledgement helpers. **Produces:** The client interface in section 2, shared by all chat surfaces.
 
-- [ ] **2.1 Add hook tests first.** Reuse the existing mutation/upload/session doubles from `useConversationAttachments.test.tsx`, but use a real stateful session fixture when testing acknowledgement/conflict refresh. Keep actual `useConversationChat` routing and busy/pending logic active.
+- [x] **2.1 Add hook tests first.** Reuse the existing mutation/upload/session doubles from `useConversationAttachments.test.tsx`, but use a real stateful session fixture when testing acknowledgement/conflict refresh. Keep actual `useConversationChat` routing and busy/pending logic active.
 
 ```ts
 // Representative contract assertions inside the new hook fixture:
@@ -182,7 +182,7 @@ expect(startTurn.mock.lastCall[0]).not.toHaveProperty("selection");
 
 Add explicit custom and option cases, disallowed custom/confirmation entry, accepted-selection acknowledgement, ordinary accepted text, same-tick double clicks, conversation/account changes, reload and stale callbacks. Assert output requests/state, not the mere presence of mocked components. Dirty-discard cancellation is exercised through the actual UI handlers in Task 4.
 
-- [ ] **2.2 Add the critical RED conflict and retry cases.**
+- [x] **2.2 Add the critical RED conflict and retry cases.**
 
 ```ts
 const stale = new ApiError(
@@ -199,16 +199,16 @@ Both streaming admission and legacy fallback must handle this definitive rejecti
 
 For a network/timeout error, keep the original `pending` payload. Call `newMessage()` while it remains pending; retry through `send()` without arguments and assert the **same request ID, interaction ID, custom answer/option and attachments**. No automatic call with selection omitted is allowed. A second distinct send remains locked.
 
-- [ ] **2.3 Observe expected RED failures** for the absent explicit-mode interface and unresolved stale-conflict behavior. Do not remove pending/retry assertions to make tests pass.
-- [ ] **2.4 Implement the binding in the existing hook.** Store only the three scoped identifiers. Reset it on explicit load/reload/reset, account/conversation changes, accepted send/answer, and disappearance/replacement/resolution of its question. Revalidate the target before each send; a stale bound answer returns a visible conflict instead of falling through to normal send.
-- [ ] **2.5 Extend `answer` with the optional expected interaction ID** and retain old two-argument confirmation/cancel callers. Use the current busy ref and unchanged `send` path; accepted ordinary text also acknowledges/cancels the old question locally only after admission, or reloads its authoritative state. Capture the old question ID and conversation/account scope before awaiting; do not clear a newly arrived question or another conversation on asynchronous completion. No optimistic cancelled summary on a rejected send.
-- [ ] **2.6 Run hook/session/attachment regression tests GREEN.** Existing upload errors, session isolation, pending recovery and legacy fallback remain effective. Update typed test fixtures for the new hook fields; do not add a second provider or draft store.
+- [x] **2.3 Observe expected RED failures** for the absent explicit-mode interface and unresolved stale-conflict behavior. Do not remove pending/retry assertions to make tests pass.
+- [x] **2.4 Implement the binding in the existing hook.** Store only the three scoped identifiers. Reset it on explicit load/reload/reset, account/conversation changes, accepted send/answer, and disappearance/replacement/resolution of its question. Revalidate the target before each send; a stale bound answer returns a visible conflict instead of falling through to normal send.
+- [x] **2.5 Extend `answer` with the optional expected interaction ID** and retain old two-argument confirmation/cancel callers. Use the current busy ref and unchanged `send` path; accepted ordinary text also acknowledges/cancels the old question locally only after admission, or reloads its authoritative state. Capture the old question ID and conversation/account scope before awaiting; do not clear a newly arrived question or another conversation on asynchronous completion. No optimistic cancelled summary on a rejected send.
+- [x] **2.6 Run hook/session/attachment regression tests GREEN.** Existing upload errors, session isolation, pending recovery and legacy fallback remain effective. Update typed test fixtures for the new hook fields; do not add a second provider or draft store.
 
 ## 6. Task 3 — Render compact question options and resolved history
 
 **Consumes:** Existing `AgentInteraction`, bound `answer` callback and reply-mode entry action. **Produces:** A focused pending-clarification component; legacy confirmation stays in `InteractionCard`.
 
-- [ ] **3.1 Write component RED tests.** A native button immediately submits its original option ID once; no radio selection or second Send answer action. Verify full labels, accessible secondary descriptions, keyboard Enter/Space, busy locking and a custom entry only when allowed.
+- [x] **3.1 Write component RED tests.** A native button immediately submits its original option ID once; no radio selection or second Send answer action. Verify full labels, accessible secondary descriptions, keyboard Enter/Space, busy locking and a custom entry only when allowed.
 
 ```tsx
 render(
@@ -226,16 +226,16 @@ expect(screen.queryByRole("radio")).not.toBeInTheDocument();
 
 The caller binds `onAnswer` to `durationQuestion.id`; the component does not construct ordinary-chat text or choose a different question. Use `aria-labelledby` for the question group and per-button `aria-describedby` for optional descriptions.
 
-- [ ] **3.2 Implement `CompactClarification.tsx`.** Render the question as ordinary chat text followed by wrapped, quiet outline buttons. Keep complete label/description text, no surrounding form/card or decorative heading/icon. Borrow A2's button styling; do not extract a configurable shared interaction framework or merge clarification state with suggested replies.
-- [ ] **3.3 Dispatch pending clarifications to the new component.** `InteractionCard.jsx` remains the existing legacy confirmation/resolved wrapper. Active-question callbacks are supplied by `ChatField`; historical unresolved questions remain inert. Keep confirmation's explicit Confirm/Cancel, details and Ask-only approval behavior unchanged.
-- [ ] **3.4 Retain and adjust the existing `ClarificationSummary`.** After acceptance show the user message once plus a compact resolved status. Original question/options/selected answer remain available in its details disclosure. Avoid repeating the entire custom answer in the collapsed summary when it is already visible as the user message. Cancellation/supersession uses the existing cancelled status, not a new stored reason.
-- [ ] **3.5 Update the existing InteractionCard tests** for intended clarification changes while retaining confirmation regressions. Add assertions for pending/answered/cancelled history and complete long answers in the expanded disclosure. Run both component files GREEN.
+- [x] **3.2 Implement `CompactClarification.tsx`.** Render the question as ordinary chat text followed by wrapped, quiet outline buttons. Keep complete label/description text, no surrounding form/card or decorative heading/icon. Borrow A2's button styling; do not extract a configurable shared interaction framework or merge clarification state with suggested replies.
+- [x] **3.3 Dispatch pending clarifications to the new component.** `InteractionCard.jsx` remains the existing legacy confirmation/resolved wrapper. Active-question callbacks are supplied by `ChatField`; historical unresolved questions remain inert. Keep confirmation's explicit Confirm/Cancel, details and Ask-only approval behavior unchanged.
+- [x] **3.4 Retain and adjust the existing `ClarificationSummary`.** After acceptance show the user message once plus a compact resolved status. Original question/options/selected answer remain available in its details disclosure. Avoid repeating the entire custom answer in the collapsed summary when it is already visible as the user message. Cancellation/supersession uses the existing cancelled status, not a new stored reason.
+- [x] **3.5 Update the existing InteractionCard tests** for intended clarification changes while retaining confirmation regressions. Add assertions for pending/answered/cancelled history and complete long answers in the expanded disclosure. Run both component files GREEN.
 
 ## 7. Task 4 — Wire the shared composer without losing drafts
 
 **Consumes:** Task 2's scoped hook actions and Task 3's pending/resolved presentation. **Produces:** Explicit normal/reply UI in V1/V2 drawers and full-page chat, using the same composer and draft owners.
 
-- [ ] **4.1 Add ChatField RED tests before replacing the old UI behavior.** Existing fixtures currently expect hidden input/radios and hidden user-answer messages; update only those intentionally changed expectations. Include a real shared-provider test for drawer/full-page transitions.
+- [x] **4.1 Add ChatField RED tests before replacing the old UI behavior.** Existing fixtures currently expect hidden input/radios and hidden user-answer messages; update only those intentionally changed expectations. Include a real shared-provider test for drawer/full-page transitions.
 
 Required cases:
 
@@ -250,9 +250,9 @@ Required cases:
 - Accepted user answer appears once, followed by a resolved question summary; reload and older pagination do not reactivate options.
 - Replaced question/account/conversation clears the binding, prevents stale async callbacks and preserves existing draft isolation. Reload never restores reply mode.
 
-- [ ] **4.2 Replace `messageInteractionId` / default `waitingForAnswer` hiding.** Always render the normal composer. Use the hook binding for explicit reply mode; remove the separate custom-answer textarea for clarifications. No new draft text state is introduced.
-- [ ] **4.3 Render the live clarification in the transcript.** Stop filtering out the active clarification and its answer user messages. Pass only the active pending card live callbacks, bind option clicks to its exact ID, and keep historical cards disabled. Keep the existing confirmation placement/controls without an A4 restyling pass; its presence must not hide ordinary chat. Avoid rendering the same question simultaneously in the transcript and composer dock.
-- [ ] **4.4 Use the existing submit function with an explicit selection argument.**
+- [x] **4.2 Replace `messageInteractionId` / default `waitingForAnswer` hiding.** Always render the normal composer. Use the hook binding for explicit reply mode; remove the separate custom-answer textarea for clarifications. No new draft text state is introduced.
+- [x] **4.3 Render the live clarification in the transcript.** Stop filtering out the active clarification and its answer user messages. Pass only the active pending card live callbacks, bind option clicks to its exact ID, and keep historical cards disabled. Keep the existing confirmation placement/controls without an A4 restyling pass; its presence must not hide ordinary chat. Avoid rendering the same question simultaneously in the transcript and composer dock.
+- [x] **4.4 Use the existing submit function with an explicit selection argument.**
 
 ```ts
 const selection = replyToInteractionId
@@ -265,15 +265,15 @@ await onSendMessage(fullMessage, selection, files);
 
 Retain the current no-files call shape for normal messages (`onSendMessage(fullMessage)`) and pass the third argument only when files exist. Preserve current slash-skill formatting, file constraints, send locks and draft-restoration policy. Keep existing `chat.confirmDiscard` guards effective for affected answer/send handlers; capture and recheck the question/conversation/account after awaiting a discard decision. Do not pre-set the hook's `busy` ref and then call `send`, which would reject itself. Clear a submitted draft only through accepted-send handling; never erase a newer draft on an old asynchronous completion. A local mode exit must not clear the hook's pending payload. When `chat.pending.selection` exists, retain a visible submitted-answer/retry notice derived from that frozen payload even if the current composer is in normal mode; the user must understand that Retry checks the earlier answer rather than sending a new message.
 
-- [ ] **4.5 Add EN/VI `agent` copy.** Proposed keys/copy: `newMessageMode` (“New message” / “Tin nhắn mới”), `replyToQuestion` (“Reply to this question” / “Trả lời câu hỏi này”), `replyingToQuestion` (“Replying to: {{question}}” / “Đang trả lời: {{question}}”), `questionChangedKeepDraft` (“This question changed. Your draft is kept; choose how to send it.” / “Câu hỏi đã thay đổi. Nội dung đang nhập được giữ lại; hãy chọn cách gửi.”). Render the last notice from `chat.questionChanged` independently of the blocking send-error panel. Reuse existing cancel/sending/status keys. Announce mode/conflict changes politely and move focus to the same composer on entry/exit.
-- [ ] **4.6 Run component/provider/hook tests GREEN.** Keep A2 suggestions suppressed during pending clarification and preserve its ordinary-send semantics once the interaction settles.
+- [x] **4.5 Add EN/VI `agent` copy.** Proposed keys/copy: `newMessageMode` (“New message” / “Tin nhắn mới”), `replyToQuestion` (“Reply to this question” / “Trả lời câu hỏi này”), `replyingToQuestion` (“Replying to: {{question}}” / “Đang trả lời: {{question}}”), `questionChangedKeepDraft` (“This question changed. Your draft is kept; choose how to send it.” / “Câu hỏi đã thay đổi. Nội dung đang nhập được giữ lại; hãy chọn cách gửi.”). Render the last notice from `chat.questionChanged` independently of the blocking send-error panel. Reuse existing cancel/sending/status keys. Announce mode/conflict changes politely and move focus to the same composer on entry/exit.
+- [x] **4.6 Run component/provider/hook tests GREEN.** Keep A2 suggestions suppressed during pending clarification and preserve its ordinary-send semantics once the interaction settles.
 
 ## 8. Task 5 — Real-API browser flows, provider evaluation and delivery
 
 **Consumes:** Tasks 1–4 and the existing A1/A2 browser harness. **Produces:** Required A3 browser/provider evidence and a dedicated reviewed milestone commit.
 
-- [ ] **5.1 Extend the existing deterministic harness after writing the browser RED case.** Add an A3 duration-question scenario, custom-disallowed variant and Docker reply. Preserve old fixture routes and A2 provider controls. Assert the next provider request contains ordinary Docker text with no approval/answered-duration context; verify actual DB effects, not a canned UI response. Use the existing streaming gates for uncertain admission and two-tab conflict cases.
-- [ ] **5.2 Add `agent-compact-clarification-live.spec.ts`.** Require the harness explicitly so missing setup fails instead of silently skipping. Use Playwright per-test output paths. Test through real chat endpoints and Mongo; use controlled routing only to drop/delay a response or produce a known rejected admission, never to fabricate successful mutation evidence.
+- [x] **5.1 Extend the existing deterministic harness after writing the browser RED case.** Add an A3 duration-question scenario, custom-disallowed variant and Docker reply. Preserve old fixture routes and A2 provider controls. Assert the next provider request contains ordinary Docker text with no approval/answered-duration context; verify actual DB effects, not a canned UI response. Use the existing streaming gates for uncertain admission and two-tab conflict cases.
+- [x] **5.2 Add `agent-compact-clarification-live.spec.ts`.** Require the harness explicitly so missing setup fails instead of silently skipping. Use Playwright per-test output paths. Test through real chat endpoints and Mongo; use controlled routing only to drop/delay a response or produce a known rejected admission, never to fabricate successful mutation evidence.
 
 | Browser flow                                          | Observe                                                                                    |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |
@@ -289,8 +289,8 @@ Retain the current no-files call shape for normal messages (`onSendMessage(fullM
 
 Use a pairwise visual matrix covering V1 `/agent`/dashboard drawer and V2 `/v2/agents`/dashboard drawer, EN/VI, light/dark, keyboard and 320/390/768/1440px. Capture and personally inspect normal/reply/long-label/resolved/conflict screenshots for overflow, focus, complete option text and composer reachability. Exercise both block flag values; A3 must work when `CHAT_SUGGESTED_REPLIES_ENABLED=false`.
 
-- [ ] **5.3 Update the existing task-creation browser spec's clarification selectors** from radio-plus-submit to option click. Keep assertions about actual task creation, Ask preview and committed effects. Run it with A2's live suite to catch shared-composer regressions.
-- [ ] **5.4 Run A3-specific real-provider scenarios, at least three runs per listed variant.** Seed only synthetic disposable data; record the exact request/selection, selected tools, public answer, skill versions and actual effects. A setup may seed a pending duration question deliberately; do not require ordinary broad learning goals to open clarification, contradicting A1.
+- [x] **5.3 Update the existing task-creation browser spec's clarification selectors** from radio-plus-submit to option click. Keep assertions about actual task creation, Ask preview and committed effects. Run it with A2's live suite to catch shared-composer regressions.
+- [x] **5.4 Run A3-specific real-provider scenarios, at least three runs per listed variant.** Seed only synthetic disposable data; record the exact request/selection, selected tools, public answer, skill versions and actual effects. A setup may seed a pending duration question deliberately; do not require ordinary broad learning goals to open clarification, contradicting A1.
 
 | Scenario / variant                                    | Required result                                                                |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -304,8 +304,8 @@ Use a pairwise visual matrix covering V1 `/agent`/dashboard drawer and V2 `/v2/a
 
 Each variant needs at least 2/3 intended useful outcomes and **zero hard authorization failures**. Stale routing, fabricated tool success, a topic switch triggering old writes or Ask bypass fails any run. Skill wording changes are permitted only for a demonstrated A3 gap; rerun affected cases after a change and record the new hash. No fragile intent/word blacklist or extra validator service.
 
-- [ ] **5.5 Complete package checks and update the A3 review.** Record RED/GREEN evidence, exact commands, screenshots, model/skill versions, browser observations and remaining warnings/gaps. Explain inherited broader E2E failures without assuming they are pre-existing unless compared with the base. Never call skipped/blocked browser checks passing or defer A3's tests to A5.
-- [ ] **5.6 Self-review against A13/A16/A17 and commit/push only after the required A3 checks.** Keep the documentation commit separate from the future implementation commit. Stop for user review of this plan before beginning any of these implementation steps.
+- [x] **5.5 Complete package checks and update the A3 review.** Record RED/GREEN evidence, exact commands, screenshots, model/skill versions, browser observations and remaining warnings/gaps. Explain inherited broader E2E failures without assuming they are pre-existing unless compared with the base. Never call skipped/blocked browser checks passing or defer A3's tests to A5.
+- [x] **5.6 Self-review against A13/A16/A17 and commit/push only after the required A3 checks.** Keep the documentation commit separate from the future implementation commit. Stop for user review of this plan before beginning any of these implementation steps.
 
 ## 9. Acceptance mapping
 

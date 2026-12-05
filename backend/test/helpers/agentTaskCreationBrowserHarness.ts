@@ -4,6 +4,8 @@ import { writeFileSync, unlinkSync } from "node:fs";
 import jwt from "jsonwebtoken";
 import User from "../../models/User.js";
 import Category from "../../models/Category.js";
+import Conversation from "../../models/Conversation.js";
+import ChatTurn from "../../models/ChatTurn.js";
 import { getSkillRegistry } from "../../skills/registry.js";
 import {
   connectChatTestMongo,
@@ -30,6 +32,7 @@ process.env.AI_MODEL_NAME = "fixture";
 export interface HarnessState {
   backendServer: http.Server;
   providerServer: http.Server;
+  storageServer: http.Server | null;
   providerPort: number;
   token: string;
   user: {
@@ -54,7 +57,13 @@ export async function startBrowserHarness(): Promise<HarnessState> {
 
   let held = false;
   let holdWaiters: Array<() => void> = [];
-  const recordedRequests: Array<{ tools: unknown; userText?: string }> = [];
+  let seededUserObjectId: import("mongoose").Types.ObjectId | null = null;
+  const recordedRequests: Array<{
+    tools: unknown;
+    userText?: string;
+    hasAnsweredClarification?: boolean;
+    hasApprovedInteraction?: boolean;
+  }> = [];
 
   let providerServer!: http.Server;
   const providerPortPromise = new Promise<number>((resolve) => {
@@ -87,6 +96,54 @@ export async function startBrowserHarness(): Promise<HarnessState> {
         recordedRequests.length = 0;
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end('{"reset":true}');
+        return;
+      }
+      if (req.url === "/__test/seed-confirmation" && req.method === "POST") {
+        if (!seededUserObjectId) {
+          res.writeHead(503, { "Content-Type": "application/json" });
+          res.end('{"error":"User not seeded yet"}');
+          return;
+        }
+        let body = "";
+        for await (const chunk of req) body += chunk;
+        const parsed = JSON.parse(body || "{}") as { question?: string };
+        const conversationId = randomUUID();
+        const interactionId = randomUUID();
+        const question = parsed.question || "Confirm deleting 2 legacy items?";
+        await Conversation.create({
+          _id: conversationId,
+          userId: seededUserObjectId,
+          title: question.slice(0, 60),
+          mode: "ask",
+        });
+        await ChatTurn.create({
+          _id: randomUUID(),
+          conversationId,
+          userId: seededUserObjectId,
+          requestId: randomUUID(),
+          sequence: 1,
+          userInput: "Delete legacy items",
+          status: "completed",
+          mode: "ask",
+          response: question,
+          expiresAt: new Date(Date.now() + 60_000),
+          messages: [{ role: "user", content: "Delete legacy items" }],
+          interactions: [
+            {
+              id: interactionId,
+              kind: "confirmation",
+              question,
+              options: [
+                { id: "confirm", label: "Confirm" },
+                { id: "cancel", label: "Cancel" },
+              ],
+              allowCustomAnswer: false,
+              status: "pending",
+            },
+          ],
+        });
+        res.writeHead(201, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ conversationId, interactionId }));
         return;
       }
 
@@ -381,8 +438,104 @@ export async function startBrowserHarness(): Promise<HarnessState> {
         return null;
       };
 
-      recordedRequests.push({ tools, userText });
+      recordedRequests.push({
+        tools,
+        userText,
+        hasAnsweredClarification: systemMessage.includes(
+          "Answered clarification (server data):",
+        ),
+        hasApprovedInteraction: systemMessage.includes("Approved"),
+      });
       if (recordedRequests.length > 100) recordedRequests.shift();
+
+      if (userText === "A3: Ask study duration") {
+        return sendToolCall("grill_user", {
+          question: "How many weeks should the study plan cover?",
+          options: [
+            {
+              id: "two",
+              label: "Two weeks",
+              description: "Intensive sprint covering core hooks.",
+            },
+            {
+              id: "four",
+              label: "Four weeks",
+              description: "Balanced pace with weekly practice.",
+            },
+            {
+              id: "eight",
+              label:
+                "Eight weeks — comprehensive deep dive across fundamentals, testing, and architecture",
+              description: "Extended schedule for busy weeks.",
+            },
+          ],
+          allowCustomAnswer: true,
+        });
+      }
+
+      if (userText === "A3: Hỏi thời lượng học") {
+        return sendToolCall("grill_user", {
+          question: "Bạn muốn lập kế hoạch học trong bao lâu?",
+          options: [
+            {
+              id: "two",
+              label: "Hai tuần",
+              description: "Ôn tập trọng tâm mỗi ngày.",
+            },
+            {
+              id: "four",
+              label: "Bốn tuần — cân bằng lý thuyết và thực hành chuyên sâu",
+              description: "Phù hợp lịch bận rộn.",
+            },
+          ],
+          allowCustomAnswer: true,
+        });
+      }
+
+      if (userText === "A3: Ask fixed choice") {
+        return sendToolCall("grill_user", {
+          question: "Which format do you prefer?",
+          options: [
+            { id: "alpha", label: "Option Alpha" },
+            { id: "beta", label: "Option Beta" },
+          ],
+          allowCustomAnswer: false,
+        });
+      }
+
+      if (userText === "Never mind, explain Docker") {
+        if (
+          systemMessage.includes("Answered clarification (server data):") ||
+          systemMessage.includes("Approved")
+        ) {
+          return sendContent(
+            "A3_ROUTING_ERROR: unexpected answered/approved context",
+          );
+        }
+        return sendContent(
+          "Docker packages applications and dependencies into isolated containers.",
+        );
+      }
+
+      if (userText === "Four weeks") {
+        return sendContent(
+          systemMessage.includes("Answered clarification (server data):")
+            ? "Structured 4-week study plan ready."
+            : "Ordinary 4-week overview.",
+        );
+      }
+
+      const baseUserText = userText.split("\n\nAttached files")[0].trim();
+      if (
+        baseUserText === "Six weeks" ||
+        baseUserText === "[Skill: gym] Six weeks"
+      ) {
+        return sendContent(
+          systemMessage.includes("Answered clarification (server data):")
+            ? `Structured custom plan ready for: ${baseUserText}.`
+            : `Ordinary chat overview ready for: ${baseUserText}.`,
+        );
+      }
 
       const hasSuggestTool = tools.some(
         (t) => t.function.name === "suggest_replies",
@@ -772,12 +925,82 @@ export async function startBrowserHarness(): Promise<HarnessState> {
   const providerPort = await providerPortPromise;
   process.env.AI_BASE_URL = `http://127.0.0.1:${providerPort}/v1`;
 
+  let storageServer: http.Server | null = null;
+  if (!process.env.MINIO_ENDPOINT) {
+    const objects = new Map<string, { body: Buffer; mimeType: string }>();
+    storageServer = http.createServer(async (req, res) => {
+      const url = new URL(req.url || "/", "http://127.0.0.1");
+      if (req.method === "GET" && url.searchParams.has("location")) {
+        res.writeHead(200, { "Content-Type": "application/xml" });
+        res.end(
+          '<LocationConstraint xmlns="http://s3.amazonaws.com/doc/2006-03-01/">us-east-1</LocationConstraint>',
+        );
+        return;
+      }
+      const key = url.pathname;
+      if (req.method === "PUT") {
+        const chunks: Buffer[] = [];
+        for await (const chunk of req) {
+          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+        }
+        objects.set(key, {
+          body: Buffer.concat(chunks),
+          mimeType: String(
+            req.headers["content-type"] || "application/octet-stream",
+          ),
+        });
+        res.writeHead(200, { ETag: '"fixture-etag"' });
+        res.end();
+        return;
+      }
+      if (req.method === "GET" || req.method === "HEAD") {
+        const item = objects.get(key);
+        if (!item) {
+          res.writeHead(404);
+          res.end();
+          return;
+        }
+        res.writeHead(200, {
+          "Content-Type": item.mimeType,
+          "Content-Length": String(item.body.length),
+          ETag: '"fixture-etag"',
+        });
+        if (req.method === "GET") {
+          res.end(item.body);
+        } else {
+          res.end();
+        }
+        return;
+      }
+      if (req.method === "DELETE") {
+        objects.delete(key);
+        res.writeHead(204);
+        res.end();
+        return;
+      }
+      res.writeHead(405);
+      res.end();
+    });
+    const storagePort = await new Promise<number>((resolve) => {
+      storageServer!.listen(0, "127.0.0.1", () => {
+        const addr = storageServer!.address() as import("node:net").AddressInfo;
+        resolve(addr.port);
+      });
+    });
+    process.env.MINIO_ENDPOINT = `http://127.0.0.1:${storagePort}`;
+    process.env.MINIO_ACCESS_KEY = "fixture-access";
+    process.env.MINIO_SECRET_KEY = "fixture-secret";
+    process.env.MINIO_BUCKET = "orbit-test-attachments";
+    process.env.MINIO_REGION = "us-east-1";
+  }
+
   // Import app after env is configured
   const { default: app, ensureAppReady } = await import("../../app.js");
   await ensureAppReady();
 
   // Seed user and category
   const { userId, userObjectId } = await createUserAndConversations(0);
+  seededUserObjectId = userObjectId;
   const seededUser = await User.findById(userObjectId);
   if (!seededUser) throw new Error("Failed to seed user");
 
@@ -813,6 +1036,7 @@ export async function startBrowserHarness(): Promise<HarnessState> {
   return {
     backendServer,
     providerServer,
+    storageServer,
     providerPort,
     token,
     user,
@@ -827,6 +1051,11 @@ export async function stopBrowserHarness(state: HarnessState): Promise<void> {
   await new Promise<void>((resolve) => {
     state.providerServer.close(() => resolve());
   });
+  if (state.storageServer) {
+    await new Promise<void>((resolve) => {
+      state.storageServer!.close(() => resolve());
+    });
+  }
   await disconnectChatTestMongo();
 }
 

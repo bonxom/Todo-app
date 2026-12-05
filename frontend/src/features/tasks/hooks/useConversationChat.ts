@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/shared/services/apiError";
 import { aiService } from "@/shared/services/aiService";
 import { generateUUID } from "@/shared/utils/id";
+import { useAuthStore } from "@/stores/useAuthStore";
 import type {
+  AgentInteraction,
   AgentMode,
   ConversationMessage,
   InteractionAnswer,
@@ -23,7 +25,37 @@ import {
 
 export type ConversationChatOptions = ConversationSessionOptions;
 
+type QuestionReplyBinding = {
+  conversationId: string;
+  sessionRevision: number;
+  interactionId: string;
+};
+
+function isSelectionEligible(
+  target: AgentInteraction | undefined,
+  selection: InteractionSelection,
+): boolean {
+  if (
+    !target ||
+    target.status !== "pending" ||
+    target.id !== selection.interactionId
+  ) {
+    return false;
+  }
+  if (selection.cancel) {
+    return true;
+  }
+  if (selection.customAnswer) {
+    return target.kind === "clarification" && Boolean(target.allowCustomAnswer);
+  }
+  if (selection.optionId) {
+    return target.options.some((option) => option.id === selection.optionId);
+  }
+  return false;
+}
+
 export function useConversationChat(options?: ConversationChatOptions) {
+  const sessionRevision = useAuthStore((state) => state.sessionRevision);
   const mutation = useAgenticChatMutation();
   const startTurnMutation = useStartChatTurnMutation();
   const session = useConversationSession(options);
@@ -85,7 +117,13 @@ export function useConversationChat(options?: ConversationChatOptions) {
       return session.messages;
     }
 
-    const exists = session.messages.some((m) => m.id === targetMsg.id);
+    const exists = session.messages.some(
+      (m) =>
+        m.id === targetMsg.id ||
+        (Boolean(targetMsg.turnId) && m.turnId === targetMsg.turnId) ||
+        (Boolean(targetMsg.interaction?.id) &&
+          m.interaction?.id === targetMsg.interaction?.id),
+    );
     if (exists) {
       if (!currentStreamMsg && fallbackMsg) {
         lastCompletedMessageRef.current = null;
@@ -128,14 +166,20 @@ export function useConversationChat(options?: ConversationChatOptions) {
     discardResolver.current?.(answer);
     discardResolver.current = null;
   };
-  const confirmDiscard = async () => {
+  const confirmDiscard = async (options?: {
+    includeComposerDraft?: boolean;
+  }) => {
+    const includeComposerDraft = options?.includeComposerDraft ?? true;
     const hasAnyDraft =
-      proposalDirty || (draftChecker.current ? draftChecker.current() : false);
+      proposalDirty ||
+      (includeComposerDraft && draftChecker.current
+        ? draftChecker.current()
+        : false);
     if (!hasAnyDraft) return true;
     if (discardResolver.current) return false;
     return new Promise<boolean>((resolve) => {
       discardResolver.current = (confirmed) => {
-        if (confirmed) {
+        if (confirmed && includeComposerDraft) {
           onDiscardConfirmed.current?.();
         }
         resolve(confirmed);
@@ -191,12 +235,159 @@ export function useConversationChat(options?: ConversationChatOptions) {
     newConversation,
   } = session;
 
+  const [replyBinding, setReplyBinding] = useState<QuestionReplyBinding | null>(
+    null,
+  );
+  const replyBindingRef = useRef<QuestionReplyBinding | null>(null);
+  const setReplyBindingState = useCallback(
+    (next: QuestionReplyBinding | null) => {
+      replyBindingRef.current = next;
+      setReplyBinding(next);
+    },
+    [],
+  );
+  const [questionChanged, setQuestionChanged] = useState(false);
+
+  const replyToInteractionId =
+    replyBinding &&
+    replyBinding.sessionRevision === sessionRevision &&
+    replyBinding.conversationId === (conversationId ?? "") &&
+    interaction?.id === replyBinding.interactionId &&
+    interaction.kind === "clarification" &&
+    interaction.status === "pending" &&
+    interaction.allowCustomAnswer
+      ? replyBinding.interactionId
+      : null;
+
+  useEffect(() => {
+    if (replyBinding && !replyToInteractionId) {
+      setReplyBindingState(null);
+    }
+  }, [replyBinding, replyToInteractionId, setReplyBindingState]);
+
+  const previousScopeRef = useRef({
+    sessionRevision,
+    conversationId: conversationId ?? "",
+  });
+  useEffect(() => {
+    const nextScope = {
+      sessionRevision,
+      conversationId: conversationId ?? "",
+    };
+    if (
+      previousScopeRef.current.sessionRevision !== nextScope.sessionRevision ||
+      previousScopeRef.current.conversationId !== nextScope.conversationId
+    ) {
+      previousScopeRef.current = nextScope;
+      setReplyBindingState(null);
+      setQuestionChanged(false);
+    }
+  }, [sessionRevision, conversationId, setReplyBindingState]);
+
+  const refreshAfterStaleConflict = useCallback(
+    async (targetConversationId: string | undefined, startRevision: number) => {
+      setReplyBindingState(null);
+      if (isCurrent()) {
+        setError(null);
+      }
+      if (targetConversationId) {
+        try {
+          await load(targetConversationId);
+        } catch {
+          if (
+            isCurrent() &&
+            useAuthStore.getState().sessionRevision === startRevision
+          ) {
+            setError("Unable to load the conversation. Please try again.");
+          }
+          return false;
+        }
+      }
+      if (
+        isCurrent() &&
+        useAuthStore.getState().sessionRevision === startRevision &&
+        (sessionRef.current.conversationId ?? "") ===
+          (targetConversationId ?? "")
+      ) {
+        setQuestionChanged(true);
+      }
+      return false;
+    },
+    [isCurrent, load, setError, setReplyBindingState],
+  );
+
+  const replyToQuestion = useCallback(
+    (targetInteractionId: string) => {
+      if (
+        busy.current ||
+        loading ||
+        sending ||
+        pending ||
+        !interaction ||
+        interaction.id !== targetInteractionId ||
+        interaction.kind !== "clarification" ||
+        interaction.status !== "pending" ||
+        !interaction.allowCustomAnswer ||
+        useAuthStore.getState().sessionRevision !== sessionRevision
+      ) {
+        return false;
+      }
+      setReplyBindingState({
+        conversationId: conversationId ?? "",
+        sessionRevision,
+        interactionId: targetInteractionId,
+      });
+      return true;
+    },
+    [
+      busy,
+      conversationId,
+      interaction,
+      loading,
+      pending,
+      sending,
+      sessionRevision,
+      setReplyBindingState,
+    ],
+  );
+
+  const newMessage = useCallback(() => {
+    setReplyBindingState(null);
+  }, [setReplyBindingState]);
+
   const send = async (
     text?: string,
     selection?: InteractionSelection,
     files: File[] = [],
   ) => {
-    if (busy.current || loading || (!pending && !text?.trim())) return false;
+    if (
+      busy.current ||
+      loading ||
+      (!pending && !text?.trim()) ||
+      (pending &&
+        (text !== undefined || selection !== undefined || files.length > 0))
+    )
+      return false;
+    const startRevision = useAuthStore.getState().sessionRevision;
+    const currentInteraction = sessionRef.current.interaction;
+    if (
+      !pending &&
+      selection &&
+      !isSelectionEligible(currentInteraction, selection)
+    ) {
+      busy.current = true;
+      try {
+        return await refreshAfterStaleConflict(conversationId, startRevision);
+      } finally {
+        busy.current = false;
+      }
+    }
+    const supersededInteractionId =
+      (!pending ? !selection : !pending.selection) &&
+      currentInteraction?.status === "pending"
+        ? currentInteraction.id
+        : undefined;
+    setQuestionChanged(false);
     busy.current = true;
     setSending(true);
     setError(null);
@@ -232,7 +423,7 @@ export function useConversationChat(options?: ConversationChatOptions) {
           creationAttempt.current.id,
           projectId,
         );
-        if (!isCurrent()) return;
+        if (!isCurrent()) return false;
         setConversationId(id);
       }
       lastCompletedMessageRef.current = null;
@@ -259,7 +450,9 @@ export function useConversationChat(options?: ConversationChatOptions) {
             ? { attachmentIds: attachments.map((file) => file.id) }
             : {}),
           mode:
-            selection && interaction?.kind === "confirmation" ? "ask" : mode,
+            selection && currentInteraction?.kind === "confirmation"
+              ? "ask"
+              : mode,
           ...(selection ? { selection } : {}),
         };
         setPending(payload);
@@ -280,10 +473,26 @@ export function useConversationChat(options?: ConversationChatOptions) {
         }
       }
 
+      const applyAdmissionAcknowledgement = () => {
+        setReplyBindingState(null);
+        if (payload!.selection) {
+          sessionRef.current.acknowledgeSelection?.(payload!.selection);
+        } else if (
+          supersededInteractionId &&
+          sessionRef.current.conversationId === payload!.conversationId &&
+          useAuthStore.getState().sessionRevision === startRevision
+        ) {
+          sessionRef.current.acknowledgeSelection?.({
+            interactionId: supersededInteractionId,
+            cancel: true,
+          });
+        }
+      };
+
       try {
         const snapshot = await startTurnMutation.mutateAsync(payload);
         if (!isCurrent()) return false;
-        if (payload.selection) session.acknowledgeSelection(payload.selection);
+        applyAdmissionAcknowledgement();
         session.setActiveRun(snapshot);
         setPending(null);
         if (
@@ -310,6 +519,7 @@ export function useConversationChat(options?: ConversationChatOptions) {
         if (isLegacyFallback) {
           const result = await mutation.mutateAsync(payload);
           if (!isCurrent()) return false;
+          applyAdmissionAcknowledgement();
           receive(result, payload.requestId);
           await load(id);
           return true;
@@ -317,6 +527,23 @@ export function useConversationChat(options?: ConversationChatOptions) {
         throw err;
       }
     } catch (err) {
+      const staleConflict =
+        err instanceof ApiError &&
+        err.status === 409 &&
+        err.serverCode === "AI_0010";
+      if (staleConflict && isCurrent()) {
+        setPending(null);
+        const rejectedId = payload?.requestId ?? optimisticRequestId;
+        if (rejectedId) {
+          setMessages((previous) =>
+            previous.filter((message) => message.id !== rejectedId),
+          );
+        }
+        return await refreshAfterStaleConflict(
+          payload?.conversationId ?? conversationId,
+          startRevision,
+        );
+      }
       if (!payload && optimisticRequestId && isCurrent()) {
         setMessages((previous) =>
           previous.filter((message) => message.id !== optimisticRequestId),
@@ -357,16 +584,37 @@ export function useConversationChat(options?: ConversationChatOptions) {
     }
   };
 
-  const answer = (value?: InteractionAnswer, cancel = false) => {
-    if (!interaction || pending || busy.current) return;
+  const answer = (
+    value?: InteractionAnswer,
+    cancel = false,
+    expectedInteractionId?: string,
+  ): Promise<boolean | undefined> | undefined => {
+    if (pending || busy.current || loading || sending) return;
+    const liveInteraction = sessionRef.current.interaction;
+    const liveConversationId = sessionRef.current.conversationId;
+    if (
+      !liveInteraction ||
+      liveInteraction.status !== "pending" ||
+      (expectedInteractionId && liveInteraction.id !== expectedInteractionId)
+    ) {
+      if (!expectedInteractionId) return;
+      const startRevision = useAuthStore.getState().sessionRevision;
+      busy.current = true;
+      return refreshAfterStaleConflict(
+        liveConversationId,
+        startRevision,
+      ).finally(() => {
+        busy.current = false;
+      });
+    }
     const text = cancel
       ? "Cancel"
       : (value?.customAnswer ??
-        interaction.options.find((option) => option.id === value?.optionId)
+        liveInteraction.options.find((option) => option.id === value?.optionId)
           ?.label);
     if (!text?.trim()) return;
     return send(text, {
-      interactionId: interaction.id,
+      interactionId: liveInteraction.id,
       ...(cancel ? { cancel: true } : value),
     });
   };
@@ -401,6 +649,10 @@ export function useConversationChat(options?: ConversationChatOptions) {
     resolveDiscard,
     confirmDiscard,
     interaction,
+    replyToInteractionId,
+    replyToQuestion,
+    newMessage,
+    questionChanged,
     loading,
     sending,
     error,
@@ -413,12 +665,18 @@ export function useConversationChat(options?: ConversationChatOptions) {
     setActivities: session.setActivities,
     send,
     answer,
-    reload,
+    reload: () => {
+      setReplyBindingState(null);
+      setQuestionChanged(false);
+      return reload();
+    },
     loadEarlier,
     resetConversation: (projectId?: string) => {
       if (!session.resetConversation(projectId)) return false;
       creationAttempt.current = null;
       lastCompletedMessageRef.current = null;
+      setReplyBindingState(null);
+      setQuestionChanged(false);
       setDirtyProposals({});
       setUploadError(null);
       setUploadProgress(null);
@@ -429,6 +687,8 @@ export function useConversationChat(options?: ConversationChatOptions) {
       if (!discardConfirmed && !(await confirmDiscard())) return false;
       const result = await newConversation();
       if (result) {
+        setReplyBindingState(null);
+        setQuestionChanged(false);
         setDirtyProposals({});
       }
       return result;
@@ -439,6 +699,8 @@ export function useConversationChat(options?: ConversationChatOptions) {
       if (!discardConfirmed && !(await confirmDiscard())) return false;
       const result = await session.openConversation(id);
       if (result) {
+        setReplyBindingState(null);
+        setQuestionChanged(false);
         setDirtyProposals({});
       }
       return result;

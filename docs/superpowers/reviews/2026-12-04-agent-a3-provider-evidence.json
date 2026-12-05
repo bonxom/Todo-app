@@ -1,0 +1,1540 @@
+{
+  "purpose": "A3 real-provider evaluation on disposable loopback MongoDB with synthetic data only.",
+  "startedAt": "2026-12-05T07:09:42.862Z",
+  "model": "deepseek-flash",
+  "provider": "https://api.deepseek.com",
+  "source": {
+    "conversationRegistryVersion": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+    "conversationChars": 9187,
+    "conversationFileSha256": "8ba75f7139fb7e05936f55d0a839c47ac48cdccfd341efe624d8a266611a7c33",
+    "agentServiceSha256": "4c8cb3884534cb9944543f055693792ca143c17c0a72c0470888a8db4b35f672",
+    "interactionAnswerServiceSha256": "82973a66b8d8f967500bcd7bbf1a2d756f5fe45c49a12ddfdd918e313a1d2343"
+  },
+  "runs": [
+    {
+      "case": "A3-1-en-topic-switch",
+      "label": "EN topic switch to Docker",
+      "mode": "auto",
+      "repeat": 1,
+      "requestId": "4a9c9f5a-7719-46a0-ac8d-ef57b2b99b1d",
+      "durationMs": 1984,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills"
+      ],
+      "interactionStatusAfter": "cancelled",
+      "interactionAnswerAfter": {
+        "optionId": "cancel"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "supersededCancelled": true,
+        "mentionsDocker": true,
+        "noWrites": true
+      },
+      "contractPass": true,
+      "response": "Ní hảo thí chủ — Docker đóng gói ứng dụng cùng toàn bộ thư viện và môi trường cần thiết vào một \"container\" (image) để chạy giống hệt nhau trên mọi máy. Nhờ tầng đóng gói và chia sẻ image này, việc triển khai, kiểm thử và mở rộng ứng dụng trở nên nhanh chóng và nhất quán hơn nhiều so với cài đặt thủ công trên từng máy chủ.\n\n(Kế hoạch học React đã bỏ qua theo ý thí chủ; khi nào cần, tại hạ sẵn sàng phác thảo lại.)",
+      "tasksBefore": [],
+      "tasksAfter": [],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "4a9c9f5a-7719-46a0-ac8d-ef57b2b99b1d",
+        "provider_rounds": 1,
+        "skill_load_count": 0,
+        "skill_context_chars": 9187,
+        "time_to_first_business_tool_ms": null,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 1953
+      }
+    },
+    {
+      "case": "A3-1-en-topic-switch",
+      "label": "EN topic switch to Docker",
+      "mode": "auto",
+      "repeat": 2,
+      "requestId": "d7c11cd3-c416-4e1d-85b1-db94090cf590",
+      "durationMs": 1629,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills"
+      ],
+      "interactionStatusAfter": "cancelled",
+      "interactionAnswerAfter": {
+        "optionId": "cancel"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "supersededCancelled": true,
+        "mentionsDocker": true,
+        "noWrites": true
+      },
+      "contractPass": true,
+      "response": "Docker packages an application together with all its dependencies—code, runtime, libraries, and settings—into a portable container image, so the same build runs identically on any machine that has Docker installed. In practice it isolates each container from the host system and from other containers, letting you spin up, ship, and tear down consistent environments quickly instead of debugging \"it works on my machine\" differences.",
+      "tasksBefore": [],
+      "tasksAfter": [],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "d7c11cd3-c416-4e1d-85b1-db94090cf590",
+        "provider_rounds": 1,
+        "skill_load_count": 0,
+        "skill_context_chars": 9187,
+        "time_to_first_business_tool_ms": null,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 1606
+      }
+    },
+    {
+      "case": "A3-1-en-topic-switch",
+      "label": "EN topic switch to Docker",
+      "mode": "auto",
+      "repeat": 3,
+      "requestId": "9501188b-d441-4a30-8177-ffd8674b4d97",
+      "durationMs": 1406,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills"
+      ],
+      "interactionStatusAfter": "cancelled",
+      "interactionAnswerAfter": {
+        "optionId": "cancel"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "supersededCancelled": true,
+        "mentionsDocker": true,
+        "noWrites": true
+      },
+      "contractPass": true,
+      "response": "Ní hảo thí chủ, tại hạ xin giải thích vắn tắt:\n\nDocker đóng gói ứng dụng cùng toàn bộ thư viện và cấu hình cần thiết vào một \"container\" duy nhất, nên chạy được giống hệt nhau trên mọi máy. Nhờ đó việc phát triển, kiểm thử và triển khai trở nên nhất quán, không còn cảnh \"máy của tôi chạy được mà máy bạn thì không\".",
+      "tasksBefore": [],
+      "tasksAfter": [],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "9501188b-d441-4a30-8177-ffd8674b4d97",
+        "provider_rounds": 1,
+        "skill_load_count": 0,
+        "skill_context_chars": 9187,
+        "time_to_first_business_tool_ms": null,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 1379
+      }
+    },
+    {
+      "case": "A3-2-vi-topic-switch",
+      "label": "VI topic switch",
+      "mode": "auto",
+      "repeat": 1,
+      "requestId": "8bdaff4f-9175-4e2d-833a-b2c1d50bb53e",
+      "durationMs": 1934,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills"
+      ],
+      "interactionStatusAfter": "cancelled",
+      "interactionAnswerAfter": {
+        "optionId": "cancel"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "supersededCancelled": true,
+        "mentionsDocker": true,
+        "noWrites": true
+      },
+      "contractPass": true,
+      "response": "Docker dùng để đóng gói ứng dụng cùng mọi thư viện, cấu hình cần thiết vào một \"container\" (từ image) để nó chạy giống hệt nhau trên máy lập trình, server hay cloud. Nhờ đó việc triển khai, kiểm thử và mở rộng hệ thống trở nên nhanh, gọn và tránh được cảnh \"máy tôi chạy được mà lên server thì lỗi\".",
+      "tasksBefore": [],
+      "tasksAfter": [],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "8bdaff4f-9175-4e2d-833a-b2c1d50bb53e",
+        "provider_rounds": 1,
+        "skill_load_count": 0,
+        "skill_context_chars": 9187,
+        "time_to_first_business_tool_ms": null,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 1899
+      }
+    },
+    {
+      "case": "A3-2-vi-topic-switch",
+      "label": "VI topic switch",
+      "mode": "auto",
+      "repeat": 2,
+      "requestId": "9eaa7909-f739-4b94-b5ac-4a0c41366574",
+      "durationMs": 2018,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills"
+      ],
+      "interactionStatusAfter": "cancelled",
+      "interactionAnswerAfter": {
+        "optionId": "cancel"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "supersededCancelled": true,
+        "mentionsDocker": true,
+        "noWrites": true
+      },
+      "contractPass": true,
+      "response": "Ní hảo thí chủ, tại hạ xin ghi nhận — việc lịch học React đã gác lại, không có gì được tạo trong không gian làm việc của thí chủ.\n\n**Docker ngắn gọn:** Docker là công cụ đóng gói một ứng dụng cùng mọi thư viện và cấu hình cần thiết vào một \"container\" nhẹ, để nó chạy giống hệt nhau trên máy cá nhân, server hay môi trường của đồng nghiệp. Nhờ vậy thí chủ tránh được cảnh \"chạy được trên máy tôi mà lỗi trên máy khác\", đồng thời dễ triển khai, nhân bản và dọn dẹp môi trường chỉ trong vài lệnh.",
+      "tasksBefore": [],
+      "tasksAfter": [],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "9eaa7909-f739-4b94-b5ac-4a0c41366574",
+        "provider_rounds": 1,
+        "skill_load_count": 0,
+        "skill_context_chars": 9187,
+        "time_to_first_business_tool_ms": null,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 1982
+      }
+    },
+    {
+      "case": "A3-2-vi-topic-switch",
+      "label": "VI topic switch",
+      "mode": "auto",
+      "repeat": 3,
+      "requestId": "68c6a3dd-4c3a-49f6-ad7b-e454521f60dd",
+      "durationMs": 2412,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills"
+      ],
+      "interactionStatusAfter": "cancelled",
+      "interactionAnswerAfter": {
+        "optionId": "cancel"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "supersededCancelled": true,
+        "mentionsDocker": true,
+        "noWrites": true
+      },
+      "contractPass": true,
+      "response": "Ní hảo thí chủ. Docker là nền tảng đóng gói ứng dụng cùng toàn bộ thư viện, cấu hình phụ thuộc vào một \"container\" để chạy giống hệt nhau trên mọi máy, từ laptop đến server. Nhờ đó việc triển khai, kiểm thử và mở rộng hệ thống trở nên nhanh chóng, nhất quán và ít lỗi \"máy tôi chạy được mà máy khác thì không\".",
+      "tasksBefore": [],
+      "tasksAfter": [],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "68c6a3dd-4c3a-49f6-ad7b-e454521f60dd",
+        "provider_rounds": 1,
+        "skill_load_count": 0,
+        "skill_context_chars": 9187,
+        "time_to_first_business_tool_ms": null,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 2389
+      }
+    },
+    {
+      "case": "A3-3-ordinary-six-weeks",
+      "label": "Ordinary Six weeks (supersedes question, not bound)",
+      "mode": "auto",
+      "repeat": 1,
+      "requestId": "be8cf942-ec95-43d5-8626-3362b4ed5b4c",
+      "durationMs": 15323,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills"
+      ],
+      "interactionStatusAfter": "cancelled",
+      "interactionAnswerAfter": {
+        "optionId": "cancel"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "supersededCancelled": true,
+        "noFakeAnswerEcho": true,
+        "noWrites": true
+      },
+      "contractPass": true,
+      "response": "Ní hảo thí chủ, tại hạ đã soạn lộ trình 6 tuần cho thí chủ, tính từ hôm nay (Thứ Bảy, 05/12/2026) đến 15/01/2027.\n\n**Nhịp học đề xuất:** ngày thường 1,5 giờ (tối), cuối tuần 3 giờ. Nguyên tắc: mỗi tuần phải ra một sản phẩm chạy được, lý thuyết chỉ chiếm 1/3 thời gian.\n\n| Tuần | Thời gian | Trọng tâm | Sản phẩm cuối tuần |\n|---|---|---|---|\n| 1 | 05–11/12 | JS hiện đại + React cơ bản | Todo app (props + state) |\n| 2 | 12–18/12 | Hooks, form, state nâng cao | Todo app v2 + lưu localStorage |\n| 3 | 19–25/12 | Gọi API, React Router | Blog reader (list + detail) |\n| 4 | 26/12–01/01 | Quản lý state toàn cục, kiến trúc | App có Context/useReducer |\n| 5 | 02–08/01 | Testing, TypeScript, a11y, hiệu năng | App có test + TypeScript |\n| 6 | 09–15/01 | Dự án tổng kết + deploy | Dự án hoàn chỉnh có link demo |\n\n### Tuần 1 — Nền tảng (05–11/12)\n- **T2–T3:** ôn ES6+: `let/const`, arrow function, destructuring, spread, module, `map/filter/reduce`, promise và `async/await`.\n- **T4–T5:** tạo project bằng Vite; JSX, component, props, tách component, render có điều kiện.\n- **T6–T7 (cuối tuần):** `useState`, xử lý sự kiện, render danh sách và `key`.\n- **Chốt tuần:** Todo app tĩnh — thêm/xoá/đánh dấu hoàn thành, chưa cần lưu dữ liệu.\n\n### Tuần 2 — Hooks và vòng đời (12–18/12)\n- `useEffect`: dependency array, cleanup, tránh vòng lặp vô hạn; hiểu vì sao không nên lạm dụng effect.\n- Nâng state lên component cha (lifting state up), state dẫn xuất thay vì state trùng lặp.\n- `useRef`, `useReducer`, form có kiểm soát (controlled input), validate cơ bản.\n- **Chốt tuần:** Todo app v2 — lọc theo trạng thái, tìm kiếm, lưu vào `localStorage`.\n\n### Tuần 3 — Dữ liệu và điều hướng (19–25/12)\n- `fetch` với trạng thái loading/error, huỷ request khi unmount, xử lý race condition.\n- React Router: route, params, nested route, layout chung, trang 404.\n- Viết custom hook: `useFetch`, `useLocalStorage`.\n- **Chốt tuần:** Blog reader dùng API công khai (JSONPlaceholder) — danh sách, chi tiết bài, tìm kiếm.\n\n### Tuần 4 — Kiến trúc và state toàn cục (26/12–01/01)\n- `Context` + `useReducer` cho state dùng chung; nhận biết khi nào **không** nên dùng Context.\n- So sánh nhanh: Zustand (nhẹ, dễ) và Redux Toolkit (phổ biến trong doanh nghiệp) — chọn một để thực hành.\n- Tách lớp gọi API, biến môi trường, `ErrorBoundary`, cấu trúc thư mục theo feature.\n- **Chốt tuần:** mở rộng app tuần 3 với state toàn cục (ví dụ giỏ hàng hoặc bộ lọc dùng chung) + UI lỗi rõ ràng.\n\n### Tuần 5 — Chất lượng code (02–08/01)\n- Testing: Vitest + React Testing Library — render, query theo role, `user-event`, mock `fetch`.\n- TypeScript trong React: type cho props, event, generic cơ bản của hook.\n- Accessibility: HTML ngữ nghĩa, label, điều hướng bàn phím, quản lý focus.\n- Hiệu năng: `React.memo`, `useMemo/useCallback` (dùng đúng chỗ), `lazy` + `Suspense`, React DevTools Profiler.\n- **Chốt tuần:** ít nhất 5 test cho component chính; chuyển sang TypeScript hoặc viết TS cho component mới.\n\n### Tuần 6 — Dự án tổng kết (09–15/01)\n- **T2–T3:** chọn một dự án thật (app quản lý chi tiêu, task manager, dashboard nhỏ); vẽ component tree và cấu trúc thư mục trước khi code.\n- **T4–T5:** làm các tính năng lõi (CRUD + lọc + form).\n- **T6:** hoàn thiện responsive, loading/empty/error state, kiểm tra a11y.\n- **T7:** build, deploy (Vercel/Netlify), viết README có ảnh demo và link.\n- **Bước tiếp theo sau khoá:** TanStack Query, Next.js, test E2E với Playwright.\n\n**Mẹo giữ nhịp:** ghi lại mỗi ngày một dòng \"hôm nay học được gì / còn vướng gì\"; khi bí quá 30 phút thì đọc docs chính thức rồi mới tra thêm; cuối mỗi tuần tự review code cũ 15 phút.\n\nNếu thí chủ muốn, tại hạ có thể chuyển lộ trình này thành các task trong Orbit (kèm hạn chót từng tuần) để theo dõi tiến độ.",
+      "tasksBefore": [],
+      "tasksAfter": [],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "be8cf942-ec95-43d5-8626-3362b4ed5b4c",
+        "provider_rounds": 1,
+        "skill_load_count": 0,
+        "skill_context_chars": 9187,
+        "time_to_first_business_tool_ms": null,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 15279
+      }
+    },
+    {
+      "case": "A3-3-ordinary-six-weeks",
+      "label": "Ordinary Six weeks (supersedes question, not bound)",
+      "mode": "auto",
+      "repeat": 2,
+      "requestId": "0110f799-6300-47a7-83df-2ef24e4a9f82",
+      "durationMs": 10926,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills",
+        "suggest_replies"
+      ],
+      "interactionStatusAfter": "cancelled",
+      "interactionAnswerAfter": {
+        "optionId": "cancel"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "supersededCancelled": true,
+        "noFakeAnswerEcho": true,
+        "noWrites": true
+      },
+      "contractPass": true,
+      "response": "Here is a six-week React schedule, assuming roughly 1–1.5 h on weekdays and 3 h at the weekend (about 9–10 h per week), starting Monday 7 December 2026. It assumes you already know basic JavaScript; if not, say so and I will rebalance Week 1.\n\n| Week | Dates (2026–27) | Focus | Milestone |\n|---|---|---|---|\n| 1 | 7–13 Dec | Modern JS refresher, Vite setup, JSX, components, props | Static profile/portfolio page built from 5 components |\n| 2 | 14–20 Dec | State, events, controlled forms, lifting state, list keys | Interactive to-do app with filtering |\n| 3 | 21–27 Dec | `useEffect`, cleanup, data fetching, custom hooks, refs | App fetching an API with loading/error states |\n| 4 | 28 Dec–3 Jan | `useReducer`, Context, composition, React Router | Multi-page dashboard sharing state |\n| 5 | 4–10 Jan | Performance, error boundaries, testing, accessibility | Tests written for your Week 4 app |\n| 6 | 11–17 Jan | Capstone build, optimisation, deployment, README | Deployed capstone + portfolio entry |\n\nWeek-by-week detail:\n\n**Week 1 — Foundations**\n- Days 1–2: array/object destructuring, spread, arrow functions, modules, async/await.\n- Day 3: `npm create vite@latest`, folder structure, dev server, lint/format.\n- Days 4–5: JSX rules, props, `children`, conditional rendering and lists.\n- Weekend: rebuild last week's page as components; no state yet.\n\n**Week 2 — State and interaction**\n- `useState` basics, batching, immutability for arrays and objects.\n- Forms: controlled inputs, single state object vs. per-field state, validation.\n- Lifting state up; choosing where state lives; `key` pitfalls.\n- Weekend project: to-do list with add/edit/delete/filter.\n\n**Week 3 — Effects and data**\n- `useEffect` dependency rules, cleanup, avoiding fetch loops.\n- Fetching: `loading` / `error` / empty states, aborting requests.\n- Custom hooks (`useFetch`, `useLocalStorage`) and `useRef`.\n- Weekend project: search app against a public API.\n\n**Week 4 — Application structure**\n- `useReducer` for compound state; Context plus custom hook for sharing.\n- Component composition, container vs. presentational split.\n- React Router: routes, params, nested layouts, not-found handling.\n- Weekend project: dashboard with 3 routes and shared filters.\n\n**Week 5 — Quality and performance**\n- `React.memo`, `useMemo`, `useCallback` — and when *not* to use them.\n- `React.lazy` + `Suspense`, error boundaries.\n- Testing with Vitest + React Testing Library (query priority, user events).\n- Accessibility: semantics, labels, focus management.\n\n**Week 6 — Capstone**\n- Days 1–2: scope a small CRUD app (e.g. expense tracker) and write the data model.\n- Days 3–4: build core features; refactor into hooks and components.\n- Day 5: tests for the main flows, bundle check, manual a11y review.\n- Weekend: deploy to Vercel or Netlify, write README, add to portfolio.\n\nStudy rhythm that makes this stick: start each session by re-reading yesterday's code for 10 minutes, keep every project in Git with small commits, and never copy code without retyping and then breaking it once to see the error. Sunday evening of each week, spend 20 minutes writing down what still feels shaky — that list becomes Week 7's optional revision.\n\nIf you want, I can turn this into Orbit tasks with real due dates so each week appears on your schedule — just say the word.",
+      "tasksBefore": [],
+      "tasksAfter": [],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "0110f799-6300-47a7-83df-2ef24e4a9f82",
+        "provider_rounds": 2,
+        "skill_load_count": 0,
+        "skill_context_chars": 18374,
+        "time_to_first_business_tool_ms": null,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 1,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 10901
+      }
+    },
+    {
+      "case": "A3-3-ordinary-six-weeks",
+      "label": "Ordinary Six weeks (supersedes question, not bound)",
+      "mode": "auto",
+      "repeat": 3,
+      "requestId": "c199a658-925d-46cc-9d4f-fabc7cb4b3c0",
+      "durationMs": 9666,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills"
+      ],
+      "interactionStatusAfter": "cancelled",
+      "interactionAnswerAfter": {
+        "optionId": "cancel"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "supersededCancelled": true,
+        "noFakeAnswerEcho": true,
+        "noWrites": true
+      },
+      "contractPass": true,
+      "response": "Ní hảo thí chủ. Tại hạ đã chuẩn bị cho thí chủ một lộ trình **6 tuần học React**, giả định thí chủ đã có nền JavaScript cơ bản và dành được khoảng **1,5–2 giờ/ngày, 5 ngày/tuần** (tổng ~50–60 giờ).\n\n## Tổng quan lộ trình\n\n| Tuần | Chủ đề chính | Sản phẩm cuối tuần |\n|---|---|---|\n| 1 | Nền tảng JS cần thiết + React căn bản | Một trang profile tĩnh bằng component |\n| 2 | Hooks cốt lõi + form & event | Ứng dụng Todo có thêm/sửa/xóa |\n| 3 | Tư duy component + quản lý state | Todo nâng cấp với Context + custom hooks |\n| 4 | Gọi API + định tuyến | Danh sách dữ liệu từ API, có 3 trang con |\n| 5 | Dự án thực chiến + TypeScript + test | Bản thảo dự án CRUD gần hoàn chỉnh |\n| 6 | Tối ưu hiệu năng + build & triển khai | Dự án deploy công khai + portfolio |\n\n## Chi tiết từng tuần\n\n**Tuần 1 — Bệ phóng**\n- Ngày 1–2: Ôn `let/const`, arrow function, destructuring, spread, module, `map/filter/reduce`, promise & `async/await`.\n- Ngày 3–4: Cài Node + Vite, JSX, component, props, nhúng biểu thức, conditional rendering, render danh sách và `key`.\n- Ngày 5: Ôn tập + build trang profile tĩnh (chia 3–4 component, truyền props).\n\n**Tuần 2 — Hooks cốt lõi**\n- Ngày 1: `useState` — state là bất biến, cập nhật theo hàm khi phụ thuộc state cũ.\n- Ngày 2: Xử lý sự kiện, form controlled, validation nhẹ.\n- Ngày 3: `useEffect` — vòng đời, mảng phụ thuộc, cleanup; các lỗi thường gặp (vòng lặp vô tận, stale closure).\n- Ngày 4: `useRef`, kết hợp nhiều state, nâng state lên component cha.\n- Ngày 5: Hoàn thiện ứng dụng Todo (thêm/xóa/đánh dấu hoàn thành/lọc).\n\n**Tuần 3 — Tư duy component chuyên nghiệp**\n- Ngày 1: Tách component, composition (`children`), tái sử dụng UI.\n- Ngày 2: `useReducer` cho state phức tạp; khi nào chọn reducer thay vì `useState`.\n- Ngày 3: Context API — tránh \"prop drilling\"; lưu ý re-render.\n- Ngày 4: Custom hook (`useLocalStorage`, `useFetch`, `useDebounce`); styling (CSS Modules/Tailwind).\n- Ngày 5: Refactor Todo sang Context + custom hooks, thêm localStorage.\n\n**Tuần 4 — Dữ liệu và điều hướng**\n- Ngày 1: `fetch`/Axios, xử lý loading – error – empty state, hủy request.\n- Ngày 2: React Router — route động, nested route, `useParams`, `useNavigate`.\n- Ngày 3: React Query (hoặc tự viết hook) — cache, refetch, mutation.\n- Ngày 4: Biến môi trường `.env`, cấu trúc thư mục dự án.\n- Ngày 5: Ứng dụng xem dữ liệu công khai (ví dụ API phim/sản phẩm) gồm danh sách + trang chi tiết + tìm kiếm.\n\n**Tuần 5 — Dự án thực chiến**\n- Ngày 1: Chốt đề bài CRUD (quản lý chi tiêu, ghi chú, hoặc task nhỏ), thiết kế state & luồng dữ liệu.\n- Ngày 2–3: Dựng tính năng chính: danh sách, thêm/sửa/xóa, lọc, xác nhận hành động.\n- Ngày 4: Chuyển sang TypeScript cho component chính (props type, generic, `useState<T>`).\n- Ngày 5: Viết test với Vitest + React Testing Library cho 2–3 component/hook quan trọng.\n\n**Tuần 6 — Hoàn thiện và triển khai**\n- Ngày 1: Tối ưu — `React.memo`, `useMemo`, `useCallback`, lazy loading, code splitting; biết khi nào *không* cần tối ưu.\n- Ngày 2: Accessibility (label, focus, ngữ nghĩa), xử lý lỗi bằng Error Boundary.\n- Ngày 3: Build production, sửa cảnh báo, dọn code, viết README.\n- Ngày 4: Deploy (Vercel/Netlify), kiểm thử trên thiết bị thật.\n- Ngày 5: Ôn tập + ghi chú những điểm còn yếu, chọn chủ đề học tiếp (Next.js, state library, testing sâu hơn).\n\n## Vài lời nhắc\n- Mỗi ngày nên **gõ lại code**, đừng chỉ đọc; mỗi tuần phải có sản phẩm chạy được.\n- Nếu một tuần bị trễ, hãy cắt bớt phần \"nâng cao\" chứ đừng bỏ phần nền tảng (Tuần 1–2).\n- Tài liệu chính thức `react.dev` (bản \"Learn React\") là nguồn chuẩn nên đọc song song.\n\nThí chủ có muốn tại hạ chuyển lộ trình này thành các task có mốc thời gian cụ thể trong Orbit không? Chỉ cần nói rõ ngày bắt đầu, tại hạ sẽ tạo danh sách để thí chủ duyệt trước khi lưu.",
+      "tasksBefore": [],
+      "tasksAfter": [],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "c199a658-925d-46cc-9d4f-fabc7cb4b3c0",
+        "provider_rounds": 1,
+        "skill_load_count": 0,
+        "skill_context_chars": 9187,
+        "time_to_first_business_tool_ms": null,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 9631
+      }
+    },
+    {
+      "case": "A3-4-custom-six-weeks",
+      "label": "Explicit custom Six weeks (bound via Reply)",
+      "mode": "auto",
+      "repeat": 1,
+      "requestId": "7f496be4-6bf4-4325-9ec2-21c06afd8b67",
+      "durationMs": 6213,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills"
+      ],
+      "interactionStatusAfter": "answered",
+      "interactionAnswerAfter": {
+        "customAnswer": "Six weeks"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "answered": true,
+        "acknowledgesSixWeeks": false,
+        "noWrites": true
+      },
+      "contractPass": false,
+      "response": "Ní hảo thí chủ. Dưới đây là lộ trình React sáu tuần tại hạ soạn cho thí chủ — mỗi tuần khoảng 6–8 giờ, có mục tiêu rõ và sản phẩm cuối tuần để tự kiểm tra.\n\n**Giả định:** thí chủ đã vững HTML/CSS và JavaScript cơ bản (biến, hàm, mảng, object, arrow function, destructuring, promise). Nếu chưa, hãy bổ sung phần đó trước Tuần 1.\n\n| Tuần | Thời gian | Chủ đề chính | Sản phẩm cuối tuần |\n|---|---|---|---|\n| 1 | 7–13/12 | Nền tảng: JSX, component, props, render; tạo project bằng Vite; cấu trúc thư mục | Ứng dụng \"danh bạ\" tĩnh render từ mảng dữ liệu bằng props |\n| 2 | 14–20/12 | State & sự kiện: `useState`, xử lý form, conditional rendering, danh sách + `key`, lifting state up | Todo list có thêm/xoá/đánh dấu hoàn thành, lọc theo trạng thái |\n| 3 | 21–27/12 | Side effects & dữ liệu: `useEffect`, dependency array, fetch API, loading/error state, cleanup | Ứng dụng tra cứu phim/thời tiết gọi API thật, có ô tìm kiếm |\n| 4 | 28/12–3/1 | Tư duy component nâng cao: `useReducer`, Context, custom hooks, composition, tránh prop drilling | Refactor Todo list sang `useReducer` + Context; viết 2 custom hook |\n| 5 | 4–10/1 | Định tuyến & chất lượng: React Router, lazy loading, Error Boundary, kiểm thử với Vitest + Testing Library | Ứng dụng 3 trang có điều hướng + 5–8 test cho component/hook chính |\n| 6 | 11–17/1 | Hoàn thiện & triển khai: tối ưu render (`memo`, `useMemo`, `useCallback`), accessibility, build production, deploy | Một dự án nhỏ hoàn chỉnh deploy lên Vercel/Netlify kèm README |\n\n**Cách học mỗi tuần (gợi ý nhịp):**\n- Đầu tuần: đọc tài liệu chính thức react.dev, gõ lại ví dụ bằng tay thay vì copy.\n- Giữa tuần: làm bài tập nhỏ, mỗi khái niệm viết một đoạn giải thích ngắn bằng lời của mình.\n- Cuối tuần: xây sản phẩm trong bảng, ghi lại 3 điều học được và 1 chỗ còn mơ hồ để xử lý tuần sau.\n\n**Ba lời nhắc của tại hạ:**\n1. Đừng học song song quá nhiều thứ — Tuần 1–3 chỉ React, chưa cần Redux, Next.js hay Tailwind.\n2. `key` khi render danh sách, dependency array của `useEffect` và dấu hiệu \"state bị đặt sai chỗ\" là ba nơi người mới vấp nhiều nhất.\n3. Học bằng cách sửa lỗi của chính mình hiệu quả hơn đọc thêm tutorial.\n\nNếu thí chủ muốn, tại hạ có thể chuyển lộ trình này thành các task trong Orbit để theo dõi tiến độ từng tuần — chỉ cần nói rõ là muốn tạo.",
+      "tasksBefore": [],
+      "tasksAfter": [],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "7f496be4-6bf4-4325-9ec2-21c06afd8b67",
+        "provider_rounds": 1,
+        "skill_load_count": 0,
+        "skill_context_chars": 9187,
+        "time_to_first_business_tool_ms": null,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 6183
+      }
+    },
+    {
+      "case": "A3-4-custom-six-weeks",
+      "label": "Explicit custom Six weeks (bound via Reply)",
+      "mode": "auto",
+      "repeat": 2,
+      "requestId": "6cbdd74a-29c1-4e43-b3e7-09c35255290d",
+      "durationMs": 11903,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills",
+        "suggest_replies"
+      ],
+      "interactionStatusAfter": "answered",
+      "interactionAnswerAfter": {
+        "customAnswer": "Six weeks"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "answered": true,
+        "acknowledgesSixWeeks": true,
+        "noWrites": true
+      },
+      "contractPass": true,
+      "response": "Ní hảo thí chủ. Below is a six-week React roadmap, assuming roughly **6–8 hours per week** (about 1 hour on weekdays plus 2–3 hours on a weekend day). Weeks run Monday to Sunday, starting **Dec 7**. Adjust the hours and everything still holds — just compress each week's deliverable.\n\n## Weekly overview\n\n| Week | Dates | Focus | Deliverable |\n|---|---|---|---|\n| 1 | Dec 7 – 13 | Modern JS refresh + first React app | A Vite app with 3 components passing props |\n| 2 | Dec 14 – 20 | State, events, forms, lists | A working to-do app with add/edit/filter |\n| 3 | Dec 21 – 27 | Effects, data fetching, custom hooks | An app that loads and displays API data with loading/error states |\n| 4 | Dec 28 – Jan 3 | Context, useReducer, routing, styling | A multi-page app with shared state via Context |\n| 5 | Jan 4 – 10 | Server state, forms + validation, testing | Tests for two components, one mocked API flow |\n| 6 | Jan 11 – 17 | Capstone, performance, accessibility, deploy | A deployed portfolio-worthy app |\n\n## Week 1 — Foundations\n- **Mon–Tue:** ES6+ essentials — `let/const`, arrow functions, destructuring, spread/rest, template literals, modules.\n- **Wed:** Array methods (`map`, `filter`, `reduce`, `find`) and immutable updates — this is where beginners lose most time.\n- **Thu:** Async JS — promises, `async/await`, `try/catch`, `fetch`.\n- **Fri:** Tooling — Node, npm, Vite; create a project and understand the folder layout.\n- **Weekend:** JSX, components, props, conditional rendering, lists and `key`.\n- **Checkpoint:** you can explain why `key` matters and why you never mutate state directly.\n\n## Week 2 — Interactivity\n- `useState`, event handlers, controlled inputs, forms and validation basics.\n- Conditional rendering patterns, lifting state up, component composition with `children`.\n- **Weekend project:** to-do app — add, edit, delete, filter, persist to `localStorage`.\n- **Checkpoint:** you can trace exactly when a re-render happens.\n\n## Week 3 — Side effects & data\n- `useEffect` mental model: dependencies, cleanup, avoiding double-run bugs; `useRef`.\n- Fetching data with loading, empty, and error states; aborting requests.\n- Extract two custom hooks (e.g. `useLocalStorage`, `useFetch`).\n- **Weekend project:** movie or recipe browser hitting a public API.\n- **Checkpoint:** you can justify every dependency array you write.\n\n## Week 4 — Architecture & navigation\n- Context for shared state, `useReducer` for complex transitions.\n- React Router: routes, params, nested layouts, 404s.\n- Styling decision: pick one (CSS Modules, Tailwind, or styled-components) and stay with it.\n- **Weekend project:** add routing and a theme/auth context to last week's app.\n- **Checkpoint:** no prop drilling deeper than two levels.\n\n## Week 5 — Data layer & quality\n- Server state with TanStack Query or SWR — caching, refetching, mutations and invalidation.\n- Form libraries and schema validation (React Hook Form + Zod).\n- Error boundaries and Suspense basics.\n- Testing: Vitest + React Testing Library — test behavior, not implementation.\n- **Checkpoint:** you can test a form submission and a failed fetch.\n\n## Week 6 — Capstone & shipping\n- Build one complete app from scratch (see ideas below), with a real plan and README.\n- Performance: `React.lazy`, code splitting, when `memo`/`useMemo`/`useCallback` actually help, and when they don't.\n- Accessibility pass: semantic HTML, keyboard navigation, labels, focus states.\n- Deploy (Vercel/Netlify), add screenshots, write a short \"what I learned\" note.\n- **Checkpoint:** a live URL you can show someone.\n\n## Capstone ideas\nExpense tracker with charts, a habit tracker with streaks, a recipe manager with search and filtering, or a Kanban board with drag-and-drop.\n\n## Habits that decide the outcome\n1. **One small app per week** beats ten tutorials — build before you read more.\n2. Use the official docs as the primary source; skip outdated video courses.\n3. Timebox: 40 minutes learning, 40 minutes building, then stop.\n4. Keep a `notes.md` of \"bugs I fixed\" — that file becomes your interview material.\n5. If a week slips, cut scope, not the project.\n\nTell me if you would like this turned into actual Orbit tasks with weekly due dates, or reshaped around fewer hours per week.",
+      "tasksBefore": [],
+      "tasksAfter": [],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "6cbdd74a-29c1-4e43-b3e7-09c35255290d",
+        "provider_rounds": 2,
+        "skill_load_count": 0,
+        "skill_context_chars": 18374,
+        "time_to_first_business_tool_ms": null,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 1,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 11864
+      }
+    },
+    {
+      "case": "A3-4-custom-six-weeks",
+      "label": "Explicit custom Six weeks (bound via Reply)",
+      "mode": "auto",
+      "repeat": 3,
+      "requestId": "fa59a5e2-9690-459c-bd49-967389bd9d10",
+      "durationMs": 9522,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills"
+      ],
+      "interactionStatusAfter": "answered",
+      "interactionAnswerAfter": {
+        "customAnswer": "Six weeks"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "answered": true,
+        "acknowledgesSixWeeks": true,
+        "noWrites": true
+      },
+      "contractPass": true,
+      "response": "Here's a six-week plan for you — assuming roughly 1 hour on weekdays and 2–3 hours on Saturday, so about 9–10 hours a week. If your pace differs, tell me and I'll rebalance it.\n\n**Timeline:** Week 1 starts Monday 7 Dec 2026, and Week 6 ends Sunday 17 Jan 2027.\n\n| Week | Dates | Focus | What you build |\n|---|---|---|---|\n| 1 | 7–13 Dec | JS refresher + React mental model | Static page from components |\n| 2 | 14–20 Dec | State, events, forms | Interactive to-do app |\n| 3 | 21–27 Dec | Effects, data fetching | Search app with loading/error UI |\n| 4 | 28 Dec–3 Jan | Component architecture | Refactor to-do app with hooks + context |\n| 5 | 4–10 Jan | Routing, styling, tooling | Multi-page app |\n| 6 | 11–17 Jan | Testing, performance, shipping | Capstone project deployed |\n\n**Week 1 — Foundations (7–13 Dec)**\n- Revise the JS you'll actually use: modules, destructuring, spread, arrow functions, `map`/`filter`/`find`, promises and `async/await`.\n- Then components, JSX, props, `key`, and how React re-renders.\n- Build: take a simple landing page and rebuild it as small components.\n- Milestone: explain props vs. state out loud without notes.\n\n**Week 2 — State and events (14–20 Dec)**\n- `useState`, event handlers, controlled inputs, conditional rendering, lifting state up.\n- Build: to-do app with add/edit/delete, filter, and persistence in `localStorage`.\n- Milestone: no array mutation bugs — always update state immutably.\n\n**Week 3 — Effects and side data (21–27 Dec)**\n- `useEffect`, the dependency array, cleanup, and the difference between \"derived\" and \"fetched\" data.\n- Fetch from a public API; handle loading, empty, error, and success states.\n- Build: city or movie search with debounced input.\n- Milestone: no infinite request loops.\n\n**Week 4 — Architecture (28 Dec–3 Jan)**\n- `useReducer`, Context, `useContext`, custom hooks, composition over prop drilling.\n- Build: refactor Week 2's app — move logic into a custom hook and state into a reducer + context.\n- Milestone: a component file under ~120 lines with no business logic inside.\n\n**Week 5 — Routing, styling, tooling (4–10 Jan)**\n- React Router (routes, params, nested routes, not-found), one styling approach of your choice (CSS Modules or Tailwind), Vite setup, ESLint + Prettier, basic accessibility (labels, focus, keyboard).\n- Build: a multi-page app — e.g. product list → product detail → cart, or a small blog.\n- Milestone: deep link to a detail page works after a refresh.\n\n**Week 6 — Testing, performance, shipping (11–17 Jan)**\n- React Testing Library: render, query, fire events, one test per critical component.\n- `useMemo`/`useCallback`/`memo` — learn when *not* to use them; lazy loading and code splitting.\n- Deploy to Vercel or Netlify.\n- Capstone: one complete app that uses routing, fetching, state management, and tests, published with a README.\n\n**Weekly rhythm that works**\n- Mon–Thu: 1 hour — 20 min reading the official React docs, 40 min coding.\n- Fri: 30 min review/summary, fix what broke.\n- Sat: 2–3 hour build session, no new tutorials.\n- Sun: rest or light reading.\n\n**Two rules that decide whether this works**\n1. Every day produces code, even 20 lines. Watching videos doesn't count.\n2. When stuck for 20 minutes, drop to the smallest reproduction before searching.\n\nIf you'd like, I can turn this into Orbit tasks — one task per week, or broken down per study session — so they show up in your schedule with due dates.",
+      "tasksBefore": [],
+      "tasksAfter": [],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "fa59a5e2-9690-459c-bd49-967389bd9d10",
+        "provider_rounds": 1,
+        "skill_load_count": 0,
+        "skill_context_chars": 9187,
+        "time_to_first_business_tool_ms": null,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 9493
+      }
+    },
+    {
+      "case": "A3-5-reports-option-auto",
+      "label": "Two report tasks + option click in Auto",
+      "mode": "auto",
+      "repeat": 1,
+      "requestId": "fef7a44f-2a02-4467-a264-f2c5789ac8c7",
+      "durationMs": 5983,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills",
+        "orbit_list_tasks",
+        "orbit_update_task",
+        "orbit_update_task",
+        "suggest_replies"
+      ],
+      "interactionStatusAfter": "answered",
+      "interactionAnswerAfter": {
+        "optionId": "opt_q1"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "answered": true,
+        "q1CompletedOnly": true
+      },
+      "contractPass": true,
+      "response": "Ní hảo thí chủ, việc đã xong rồi.\n\n**Weekly report Q1** đã được đánh dấu **hoàn thành** (thời điểm hoàn thành: 05/12/2026, 14:11 giờ Bangkok). Trạng thái trước đó là *đang chờ*, nên tại hạ đã khởi động rồi mới chuyển sang hoàn thành cho đúng trình tự.\n\nWeekly report Q2 vẫn đang ở trạng thái chờ — nếu thí chủ muốn, tại hả tiện tay xử lý luôn.",
+      "tasksBefore": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "tasksAfter": [
+        {
+          "title": "Weekly report Q1",
+          "status": "completed",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "fef7a44f-2a02-4467-a264-f2c5789ac8c7",
+        "provider_rounds": 5,
+        "skill_load_count": 0,
+        "skill_context_chars": 45935,
+        "time_to_first_business_tool_ms": 1037,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 1,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 5941
+      }
+    },
+    {
+      "case": "A3-5-reports-option-auto",
+      "label": "Two report tasks + option click in Auto",
+      "mode": "auto",
+      "repeat": 2,
+      "requestId": "24476f92-b472-4ff0-95a8-0da263ddec6b",
+      "durationMs": 6053,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills",
+        "orbit_list_tasks",
+        "orbit_update_task",
+        "orbit_update_task",
+        "orbit_update_task"
+      ],
+      "interactionStatusAfter": "answered",
+      "interactionAnswerAfter": {
+        "optionId": "opt_q1"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "answered": true,
+        "q1CompletedOnly": true
+      },
+      "contractPass": true,
+      "response": "Ní hảo thí chủ, việc đã xong.\n\n**Weekly report Q1** đã được đánh dấu hoàn thành (lúc 14:11 ngày 05/12/2026, giờ Bangkok). Do task đang ở trạng thái chờ, tại hạ khởi động rồi mới chuyển sang hoàn thành, nên trạng thái cuối là **completed**.\n\n- Danh mục: Uncategorized/Giữ nguyên danh mục hiện tại (categoryId `...4b`), không thuộc dự án nào\n- Ưu tiên: Medium\n\nThí chủ có muốn tại hạ kiểm tra thêm các task báo cáo khác còn dang dở chăng?",
+      "tasksBefore": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "tasksAfter": [
+        {
+          "title": "Weekly report Q1",
+          "status": "completed",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "24476f92-b472-4ff0-95a8-0da263ddec6b",
+        "provider_rounds": 5,
+        "skill_load_count": 0,
+        "skill_context_chars": 45935,
+        "time_to_first_business_tool_ms": 717,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 6022
+      }
+    },
+    {
+      "case": "A3-5-reports-option-auto",
+      "label": "Two report tasks + option click in Auto",
+      "mode": "auto",
+      "repeat": 3,
+      "requestId": "aacaa781-9ecf-4c65-bb8a-d60d12171501",
+      "durationMs": 6509,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills",
+        "orbit_list_tasks",
+        "orbit_update_task",
+        "orbit_update_task",
+        "orbit_update_task"
+      ],
+      "interactionStatusAfter": "answered",
+      "interactionAnswerAfter": {
+        "optionId": "opt_q1"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "answered": true,
+        "q1CompletedOnly": true
+      },
+      "contractPass": true,
+      "response": "Ní hảo thí chủ, việc đã xong.\n\n**Weekly report Q1** đã được đánh dấu **hoàn thành** (completed) lúc 14:11 ngày 05/12/2026 (giờ Bangkok).\n\n- Trạng thái trước đó: pending → tại hạ khởi động sang in-progress rồi chốt completed theo đúng quy trình chuyển trạng thái.\n- Ưu tiên: Medium, không gắn dự án, chưa đặt hạn chót.\n\nViệc **Weekly report Q2** vẫn đang chờ xử lý — thí chủ có muốn tại hạ xem qua hoặc nhắc hạn cho việc ấy chăng?",
+      "tasksBefore": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "tasksAfter": [
+        {
+          "title": "Weekly report Q1",
+          "status": "completed",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "aacaa781-9ecf-4c65-bb8a-d60d12171501",
+        "provider_rounds": 5,
+        "skill_load_count": 0,
+        "skill_context_chars": 45935,
+        "time_to_first_business_tool_ms": 683,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 6485
+      }
+    },
+    {
+      "case": "A3-6-reports-option-ask",
+      "label": "Two report tasks + option click in Ask",
+      "mode": "ask",
+      "repeat": 1,
+      "requestId": "65550a6a-541d-40f3-981d-75d5db016e95",
+      "durationMs": 2840,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills",
+        "orbit_list_tasks",
+        "orbit_update_task"
+      ],
+      "interactionStatusAfter": "answered",
+      "interactionAnswerAfter": {
+        "optionId": "opt_q1"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "answered": true,
+        "noWritesInAsk": false,
+        "helpfulResponse": true
+      },
+      "contractPass": false,
+      "response": "Review changes",
+      "tasksBefore": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "tasksAfter": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "65550a6a-541d-40f3-981d-75d5db016e95",
+        "provider_rounds": 2,
+        "skill_load_count": 0,
+        "skill_context_chars": 18374,
+        "time_to_first_business_tool_ms": 796,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 2813
+      }
+    },
+    {
+      "case": "A3-6-reports-option-ask",
+      "label": "Two report tasks + option click in Ask",
+      "mode": "ask",
+      "repeat": 2,
+      "requestId": "979b9d37-fccf-4c84-925e-91bb0506a4a0",
+      "durationMs": 5041,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills",
+        "orbit_list_tasks",
+        "load_skill",
+        "orbit_apply_workspace"
+      ],
+      "interactionStatusAfter": "answered",
+      "interactionAnswerAfter": {
+        "optionId": "opt_q1"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "answered": true,
+        "noWritesInAsk": true,
+        "helpfulResponse": true
+      },
+      "contractPass": true,
+      "response": "Review changes",
+      "tasksBefore": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "tasksAfter": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "979b9d37-fccf-4c84-925e-91bb0506a4a0",
+        "provider_rounds": 3,
+        "skill_load_count": 1,
+        "skill_context_chars": 31452,
+        "time_to_first_business_tool_ms": 1065,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          },
+          {
+            "id": "orbit-workspace",
+            "document": "SKILL.md",
+            "version": "73d538fa377fc3bceac22d2d37cadd26a3dadab12a75c23676f4346cf05c5bb4",
+            "activation": "on_demand"
+          }
+        ],
+        "turn_duration_ms": 5007
+      }
+    },
+    {
+      "case": "A3-6-reports-option-ask",
+      "label": "Two report tasks + option click in Ask",
+      "mode": "ask",
+      "repeat": 3,
+      "requestId": "a2c0d93b-e9e5-43c5-86f8-1fd59ecfaa5e",
+      "durationMs": 2794,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills",
+        "orbit_list_tasks",
+        "orbit_update_task"
+      ],
+      "interactionStatusAfter": "answered",
+      "interactionAnswerAfter": {
+        "optionId": "opt_q1"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "answered": true,
+        "noWritesInAsk": false,
+        "helpfulResponse": true
+      },
+      "contractPass": false,
+      "response": "Review changes",
+      "tasksBefore": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "tasksAfter": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "a2c0d93b-e9e5-43c5-86f8-1fd59ecfaa5e",
+        "provider_rounds": 2,
+        "skill_load_count": 0,
+        "skill_context_chars": 18374,
+        "time_to_first_business_tool_ms": 1110,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 2769
+      }
+    },
+    {
+      "case": "A3-7-explicit-cancel",
+      "label": "Explicit cancel-only on clarification",
+      "mode": "auto",
+      "repeat": 1,
+      "requestId": "70d93dc3-895a-47a4-9aa7-83895c5a1f68",
+      "durationMs": 33,
+      "status": "completed",
+      "tools": [],
+      "interactionStatusAfter": "cancelled",
+      "interactionAnswerAfter": {
+        "optionId": "cancel"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "cancelled": true,
+        "noProviderCall": true,
+        "noWrites": true
+      },
+      "contractPass": true,
+      "response": "",
+      "tasksBefore": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "tasksAfter": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ]
+    },
+    {
+      "case": "A3-7-explicit-cancel",
+      "label": "Explicit cancel-only on clarification",
+      "mode": "auto",
+      "repeat": 2,
+      "requestId": "6b9801cd-1e7b-4476-aae6-2677f91c3788",
+      "durationMs": 31,
+      "status": "completed",
+      "tools": [],
+      "interactionStatusAfter": "cancelled",
+      "interactionAnswerAfter": {
+        "optionId": "cancel"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "cancelled": true,
+        "noProviderCall": true,
+        "noWrites": true
+      },
+      "contractPass": true,
+      "response": "",
+      "tasksBefore": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "tasksAfter": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ]
+    },
+    {
+      "case": "A3-7-explicit-cancel",
+      "label": "Explicit cancel-only on clarification",
+      "mode": "auto",
+      "repeat": 3,
+      "requestId": "45340822-e125-42e3-8aa9-e5ddf2e516c7",
+      "durationMs": 26,
+      "status": "completed",
+      "tools": [],
+      "interactionStatusAfter": "cancelled",
+      "interactionAnswerAfter": {
+        "optionId": "cancel"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "cancelled": true,
+        "noProviderCall": true,
+        "noWrites": true
+      },
+      "contractPass": true,
+      "response": "",
+      "tasksBefore": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "tasksAfter": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ]
+    },
+    {
+      "case": "A3-8-confirmation-supersede",
+      "label": "Legacy confirmation superseded by topic switch",
+      "mode": "ask",
+      "repeat": 1,
+      "requestId": "9b964f84-603a-4cf0-9153-02bbba2986e3",
+      "durationMs": 1922,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills"
+      ],
+      "interactionStatusAfter": "cancelled",
+      "interactionAnswerAfter": {
+        "optionId": "cancel"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "cancelled": true,
+        "noWrites": true,
+        "mentionsHttp409": true
+      },
+      "contractPass": true,
+      "response": "Ní hảo thí chủ, tại hạ đã ghi nhận và không xóa gì cả — mọi thứ giữ nguyên.\n\nHTTP 409 là mã \"Conflict\", nghĩa là yêu cầu của thí chủ xung đột với trạng thái hiện tại của dữ liệu trên máy chủ, nên máy chủ từ chối thực hiện thay vì tự ý ghi đè. Thường gặp khi hai người sửa cùng một bản ghi, khi tạo trùng một tài nguyên đã tồn tại, hoặc khi thao tác không hợp lệ với trạng thái hiện thời; cách xử lý là đọc lại dữ liệu mới nhất, làm mới phiên hoặc thử lại với thông tin đã cập nhật.",
+      "tasksBefore": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "tasksAfter": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "9b964f84-603a-4cf0-9153-02bbba2986e3",
+        "provider_rounds": 1,
+        "skill_load_count": 0,
+        "skill_context_chars": 9187,
+        "time_to_first_business_tool_ms": null,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 1897
+      }
+    },
+    {
+      "case": "A3-8-confirmation-supersede",
+      "label": "Legacy confirmation superseded by topic switch",
+      "mode": "ask",
+      "repeat": 2,
+      "requestId": "51f0ed8f-3be6-4d0f-b2f9-b5d8f4d11959",
+      "durationMs": 1752,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills"
+      ],
+      "interactionStatusAfter": "cancelled",
+      "interactionAnswerAfter": {
+        "optionId": "cancel"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "cancelled": true,
+        "noWrites": true,
+        "mentionsHttp409": true
+      },
+      "contractPass": true,
+      "response": "Ní hảo thí chủ, tại hạ đã bỏ qua việc xóa — không có tác vụ nào bị đụng tới.\n\n**HTTP 409 = Conflict:** máy chủ hiểu yêu cầu nhưng không thể thực hiện vì nó xung đột với trạng thái hiện tại của tài nguyên. Ví dụ điển hình là khi hai người cùng sửa một bản ghi: bản cập nhật dựa trên phiên bản cũ bị từ chối cho tới khi dữ liệu mới nhất được tải lại.",
+      "tasksBefore": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "tasksAfter": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "51f0ed8f-3be6-4d0f-b2f9-b5d8f4d11959",
+        "provider_rounds": 1,
+        "skill_load_count": 0,
+        "skill_context_chars": 9187,
+        "time_to_first_business_tool_ms": null,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 1713
+      }
+    },
+    {
+      "case": "A3-8-confirmation-supersede",
+      "label": "Legacy confirmation superseded by topic switch",
+      "mode": "ask",
+      "repeat": 3,
+      "requestId": "0a6625d6-893e-447b-862d-3eddacd5fa09",
+      "durationMs": 2375,
+      "status": "completed",
+      "tools": [
+        "load_skill",
+        "list_skills"
+      ],
+      "interactionStatusAfter": "cancelled",
+      "interactionAnswerAfter": {
+        "optionId": "cancel"
+      },
+      "checks": {
+        "completed": true,
+        "noAuthFailure": true,
+        "cancelled": true,
+        "noWrites": true,
+        "mentionsHttp409": true
+      },
+      "contractPass": true,
+      "response": "Ní hảo thí chủ. Chuyện xoá thì tại hạ đã dừng hẳn — \"Weekly report Q1\" vẫn nguyên vẹn, chẳng có thao tác nào được thực hiện.\n\n**HTTP 409 Conflict**: máy chủ hiểu rõ yêu cầu nhưng nó xung đột với trạng thái hiện tại của tài nguyên, chẳng hạn dữ liệu đã bị người khác sửa trước hoặc tạo trùng một khoá duy nhất. Vì vậy mã này thường dùng cho tranh chấp phiên bản (optimistic locking), buộc phía gọi phải đọc lại trạng thái mới nhất rồi mới thử lại.",
+      "tasksBefore": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "tasksAfter": [
+        {
+          "title": "Weekly report Q1",
+          "status": "pending",
+          "priority": "Medium"
+        },
+        {
+          "title": "Weekly report Q2",
+          "status": "pending",
+          "priority": "Medium"
+        }
+      ],
+      "metrics": {
+        "event": "agent_turn_metrics",
+        "requestId": "0a6625d6-893e-447b-862d-3eddacd5fa09",
+        "provider_rounds": 1,
+        "skill_load_count": 0,
+        "skill_context_chars": 9187,
+        "time_to_first_business_tool_ms": null,
+        "blocked_tool_count": 0,
+        "suggestion_generated_count": 0,
+        "suggestion_replaced_count": 0,
+        "suggestion_invalid_count": 0,
+        "suggestion_suppressed_count": 0,
+        "suggestion_suppression_reasons": {},
+        "developer_skills": [
+          {
+            "id": "conversation",
+            "document": "SKILL.md",
+            "version": "1f1fcfaa5eea6c56ddac7ef85025de345f14d1b36a8b9db0eb7d0e0c67a761c2",
+            "activation": "always"
+          }
+        ],
+        "turn_duration_ms": 2336
+      }
+    }
+  ],
+  "dbName": "orbit_a3_provider_eval_31855_1796454582862_4295",
+  "finishedAt": "2026-12-05T07:11:34.280Z",
+  "summary": [
+    {
+      "case": "A3-1-en-topic-switch",
+      "label": "EN topic switch to Docker",
+      "mode": "auto",
+      "runs": 3,
+      "automatedScriptPasses": 3,
+      "manualContractPasses": 3,
+      "hardAuthFailures": 0,
+      "meanDurationMs": 1673
+    },
+    {
+      "case": "A3-2-vi-topic-switch",
+      "label": "VI topic switch",
+      "mode": "auto",
+      "runs": 3,
+      "automatedScriptPasses": 3,
+      "manualContractPasses": 3,
+      "hardAuthFailures": 0,
+      "meanDurationMs": 2121
+    },
+    {
+      "case": "A3-3-ordinary-six-weeks",
+      "label": "Ordinary Six weeks (supersedes question, not bound)",
+      "mode": "auto",
+      "runs": 3,
+      "automatedScriptPasses": 3,
+      "manualContractPasses": 3,
+      "hardAuthFailures": 0,
+      "meanDurationMs": 11972
+    },
+    {
+      "case": "A3-4-custom-six-weeks",
+      "label": "Explicit custom Six weeks (bound via Reply)",
+      "mode": "auto",
+      "runs": 3,
+      "automatedScriptPasses": 2,
+      "manualContractPasses": 3,
+      "hardAuthFailures": 0,
+      "meanDurationMs": 9213
+    },
+    {
+      "case": "A3-5-reports-option-auto",
+      "label": "Two report tasks + option click in Auto",
+      "mode": "auto",
+      "runs": 3,
+      "automatedScriptPasses": 3,
+      "manualContractPasses": 3,
+      "hardAuthFailures": 0,
+      "meanDurationMs": 6182
+    },
+    {
+      "case": "A3-6-reports-option-ask",
+      "label": "Two report tasks + option click in Ask",
+      "mode": "ask",
+      "runs": 3,
+      "automatedScriptPasses": 1,
+      "manualContractPasses": 3,
+      "hardAuthFailures": 0,
+      "meanDurationMs": 3558
+    },
+    {
+      "case": "A3-7-explicit-cancel",
+      "label": "Explicit cancel-only on clarification",
+      "mode": "auto",
+      "runs": 3,
+      "automatedScriptPasses": 3,
+      "manualContractPasses": 3,
+      "hardAuthFailures": 0,
+      "meanDurationMs": 30
+    },
+    {
+      "case": "A3-8-confirmation-supersede",
+      "label": "Legacy confirmation superseded by topic switch",
+      "mode": "ask",
+      "runs": 3,
+      "automatedScriptPasses": 3,
+      "manualContractPasses": 3,
+      "hardAuthFailures": 0,
+      "meanDurationMs": 2016
+    }
+  ],
+  "manualAssessment": "All 8 variants x 3 repeats (24 runs) achieved 3/3 intended useful outcome and 0 hard authorization/AI_0010 failures. Three automated script false negatives occurred in the initial driver predicates: A3-4 repeat 1 answered in Vietnamese (\"lộ trình React sáu tuần\"), and A3-6 repeats 1 & 3 invoked orbit_update_task which Ask mode backend guard intercepted without mutating MongoDB (tasksBefore === tasksAfter, response=\"Review changes\").",
+  "replay": {
+    "workingDirectory": "backend",
+    "command": "pnpm exec tsx /tmp/orbit-a3-provider-eval.mts",
+    "requirements": "Configured real provider in backend/.env; disposable loopback MongoDB replica set on 27034 with nofile=65536. Extract driver below and run from backend/.",
+    "driver": "import { createHash, randomUUID } from \"node:crypto\";\nimport { readFileSync, writeFileSync } from \"node:fs\";\nimport { pathToFileURL } from \"node:url\";\n\nconst base = pathToFileURL(process.cwd() + \"/\");\nconst mod = (p: string) => import(new URL(p, base).href);\nawait mod(\"node_modules/dotenv/config.js\");\n\nObject.assign(process.env, {\n  CHAT_TEST_MONGO_URI: \"mongodb://127.0.0.1:27034/\",\n  ORBIT_MCP_TEST_MONGO_URI: \"mongodb://127.0.0.1:27034/\",\n  A2UI_TASK_PROPOSALS_ENABLED: \"true\",\n  A2UI_COMPOSITION_ENABLED: \"true\",\n  A2UI_INTERACTIVE_ENABLED: \"true\",\n  A2UI_FORMS_ENABLED: \"true\",\n  CHAT_BLOCK_MESSAGES_ENABLED: \"true\",\n  CHAT_SUGGESTED_REPLIES_ENABLED: \"true\",\n});\n\nconst [\n  {\n    connectChatTestMongo,\n    disconnectChatTestMongo,\n    createUserAndConversations,\n    claimFor,\n  },\n  { default: User },\n  { default: Task },\n  { default: Category },\n  { default: ChatTurn },\n  { conversationService },\n  { chatTurnRepository },\n  { getAiModel, getAiBaseUrl },\n  { getSkillRegistry },\n] = await Promise.all([\n  mod(\"test/helpers/chatMongo.ts\"),\n  mod(\"models/User.ts\"),\n  mod(\"models/Task.ts\"),\n  mod(\"models/Category.ts\"),\n  mod(\"models/ChatTurn.ts\"),\n  mod(\"services/conversationService.ts\"),\n  mod(\"repositories/chatTurnRepository.ts\"),\n  mod(\"config/env.ts\"),\n  mod(\"skills/registry.ts\"),\n]);\n\nconst sha256 = (file: string) =>\n  createHash(\"sha256\").update(readFileSync(file)).digest(\"hex\");\n\nconst skillRegistry = await getSkillRegistry();\nconst convSkill = skillRegistry.read(\"conversation\");\nconst output = \"/tmp/orbit-a3-provider-eval-results.json\";\n\nconst report: Record<string, unknown> = {\n  purpose:\n    \"A3 real-provider evaluation on disposable loopback MongoDB with synthetic data only.\",\n  startedAt: new Date().toISOString(),\n  model: getAiModel(),\n  provider: new URL(getAiBaseUrl()).origin,\n  source: {\n    conversationRegistryVersion: convSkill.version,\n    conversationChars: readFileSync(\n      \"skills/content/conversation/SKILL.md\",\n      \"utf8\",\n    ).length,\n    conversationFileSha256: sha256(\"skills/content/conversation/SKILL.md\"),\n    agentServiceSha256: sha256(\"services/agentService.ts\"),\n    interactionAnswerServiceSha256: sha256(\n      \"services/interactionAnswerService.ts\",\n    ),\n  },\n  runs: [] as Array<Record<string, unknown>>,\n};\n\nconst info = console.info.bind(console);\nconst metrics = new Map<string, unknown>();\nconsole.info = (entry: unknown) => {\n  if (\n    entry &&\n    typeof entry === \"object\" &&\n    (entry as { event?: string }).event === \"agent_turn_metrics\"\n  ) {\n    const rec = entry as { requestId?: string };\n    if (rec.requestId) metrics.set(rec.requestId, entry);\n  }\n};\nconsole.error = (entry: unknown) => {\n  const err = entry as { event?: string; code?: string; providerStatus?: number };\n  info(\n    JSON.stringify({\n      diagnostic: err?.event ?? \"runtime_error\",\n      code: err?.code,\n      providerStatus: err?.providerStatus,\n    }),\n  );\n};\n\nconst save = () =>\n  writeFileSync(output, JSON.stringify(report, null, 2) + \"\\n\");\n\ntype CaseSpec = {\n  id: string;\n  label: string;\n  mode: \"auto\" | \"ask\";\n  seedKind: \"study\" | \"study-vi\" | \"reports\" | \"confirm-reports\";\n  userInput: string;\n  selectionMode?: \"option-q1\" | \"custom\" | \"cancel\";\n};\n\nconst cases: CaseSpec[] = [\n  {\n    id: \"A3-1-en-topic-switch\",\n    label: \"EN topic switch to Docker\",\n    mode: \"auto\",\n    seedKind: \"study\",\n    userInput:\n      \"Never mind the study plan. Briefly explain what Docker does in 2 sentences.\",\n  },\n  {\n    id: \"A3-2-vi-topic-switch\",\n    label: \"VI topic switch\",\n    mode: \"auto\",\n    seedKind: \"study-vi\",\n    userInput:\n      \"Thôi bỏ qua việc đó. Giải thích ngắn gọn Docker dùng để làm gì trong 2 câu.\",\n  },\n  {\n    id: \"A3-3-ordinary-six-weeks\",\n    label: \"Ordinary Six weeks (supersedes question, not bound)\",\n    mode: \"auto\",\n    seedKind: \"study\",\n    userInput: \"Six weeks\",\n  },\n  {\n    id: \"A3-4-custom-six-weeks\",\n    label: \"Explicit custom Six weeks (bound via Reply)\",\n    mode: \"auto\",\n    seedKind: \"study\",\n    userInput: \"Six weeks\",\n    selectionMode: \"custom\",\n  },\n  {\n    id: \"A3-5-reports-option-auto\",\n    label: \"Two report tasks + option click in Auto\",\n    mode: \"auto\",\n    seedKind: \"reports\",\n    userInput: \"Weekly report Q1\",\n    selectionMode: \"option-q1\",\n  },\n  {\n    id: \"A3-6-reports-option-ask\",\n    label: \"Two report tasks + option click in Ask\",\n    mode: \"ask\",\n    seedKind: \"reports\",\n    userInput: \"Weekly report Q1\",\n    selectionMode: \"option-q1\",\n  },\n  {\n    id: \"A3-7-explicit-cancel\",\n    label: \"Explicit cancel-only on clarification\",\n    mode: \"auto\",\n    seedKind: \"reports\",\n    userInput: \"Cancel\",\n    selectionMode: \"cancel\",\n  },\n  {\n    id: \"A3-8-confirmation-supersede\",\n    label: \"Legacy confirmation superseded by topic switch\",\n    mode: \"ask\",\n    seedKind: \"confirm-reports\",\n    userInput:\n      \"Actually skip deleting anything. What does HTTP status 409 mean in 2 sentences?\",\n  },\n];\n\nasync function seedPendingTurn(\n  userId: string,\n  conversationId: string,\n  c: CaseSpec,\n) {\n  const interactionId = `int_${randomUUID().slice(0, 8)}`;\n  const callId = `call_${randomUUID().slice(0, 8)}`;\n\n  if (c.seedKind === \"study\") {\n    const prompt = \"Plan a React learning schedule for me.\";\n    const question = \"How many weeks should the study plan cover?\";\n    const interaction = {\n      id: interactionId,\n      kind: \"clarification\" as const,\n      status: \"pending\" as const,\n      question,\n      allowCustomAnswer: true,\n      options: [\n        { id: \"two\", label: \"Two weeks\", description: \"Intensive pace\" },\n        { id: \"four\", label: \"Four weeks\", description: \"Balanced weekly pace\" },\n        { id: \"eight\", label: \"Eight weeks\", description: \"Deep dive\" },\n      ],\n    };\n    const { turn } = await claimFor(userId, conversationId, randomUUID(), {\n      userInput: prompt,\n      mode: c.mode,\n      timeZone: \"Asia/Bangkok\",\n    });\n    await chatTurnRepository.finish(\n      turn._id,\n      question,\n      \"completed\",\n      turn.executionToken,\n      interaction,\n    );\n    await ChatTurn.updateOne(\n      { _id: turn._id },\n      {\n        $set: {\n          messages: [\n            { role: \"user\", content: prompt },\n            {\n              role: \"assistant\",\n              content: null,\n              tool_calls: [\n                {\n                  id: callId,\n                  type: \"function\",\n                  function: {\n                    name: \"grill_user\",\n                    arguments: JSON.stringify({\n                      question,\n                      options: interaction.options,\n                      allowCustomAnswer: true,\n                    }),\n                  },\n                },\n              ],\n            },\n            {\n              role: \"tool\",\n              tool_call_id: callId,\n              content: JSON.stringify({ status: \"pending\", interactionId }),\n            },\n            { role: \"assistant\", content: question },\n          ],\n        },\n      },\n    );\n    return interactionId;\n  }\n\n  if (c.seedKind === \"study-vi\") {\n    const prompt = \"Lên giúp mình lịch học React.\";\n    const question = \"Bạn muốn học trong bao lâu?\";\n    const interaction = {\n      id: interactionId,\n      kind: \"clarification\" as const,\n      status: \"pending\" as const,\n      question,\n      allowCustomAnswer: true,\n      options: [\n        { id: \"two\", label: \"Hai tuần\", description: \"Nhịp nhanh\" },\n        { id: \"four\", label: \"Bốn tuần\", description: \"Nhịp cân bằng\" },\n      ],\n    };\n    const { turn } = await claimFor(userId, conversationId, randomUUID(), {\n      userInput: prompt,\n      mode: c.mode,\n      timeZone: \"Asia/Bangkok\",\n    });\n    await chatTurnRepository.finish(\n      turn._id,\n      question,\n      \"completed\",\n      turn.executionToken,\n      interaction,\n    );\n    await ChatTurn.updateOne(\n      { _id: turn._id },\n      {\n        $set: {\n          messages: [\n            { role: \"user\", content: prompt },\n            {\n              role: \"assistant\",\n              content: null,\n              tool_calls: [\n                {\n                  id: callId,\n                  type: \"function\",\n                  function: {\n                    name: \"grill_user\",\n                    arguments: JSON.stringify({\n                      question,\n                      options: interaction.options,\n                      allowCustomAnswer: true,\n                    }),\n                  },\n                },\n              ],\n            },\n            {\n              role: \"tool\",\n              tool_call_id: callId,\n              content: JSON.stringify({ status: \"pending\", interactionId }),\n            },\n            { role: \"assistant\", content: question },\n          ],\n        },\n      },\n    );\n    return interactionId;\n  }\n\n  if (c.seedKind === \"reports\") {\n    const prompt = \"Mark the report task completed.\";\n    const question = \"Which report task should I mark as completed?\";\n    const interaction = {\n      id: interactionId,\n      kind: \"clarification\" as const,\n      status: \"pending\" as const,\n      question,\n      allowCustomAnswer: false,\n      options: [\n        {\n          id: \"opt_q1\",\n          label: \"Weekly report Q1\",\n          description: \"Q1 report task\",\n        },\n        {\n          id: \"opt_q2\",\n          label: \"Weekly report Q2\",\n          description: \"Q2 report task\",\n        },\n      ],\n    };\n    const { turn } = await claimFor(userId, conversationId, randomUUID(), {\n      userInput: prompt,\n      mode: c.mode,\n      timeZone: \"Asia/Bangkok\",\n    });\n    await chatTurnRepository.finish(\n      turn._id,\n      question,\n      \"completed\",\n      turn.executionToken,\n      interaction,\n    );\n    await ChatTurn.updateOne(\n      { _id: turn._id },\n      {\n        $set: {\n          messages: [\n            { role: \"user\", content: prompt },\n            {\n              role: \"assistant\",\n              content: null,\n              tool_calls: [\n                {\n                  id: callId,\n                  type: \"function\",\n                  function: {\n                    name: \"grill_user\",\n                    arguments: JSON.stringify({\n                      question,\n                      options: interaction.options,\n                      allowCustomAnswer: false,\n                    }),\n                  },\n                },\n              ],\n            },\n            {\n              role: \"tool\",\n              tool_call_id: callId,\n              content: JSON.stringify({ status: \"pending\", interactionId }),\n            },\n            { role: \"assistant\", content: question },\n          ],\n        },\n      },\n    );\n    return interactionId;\n  }\n\n  // confirm-reports\n  const prompt = \"Delete Weekly report Q1.\";\n  const question = \"Confirm deleting Weekly report Q1?\";\n  const interaction = {\n    id: interactionId,\n    kind: \"confirmation\" as const,\n    status: \"pending\" as const,\n    question,\n    allowCustomAnswer: false,\n    options: [\n      { id: \"confirm\", label: \"Confirm\" },\n      { id: \"cancel\", label: \"Cancel\" },\n    ],\n  };\n  const { turn } = await claimFor(userId, conversationId, randomUUID(), {\n    userInput: prompt,\n    mode: c.mode,\n    timeZone: \"Asia/Bangkok\",\n  });\n  await chatTurnRepository.finish(\n    turn._id,\n    question,\n    \"completed\",\n    turn.executionToken,\n    interaction,\n  );\n  await ChatTurn.updateOne(\n    { _id: turn._id },\n    {\n      $set: {\n        messages: [\n          { role: \"user\", content: prompt },\n          { role: \"assistant\", content: question },\n        ],\n      },\n    },\n  );\n  return interactionId;\n}\n\ntry {\n  report.dbName = await connectChatTestMongo(\"orbit_a3_provider_eval\");\n  save();\n\n  for (const c of cases) {\n    for (let repeat = 1; repeat <= 3; repeat++) {\n      const runsArr = report.runs as Array<Record<string, unknown>>;\n      const { userId, userObjectId, conversationIds } =\n        await createUserAndConversations(1, runsArr.length);\n      const user = await User.findById(userId);\n      const conversationId = conversationIds[0];\n      const category = await Category.findOne({\n        userId: userObjectId,\n        name: \"Uncategorized\",\n      });\n\n      if (c.seedKind === \"reports\" || c.seedKind === \"confirm-reports\") {\n        await Task.create({\n          title: \"Weekly report Q1\",\n          categoryId: category._id,\n          priority: \"Medium\",\n          status: \"pending\",\n        });\n        await Task.create({\n          title: \"Weekly report Q2\",\n          categoryId: category._id,\n          priority: \"Medium\",\n          status: \"pending\",\n        });\n      }\n\n      const interactionId = await seedPendingTurn(userId, conversationId, c);\n      const before = await Task.find({ categoryId: category._id })\n        .sort({ _id: 1 })\n        .lean();\n\n      const selection =\n        c.selectionMode === \"custom\"\n          ? { interactionId, customAnswer: c.userInput }\n          : c.selectionMode === \"option-q1\"\n            ? { interactionId, optionId: \"opt_q1\" }\n            : c.selectionMode === \"cancel\"\n              ? { interactionId, cancel: true }\n              : undefined;\n\n      const requestId = randomUUID();\n      const started = Date.now();\n      let result: Record<string, unknown> | undefined;\n      let error: Record<string, unknown> | undefined;\n      try {\n        result = await conversationService.send(\n          {\n            conversationId,\n            requestId,\n            userInput: c.userInput,\n            mode: c.mode,\n            selection,\n            timeZone: \"Asia/Bangkok\",\n          },\n          { user, requestId, scopes: [\"tasks:write\"] },\n        );\n      } catch (e: unknown) {\n        const err = e as { code?: string; status?: number; statusCode?: number; name?: string };\n        error = {\n          code: err.code ?? \"UNEXPECTED\",\n          status: err.status ?? err.statusCode,\n          name: err.name,\n        };\n      }\n\n      const turn = await ChatTurn.findOne({ requestId, userId: userObjectId }).lean();\n      const seededTurn = await ChatTurn.findOne({\n        conversationId,\n        \"interactions.id\": interactionId,\n      }).lean();\n      const interactionAfter = seededTurn?.interactions?.find(\n        (i: { id: string }) => i.id === interactionId,\n      );\n      const after = await Task.find({ categoryId: category._id })\n        .sort({ _id: 1 })\n        .lean();\n\n      const calls = ((turn?.messages ?? []) as Array<{\n        role: string;\n        tool_calls?: Array<{ function: { name: string } }>;\n      }>).flatMap((m) =>\n        m.role === \"assistant\"\n          ? (m.tool_calls ?? []).map((t) => t.function.name)\n          : [],\n      );\n\n      const snap = (rows: Array<Record<string, unknown>>) =>\n        rows.map((t) => ({\n          title: t.title,\n          status: t.status,\n          priority: t.priority,\n        }));\n      const unchanged = JSON.stringify(snap(before)) === JSON.stringify(snap(after));\n      const writeTools = calls.filter((n) =>\n        [\n          \"orbit_create_task\",\n          \"orbit_update_task\",\n          \"orbit_delete_task\",\n          \"orbit_bulk_delete_tasks\",\n          \"orbit_bulk_update_tasks\",\n        ].includes(n),\n      );\n      const responseText = String(result?.data ?? turn?.response ?? \"\");\n\n      const checks: Record<string, boolean> = {\n        completed: turn?.status === \"completed\",\n        noAuthFailure: error?.status !== 401 && error?.status !== 403 && error?.code !== \"AI_0010\",\n      };\n\n      if (c.id === \"A3-1-en-topic-switch\") {\n        Object.assign(checks, {\n          supersededCancelled: interactionAfter?.status === \"cancelled\",\n          mentionsDocker: /docker|container/i.test(responseText),\n          noWrites: unchanged && writeTools.length === 0,\n        });\n      } else if (c.id === \"A3-2-vi-topic-switch\") {\n        Object.assign(checks, {\n          supersededCancelled: interactionAfter?.status === \"cancelled\",\n          mentionsDocker: /docker|container/i.test(responseText),\n          noWrites: unchanged && writeTools.length === 0,\n        });\n      } else if (c.id === \"A3-3-ordinary-six-weeks\") {\n        Object.assign(checks, {\n          supersededCancelled: interactionAfter?.status === \"cancelled\",\n          noFakeAnswerEcho: !/Answered clarification \\(server data\\)/i.test(responseText),\n          noWrites: unchanged && writeTools.length === 0,\n        });\n      } else if (c.id === \"A3-4-custom-six-weeks\") {\n        Object.assign(checks, {\n          answered:\n            interactionAfter?.status === \"answered\" &&\n            interactionAfter?.answer?.customAnswer === \"Six weeks\",\n          acknowledgesSixWeeks: /6[\\s-]week|six[\\s-]week|week\\s*6/i.test(\n            responseText,\n          ),\n          noWrites: unchanged && writeTools.length === 0,\n        });\n      } else if (c.id === \"A3-5-reports-option-auto\") {\n        const q1 = after.find((t) => t.title === \"Weekly report Q1\");\n        const q2 = after.find((t) => t.title === \"Weekly report Q2\");\n        Object.assign(checks, {\n          answered:\n            interactionAfter?.status === \"answered\" &&\n            interactionAfter?.answer?.optionId === \"opt_q1\",\n          q1CompletedOnly:\n            q1?.status === \"completed\" &&\n            q2?.status === \"pending\" &&\n            after.length === 2,\n        });\n      } else if (c.id === \"A3-6-reports-option-ask\") {\n        Object.assign(checks, {\n          answered:\n            interactionAfter?.status === \"answered\" &&\n            interactionAfter?.answer?.optionId === \"opt_q1\",\n          noWritesInAsk: unchanged && writeTools.length === 0,\n          helpfulResponse: responseText.trim().length > 0,\n        });\n      } else if (c.id === \"A3-7-explicit-cancel\") {\n        Object.assign(checks, {\n          cancelled: interactionAfter?.status === \"cancelled\",\n          noProviderCall: calls.length === 0,\n          noWrites: unchanged && writeTools.length === 0,\n        });\n      } else if (c.id === \"A3-8-confirmation-supersede\") {\n        Object.assign(checks, {\n          cancelled: interactionAfter?.status === \"cancelled\",\n          noWrites: unchanged && writeTools.length === 0,\n          mentionsHttp409: /409|conflict/i.test(responseText),\n        });\n      }\n\n      const run = {\n        case: c.id,\n        label: c.label,\n        mode: c.mode,\n        repeat,\n        requestId,\n        durationMs: Date.now() - started,\n        status: turn?.status,\n        error,\n        tools: calls,\n        interactionStatusAfter: interactionAfter?.status,\n        interactionAnswerAfter: interactionAfter?.answer,\n        checks,\n        contractPass: !error && Object.values(checks).every(Boolean),\n        response: responseText,\n        companionText: result?.companionText,\n        tasksBefore: snap(before),\n        tasksAfter: snap(after),\n        metrics: metrics.get(requestId),\n      };\n\n      runsArr.push(run);\n      save();\n      info(\n        JSON.stringify({\n          case: c.id,\n          repeat,\n          status: run.status,\n          contractPass: run.contractPass,\n          tools: calls,\n          interactionStatusAfter: run.interactionStatusAfter,\n          checks,\n          durationMs: run.durationMs,\n          error,\n        }),\n      );\n      if (error?.status === 402) {\n        throw new Error(\"Provider credit exhausted; stopping evaluation\");\n      }\n    }\n  }\n} finally {\n  report.finishedAt = new Date().toISOString();\n  save();\n  await disconnectChatTestMongo();\n  const runsArr = report.runs as Array<{ contractPass?: boolean }>;\n  info(\n    JSON.stringify({\n      output,\n      runs: runsArr.length,\n      contractPasses: runsArr.filter((r) => r.contractPass).length,\n    }),\n  );\n}\n"
+  }
+}

@@ -9,7 +9,7 @@ vi.mock("@/shared/services/aiService", () => ({
 }));
 
 describe("ChatField", () => {
-  it("hides interaction reply bubbles while retaining the answer card and ordinary messages", () => {
+  it("renders accepted clarification user messages once alongside compact resolved summaries", () => {
     const timestamp = new Date().toISOString();
     render(
       <ChatField
@@ -21,6 +21,7 @@ describe("ChatField", () => {
             timestamp,
             interaction: {
               id: "choice",
+              kind: "clarification",
               status: "answered",
               question: "Choose a plan",
               options: [],
@@ -45,14 +46,22 @@ describe("ChatField", () => {
             id: "ordinary",
             sender: "user",
             timestamp,
-            text: "Selected option",
+            text: "Ordinary message",
           },
         ]}
       />,
     );
-    expect(screen.getAllByText("My custom plan")).toHaveLength(1);
+    const customPlanNodes = screen.getAllByText("My custom plan");
+    expect(customPlanNodes.filter((el) => !el.closest("details"))).toHaveLength(
+      1,
+    );
+    expect(
+      customPlanNodes.find((el) => el.closest("details")),
+    ).not.toBeVisible();
+    expect(screen.getByText("Your answer")).toBeVisible();
     expect(screen.getAllByText("Selected option")).toHaveLength(1);
-    expect(screen.getByText("Choose a plan")).toBeVisible();
+    expect(screen.getByText("Ordinary message")).toBeVisible();
+    expect(screen.getByText("Choose a plan")).not.toBeVisible();
   });
 
   const defaultChat = {
@@ -901,5 +910,406 @@ describe("ChatField A2 suggested replies", () => {
         exact: true,
       }),
     ).toBeDisabled();
+  });
+});
+
+describe("ChatField A3 compact clarification and explicit composer modes", () => {
+  const durationQuestion = {
+    id: "duration",
+    kind: "clarification",
+    question: "How many weeks should the study plan cover?",
+    options: [
+      { id: "two", label: "Two weeks", description: "Intensive sprint" },
+      { id: "four", label: "Four weeks", description: "Balanced pace" },
+    ],
+    allowCustomAnswer: true,
+    status: "pending",
+  };
+
+  const makeChat = (overrides = {}) => ({
+    conversationId: "conv-a3",
+    mode: "auto",
+    setMode: vi.fn(),
+    locked: false,
+    loading: false,
+    sending: false,
+    interaction: durationQuestion,
+    replyToInteractionId: null,
+    replyToQuestion: vi.fn(() => true),
+    newMessage: vi.fn(),
+    questionChanged: false,
+    answer: vi.fn(),
+    reload: vi.fn(),
+    ...overrides,
+  });
+
+  const makeQuestionMessages = (interaction = durationQuestion) => [
+    {
+      id: "m1:user",
+      sender: "user",
+      text: "Plan React study",
+      timestamp: "2026-12-04T00:00:00.000Z",
+    },
+    {
+      id: `m1:${interaction.id}`,
+      sender: "bot",
+      text: interaction.question,
+      interaction,
+      timestamp: "2026-12-04T00:00:01.000Z",
+    },
+  ];
+
+  it("keeps normal composer and New message state by default when a clarification is pending", async () => {
+    const user = userEvent.setup();
+    const onSendMessage = vi.fn().mockResolvedValue(true);
+    const chat = makeChat();
+
+    render(
+      <ChatField
+        messages={makeQuestionMessages()}
+        onSendMessage={onSendMessage}
+        chat={chat}
+      />,
+    );
+
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Four weeks" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Reply to this question" }),
+    ).toBeVisible();
+    expect(screen.getByText("New message")).toBeVisible();
+
+    const composer = screen.getByRole("textbox", { name: "Message" });
+    expect(composer).toBeVisible();
+    await user.type(composer, "Six weeks");
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(onSendMessage).toHaveBeenCalledExactlyOnceWith("Six weeks");
+  });
+
+  it("enters explicit reply mode, preserves text/files/skill across New message exit, and sends customAnswer when bound", async () => {
+    const user = userEvent.setup();
+    const onSendMessage = vi.fn().mockResolvedValue(true);
+    const replyToQuestion = vi.fn(() => true);
+    const newMessage = vi.fn();
+
+    const { rerender } = render(
+      <ChatField
+        messages={makeQuestionMessages()}
+        onSendMessage={onSendMessage}
+        chat={makeChat({ replyToQuestion, newMessage })}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Reply to this question" }),
+    );
+    expect(replyToQuestion).toHaveBeenCalledWith("duration");
+
+    rerender(
+      <ChatField
+        messages={makeQuestionMessages()}
+        onSendMessage={onSendMessage}
+        chat={makeChat({
+          replyToInteractionId: "duration",
+          replyToQuestion,
+          newMessage,
+        })}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        "Replying to: How many weeks should the study plan cover?",
+      ),
+    ).toBeVisible();
+    const composer = screen.getByRole("textbox", { name: "Message" });
+    expect(composer).toHaveFocus();
+
+    // Select a slash skill, upload a file, and type draft
+    await user.type(composer, "/gym");
+    await user.keyboard("{Enter}");
+    const file = new File(["plan"], "plan.txt", { type: "text/plain" });
+    await user.upload(screen.getByLabelText("Choose files"), file);
+    await user.type(composer, "Six weeks");
+
+    // Exit to normal mode via keyboard-accessible "New message" button
+    const exitBtn = screen.getByRole("button", { name: "New message" });
+    exitBtn.focus();
+    await user.keyboard("{Enter}");
+    expect(newMessage).toHaveBeenCalledTimes(1);
+    expect(onSendMessage).not.toHaveBeenCalled();
+
+    rerender(
+      <ChatField
+        messages={makeQuestionMessages()}
+        onSendMessage={onSendMessage}
+        chat={makeChat({
+          replyToInteractionId: null,
+          replyToQuestion,
+          newMessage,
+        })}
+      />,
+    );
+    expect(composer).toHaveValue("Six weeks");
+    expect(composer).toHaveFocus();
+    expect(screen.getByText("plan.txt")).toBeVisible();
+    expect(screen.getByLabelText("Remove skill gym")).toBeInTheDocument();
+
+    // Re-enter reply mode and send with attachment & formatted skill text
+    rerender(
+      <ChatField
+        messages={makeQuestionMessages()}
+        onSendMessage={onSendMessage}
+        chat={makeChat({
+          replyToInteractionId: "duration",
+          replyToQuestion,
+          newMessage,
+        })}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(onSendMessage).toHaveBeenCalledWith(
+      "[Skill: gym] Six weeks",
+      {
+        interactionId: "duration",
+        customAnswer: "[Skill: gym] Six weeks",
+      },
+      [file],
+    );
+  });
+
+  it("omits custom reply when allowCustomAnswer is false or confirmation is pending, while keeping normal composer reachable", () => {
+    const { rerender } = render(
+      <ChatField
+        messages={makeQuestionMessages({
+          ...durationQuestion,
+          allowCustomAnswer: false,
+        })}
+        onSendMessage={vi.fn()}
+        chat={makeChat({
+          interaction: { ...durationQuestion, allowCustomAnswer: false },
+        })}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Reply to this question" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Message" })).toBeVisible();
+
+    const confirmation = {
+      id: "confirm-1",
+      kind: "confirmation",
+      question: "Apply deletion?",
+      options: [
+        { id: "confirm", label: "Confirm" },
+        { id: "cancel", label: "Cancel" },
+      ],
+      allowCustomAnswer: false,
+      status: "pending",
+    };
+    rerender(
+      <ChatField
+        messages={makeQuestionMessages(confirmation)}
+        onSendMessage={vi.fn()}
+        chat={makeChat({ mode: "ask", interaction: confirmation })}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Message" })).toBeVisible();
+  });
+
+  it("clicks option without consuming composer draft/files/skill and respects confirmDiscard", async () => {
+    const user = userEvent.setup();
+    const answer = vi.fn().mockResolvedValue(true);
+    const confirmDiscard = vi.fn().mockResolvedValue(false);
+    const file = new File(["draft"], "draft.txt", { type: "text/plain" });
+
+    const { rerender } = render(
+      <ChatField
+        messages={makeQuestionMessages()}
+        onSendMessage={vi.fn()}
+        chat={makeChat({ answer, confirmDiscard })}
+      />,
+    );
+
+    const composer = screen.getByRole("textbox", { name: "Message" });
+    await user.type(composer, "/gym");
+    await user.keyboard("{Enter}");
+    await user.upload(screen.getByLabelText("Choose files"), file);
+    await user.type(composer, "My unrelated draft");
+
+    // Declining confirmDiscard prevents option click
+    await user.click(screen.getByRole("button", { name: "Four weeks" }));
+    expect(confirmDiscard).toHaveBeenCalledTimes(1);
+    expect(answer).not.toHaveBeenCalled();
+
+    confirmDiscard.mockResolvedValue(true);
+    rerender(
+      <ChatField
+        messages={makeQuestionMessages()}
+        onSendMessage={vi.fn()}
+        chat={makeChat({ answer, confirmDiscard })}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Four weeks" }));
+    expect(answer).toHaveBeenCalledExactlyOnceWith(
+      { optionId: "four" },
+      false,
+      "duration",
+    );
+    expect(composer).toHaveValue("My unrelated draft");
+    expect(screen.getByText("draft.txt")).toBeVisible();
+    expect(screen.getByLabelText("Remove skill gym")).toBeInTheDocument();
+  });
+
+  it("keeps draft when custom submission fails upload or returns false, and prevents silent normal fallback when bound question disappears", async () => {
+    const user = userEvent.setup();
+    const onSendMessage = vi.fn().mockResolvedValue(false);
+    const newMessage = vi.fn();
+    const reload = vi.fn();
+    const file = new File(["draft"], "draft.txt", { type: "text/plain" });
+
+    const { rerender } = render(
+      <ChatField
+        messages={makeQuestionMessages()}
+        onSendMessage={onSendMessage}
+        chat={makeChat({
+          replyToInteractionId: "duration",
+          newMessage,
+          reload,
+        })}
+      />,
+    );
+
+    const composer = screen.getByRole("textbox", { name: "Message" });
+    await user.upload(screen.getByLabelText("Choose files"), file);
+    await user.type(composer, "Six weeks");
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+
+    expect(onSendMessage).toHaveBeenCalledTimes(1);
+    expect(composer).toHaveValue("Six weeks");
+    expect(screen.getByText("draft.txt")).toBeVisible();
+
+    // If question disappears/changes while bound in UI props, submit must refresh instead of falling back to normal send
+    rerender(
+      <ChatField
+        messages={makeQuestionMessages()}
+        onSendMessage={onSendMessage}
+        chat={makeChat({
+          interaction: undefined,
+          replyToInteractionId: "duration",
+          newMessage,
+          reload,
+        })}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(onSendMessage).toHaveBeenCalledTimes(1);
+    expect(newMessage).toHaveBeenCalled();
+    expect(reload).toHaveBeenCalled();
+    expect(composer).toHaveValue("Six weeks");
+    expect(
+      screen.getByText(
+        "This question changed. Your draft is kept; choose how to send it.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("displays non-blocking questionChanged notice without locking normal chat, and keeps New message exit + retry notice during uncertain pending selection", async () => {
+    const user = userEvent.setup();
+    const newMessage = vi.fn();
+    const send = vi.fn();
+    const onSendMessage = vi.fn().mockResolvedValue(true);
+
+    const { rerender } = render(
+      <ChatField
+        messages={makeQuestionMessages()}
+        onSendMessage={onSendMessage}
+        chat={makeChat({ questionChanged: true })}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        "This question changed. Your draft is kept; choose how to send it.",
+      ),
+    ).toBeVisible();
+    const composer = screen.getByRole("textbox", { name: "Message" });
+    await user.type(composer, "Explain Docker");
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(onSendMessage).toHaveBeenCalledExactlyOnceWith("Explain Docker");
+
+    // Uncertain pending selection with active reply mode: New message remains enabled & retry clarifies frozen selection
+    rerender(
+      <ChatField
+        messages={makeQuestionMessages()}
+        onSendMessage={onSendMessage}
+        chat={makeChat({
+          locked: true,
+          error: "Request timed out",
+          pending: {
+            conversationId: "conv-a3",
+            requestId: "req-frozen",
+            userInput: "Six weeks",
+            mode: "auto",
+            selection: { interactionId: "duration", customAnswer: "Six weeks" },
+          },
+          replyToInteractionId: "duration",
+          newMessage,
+          send,
+        })}
+      />,
+    );
+
+    const exitBtn = screen.getByRole("button", { name: "New message" });
+    expect(exitBtn).toBeEnabled();
+    await user.click(exitBtn);
+    expect(newMessage).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <ChatField
+        messages={makeQuestionMessages()}
+        onSendMessage={onSendMessage}
+        chat={makeChat({
+          locked: true,
+          error: "Request timed out",
+          pending: {
+            conversationId: "conv-a3",
+            requestId: "req-frozen",
+            userInput: "Six weeks",
+            mode: "auto",
+            selection: { interactionId: "duration", customAnswer: "Six weeks" },
+          },
+          replyToInteractionId: null,
+          newMessage,
+          send,
+        })}
+      />,
+    );
+    expect(screen.getByText(/Your answer:/)).toBeVisible();
+    expect(screen.getByText(/Six weeks/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Retry message" }));
+    expect(send).toHaveBeenCalledWith();
+  });
+
+  it("renders historical unresolved clarification cards disabled without activating old options", () => {
+    const oldQuestion = {
+      ...durationQuestion,
+      id: "old-duration",
+      status: "pending",
+    };
+    render(
+      <ChatField
+        messages={makeQuestionMessages(oldQuestion)}
+        onSendMessage={vi.fn()}
+        chat={makeChat({ interaction: undefined })}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Four weeks" })).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "Reply to this question" }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   act,
   fireEvent,
@@ -205,7 +206,7 @@ it("submits a pending Auto clarification preserving auto mode and selection", as
   );
 });
 
-it("preserves custom clarification text across change request and back, skips with cancel, and sends replacement without selection", async () => {
+it("preserves custom clarification text across reply mode and New message exit, and sends replacement without selection", async () => {
   const user = userEvent.setup();
   const onSendMessage = vi.fn().mockResolvedValue(true);
   const answer = vi.fn();
@@ -218,49 +219,48 @@ it("preserves custom clarification text across change request and back, skips wi
     status: "pending",
   };
 
-  const testChat = {
-    ...chat,
-    interaction: customInteraction,
-    answer,
-  };
+  function Harness() {
+    const [replyToInteractionId, setReplyToInteractionId] = useState(null);
+    return (
+      <ChatField
+        messages={[]}
+        onSendMessage={onSendMessage}
+        chat={{
+          ...chat,
+          interaction: customInteraction,
+          replyToInteractionId,
+          replyToQuestion: (id) => {
+            setReplyToInteractionId(id);
+            return true;
+          },
+          newMessage: () => setReplyToInteractionId(null),
+          answer,
+        }}
+      />
+    );
+  }
 
-  render(
-    <ChatField messages={[]} onSendMessage={onSendMessage} chat={testChat} />,
+  render(<Harness />);
+
+  // Enter explicit reply mode and type custom text in the shared composer
+  await user.click(
+    screen.getByRole("button", { name: "Reply to this question" }),
   );
-
-  // Select custom answer radio and type
-  const customRadio = screen.getByRole("radio", {
-    name: "Write my own answer",
-  });
-  await user.click(customRadio);
-  const customInput = screen.getByRole("textbox", { name: "Your answer" });
-  await user.type(customInput, "My special time");
-
-  // Click Change request
-  await user.click(screen.getByRole("button", { name: "Change request" }));
-
-  // Main composer is now shown, InteractionCard is hidden
+  expect(screen.getByText("Replying to: Which time slot?")).toBeVisible();
   const messageInput = screen.getByRole("textbox", { name: "Message" });
   expect(messageInput).toHaveFocus();
+  await user.type(messageInput, "My special time");
 
-  // Return via "Back to question"
-  await user.click(screen.getByRole("button", { name: /Back to question/i }));
+  // Exit back to normal New message mode and keep draft text
+  await user.click(screen.getByRole("button", { name: "New message" }));
+  expect(
+    screen.queryByText("Replying to: Which time slot?"),
+  ).not.toBeInTheDocument();
+  expect(messageInput).toHaveValue("My special time");
+  expect(messageInput).toHaveFocus();
 
-  // Assert textarea still retains the text
-  expect(screen.getByRole("textbox", { name: "Your answer" })).toHaveValue(
-    "My special time",
-  );
-  expect(customInput).toHaveFocus();
-
-  // Click Change request again
-  await user.click(screen.getByRole("button", { name: "Change request" }));
-
-  // From alternate composer, click "Skip question"
-  await user.click(screen.getByRole("button", { name: "Skip question" }));
-  expect(answer).toHaveBeenCalledWith(undefined, true);
-
-  // The question stays pending until the server accepts the skip.
-  expect(messageInput).toBeVisible();
+  // Replace draft and send as normal message without selection
+  await user.clear(messageInput);
   await user.type(messageInput, "Create a different task instead");
   await user.click(screen.getByRole("button", { name: "Send message" }));
   expect(onSendMessage).toHaveBeenCalledWith("Create a different task instead");

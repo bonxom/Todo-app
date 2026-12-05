@@ -597,5 +597,9 @@
   "workspaceGoToStep": "Go to step {{index}}",
   "workspaceSlideNavigation": "Workspace step navigation",
   "suggestedRepliesGroupLabel": "Suggested replies",
-  "suggestedRepliesClearDraftFirst": "Send or clear your current draft before choosing a suggested message."
+  "suggestedRepliesClearDraftFirst": "Send or clear your current draft before choosing a suggested message.",
+  "newMessageMode": "New message",
+  "replyToQuestion": "Reply to this question",
+  "replyingToQuestion": "Replying to: {{question}}",
+  "questionChangedKeepDraft": "This question changed. Your draft is kept; choose how to send it."
 }
