@@ -1,6 +1,7 @@
 import type { AgentActivity } from "./IAgentActivity.js";
 import type { AgentInteraction, AgentMode } from "./IAgent.js";
 import type { SkillReadMetadata } from "./IChatTurn.js";
+import type { SuggestedReplies } from "./ISuggestedReplies.js";
 import type { StoredUiSurface } from "./A2UI/IUiSurface.js";
 import type { UiActionBinding, UiActionOutcome } from "./A2UI/IUiAction.js";
 import type { FormActionBinding } from "./A2UI/IUiForm.js";
@@ -54,6 +55,7 @@ export interface PublicChatResult {
   proposalId?: string;
   reply?: PublicReply;
   resultRef?: TerminalResultRef;
+  suggestedReplies?: SuggestedReplies;
   terminalReason?: string;
 }
 
@@ -141,6 +143,7 @@ export interface TurnOutcome {
   reply?: StoredReply | null;
   replyEmissions?: Record<string, string>;
   proposalId?: string;
+  suggestedReplies?: SuggestedReplies | null;
 }
 
 export interface TurnSnapshot {

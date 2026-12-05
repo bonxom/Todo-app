@@ -1,4 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import ChatRunSlot from "../../models/ChatRunSlot.js";
 import ChatTurn from "../../models/ChatTurn.js";
 import ChatTurnEvent from "../../models/ChatTurnEvent.js";
@@ -27,6 +35,10 @@ describe.skipIf(!hasChatTestMongo())(
     afterAll(async () => {
       _setChatStreamLimitsForTest();
       await disconnectChatTestMongo();
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
     });
 
     it("admits only three concurrent conversations for one user", async () => {
@@ -408,6 +420,82 @@ describe.skipIf(!hasChatTestMongo())(
       expect(
         eventsAfter.filter((e) => e.event === "turn.finished"),
       ).toHaveLength(1);
+    });
+
+    it("keeps max-size Unicode suggestedReplies alongside resultRef under 16 KiB event payload limit", async () => {
+      vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "true");
+      const { userId, conversationIds } = await createUserAndConversations(1);
+      const claim = await claimFor(
+        userId,
+        conversationIds[0],
+        "resultref-max-unicode-req",
+      );
+      const turnId = claim.turn._id;
+      const token = claim.turn.executionToken;
+
+      const maxUnicodeReplies = {
+        version: 1 as const,
+        replies: [
+          { text: "Á".repeat(200) },
+          { text: "Đ".repeat(200) },
+          { text: "Ê".repeat(200) },
+          { text: "Ô".repeat(200) },
+        ],
+      };
+      const largeText = "Nội dung chi tiết rất dài. ".repeat(800);
+
+      const snapshot = await chatStreamRepository.finish(turnId, token, {
+        status: "completed",
+        reply: {
+          version: 1,
+          blocks: [{ id: "big-text", kind: "text", text: largeText }],
+        },
+        suggestedReplies: maxUnicodeReplies,
+        result: {
+          turnId,
+          conversationId: conversationIds[0],
+          status: "completed",
+          mode: "auto",
+          response: largeText,
+        },
+      });
+
+      expect(snapshot.result?.resultRef).toEqual({
+        turnId,
+        replyVersion: 1,
+      });
+      expect(snapshot.result?.suggestedReplies).toEqual(maxUnicodeReplies);
+
+      const events = await chatStreamRepository.readEvents(
+        userId,
+        conversationIds[0],
+        turnId,
+        0,
+        10,
+      );
+      const finishEvent = events.find((e) => e.event === "turn.finished");
+      expect(finishEvent).toBeDefined();
+      expect(
+        Buffer.byteLength(JSON.stringify(finishEvent!.data.payload), "utf8"),
+      ).toBeLessThanOrEqual(16 * 1024);
+      expect(finishEvent!.data.payload).toMatchObject({
+        status: "completed",
+        resultRef: { turnId, replyVersion: 1 },
+        result: {
+          suggestedReplies: maxUnicodeReplies,
+        },
+      });
+
+      const reloaded = await chatStreamRepository.getSnapshot(
+        userId,
+        conversationIds[0],
+        turnId,
+      );
+      expect(reloaded.result?.suggestedReplies).toEqual(maxUnicodeReplies);
+      expect(reloaded.result?.reply?.blocks[0]).toMatchObject({
+        id: "big-text",
+        kind: "text",
+      });
     });
   },
 );

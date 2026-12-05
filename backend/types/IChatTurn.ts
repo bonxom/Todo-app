@@ -13,6 +13,7 @@ import type { ReplyTransferRecord, StoredReply } from "./IReplyBlock.js";
 import type { AgentActivity } from "./IAgentActivity.js";
 import type { ReasoningBlock, ToolProgress } from "./IChatStream.js";
 import type { SkillActivation } from "../skills/types.js";
+import type { SuggestedReplies } from "./ISuggestedReplies.js";
 
 export interface DeveloperSkillUse {
   id: string;
@@ -74,6 +75,7 @@ export interface ChatTurn {
   activities?: AgentActivity[];
   skillsRead?: SkillReadMetadata[];
   developerSkillsUsed?: DeveloperSkillUse[];
+  suggestedReplies?: SuggestedReplies | null;
   timeContext?: AgentTimeContext;
   expiresAt: Date;
   createdAt: Date;

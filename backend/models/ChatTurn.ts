@@ -96,6 +96,19 @@ const schema = new Schema<ChatTurn>(
       ],
       default: [],
     },
+    suggestedReplies: {
+      type: {
+        _id: false,
+        version: { type: Number, enum: [1] },
+        replies: [
+          {
+            _id: false,
+            text: { type: String, maxlength: 200 },
+          },
+        ],
+      },
+      default: null,
+    },
     timeContext: { type: Schema.Types.Mixed },
     expiresAt: { type: Date, required: true },
   },

@@ -6,6 +6,7 @@ import { conversationService } from "../services/conversationService.js";
 import { conversationContextService } from "../services/conversationContextService.js";
 import { aiService } from "../services/aiService.js";
 import { isTaskProposalsEnabled } from "../config/A2UI/a2ui.js";
+import { isSuggestedRepliesEnabled } from "../config/suggestedReplies.js";
 import {
   isBlockMessagesEnabled,
   isProgressiveUiEnabled,
@@ -137,6 +138,7 @@ export const getConversationCapabilities = async (
     blockMessages: isBlockMessagesEnabled(),
     progressiveUi: isProgressiveUiEnabled(),
     surfaceUpdates: isSurfaceUpdatesEnabled(),
+    suggestedReplies: isSuggestedRepliesEnabled(),
     uiActions: [
       ...(interactiveUi ? ["task.complete"] : []),
       ...(uiForms ? ["task.update", "tasks.preview"] : []),

@@ -47,8 +47,8 @@ describe("replyService.hydrateReply", () => {
     ]);
 
     expect(getTurnSpy).toHaveBeenCalledTimes(1);
-    expect(first).toEqual(replyFixture.reply);
-    expect(second).toEqual(replyFixture.reply);
+    expect(first).toEqual({ reply: replyFixture.reply });
+    expect(second).toEqual({ reply: replyFixture.reply });
 
     // Subsequent call within same session uses cached result
     const third = await hydrateReply(
@@ -57,7 +57,7 @@ describe("replyService.hydrateReply", () => {
       1,
     );
     expect(getTurnSpy).toHaveBeenCalledTimes(1);
-    expect(third).toEqual(replyFixture.reply);
+    expect(third).toEqual({ reply: replyFixture.reply });
   });
 
   it("allows retry after a failed snapshot fetch", async () => {
@@ -90,7 +90,7 @@ describe("replyService.hydrateReply", () => {
       1,
     );
     expect(getTurnSpy).toHaveBeenCalledTimes(2);
-    expect(retried).toEqual(replyFixture.reply);
+    expect(retried).toEqual({ reply: replyFixture.reply });
   });
 
   it("ignores responses when account sessionRevision changes before resolution", async () => {
@@ -127,5 +127,101 @@ describe("replyService.hydrateReply", () => {
     });
 
     await expect(pending).rejects.toThrow(/session/i);
+  });
+
+  it("hydrates valid suggestedReplies alongside reply or metadata-only snapshots and omits malformed suggestions", async () => {
+    const getTurnSpy = vi
+      .spyOn(chatStreamService, "getTurn")
+      .mockResolvedValueOnce({
+        turnId: replyFixture.turnId,
+        conversationId: replyFixture.conversationId,
+        requestId: "req-sr-1",
+        status: "completed",
+        lastEventSeq: 5,
+        toolProgress: [],
+        deadlineAt: new Date().toISOString(),
+        result: {
+          success: true,
+          message: "ok",
+          data: "Overview",
+          reply: replyFixture.reply,
+          suggestedReplies: {
+            version: 1,
+            replies: [{ text: "Compare Redis and MongoDB" }],
+          },
+        },
+      })
+      .mockResolvedValueOnce({
+        turnId: "turn-meta-only",
+        conversationId: replyFixture.conversationId,
+        requestId: "req-sr-2",
+        status: "completed",
+        lastEventSeq: 3,
+        toolProgress: [],
+        deadlineAt: new Date().toISOString(),
+        result: {
+          success: true,
+          message: "ok",
+          data: "Plain text answer",
+          suggestedReplies: {
+            version: 1,
+            replies: [{ text: "Show an example" }],
+          },
+        },
+      })
+      .mockResolvedValueOnce({
+        turnId: "turn-corrupt-sr",
+        conversationId: replyFixture.conversationId,
+        requestId: "req-sr-3",
+        status: "completed",
+        lastEventSeq: 4,
+        toolProgress: [],
+        deadlineAt: new Date().toISOString(),
+        result: {
+          success: true,
+          message: "ok",
+          data: "Overview",
+          reply: replyFixture.reply,
+          suggestedReplies: {
+            version: 1,
+            replies: [{ text: "Bad\nnewline" }],
+          },
+        },
+      });
+
+    const withReply = await hydrateReply(
+      replyFixture.turnId,
+      replyFixture.conversationId,
+      1,
+    );
+    expect(withReply).toEqual({
+      reply: replyFixture.reply,
+      suggestedReplies: {
+        version: 1,
+        replies: [{ text: "Compare Redis and MongoDB" }],
+      },
+    });
+
+    const metaOnly = await hydrateReply(
+      "turn-meta-only",
+      replyFixture.conversationId,
+      1,
+    );
+    expect(metaOnly).toEqual({
+      suggestedReplies: {
+        version: 1,
+        replies: [{ text: "Show an example" }],
+      },
+    });
+
+    const corruptSr = await hydrateReply(
+      "turn-corrupt-sr",
+      replyFixture.conversationId,
+      1,
+    );
+    expect(corruptSr).toEqual({
+      reply: replyFixture.reply,
+    });
+    expect(getTurnSpy).toHaveBeenCalledTimes(3);
   });
 });

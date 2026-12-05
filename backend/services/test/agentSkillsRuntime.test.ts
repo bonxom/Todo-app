@@ -12,6 +12,7 @@ vi.mock("../../config/env.js", () => ({ getAiModel: () => "test" }));
 import { agentService } from "../agentService.js";
 import { personalSkillService } from "../personalSkillService.js";
 import { categoryService } from "../categoryService.js";
+import { projectService } from "../projectService.js";
 import * as policy from "../../skills/policy.js";
 import type { McpContext } from "../../mcp/context.js";
 const context = {
@@ -541,3 +542,370 @@ describe("request-bound skill gate", () => {
 function adversarySafeSkill<T>(skill: T): T {
   return skill;
 }
+
+describe("A2 internal suggest_replies runtime integration", () => {
+  const convMemory = (
+    overrides: Record<string, unknown> = {},
+  ): Record<string, unknown> => ({
+    conversationId: "conv-a2",
+    turnId: "turn-a2",
+    ...overrides,
+  });
+
+  it("checkpoints valid candidate and continues normal loop without pending interaction or business writes", async () => {
+    vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "true");
+    vi.stubEnv("A2UI_COMPOSITION_ENABLED", "false");
+    vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", "false");
+    const checkpoint = vi.fn().mockResolvedValue(undefined);
+
+    completion
+      .mockImplementationOnce(async (payload) => {
+        expect(toolNames(payload)).toContain("suggest_replies");
+        return response(
+          call("suggest-1", "suggest_replies", {
+            replies: [{ text: "Compare Redis and MongoDB" }],
+          }),
+        );
+      })
+      .mockImplementationOnce(async (payload) => {
+        expect(results(payload.messages)).toContainEqual({
+          ok: true,
+          count: 1,
+          replacesPrevious: false,
+        });
+        expect(checkpoint.mock.lastCall?.[6]).toEqual({
+          version: 1,
+          replies: [{ text: "Compare Redis and MongoDB" }],
+        });
+        return {
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content: "Redis is an in-memory data store.",
+              },
+            },
+          ],
+        };
+      });
+
+    const out = await agentService.chatWithMcp(
+      "Explain Redis",
+      context,
+      convMemory({ checkpoint }),
+    );
+    expect(out).toBe("Redis is an in-memory data store.");
+    expect(completion).toHaveBeenCalledTimes(2);
+  });
+
+  it("replaces candidate in provider call order and preserves valid candidate when a later call is invalid", async () => {
+    vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "true");
+    const checkpoint = vi.fn().mockResolvedValue(undefined);
+
+    completion
+      .mockResolvedValueOnce(
+        response(
+          call("s1", "suggest_replies", {
+            replies: [{ text: "First suggestion" }],
+          }),
+          call("s2", "suggest_replies", {
+            replies: [{ text: "Second suggestion" }],
+          }),
+          call("s3-bad", "suggest_replies", {
+            replies: [{ text: "Invalid\nline" }],
+          }),
+        ),
+      )
+      .mockImplementationOnce(async (payload) => {
+        const res = results(payload.messages);
+        expect(res).toContainEqual({
+          ok: true,
+          count: 1,
+          replacesPrevious: false,
+        });
+        expect(res).toContainEqual({
+          ok: true,
+          count: 1,
+          replacesPrevious: true,
+        });
+        expect(res).toContainEqual(
+          expect.objectContaining({
+            isError: true,
+            code: "INVALID_TOOL_ARGUMENTS",
+            executed: false,
+          }),
+        );
+        expect(checkpoint.mock.lastCall?.[6]).toEqual({
+          version: 1,
+          replies: [{ text: "Second suggestion" }],
+        });
+        return done;
+      });
+
+    expect(
+      await agentService.chatWithMcp(
+        "Explain caching",
+        context,
+        convMemory({ checkpoint }),
+      ),
+    ).toBe("Done");
+  });
+
+  it.each(["false", "true"])(
+    "preserves the answer accompanying suggest_replies with block messages %s",
+    async (blockFlag) => {
+      vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "true");
+      vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", blockFlag);
+      completion
+        .mockResolvedValueOnce({
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content:
+                  "Redis stores data in memory; MongoDB stores documents.",
+                tool_calls: [
+                  call("answer-suggest", "suggest_replies", {
+                    replies: [{ text: "Show me a caching example" }],
+                  }),
+                ],
+              },
+            },
+          ],
+        })
+        .mockResolvedValueOnce({
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content: "Choose a follow-up to explore further.",
+              },
+            },
+          ],
+        });
+      expect(
+        await agentService.chatWithMcp(
+          "Compare Redis and MongoDB",
+          context,
+          convMemory(),
+        ),
+      ).toBe(
+        "Redis stores data in memory; MongoDB stores documents.\n\nChoose a follow-up to explore further.",
+      );
+    },
+  );
+
+  it("rejects fabricated unavailable suggest_replies calls and omits tool when disabled, unmanaged, proposal, or continuation", async () => {
+    const scenarios = [
+      {
+        label: "flag disabled",
+        flag: "false",
+        memory: convMemory(),
+      },
+      {
+        label: "missing conversationId (unmanaged)",
+        flag: "true",
+        memory: {},
+      },
+      {
+        label: "explicit task_proposal turn",
+        flag: "true",
+        memory: convMemory({ intent: "task_proposal" }),
+      },
+      {
+        label: "proposal continuation turn",
+        flag: "true",
+        memory: convMemory({
+          proposalResolution: {
+            proposalId: "prop-1",
+            sourceTurnId: "t-0",
+            toolCallId: "c-0",
+            status: "created",
+            createdTasks: [],
+          },
+        }),
+      },
+    ];
+
+    for (const scenario of scenarios) {
+      vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", scenario.flag);
+      const checkpoint = vi.fn().mockResolvedValue(undefined);
+      completion
+        .mockImplementationOnce(async (payload) => {
+          expect(
+            toolNames(payload),
+            `expected no suggest_replies for ${scenario.label}`,
+          ).not.toContain("suggest_replies");
+          return response(
+            call("fab-suggest", "suggest_replies", {
+              replies: [{ text: "Should be denied" }],
+            }),
+          );
+        })
+        .mockImplementationOnce(async (payload) => {
+          expect(results(payload.messages).at(-1)).toMatchObject({
+            isError: true,
+            code: "TOOL_NOT_ALLOWED",
+            executed: false,
+          });
+          expect(checkpoint.mock.lastCall?.[6]).toBeUndefined();
+          return done;
+        });
+
+      await agentService.chatWithMcp("Hello", context, {
+        ...scenario.memory,
+        checkpoint,
+      });
+    }
+  });
+
+  it("accounts suggest_replies toward the 40-attempt cap and stops on checkpoint failure", async () => {
+    vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "true");
+    completion
+      .mockResolvedValueOnce(
+        response(
+          ...Array.from({ length: 41 }, (_, i) =>
+            call(`s-${i}`, "suggest_replies", {
+              replies: [{ text: `Option ${i}` }],
+            }),
+          ),
+        ),
+      )
+      .mockImplementationOnce(async (payload) => {
+        expect(payload.tool_choice).toBe("none");
+        expect(
+          results(payload.messages).filter(
+            (r) => r.code === "TOOL_CALL_LIMIT_EXCEEDED",
+          ),
+        ).toHaveLength(1);
+        return done;
+      });
+    await agentService.chatWithMcp("Limit test", context, convMemory());
+
+    const failingCheckpoint = vi.fn().mockImplementation(async (m) => {
+      if (
+        (m as ChatCompletionMessageParam[]).some(
+          (x) =>
+            x.role === "tool" &&
+            typeof x.content === "string" &&
+            x.content.includes('"replacesPrevious"'),
+        )
+      ) {
+        throw new Error("suggest checkpoint failed");
+      }
+    });
+    completion.mockResolvedValueOnce(
+      response(
+        call("s-fail", "suggest_replies", {
+          replies: [{ text: "Compare Redis" }],
+        }),
+      ),
+    );
+    await expect(
+      agentService.chatWithMcp(
+        "Checkpoint error",
+        context,
+        convMemory({ checkpoint: failingCheckpoint }),
+      ),
+    ).rejects.toThrow("suggest checkpoint failed");
+  });
+
+  it("works in ask mode and clears candidate before grill_user, propose_tasks, and ask workspace preview", async () => {
+    vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "true");
+    const checkpoint = vi.fn().mockResolvedValue(undefined);
+
+    // 1) suggest_replies + grill_user + unexecuted write in same batch: grill_user wins, candidate cleared to null
+    completion.mockResolvedValueOnce(
+      response(
+        call("s-clarify", "suggest_replies", {
+          replies: [{ text: "Compare options" }],
+        }),
+        call("w-skip", "orbit_create_task", {
+          idempotencyKey: "k1",
+          title: "Should not run",
+        }),
+        call("clarify", "grill_user", {
+          question: "Which task?",
+          options: [
+            { id: "a", label: "Task A" },
+            { id: "b", label: "Task B" },
+          ],
+          allowCustomAnswer: true,
+        }),
+      ),
+    );
+    const menuOut = await agentService.chatWithMcp(
+      "Move deadline",
+      {
+        ...context,
+        scopes: ["tasks:write"],
+      } as unknown as McpContext,
+      convMemory({ mode: "ask", checkpoint }),
+    );
+    expect(menuOut).toMatchObject({
+      interaction: { kind: "clarification", question: "Which task?" },
+    });
+    expect(checkpoint.mock.lastCall?.[6]).toBeNull();
+
+    // 2) suggest_replies followed by propose_tasks: candidate cleared to null
+    checkpoint.mockClear();
+    completion
+      .mockResolvedValueOnce(
+        response(
+          call("s-prop", "suggest_replies", {
+            replies: [{ text: "Compare options" }],
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        response(
+          call("prop-1", "propose_tasks", {
+            companionText: "Here are suggested tasks.",
+            items: [{ title: "Draft task" }],
+          }),
+        ),
+      );
+    const propOut = await agentService.chatWithMcp(
+      "Suggest tasks",
+      context,
+      convMemory({ mode: "ask", checkpoint }),
+    );
+    expect(propOut).toMatchObject({
+      proposalItems: [{ title: "Draft task" }],
+    });
+    expect(checkpoint.mock.lastCall?.[6]).toBeNull();
+
+    // 3) suggest_replies followed by Ask-mode write preview: candidate cleared to null
+    vi.spyOn(projectService, "getAll").mockResolvedValue([]);
+    vi.spyOn(categoryService, "getAll").mockResolvedValue([]);
+    checkpoint.mockClear();
+    completion
+      .mockResolvedValueOnce(
+        response(
+          call("s-ask", "suggest_replies", {
+            replies: [{ text: "Compare options" }],
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        response(
+          call("ask-write", "orbit_create_task", {
+            idempotencyKey: "k2",
+            title: "Previewed task",
+          }),
+        ),
+      );
+    const previewOut = await agentService.chatWithMcp(
+      "Create task Previewed task",
+      {
+        ...context,
+        scopes: ["tasks:write"],
+      } as unknown as McpContext,
+      convMemory({ mode: "ask", checkpoint }),
+    );
+    expect(previewOut).toMatchObject({
+      interactiveSurface: { catalogId: "urn:orbit:a2ui:workspace:v1" },
+    });
+    expect(checkpoint.mock.lastCall?.[6]).toBeNull();
+  });
+});

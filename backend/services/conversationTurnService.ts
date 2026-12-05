@@ -4,6 +4,7 @@ import { createAgentTimeContext } from "../utils/agentTimeContext.js";
 import { createAgentBudget } from "../utils/agentBudget.js";
 import type { McpContext } from "../mcp/context.js";
 import type { ChatTurn, SkillReadMetadata } from "../types/IChatTurn.js";
+import type { SuggestedReplies } from "../types/ISuggestedReplies.js";
 import type { AgentInteraction } from "../types/IAgent.js";
 import type { ProposalItem } from "../types/A2UI/ITaskProposal.js";
 import type { AgentActivity } from "../types/IAgentActivity.js";
@@ -27,6 +28,7 @@ import {
   type ReplyTurnPresentation,
 } from "./replyPresentationService.js";
 import { UI_COMPOSITION_CATALOG_ID } from "../types/A2UI/IUiSurface.js";
+import { UI_INTERACTIVE_V2_CATALOG_ID } from "../types/A2UI/IUiForm.js";
 import type { StoredReply } from "../types/IReplyBlock.js";
 import { randomUUID } from "node:crypto";
 import { projectPersistedProposal } from "../utils/agentActivity.js";
@@ -56,6 +58,8 @@ export async function runConversationTurn(
   let latestReply: StoredReply | null | undefined = turn.reply;
   let latestReplyEmissions: Record<string, string> | undefined =
     turn.replyEmissions;
+  let latestSuggestedReplies: SuggestedReplies | null | undefined =
+    turn.suggestedReplies;
   const finish = async (...args: Parameters<typeof repository.finish>) => {
     if (!execution) return repository.finish(...args);
     execution.signal.throwIfAborted();
@@ -70,12 +74,19 @@ export async function runConversationTurn(
       uiSurface,
       replyArg,
       replyEmissionsArg,
+      suggestedRepliesArg,
     ] = args;
     const effectiveReply = replyArg !== undefined ? replyArg : latestReply;
     const effectiveEmissions =
       replyEmissionsArg !== undefined
         ? replyEmissionsArg
         : latestReplyEmissions;
+    const effectiveSuggestedReplies =
+      status !== "completed"
+        ? null
+        : suggestedRepliesArg !== undefined
+          ? suggestedRepliesArg
+          : latestSuggestedReplies;
     const stored = {
       ...turn,
       response,
@@ -114,6 +125,9 @@ export async function runConversationTurn(
       ...(effectiveEmissions !== undefined
         ? { replyEmissions: effectiveEmissions }
         : {}),
+      ...(effectiveSuggestedReplies !== undefined
+        ? { suggestedReplies: effectiveSuggestedReplies }
+        : {}),
     };
     // Text rounds are accumulated durably; a non-text result has its own canonical text.
     if (!interaction && !uiSurface && effectiveReply == null) {
@@ -129,6 +143,7 @@ export async function runConversationTurn(
   try {
     execution?.signal.throwIfAborted();
     if (selectedInteraction?.status === "cancelled") {
+      latestSuggestedReplies = null;
       const response = "";
       await finish(
         turn._id,
@@ -137,6 +152,10 @@ export async function runConversationTurn(
         turn.executionToken,
         undefined,
         latestSkillsRead,
+        undefined,
+        undefined,
+        undefined,
+        null,
       );
       return resultFor({
         ...turn,
@@ -144,6 +163,7 @@ export async function runConversationTurn(
         status: "completed",
         response,
         skillsRead: latestSkillsRead,
+        suggestedReplies: null,
       });
     }
     const previous = await repository.turns(
@@ -266,6 +286,7 @@ export async function runConversationTurn(
           reply,
           replyEmissions,
           developerSkillsUsed,
+          suggestedReplies,
         ) => {
           latestMessages = [...messages];
           if (activities) {
@@ -280,6 +301,9 @@ export async function runConversationTurn(
           if (replyEmissions !== undefined) {
             latestReplyEmissions = replyEmissions;
           }
+          if (suggestedReplies !== undefined) {
+            latestSuggestedReplies = suggestedReplies;
+          }
           await repository.checkpoint(
             turn._id,
             messages,
@@ -289,6 +313,7 @@ export async function runConversationTurn(
             reply,
             replyEmissions,
             developerSkillsUsed,
+            suggestedReplies,
           );
         },
         onSkillsRead: (skillsRead) => {
@@ -298,6 +323,7 @@ export async function runConversationTurn(
     );
     if (typeof response !== "string") {
       if ("interaction" in response) {
+        latestSuggestedReplies = null;
         if (response.reply !== undefined) latestReply = response.reply;
         if (response.replyEmissions !== undefined) {
           latestReplyEmissions = response.replyEmissions;
@@ -312,6 +338,7 @@ export async function runConversationTurn(
           undefined,
           response.reply,
           response.replyEmissions,
+          null,
         );
         const completedTurn: ChatTurn = {
           ...turn,
@@ -320,6 +347,7 @@ export async function runConversationTurn(
           response: response.interaction.question,
           interactions: [...(turn.interactions ?? []), response.interaction],
           skillsRead: latestSkillsRead,
+          suggestedReplies: null,
           ...(response.reply ? { reply: response.reply } : {}),
         };
         const presented = response.reply
@@ -345,6 +373,7 @@ export async function runConversationTurn(
           null,
           response.reply,
           response.replyEmissions,
+          latestSuggestedReplies,
         );
         const completedTurn: ChatTurn = {
           ...turn,
@@ -353,6 +382,7 @@ export async function runConversationTurn(
           response: response.response,
           skillsRead: latestSkillsRead,
           reply: response.reply,
+          suggestedReplies: latestSuggestedReplies ?? null,
         };
         const presented = replyPresentationService.forTurn(
           completedTurn,
@@ -378,6 +408,9 @@ export async function runConversationTurn(
           undefined,
           latestSkillsRead,
           storedSurface,
+          undefined,
+          undefined,
+          latestSuggestedReplies,
         );
         const completedTurn: ChatTurn = {
           ...turn,
@@ -386,6 +419,7 @@ export async function runConversationTurn(
           response: storedResponse,
           skillsRead: latestSkillsRead,
           uiSurface: storedSurface,
+          suggestedReplies: latestSuggestedReplies ?? null,
         };
         const envelope = uiPresentationService.forTurn(completedTurn);
         return resultFor(completedTurn, {
@@ -396,6 +430,9 @@ export async function runConversationTurn(
       }
       if ("interactiveSurface" in response) {
         const storedSurface = response.interactiveSurface;
+        if (storedSurface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID) {
+          latestSuggestedReplies = null;
+        }
         const storedResponse =
           response.companionText || storedSurface.spec.fallbackText;
         await finish(
@@ -406,6 +443,9 @@ export async function runConversationTurn(
           undefined,
           latestSkillsRead,
           storedSurface,
+          undefined,
+          undefined,
+          latestSuggestedReplies,
         );
         const completedTurn: ChatTurn = {
           ...turn,
@@ -414,6 +454,7 @@ export async function runConversationTurn(
           response: storedResponse,
           skillsRead: latestSkillsRead,
           uiSurface: storedSurface,
+          suggestedReplies: latestSuggestedReplies ?? null,
         };
         const envelope = uiPresentationService.forTurn(completedTurn);
         return resultFor(completedTurn, {
@@ -424,6 +465,7 @@ export async function runConversationTurn(
         });
       }
       if ("proposalItems" in response) {
+        latestSuggestedReplies = null;
         let preparedItems: ProposalItem[];
         try {
           preparedItems = await taskProposalGenerationService.prepare(
@@ -440,6 +482,10 @@ export async function runConversationTurn(
             turn.executionToken,
             undefined,
             latestSkillsRead,
+            undefined,
+            undefined,
+            undefined,
+            null,
           );
           return resultFor({
             ...turn,
@@ -447,6 +493,7 @@ export async function runConversationTurn(
             status: "completed",
             response: guidance,
             skillsRead: latestSkillsRead,
+            suggestedReplies: null,
           });
         }
         const storedSurface = response.presentation
@@ -530,6 +577,7 @@ export async function runConversationTurn(
                     status: "completed",
                     proposalId: created.proposalId,
                     uiSurface: storedSurface,
+                    suggestedReplies: null,
                     ...(builtReply ? { reply: builtReply } : {}),
                     ...(replyState?.replyEmissions
                       ? { replyEmissions: replyState.replyEmissions }
@@ -582,6 +630,7 @@ export async function runConversationTurn(
           status: "completed",
           response: finalResponse,
           skillsRead: latestSkillsRead,
+          suggestedReplies: null,
           ...(storedSurface ? { uiSurface: storedSurface } : {}),
           ...(builtFinalReply ? { reply: builtFinalReply } : {}),
         };
@@ -635,6 +684,10 @@ export async function runConversationTurn(
       turn.executionToken,
       undefined,
       latestSkillsRead,
+      undefined,
+      undefined,
+      undefined,
+      latestSuggestedReplies,
     );
     return resultFor({
       ...turn,
@@ -642,9 +695,11 @@ export async function runConversationTurn(
       status: "completed",
       response,
       skillsRead: latestSkillsRead,
+      suggestedReplies: latestSuggestedReplies ?? null,
     });
   } catch (error) {
     if (execution) throw error;
+    latestSuggestedReplies = null;
     const response = interruptedReply(latestMessages);
     await finish(
       turn._id,
@@ -653,6 +708,10 @@ export async function runConversationTurn(
       turn.executionToken,
       undefined,
       latestSkillsRead,
+      undefined,
+      undefined,
+      undefined,
+      null,
     );
     console.warn({
       event: "chat_turn_failed",
@@ -665,6 +724,7 @@ export async function runConversationTurn(
       status: "failed",
       response,
       skillsRead: latestSkillsRead,
+      suggestedReplies: null,
     });
   }
 }

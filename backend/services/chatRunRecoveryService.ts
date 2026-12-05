@@ -3,6 +3,10 @@ import ChatRunSlot from "../models/ChatRunSlot.js";
 import ChatTurn from "../models/ChatTurn.js";
 import ChatTurnEvent from "../models/ChatTurnEvent.js";
 import Conversation from "../models/Conversation.js";
+import {
+  suggestedReplyPublication,
+  recordSuggestionPublication,
+} from "./agentSuggestedReplyService.js";
 
 /**
  * Recovers orphaned chat runs from previous process instances on startup.
@@ -61,6 +65,8 @@ export async function recoverInterruptedRuns(
           : "") ||
         "";
       turn.finishedAt = new Date();
+      const publication = suggestedReplyPublication(turn.toObject());
+      turn.suggestedReplies = null;
 
       const nextSeq = (turn.lastEventSeq ?? 0) + 1;
       turn.lastEventSeq = nextSeq;
@@ -99,10 +105,11 @@ export async function recoverInterruptedRuns(
         { session },
       );
 
-      return true;
+      return publication;
     });
 
     if (recovered) {
+      recordSuggestionPublication(recovered);
       recoveredCount++;
     }
   }

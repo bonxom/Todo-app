@@ -63,6 +63,7 @@ describe("Task Proposal Capability", () => {
       blockMessages: false,
       progressiveUi: false,
       surfaceUpdates: false,
+      suggestedReplies: false,
       uiActions: [],
     });
 
@@ -78,6 +79,7 @@ describe("Task Proposal Capability", () => {
       blockMessages: false,
       progressiveUi: false,
       surfaceUpdates: false,
+      suggestedReplies: false,
       uiActions: ["task.complete"],
     });
 
@@ -93,6 +95,7 @@ describe("Task Proposal Capability", () => {
       blockMessages: false,
       progressiveUi: false,
       surfaceUpdates: false,
+      suggestedReplies: false,
       uiActions: [],
     });
   });

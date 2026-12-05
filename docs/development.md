@@ -50,14 +50,36 @@ VITE_SERVER_URL=http://localhost:3001 pnpm run dev
 - Vite listens on `0.0.0.0:5000` and has no local API proxy. Use `pnpm run preview` to serve the built frontend locally.
 - `curl http://localhost:3001/healthz` checks API readiness after MongoDB connects.
 
+## Suggested Replies browser verification
+
+Use a disposable local MongoDB replica set. For Docker test containers, set `--ulimit nofile=65536:65536`; the low default can make WiredTiger abort with `Too many open files` during the package integration suite.
+
+From `backend/`, start the existing isolated browser harness:
+
+```bash
+CHAT_TEST_MONGO_URI=mongodb://127.0.0.1:27034/ CHAT_SUGGESTED_REPLIES_ENABLED=true CHAT_BLOCK_MESSAGES_ENABLED=true pnpm exec tsx test/helpers/agentTaskCreationBrowserHarness.ts
+```
+
+From `frontend/`, run only A2 against that harness:
+
+```bash
+VITE_SERVER_URL=http://127.0.0.1:3011 ORBIT_REQUIRE_A2_HARNESS=1 pnpm exec playwright test e2e/agent-suggested-replies-live.spec.ts --workers=1
+```
+
+The enabled run skips its disabled-flag case intentionally. Stop/restart the backend harness with `CHAT_SUGGESTED_REPLIES_ENABLED=false`, then run the same command with `-g 'flag is disabled'` to verify that case. Screenshots use Playwright's per-test `test-results/` output directory (or the CLI `--output` directory).
+
+With pinned pnpm 11, prefer `pnpm exec playwright test <file> ...` for filtering. `pnpm run test:e2e -- <file>` forwards a literal `--` and can collect unrelated suites instead of applying the intended file filter.
+
+The whole E2E collection includes suites with separate live fixtures; an A2 harness alone cannot verify it. Run the existing [workspace and interactive UI harnesses](a2ui-task-proposals.md#verification) in their appropriate batches/configurations. Workspace and interactive fixtures both use port `4011`, so stop one before starting the other. Missing fixture metadata is a verification blocker, not a passing or skipped test result. Keep those results separate from A2 browser results.
+
 ## Environment variables
 
-| Scope           | Variables and behavior                                                                                                                                                                                                                          |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backend startup | `MONGO_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ACCESS_EXPIRES_IN` (for example, `15m`), `JWT_REFRESH_EXPIRES_IN` (for example, `7d`), and `SALT_ROUNDS` (positive integer).                                                              |
-| Backend options | `MONGO_NAME` selects the database. `ALLOWED_ORIGINS` accepts a comma-separated list that replaces the default REST CORS allowlist when supplied. `HOST` and `PORT` configure the standalone listener. `VERCEL` disables that listener when set. |
-| AI provider     | Set `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL_NAME` for endpoints that invoke the AI provider.                                                                                                                                                 |
-| Frontend        | `VITE_SERVER_URL` sets the base URL. Leave it unset in Docker to use same-origin `/api/` requests. `VITE_API_DEBUG=true` enables verbose Axios logging.                                                                                         |
+| Scope           | Variables and behavior                                                                                                                                                                                                                                                                                                                               |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend startup | `MONGO_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ACCESS_EXPIRES_IN` (for example, `15m`), `JWT_REFRESH_EXPIRES_IN` (for example, `7d`), and `SALT_ROUNDS` (positive integer).                                                                                                                                                                   |
+| Backend options | `MONGO_NAME` selects the database. `ALLOWED_ORIGINS` accepts a comma-separated list that replaces the default REST CORS allowlist when supplied. `HOST` and `PORT` configure the standalone listener. `VERCEL` disables that listener when set. `CHAT_SUGGESTED_REPLIES_ENABLED` (default `false`) enables optional Suggested Replies when `"true"`. |
+| AI provider     | Set `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL_NAME` for endpoints that invoke the AI provider.                                                                                                                                                                                                                                                      |
+| Frontend        | `VITE_SERVER_URL` sets the base URL. Leave it unset in Docker to use same-origin `/api/` requests. `VITE_API_DEBUG=true` enables verbose Axios logging.                                                                                                                                                                                              |
 
 For feature-specific environment variables, follow the linked operational guide in the [documentation index](README.md). Use test credentials for local verification and keep real `.env` files out of Git.
 

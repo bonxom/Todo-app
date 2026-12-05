@@ -16,6 +16,12 @@ import {
   replyPresentationService,
   terminalReplyNotification,
 } from "../services/replyPresentationService.js";
+import {
+  publicSuggestedReplies,
+  suggestedReplyPublication,
+  recordSuggestionPublication,
+  type SuggestionPublication,
+} from "../services/agentSuggestedReplyService.js";
 import type {
   ChatEventInput,
   ChatStreamEvent,
@@ -84,6 +90,7 @@ export function toSnapshot(turn: IChatTurn): TurnSnapshot {
     "interrupted",
   ];
   const isTerminal = terminalStatuses.includes(turn.status);
+  const publishedSuggestions = publicSuggestedReplies(turn);
 
   let result: PublicChatResult | undefined;
   if (isTerminal) {
@@ -105,10 +112,21 @@ export function toSnapshot(turn: IChatTurn): TurnSnapshot {
       uiSurface: turn.uiSurface,
       proposalId: turn.proposalId,
       terminalReason: turn.terminalReason,
+      ...(publishedSuggestions
+        ? { suggestedReplies: publishedSuggestions }
+        : {}),
     };
   }
 
   const deadlineDate = turn.deadlineAt ?? turn.expiresAt ?? new Date();
+  const filteredFinalResult = turn.finalResult
+    ? (() => {
+        const { suggestedReplies: _omitted, ...rest } = turn.finalResult;
+        return publishedSuggestions
+          ? { ...rest, suggestedReplies: publishedSuggestions }
+          : rest;
+      })()
+    : undefined;
 
   return {
     turnId: turn._id,
@@ -126,7 +144,7 @@ export function toSnapshot(turn: IChatTurn): TurnSnapshot {
     ...(turn.replyRevision !== undefined
       ? { replyRevision: turn.replyRevision }
       : {}),
-    ...(result ? { result: turn.finalResult ?? result } : {}),
+    ...(result ? { result: filteredFinalResult ?? result } : {}),
   };
 }
 
@@ -277,6 +295,10 @@ export const chatStreamRepository = {
         baseSnapshot.reply = presented.reply;
       }
       if (baseSnapshot.result) {
+        const publishedSuggestions = publicSuggestedReplies(
+          turn as unknown as IChatTurn,
+          presented,
+        );
         const cleanResult: PublicChatResult = {
           turnId: baseSnapshot.result.turnId ?? turn._id,
           conversationId:
@@ -295,6 +317,9 @@ export const chatStreamRepository = {
             ? { terminalReason: baseSnapshot.result.terminalReason }
             : {}),
           ...(presented.reply ? { reply: presented.reply } : {}),
+          ...(publishedSuggestions
+            ? { suggestedReplies: publishedSuggestions }
+            : {}),
         };
         baseSnapshot.result = cleanResult;
       }
@@ -596,15 +621,30 @@ export const chatStreamRepository = {
     outcome: TurnOutcome,
     snapshot: TurnSnapshot,
   ): void {
+    const terminalStatuses = [
+      "completed",
+      "failed",
+      "cancelled",
+      "timed_out",
+      "interrupted",
+    ];
+    const committedStatus = terminalStatuses.includes(snapshot.status)
+      ? (snapshot.status as TurnOutcome["status"])
+      : outcome.status;
+    const committedReason =
+      snapshot.terminalReason ??
+      snapshot.result?.terminalReason ??
+      (committedStatus === outcome.status ? outcome.terminalReason : undefined);
     const resolvedResultRef =
-      outcome.result.resultRef ?? snapshot.result?.resultRef;
+      snapshot.result?.resultRef ??
+      (committedStatus === outcome.status
+        ? outcome.result.resultRef
+        : undefined);
     const finishPayload =
       resolvedResultRef !== undefined
         ? {
-            status: outcome.status,
-            ...(outcome.terminalReason
-              ? { terminalReason: outcome.terminalReason }
-              : {}),
+            status: committedStatus,
+            ...(committedReason ? { terminalReason: committedReason } : {}),
             result: snapshot.result
               ? (() => {
                   const { reply: _omitted, ...rest } = snapshot.result;
@@ -613,20 +653,18 @@ export const chatStreamRepository = {
               : {
                   turnId,
                   conversationId: snapshot.conversationId,
-                  status: outcome.status,
+                  status: committedStatus,
                   response: snapshot.partialResponse || "",
                 },
             resultRef: resolvedResultRef,
           }
         : {
-            status: outcome.status,
-            ...(outcome.terminalReason
-              ? { terminalReason: outcome.terminalReason }
-              : {}),
+            status: committedStatus,
+            ...(committedReason ? { terminalReason: committedReason } : {}),
             result: snapshot.result ?? {
               turnId,
               conversationId: snapshot.conversationId,
-              status: outcome.status,
+              status: committedStatus,
               response: snapshot.partialResponse || "",
             },
           };
@@ -650,7 +688,7 @@ export const chatStreamRepository = {
     }
 
     if (
-      outcome.status === "completed" &&
+      committedStatus === "completed" &&
       snapshot.status === "completed" &&
       getWebPushConfig().supported &&
       trackCompletedPushTurn(turnId)
@@ -664,10 +702,36 @@ export const chatStreamRepository = {
     executionToken: string,
     outcome: TurnOutcome,
   ): Promise<TurnSnapshot> {
-    const snapshot = await mongoose.connection.transaction((session) =>
-      this.finishInSession(turnId, executionToken, outcome, session),
-    );
-    this.postFinishNotification(turnId, outcome, snapshot);
+    let transitioned = false;
+    let publication: SuggestionPublication | undefined;
+    const snapshot = await mongoose.connection.transaction(async (session) => {
+      publication = undefined;
+      const prev = await ChatTurn.findById(turnId)
+        .select("status")
+        .session(session)
+        .lean();
+      const terminalStatuses = [
+        "completed",
+        "failed",
+        "cancelled",
+        "timed_out",
+        "interrupted",
+      ];
+      transitioned = Boolean(prev && !terminalStatuses.includes(prev.status));
+      return this.finishInSession(
+        turnId,
+        executionToken,
+        outcome,
+        session,
+        (decision) => {
+          publication = decision;
+        },
+      );
+    });
+    if (transitioned) {
+      if (publication) recordSuggestionPublication(publication);
+      this.postFinishNotification(turnId, outcome, snapshot);
+    }
     return snapshot;
   },
 
@@ -676,6 +740,7 @@ export const chatStreamRepository = {
     executionToken: string,
     outcome: TurnOutcome,
     session: mongoose.ClientSession,
+    onSuggestionPublication?: (decision: SuggestionPublication) => void,
   ): Promise<TurnSnapshot> {
     const turn = await ChatTurn.findOne({ _id: turnId }).session(session);
     if (!turn) {
@@ -690,7 +755,7 @@ export const chatStreamRepository = {
       "interrupted",
     ];
     if (terminalStatuses.includes(turn.status)) {
-      return toSnapshot(turn as unknown as IChatTurn);
+      return toSnapshot(turn.toObject() as unknown as IChatTurn);
     }
 
     if (turn.executionToken !== executionToken) {
@@ -777,6 +842,23 @@ export const chatStreamRepository = {
     if (outcome.uiSurface !== undefined) turn.uiSurface = outcome.uiSurface;
     if (outcome.proposalId) turn.proposalId = outcome.proposalId;
 
+    const publication = suggestedReplyPublication(
+      {
+        ...(turn.toObject() as IChatTurn),
+        suggestedReplies:
+          outcome.status !== "completed"
+            ? (outcome.suggestedReplies ?? turn.suggestedReplies)
+            : outcome.suggestedReplies !== undefined
+              ? outcome.suggestedReplies
+              : turn.suggestedReplies,
+      },
+      presentedReply,
+    );
+    const publishedSuggestions = publication.suggestedReplies;
+    turn.suggestedReplies = publishedSuggestions ?? null;
+
+    const { suggestedReplies: _staleOutcomeSuggestions, ...restOutcomeResult } =
+      outcome.result;
     const canonicalResult: PublicChatResult = presentedReply
       ? {
           turnId,
@@ -791,12 +873,15 @@ export const chatStreamRepository = {
             : {}),
           activities: outcome.result.activities ?? turn.activities ?? [],
           skillsRead: outcome.result.skillsRead ?? turn.skillsRead ?? [],
+          ...(publishedSuggestions
+            ? { suggestedReplies: publishedSuggestions }
+            : {}),
           ...(outcome.terminalReason
             ? { terminalReason: outcome.terminalReason }
             : {}),
         }
       : {
-          ...outcome.result,
+          ...restOutcomeResult,
           requestId: turn.requestId,
           turnId,
           status: outcome.status,
@@ -807,6 +892,9 @@ export const chatStreamRepository = {
             : {}),
           activities: outcome.result.activities ?? turn.activities ?? [],
           skillsRead: outcome.result.skillsRead ?? turn.skillsRead ?? [],
+          ...(publishedSuggestions
+            ? { suggestedReplies: publishedSuggestions }
+            : {}),
           ...(outcome.terminalReason
             ? { terminalReason: outcome.terminalReason }
             : {}),
@@ -857,6 +945,9 @@ export const chatStreamRepository = {
       finishPayload.result.skillsRead = canonicalResult.skillsRead;
       if (canonicalResult.interaction) {
         finishPayload.result.interaction = canonicalResult.interaction;
+      }
+      if (publishedSuggestions) {
+        finishPayload.result.suggestedReplies = publishedSuggestions;
       }
       turn.finalResult = {
         ...finishPayload.result,
@@ -919,6 +1010,7 @@ export const chatStreamRepository = {
       { session },
     );
 
-    return toSnapshot(turn as unknown as IChatTurn);
+    onSuggestionPublication?.(publication);
+    return toSnapshot(turn.toObject() as unknown as IChatTurn);
   },
 };

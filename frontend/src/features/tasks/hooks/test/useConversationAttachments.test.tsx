@@ -3,6 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   upload: vi.fn(),
   mutate: vi.fn(),
+  startTurn: vi.fn(),
   load: vi.fn(),
   pending: vi.fn(),
   messages: vi.fn(),
@@ -14,7 +15,7 @@ vi.mock("@/shared/services/attachmentService", () => ({
 vi.mock("../../api/aiMutations", () => ({
   useAgenticChatMutation: () => ({ mutateAsync: mocks.mutate }),
   useStartChatTurnMutation: () => ({
-    mutateAsync: vi.fn().mockRejectedValue(new Error("fallback to legacy")),
+    mutateAsync: mocks.startTurn,
   }),
 }));
 vi.mock("../useConversationSession", () => ({
@@ -33,6 +34,8 @@ vi.mock("../useConversationSession", () => ({
     setError: vi.fn(),
     pending: null,
     setPending: mocks.pending,
+    activeRun: null,
+    setActiveRun: vi.fn(),
     busy: mocks.busy,
     isCurrent: () => true,
     receive: vi.fn(),
@@ -47,6 +50,7 @@ import { useConversationChat } from "../useConversationChat";
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.busy.current = false;
+  mocks.startTurn.mockRejectedValue(new Error("fallback to legacy"));
   mocks.mutate.mockResolvedValue({ status: "completed", data: "Saved" });
 });
 it("reuses successful uploads after partial failure and submits safe IDs", async () => {
@@ -77,4 +81,40 @@ it("reuses successful uploads after partial failure and submits safe IDs", async
     }),
   );
   expect(result.current.uploadError).toBeNull();
+});
+
+it("sends identical ordinary ChatPayload for typed and bubble messages with no source/selection/approval metadata", async () => {
+  mocks.startTurn.mockResolvedValue({
+    turnId: "t-1",
+    conversationId: "conversation",
+    requestId: "req-1",
+    status: "processing",
+    lastEventSeq: 1,
+    toolProgress: [],
+    deadlineAt: new Date().toISOString(),
+  });
+
+  const { result } = renderHook(() => useConversationChat());
+
+  await act(async () => {
+    expect(await result.current.send("Compare Redis and MongoDB")).toBe(true);
+  });
+  const typedPayload = mocks.startTurn.mock.calls[0][0];
+
+  await act(async () => {
+    expect(await result.current.send("Compare Redis and MongoDB")).toBe(true);
+  });
+  const bubblePayload = mocks.startTurn.mock.calls[1][0];
+
+  expect(Object.keys(bubblePayload).sort()).toEqual(
+    Object.keys(typedPayload).sort(),
+  );
+  expect({ ...bubblePayload, requestId: "same" }).toEqual({
+    ...typedPayload,
+    requestId: "same",
+  });
+  expect(bubblePayload.requestId).not.toBe(typedPayload.requestId);
+  expect(bubblePayload).not.toHaveProperty("selection");
+  expect(bubblePayload).not.toHaveProperty("intent");
+  expect(bubblePayload).not.toHaveProperty("suggestedReplySelection");
 });
