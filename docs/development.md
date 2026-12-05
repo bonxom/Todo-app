@@ -66,6 +66,14 @@ From `frontend/`, run only A2 against that harness:
 VITE_SERVER_URL=http://127.0.0.1:3011 ORBIT_REQUIRE_A2_HARNESS=1 pnpm exec playwright test e2e/agent-suggested-replies-live.spec.ts --workers=1
 ```
 
+From `frontend/`, run A3 (compact clarification & explicit composer modes) and shared regressions against the same harness (`ORBIT_REQUIRE_A3_HARNESS=1` across `CHAT_BLOCK_MESSAGES_ENABLED=true` / `false`, plus `CHAT_SUGGESTED_REPLIES_ENABLED=true`):
+
+```bash
+VITE_SERVER_URL=http://127.0.0.1:3011 ORBIT_REQUIRE_A3_HARNESS=1 pnpm exec playwright test e2e/agent-compact-clarification-live.spec.ts e2e/agent-task-creation-live.spec.ts e2e/agent-developer-skills-live.spec.ts --workers=1
+```
+
+The browser harness also provisions an in-memory HTTP S3 fixture when `MINIO_ENDPOINT` is unset so custom clarification replies with attachments upload cleanly through the real endpoint without touching external object storage.
+
 The enabled run skips its disabled-flag case intentionally. Stop/restart the backend harness with `CHAT_SUGGESTED_REPLIES_ENABLED=false`, then run the same command with `-g 'flag is disabled'` to verify that case. Screenshots use Playwright's per-test `test-results/` output directory (or the CLI `--output` directory).
 
 With pinned pnpm 11, prefer `pnpm exec playwright test <file> ...` for filtering. `pnpm run test:e2e -- <file>` forwards a literal `--` and can collect unrelated suites instead of applying the intended file filter.

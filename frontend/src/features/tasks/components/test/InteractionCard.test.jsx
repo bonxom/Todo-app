@@ -16,64 +16,61 @@ const interaction = {
 };
 
 describe("InteractionCard", () => {
-  it("offers custom answers without selecting any option automatically", () => {
-    render(<InteractionCard interaction={interaction} />);
-    expect(
-      screen.getByRole("radio", { name: "Write my own answer" }),
-    ).toBeVisible();
-    expect(screen.getByRole("radio", { name: "Buổi sáng" })).not.toBeChecked();
-    expect(screen.getByRole("button", { name: "Send answer" })).toBeDisabled();
-  });
-
-  it("heads one labelled radio group and custom option focuses textarea without hiding options", async () => {
+  it("dispatches pending clarifications to compact one-click buttons without radios", async () => {
     const user = userEvent.setup();
     const onAnswer = vi.fn();
-    render(<InteractionCard interaction={interaction} onAnswer={onAnswer} />);
-    const ownAnswer = screen.getByRole("radio", {
-      name: "Write my own answer",
-    });
-    expect(
-      screen.getByRole("radiogroup", { name: interaction.question }),
-    ).toContainElement(ownAnswer);
-    await user.click(ownAnswer);
-    expect(screen.getByRole("textbox", { name: "Your answer" })).toHaveFocus();
-    expect(screen.getByRole("radio", { name: "Buổi sáng" })).toBeVisible();
-    expect(onAnswer).not.toHaveBeenCalled();
-  });
+    const onReplyToQuestion = vi.fn();
 
-  it("associates each radio with its own description across multiple questions", () => {
     render(
-      <>
-        <InteractionCard interaction={interaction} />
-        <InteractionCard
-          interaction={{
-            ...interaction,
-            id: "question-2",
-            options: [
-              {
-                ...interaction.options[0],
-                description: "A different morning plan.",
-              },
-            ],
-          }}
-        />
-      </>,
+      <InteractionCard
+        interaction={interaction}
+        onAnswer={onAnswer}
+        onReplyToQuestion={onReplyToQuestion}
+      />,
     );
-    const radios = screen.getAllByRole("radio", { name: "Buổi sáng" });
-    expect(radios[0]).toHaveAccessibleDescription("Bắt đầu ngày mới sớm.");
-    expect(radios[1]).toHaveAccessibleDescription("A different morning plan.");
+
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Send answer" }),
+    ).not.toBeInTheDocument();
+
+    const morningBtn = screen.getByRole("button", { name: "Buổi sáng" });
+    expect(morningBtn).toHaveAccessibleDescription("Bắt đầu ngày mới sớm.");
+    await user.click(morningBtn);
+    expect(onAnswer).toHaveBeenCalledExactlyOnceWith({ optionId: "morning" });
+
+    await user.click(
+      screen.getByRole("button", { name: "Reply to this question" }),
+    );
+    expect(onReplyToQuestion).toHaveBeenCalledOnce();
   });
 
-  it("keeps answers pending until server confirmation and supports retry/edit after failure", async () => {
+  it("keeps historical unresolved clarifications disabled and omits custom reply when disallowed", async () => {
+    const user = userEvent.setup();
+    render(
+      <InteractionCard
+        interaction={{ ...interaction, allowCustomAnswer: false }}
+      />,
+    );
+
+    const morningBtn = screen.getByRole("button", { name: "Buổi sáng" });
+    expect(morningBtn).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "Reply to this question" }),
+    ).not.toBeInTheDocument();
+    await user.click(morningBtn);
+  });
+
+  it("keeps answers pending until server confirmation and disables buttons while sending", async () => {
     const user = userEvent.setup();
     const onAnswer = vi.fn();
     const { rerender } = render(
       <InteractionCard interaction={interaction} onAnswer={onAnswer} />,
     );
-    await user.click(screen.getByRole("radio", { name: "Buổi sáng" }));
-    await user.click(screen.getByRole("button", { name: "Send answer" }));
+    await user.click(screen.getByRole("button", { name: "Buổi sáng" }));
     expect(onAnswer).toHaveBeenCalledWith({ optionId: "morning" });
     expect(screen.queryByText("You selected")).not.toBeInTheDocument();
+
     rerender(
       <InteractionCard
         interaction={interaction}
@@ -82,15 +79,9 @@ describe("InteractionCard", () => {
         sending
       />,
     );
-    expect(screen.getByRole("button", { name: "Send answer" })).toBeDisabled();
-    expect(screen.getByText("Sending…")).toBeVisible();
-    rerender(
-      <InteractionCard interaction={{ ...interaction }} onAnswer={onAnswer} />,
-    );
-    expect(screen.getByRole("radio", { name: "Buổi sáng" })).toBeChecked();
-    await user.click(screen.getByRole("radio", { name: "Buổi tối" }));
-    await user.click(screen.getByRole("button", { name: "Send answer" }));
-    expect(onAnswer).toHaveBeenLastCalledWith({ optionId: "evening" });
+    expect(screen.getByRole("button", { name: "Buổi sáng" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Buổi tối" })).toBeDisabled();
+
     rerender(
       <InteractionCard
         interaction={{
@@ -102,71 +93,6 @@ describe("InteractionCard", () => {
     );
     expect(screen.getByText("You selected")).toBeVisible();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-  });
-
-  it("retains custom draft during failure and sends custom text without an optionId", async () => {
-    const user = userEvent.setup();
-    const onAnswer = vi.fn();
-    const { rerender } = render(
-      <InteractionCard interaction={interaction} onAnswer={onAnswer} />,
-    );
-    await user.click(screen.getByRole("radio", { name: "Buổi sáng" }));
-    await user.click(
-      screen.getByRole("radio", { name: "Write my own answer" }),
-    );
-    expect(screen.getByRole("radio", { name: "Buổi sáng" })).toBeVisible();
-    await user.type(
-      screen.getByRole("textbox", { name: "Your answer" }),
-      "Chỉ cuối tuần",
-    );
-    await user.click(screen.getByRole("button", { name: "Send answer" }));
-    expect(onAnswer).toHaveBeenCalledWith({ customAnswer: "Chỉ cuối tuần" });
-    expect(screen.queryByText("Your answer:")).not.toBeInTheDocument();
-    rerender(<InteractionCard interaction={interaction} disabled />);
-    rerender(<InteractionCard interaction={{ ...interaction }} />);
-    expect(screen.getByRole("textbox", { name: "Your answer" })).toHaveValue(
-      "Chỉ cuối tuần",
-    );
-  });
-
-  it("keeps custom draft when switching methods but submits only the active method", async () => {
-    const user = userEvent.setup();
-    const onAnswer = vi.fn();
-    render(<InteractionCard interaction={interaction} onAnswer={onAnswer} />);
-    await user.click(
-      screen.getByRole("radio", { name: "Write my own answer" }),
-    );
-    await user.type(
-      screen.getByRole("textbox", { name: "Your answer" }),
-      "Cuối tuần",
-    );
-    await user.click(screen.getByRole("radio", { name: "Buổi sáng" }));
-    await user.click(screen.getByRole("button", { name: "Send answer" }));
-    expect(onAnswer).toHaveBeenCalledWith({ optionId: "morning" });
-    await user.click(
-      screen.getByRole("radio", { name: "Write my own answer" }),
-    );
-    expect(screen.getByRole("textbox", { name: "Your answer" })).toHaveValue(
-      "Cuối tuần",
-    );
-  });
-
-  it("does not claim cancellation before the server resolves it", async () => {
-    const user = userEvent.setup();
-    const onCancel = vi.fn();
-    render(<InteractionCard interaction={interaction} onCancel={onCancel} />);
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(onCancel).toHaveBeenCalledOnce();
-    expect(screen.queryByText("(Cancelled)")).not.toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Buổi sáng" })).toBeVisible();
-  });
-
-  it("does not submit by double clicking a choice", async () => {
-    const user = userEvent.setup();
-    const onAnswer = vi.fn();
-    render(<InteractionCard interaction={interaction} onAnswer={onAnswer} />);
-    await user.dblClick(screen.getByText("Buổi sáng"));
-    expect(onAnswer).not.toHaveBeenCalled();
   });
 
   it("shows an answered clarification whose option ID is cancel", () => {
@@ -184,9 +110,10 @@ describe("InteractionCard", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Cancel the meeting");
   });
 
-  it("uses a direct action for a single confirmation option", async () => {
+  it("uses a direct action for a single legacy confirmation option and retains explicit cancel", async () => {
     const user = userEvent.setup();
     const onAnswer = vi.fn();
+    const onCancel = vi.fn();
     render(
       <InteractionCard
         interaction={{
@@ -197,19 +124,68 @@ describe("InteractionCard", () => {
             { id: "confirm", label: "Tạo 3 công việc" },
             { id: "cancel", label: "Cancel" },
           ],
+          details: [{ label: "Task", value: "Review PR" }],
         }}
         onAnswer={onAnswer}
+        onCancel={onCancel}
       />,
     );
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.getByText("Review PR")).toBeVisible();
     const confirm = screen.getByRole("button", { name: "Confirm" });
     expect(confirm).toHaveTextContent("Tạo 3 công việc");
     await user.click(confirm);
     expect(onAnswer).toHaveBeenCalledWith({ optionId: "confirm" });
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onCancel).toHaveBeenCalledOnce();
   });
 
-  it("renders saved answers, original details and cancelled history", async () => {
+  it("retains multi-option legacy confirmation radios and resolved confirmation summary", async () => {
     const user = userEvent.setup();
+    const onAnswer = vi.fn();
+    const { rerender } = render(
+      <InteractionCard
+        interaction={{
+          ...interaction,
+          kind: "confirmation",
+          allowCustomAnswer: false,
+          options: [
+            { id: "opt-1", label: "Update task A" },
+            { id: "opt-2", label: "Update task B" },
+            { id: "cancel", label: "Cancel" },
+          ],
+        }}
+        onAnswer={onAnswer}
+      />,
+    );
+    await user.click(screen.getByRole("radio", { name: "Update task B" }));
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(onAnswer).toHaveBeenCalledWith({ optionId: "opt-2" });
+
+    rerender(
+      <InteractionCard
+        interaction={{
+          ...interaction,
+          kind: "confirmation",
+          allowCustomAnswer: false,
+          status: "answered",
+          answer: { optionId: "opt-2" },
+          options: [
+            { id: "opt-1", label: "Update task A" },
+            { id: "opt-2", label: "Update task B" },
+            { id: "cancel", label: "Cancel" },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Confirmed");
+    expect(screen.getByRole("status")).toHaveTextContent("Update task B");
+  });
+
+  it("renders compact resolved summary without repeating custom text when collapsed, and reveals full long answers on expand", async () => {
+    const user = userEvent.setup();
+    const longCustom =
+      "I can study six weeks total: 45 minutes on weekday evenings and two hours each Saturday morning.";
     const { rerender } = render(
       <InteractionCard
         interaction={{
@@ -221,56 +197,36 @@ describe("InteractionCard", () => {
       />,
     );
     expect(screen.getByText("You selected")).toBeVisible();
-    const summary = screen.getByText("You selected").closest("summary");
-    expect(summary).toBeInTheDocument();
-    expect(summary).toHaveTextContent("Buổi tối");
+    const optionSummary = screen.getByText("You selected").closest("summary");
+    expect(optionSummary).toBeInTheDocument();
+    expect(optionSummary).toHaveTextContent("Buổi tối");
     expect(screen.getByText(interaction.question)).not.toBeVisible();
-    await user.click(summary);
+    await user.click(optionSummary);
     expect(screen.getByText(interaction.question)).toBeVisible();
     expect(screen.getByText("Bắt đầu ngày mới sớm.")).toBeVisible();
-    await user.click(summary);
+    await user.click(optionSummary);
     expect(screen.getByText(interaction.question)).not.toBeVisible();
+
     rerender(
       <InteractionCard
         interaction={{
           ...interaction,
           status: "answered",
-          answer: { customAnswer: "Cuối tuần" },
+          answer: { customAnswer: longCustom },
         }}
       />,
     );
-    expect(screen.getByText("Your answer:")).toBeVisible();
-    expect(screen.getByText("Cuối tuần")).toBeVisible();
+    const customSummary = screen.getByText("Your answer").closest("summary");
+    expect(customSummary).toBeInTheDocument();
+    expect(customSummary).not.toHaveTextContent(longCustom);
+    expect(screen.getByText(longCustom)).not.toBeVisible();
+    await user.click(customSummary);
+    expect(screen.getByText(interaction.question)).toBeVisible();
+    expect(screen.getByText(longCustom)).toBeVisible();
+
     rerender(
       <InteractionCard interaction={{ ...interaction, status: "cancelled" }} />,
     );
     expect(screen.getByText("(Cancelled)")).toBeVisible();
-  });
-
-  it("blocks mutations while sending and permits replacing the question after sending", async () => {
-    const user = userEvent.setup();
-    const onSwitch = vi.fn();
-    const { rerender } = render(
-      <InteractionCard
-        interaction={interaction}
-        sending
-        onSwitchToMessage={onSwitch}
-      />,
-    );
-    expect(screen.getByRole("button", { name: "Send answer" })).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: "Change request" }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole("radio", { name: "Write my own answer" }),
-    ).toBeDisabled();
-    rerender(
-      <InteractionCard
-        interaction={interaction}
-        onSwitchToMessage={onSwitch}
-      />,
-    );
-    await user.click(screen.getByRole("button", { name: "Change request" }));
-    expect(onSwitch).toHaveBeenCalledOnce();
   });
 });

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useState, useId, useLayoutEffect, useRef } from "react";
 import { Check, ChevronDown, ChevronUp, Send, X } from "lucide-react";
+import CompactClarification from "./CompactClarification";
 
 function AnswerOption({
   name,
@@ -64,10 +65,14 @@ function ClarificationSummary({ interaction, children }) {
   const selectedOption = options.find(
     (option) => option.id === answer?.optionId,
   );
-  const answerText = customAnswer ?? selectedOption?.label ?? answer?.optionId;
+  const answerText = !customAnswer
+    ? (selectedOption?.label ?? answer?.optionId)
+    : undefined;
   const label = cancelled
     ? t("cancelledLabel")
-    : t(customAnswer ? "yourAnswer" : "youSelected");
+    : customAnswer
+      ? t("yourAnswerLabel")
+      : t("youSelected");
 
   return (
     <details className="group w-fit min-w-0 max-w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] text-sm text-[var(--color-text)]">
@@ -86,7 +91,7 @@ function ClarificationSummary({ interaction, children }) {
         <span role="status" className="flex min-w-0 items-baseline gap-2">
           <span
             className={
-              cancelled || !answerText
+              cancelled || customAnswer || !answerText
                 ? "shrink-0 text-xs text-[var(--color-text-muted)]"
                 : "sr-only"
             }
@@ -133,6 +138,16 @@ function ClarificationSummary({ interaction, children }) {
             ))}
           </ul>
         )}
+        {!cancelled && customAnswer && (
+          <div className="space-y-1 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface-muted)]/40 p-2.5 text-xs">
+            <span className="block font-medium text-[var(--color-text-muted)]">
+              {t("yourAnswer")}
+            </span>
+            <p className="m-0 whitespace-pre-wrap wrap-anywhere text-[var(--color-text)]">
+              {customAnswer}
+            </p>
+          </div>
+        )}
         {children}
       </div>
     </details>
@@ -140,11 +155,19 @@ function ClarificationSummary({ interaction, children }) {
 }
 
 export default function InteractionCard(props) {
-  const { interaction, children } = props;
-  if (
-    interaction.kind === "clarification" &&
-    interaction.status !== "pending"
-  ) {
+  const { interaction, children, disabled = false, sending = false } = props;
+  if (interaction.kind === "clarification") {
+    if (interaction.status === "pending") {
+      return (
+        <CompactClarification
+          key={interaction.id}
+          interaction={interaction}
+          disabled={disabled || sending || !props.onAnswer}
+          onAnswer={props.onAnswer}
+          onReplyToQuestion={props.onReplyToQuestion}
+        />
+      );
+    }
     return (
       <ClarificationSummary key={interaction.id} interaction={interaction}>
         {children}

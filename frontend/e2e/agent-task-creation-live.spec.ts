@@ -75,9 +75,12 @@ test.describe("Live Agent Task Creation & Clarification Smoke", () => {
     await expect(chat.locator("button.chat-mode-toggle--auto")).toBeVisible();
 
     const countTasks = async (title: string) => {
-      const response = await request.get(`${serverUrl}/api/tasks`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await request.get(
+        `${serverUrl}/api/tasks?pageSize=100`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
       expect(response.ok()).toBeTruthy();
       const data = await response.json();
       const tasks: { title: string }[] = data.tasks ?? data.data;
@@ -103,14 +106,11 @@ test.describe("Live Agent Task Creation & Clarification Smoke", () => {
 
     // Question card should appear
     await expect(
-      page.getByRole("heading", { name: "Bạn muốn tập vào lúc nào?" }),
+      chat.getByRole("group", { name: "Bạn muốn tập vào lúc nào?" }),
     ).toBeVisible({ timeout: 15000 });
 
-    // Select "Buổi sáng" radio
-    await page.getByRole("radio", { name: "Buổi sáng" }).click();
-
-    // Click Send answer
-    await page.getByRole("button", { name: "Send answer" }).click();
+    // One-click "Buổi sáng" option button
+    await chat.getByRole("button", { name: "Buổi sáng", exact: true }).click();
 
     await expect(creationReplies).toHaveCount(2, { timeout: 15000 });
     await expect(
@@ -186,14 +186,13 @@ test.describe("Live Agent Task Creation & Clarification Smoke", () => {
 
     await composer.fill("Hỏi thêm rồi đề xuất bước tiếp theo");
     await chat.getByRole("button", { name: "Send message" }).click();
-    await chat.getByRole("radio", { name: "Kiểm thử nghiệm thu" }).check();
-    await chat.getByRole("button", { name: "Send answer" }).click();
+    await chat.getByRole("button", { name: "Kiểm thử nghiệm thu" }).click();
     await expect(
       chat.locator("summary").filter({ hasText: "Kiểm thử nghiệm thu" }),
     ).toBeVisible();
     await expect(
-      chat.getByText("Bạn muốn ưu tiên bước nào tiếp theo?", { exact: true }),
-    ).toBeHidden();
+      chat.getByRole("button", { name: "Kiểm thử nghiệm thu" }),
+    ).toHaveCount(0);
     await expect(
       chat.getByText("Viết kịch bản kiểm thử nghiệm thu", { exact: true }),
     ).toBeVisible();

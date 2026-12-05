@@ -402,4 +402,75 @@ describe("AgentSessionProvider", () => {
       await screen.findByText("Composed draft across views"),
     ).toBeInTheDocument();
   });
+
+  it("preserves draft and explicit reply mode across SmallChat and Agent page, and clears binding on account switch", async () => {
+    const question = {
+      id: "q-duration",
+      kind: "clarification" as const,
+      question: "How many weeks should the study plan cover?",
+      options: [
+        { id: "two", label: "Two weeks" },
+        { id: "four", label: "Four weeks" },
+      ],
+      allowCustomAnswer: true,
+      status: "pending" as const,
+    };
+    load.mockResolvedValue({
+      ...snapshot([
+        {
+          id: "m1:user",
+          sender: "user",
+          text: "Plan React",
+          timestamp: new Date().toISOString(),
+        },
+        {
+          id: "m1:q",
+          sender: "bot",
+          text: question.question,
+          interaction: question,
+          timestamp: new Date().toISOString(),
+        },
+      ]),
+      interaction: question,
+    });
+
+    const user = userEvent.setup();
+    render(<AgentSessionHarness initialSurface="bubble" />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Reply to this question" }),
+    );
+    expect(
+      screen.getByText(
+        "Replying to: How many weeks should the study plan cover?",
+      ),
+    ).toBeVisible();
+    const textbox = screen.getByRole("textbox", { name: "Message" });
+    await user.type(textbox, "Six weeks");
+
+    // Switch from SmallChat drawer to full Agent page
+    await user.click(screen.getByRole("button", { name: /open in agent/i }));
+    expect(
+      await screen.findByText(
+        "Replying to: How many weeks should the study plan cover?",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue(
+      "Six weeks",
+    );
+
+    // Account switch resets draft and clears reply binding
+    load.mockResolvedValue(snapshot([], "conv-other-account"));
+    await act(async () => {
+      useAuthStore.setState({ sessionRevision: 2 });
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryByText(
+          "Replying to: How many weeks should the study plan cover?",
+        ),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("");
+  });
 });
