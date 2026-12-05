@@ -6,12 +6,14 @@ import type { StoredUiSurface, UiSurfaceEnvelope } from "./A2UI/IUiSurface.js";
 export type StoredReplyBlock =
   | {
       id: string;
+      revision?: number;
       kind: "text";
       text: string;
       sourceMessageId?: string;
     }
   | {
       id: string;
+      revision?: number;
       kind: "ui";
       surface: StoredUiSurface;
       proposalId?: string;
@@ -25,12 +27,14 @@ export type StoredReply = {
 export type PublicReplyBlock =
   | {
       id: string;
+      revision?: number;
       kind: "text";
       text: string;
       sourceMessageId?: string;
     }
   | {
       id: string;
+      revision?: number;
       kind: "ui";
       surface: UiSurfaceEnvelope;
       actionBindings?: (UiActionBinding | FormActionBinding)[];
@@ -44,7 +48,7 @@ export type PublicReply = {
 
 export type TerminalResultRef = {
   turnId: string;
-  replyVersion: 1;
+  replyVersion?: 1;
 };
 
 export type ReplyTransferRecord = {
@@ -73,4 +77,10 @@ export type ReplyBlockCommittedPayload = {
   transferId?: string;
   totalParts?: number;
   block?: PublicReplyBlock;
+};
+
+export type ReplyUpdateReceipt = {
+  blockId: string;
+  surfaceId: string;
+  revision: number;
 };

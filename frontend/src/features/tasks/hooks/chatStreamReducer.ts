@@ -58,6 +58,7 @@ export type ChatRunAction =
       turnId: string;
       block: PublicReplyBlock;
       revision: number;
+      verifiedTransfer?: ReplyTransferState;
     }
   | {
       type: "MARK_REPLY_TRANSFER_FAILED";
@@ -203,7 +204,9 @@ function syncTransferFromSnapshot(
     ...initial,
     blocks: [...blocks],
     replyRevision: rev,
-    committedBlockRevisions: Object.fromEntries(blocks.map((b) => [b.id, rev])),
+    committedBlockRevisions: Object.fromEntries(
+      blocks.map((b) => [b.id, b.revision ?? 1]),
+    ),
   };
 }
 
@@ -336,11 +339,13 @@ export function reduceChatRun(
       if (!state.snapshot || state.snapshot.turnId !== action.turnId) {
         return state;
       }
-      const nextTransfer = upsertCommittedBlock(
-        state.transfer ?? createInitialReplyTransferState(),
-        action.block,
-        action.revision,
-      );
+      const nextTransfer =
+        action.verifiedTransfer ??
+        upsertCommittedBlock(
+          state.transfer ?? createInitialReplyTransferState(),
+          action.block,
+          action.revision,
+        );
       const nextDeltas = { ...(state.committedDeltaLengths ?? {}) };
       if (action.block.kind === "text" && action.block.sourceMessageId) {
         nextDeltas[action.block.sourceMessageId] = (
@@ -643,6 +648,9 @@ export function reduceChatRun(
         return {
           ...baseNextState,
           snapshot: updatedSnapshot,
+          transfer: state.transfer
+            ? { ...state.transfer, transfers: {} }
+            : undefined,
           replyLoadFailed: false,
           connection: "idle",
           messages: projectMessage(

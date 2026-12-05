@@ -67,6 +67,7 @@ export function createReplyBuilder(
       const nextBlock: StoredReplyBlock = {
         id: randomUUID(),
         kind: "text",
+        revision: 1,
         text,
         ...(sourceMessageId ? { sourceMessageId } : {}),
       };
@@ -83,6 +84,7 @@ export function createReplyBuilder(
       const nextBlock: StoredReplyBlock = {
         id: randomUUID(),
         kind: "ui",
+        revision: 1,
         surface,
         ...(proposalId ? { proposalId } : {}),
       };

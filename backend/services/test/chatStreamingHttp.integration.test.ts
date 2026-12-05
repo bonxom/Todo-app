@@ -620,16 +620,25 @@ describe.skipIf(!hasChatTestMongo())(
             .split("\n")
             .find((line) => line.startsWith("data: "));
           const finishedEvent = JSON.parse(dataLine!.slice(6));
+          expect(
+            Buffer.byteLength(JSON.stringify(finishedEvent.payload), "utf8"),
+          ).toBeLessThanOrEqual(16 * 1024);
           if (blockMessages) {
-            expect(
-              Buffer.byteLength(JSON.stringify(finishedEvent.payload), "utf8"),
-            ).toBeLessThanOrEqual(16 * 1024);
             expect(finishedEvent.payload.resultRef).toEqual({
               turnId,
               replyVersion: 1,
             });
           } else {
-            expect(finishedEvent.payload.result.response).toBe(largeBody);
+            expect(finishedEvent.payload.resultRef).toEqual({ turnId });
+            expect(
+              finishedEvent.payload.result.response.length,
+            ).toBeGreaterThan(0);
+            expect(
+              largeBody.startsWith(finishedEvent.payload.result.response),
+            ).toBe(true);
+            expect(
+              Buffer.byteLength(finishedEvent.payload.result.response, "utf8"),
+            ).toBeLessThanOrEqual(2048);
           }
           expect(finishedEvent.payload).toMatchObject({
             status: "completed",
@@ -648,6 +657,9 @@ describe.skipIf(!hasChatTestMongo())(
             version: 1,
             replies: maxSuggestions,
           });
+          if (!blockMessages) {
+            expect(snap.data.result.response).toBe(largeBody);
+          }
 
           const history = await fetch(
             `${backendUrl}/api/ai/conversations/${convId}`,

@@ -1399,3 +1399,39 @@ describe("useUiForm", () => {
     expect(localStorage.length).toBe(0);
   });
 });
+
+it("allows local edits but keeps actions unavailable until the source turn completes", () => {
+  const envelope = formFixture.envelope as UiSurfaceEnvelope;
+  const bindings = formFixture.stored.actionBindings as FormActionBinding[];
+  const { Wrapper } = makeWrapper();
+  const hook = renderHook(
+    ({ disabled }) =>
+      useUiForm({
+        surface: envelope,
+        bindings,
+        location: {
+          conversationId: "conv",
+          turnId: "turn",
+          surfaceId: envelope.a2ui.surfaceId,
+        },
+        disabled,
+      }),
+    { wrapper: Wrapper, initialProps: { disabled: true } },
+  );
+  act(() =>
+    hook.result.current.onFieldChange("edit", "taskTitle", "Original draft"),
+  );
+  expect(hook.result.current.forms.edit.values.taskTitle).toBe(
+    "Original draft",
+  );
+  expect(hook.result.current.actionStates.saveEdit.disabled).toBe(true);
+  expect(
+    hook.result.current.dataPatches["/actionState/saveEdit"],
+  ).toMatchObject({ disabled: true });
+  hook.rerender({ disabled: false });
+  expect(hook.result.current.actionStates.saveEdit.disabled).toBe(false);
+  expect(hook.result.current.forms.edit.values.taskTitle).toBe(
+    "Original draft",
+  );
+  hook.unmount();
+});

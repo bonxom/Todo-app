@@ -36,10 +36,10 @@ import {
 } from "../validations/A2UI/uiSurfaceValidation.js";
 import { parseStoredReply } from "../validations/replyValidation.js";
 import type { DurableChatEventWriter } from "./durableChatEventWriter.js";
-import { presentReplyBlock } from "./replyPresentationService.js";
+import { presentReplyBlock, projectReply } from "./replyPresentationService.js";
 import { encodeReplyTransfer } from "./replyTransferService.js";
 
-export const MAX_SURFACE_UPDATES_PER_TURN = 20;
+export const MAX_SURFACE_UPDATES_PER_TURN = 16;
 
 const PRESENTATION_COMPONENT_TYPES = new Set<string>([
   "Column",
@@ -173,13 +173,16 @@ export const replySurfaceUpdateService = {
     }
 
     if (
-      options?.currentRevision !== undefined &&
-      parsed.baseRevision !== options.currentRevision
+      parsed.baseRevision !==
+      (current.revision ?? options?.currentRevision ?? 1)
     ) {
       throw new Error(
-        `Stale surface revision: expected ${options.currentRevision}, got ${parsed.baseRevision}`,
+        `Stale surface revision: expected ${current.revision ?? options?.currentRevision ?? 1}, got ${parsed.baseRevision}`,
       );
     }
+
+    if (parsed.baseRevision >= 16)
+      throw new Error("Surface revision limit exceeded");
 
     const existingComponents = current.surface.spec.components as readonly {
       id: string;
@@ -248,6 +251,7 @@ export const replySurfaceUpdateService = {
 
     const candidateBlock: Extract<StoredReplyBlock, { kind: "ui" }> = {
       id: current.id,
+      revision: parsed.baseRevision + 1,
       kind: "ui",
       surface: nextSurface,
       ...(current.proposalId ? { proposalId: current.proposalId } : {}),
@@ -265,6 +269,10 @@ export async function commitSurfaceUpdate(input: {
   toolCallId: string;
   currentReply: StoredReply;
   currentEmissions: Record<string, string>;
+  currentReceipts?: Record<
+    string,
+    import("../types/IReplyBlock.js").ReplyUpdateReceipt
+  >;
   baseRevision: number;
   nextRevision: number;
   proposals?: Map<string, ProposalView>;
@@ -274,12 +282,26 @@ export async function commitSurfaceUpdate(input: {
   revision: number;
   publicBlock: PublicReplyBlock;
 }> {
+  const receipt = input.currentReceipts?.[input.toolCallId];
+  if (receipt) {
+    if (
+      receipt.blockId !== input.updatedBlock.id ||
+      receipt.surfaceId !== input.updatedBlock.surface.surfaceId
+    )
+      throw new Error("Retry surface identity changed");
+    return {
+      reply: input.currentReply,
+      emissions: input.currentEmissions,
+      revision: receipt.revision,
+      publicBlock: presentReplyBlock(input.updatedBlock, input.proposals),
+    };
+  }
   if (input.nextRevision > MAX_SURFACE_UPDATES_PER_TURN) {
     throw new Error(
       `Surface update revision limit (${MAX_SURFACE_UPDATES_PER_TURN}) exceeded`,
     );
   }
-  if (input.nextRevision <= input.baseRevision) {
+  if (input.nextRevision !== input.baseRevision + 1) {
     throw new Error("nextRevision must exceed baseRevision");
   }
   if (
@@ -309,6 +331,7 @@ export async function commitSurfaceUpdate(input: {
     [input.toolCallId]: input.updatedBlock.id,
   };
 
+  projectReply(nextReply, input.proposals ?? new Map());
   const publicBlock = presentReplyBlock(input.updatedBlock, input.proposals);
   const encoded = encodeReplyTransfer({
     block: publicBlock,
@@ -331,6 +354,14 @@ export async function commitSurfaceUpdate(input: {
       reply: nextReply,
       replyEmissions: nextEmissions,
       replyRevision: input.nextRevision,
+      replyUpdateReceipts: {
+        ...input.currentReceipts,
+        [input.toolCallId]: {
+          blockId: input.updatedBlock.id,
+          surfaceId: input.updatedBlock.surface.surfaceId,
+          revision: input.nextRevision,
+        },
+      },
       ...(encoded.transferRecord
         ? {
             replyTransfers: {

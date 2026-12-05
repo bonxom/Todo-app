@@ -684,7 +684,7 @@ describe("committed provider text preview", () => {
         text: "Second round.",
         sourceMessageId: "preview:m1",
       },
-      revision: 2,
+      revision: 1,
     });
     state = reduceChatRun(state, delta(3, "preview:m2", " Closing."));
     expect(state.messages[0].text).toBe(" Closing.");
@@ -897,4 +897,40 @@ describe("chatStreamReducer A2 suggestedReplies projection and hydration", () =>
       validSuggestions,
     );
   });
+});
+
+it("discards staged transfer bytes at terminal status while preserving validated blocks", () => {
+  const state = createInitialChatRunState({
+    turnId: "terminal",
+    conversationId: "conv",
+    requestId: "req",
+    status: "processing",
+    lastEventSeq: 0,
+    toolProgress: [],
+    deadlineAt: "2026-12-02T00:00:00Z",
+  });
+  state.transfer!.transfers = {
+    tx: {
+      transferId: "tx",
+      blockId: "b",
+      revision: 1,
+      totalParts: 2,
+      parts: { 0: "YQ==" },
+    },
+  };
+  const next = reduceChatRun(state, {
+    type: "EVENT",
+    event: {
+      id: "1",
+      event: "turn.finished",
+      data: {
+        version: 1,
+        turnId: "terminal",
+        seq: 1,
+        occurredAt: "2026-12-02T00:00:00Z",
+        payload: { status: "cancelled" },
+      },
+    },
+  });
+  expect(next.transfer?.transfers).toEqual({});
 });

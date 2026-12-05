@@ -54,6 +54,11 @@ export interface ChatTurn {
   uiSurface?: StoredUiSurface | null;
   reply?: StoredReply | null;
   replyEmissions?: Record<string, string>;
+  replyTransferBytes?: number;
+  replyUpdateReceipts?: Record<
+    string,
+    import("./IReplyBlock.js").ReplyUpdateReceipt
+  >;
   replyRevision?: number;
   replyTransfers?: Record<string, ReplyTransferRecord>;
   contextProjectId?: mongoose.Types.ObjectId | null;
