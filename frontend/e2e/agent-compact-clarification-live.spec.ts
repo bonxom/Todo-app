@@ -688,7 +688,10 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
     await expect(main.getByText("Khảo sát yêu cầu khách hàng")).toBeVisible({
       timeout: 15000,
     });
-    await main.getByRole("button", { name: "Edit task 1" }).click();
+    await main
+      .getByRole("button", { name: /Details for/i })
+      .first()
+      .click();
     await main
       .getByRole("textbox", { name: "Task 1 title" })
       .fill("Dirty edited task");

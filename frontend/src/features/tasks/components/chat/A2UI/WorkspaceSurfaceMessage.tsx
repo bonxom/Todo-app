@@ -1,22 +1,13 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type TouchEvent,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
   Check,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
+  ChevronDown,
   FolderKanban,
-  GalleryHorizontalEnd,
   Link2,
-  List,
   ListTodo,
   Loader2,
   RotateCcw,
@@ -38,22 +29,17 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { invalidateWorkspaceQueries } from "../../../api/invalidation";
 import MarkdownText from "../MarkdownText";
 
-const MAX_DOT_INDICATORS = 7;
-const SWIPE_THRESHOLD_PX = 40;
-
 const INPUT_CLASS =
   "ui-focus-ring box-border min-h-[44px] w-full min-w-0 rounded-[9px] border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-input-fill,var(--color-surface,#ffffff))] px-2.5 py-2 text-[0.8125rem] text-[var(--v2-ink,var(--color-text,#1f2328))] transition-[border-color,box-shadow] duration-150 focus:border-[var(--v2-accent,var(--color-accent,#456b8c))] focus:outline-none focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_16%,transparent)] disabled:cursor-default disabled:opacity-60";
 
 const FIELD_LABEL_CLASS =
   "grid min-w-0 gap-1 text-[0.72rem] font-medium text-[var(--v2-muted,var(--color-text-muted,#667085))]";
 
-const SECONDARY_GLASS_BTN_CLASS =
-  "task-proposal-glass-btn ui-focus-ring relative inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[linear-gradient(145deg,var(--v2-glass-fill,var(--color-surface,#ffffff)),var(--v2-shell-fill,var(--color-surface-muted,#f1f3f5)))] px-3.5 py-1.5 text-[0.78rem] font-semibold !text-[var(--v2-ink,var(--color-text,#1f2328))] shadow-[inset_0_1px_0_var(--v2-glass-border,rgb(255_255_255_/_85%)),inset_0_-1px_0_color-mix(in_srgb,var(--v2-border,var(--color-line,#d9dee5))_70%,transparent),0_4px_12px_-6px_rgb(16_45_55_/_20%),0_1px_2px_rgb(16_45_55_/_6%)] backdrop-blur-[12px] backdrop-saturate-150 transition-[background-color,border-color,box-shadow,transform,opacity] duration-150 hover:border-[color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_38%,var(--v2-border,var(--color-line,#d9dee5)))] hover:shadow-[inset_0_1px_0_var(--v2-glass-border,rgb(255_255_255_/_95%)),0_6px_16px_-8px_var(--v2-accent,var(--color-accent,#456b8c))] active:translate-y-[1px] disabled:cursor-default disabled:opacity-45 disabled:active:translate-y-0";
+const SECONDARY_BTN_CLASS =
+  "ui-focus-ring inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] px-3.5 py-2 text-[0.78rem] font-semibold !text-[var(--v2-ink,var(--color-text,#1f2328))] transition-colors duration-150 hover:bg-[var(--v2-input-fill,var(--color-surface-muted,#f1f3f5))] disabled:cursor-default disabled:opacity-45";
 
-const PRIMARY_GLASS_BTN_CLASS =
-  "task-proposal-glass-btn ui-focus-ring relative inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-full border border-[color-mix(in_srgb,var(--v2-glass-border,rgb(255_255_255_/_50%))_45%,transparent)] bg-[linear-gradient(155deg,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_86%,#ffffff),var(--v2-accent,var(--color-accent,#456b8c))_58%,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_88%,#000000))] px-4 py-1.5 text-[0.78rem] font-semibold !text-[var(--v2-accent-ink,var(--color-primary-text,#ffffff))] shadow-[inset_0_1px_0_rgb(255_255_255_/_46%),inset_0_-1px_0_rgb(0_0_0_/_14%),0_8px_18px_-8px_var(--v2-accent,var(--color-accent,#456b8c))] backdrop-blur-[12px] backdrop-saturate-150 transition-[filter,box-shadow,transform,opacity] duration-150 hover:brightness-[1.06] active:translate-y-[1px] disabled:cursor-default disabled:opacity-45 disabled:active:translate-y-0";
-
-type ViewMode = "slide" | "list";
+const PRIMARY_BTN_CLASS =
+  "ui-focus-ring inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-transparent bg-[var(--v2-accent,var(--color-accent,#456b8c))] px-4 py-2 text-[0.78rem] font-semibold !text-[var(--v2-accent-ink,var(--color-primary-text,#ffffff))] transition-opacity duration-150 hover:opacity-90 disabled:cursor-default disabled:opacity-45";
 
 function localDate(value: string) {
   if (!value) return "";
@@ -144,8 +130,8 @@ function WorkspaceContent({
   const queryClient = useQueryClient();
   const [view, setView] = useState(initial);
   const [commands, setCommands] = useState(initial.commands ?? []);
-  const [viewMode, setViewMode] = useState<ViewMode>("slide");
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({});
+  const [showTerminalDetails, setShowTerminalDetails] = useState(false);
   const [busy, setBusy] = useState(false);
   const [frozen, setFrozen] = useState<WorkspaceActionInput | null>(() =>
     initial.state === "partial"
@@ -163,11 +149,6 @@ function WorkspaceContent({
   );
   const inFlight = useRef(false);
   const alive = useRef(true);
-  const touchStartRef = useRef<{
-    x: number;
-    y: number;
-    ignore: boolean;
-  } | null>(null);
 
   useEffect(() => {
     alive.current = true;
@@ -176,59 +157,7 @@ function WorkspaceContent({
     };
   }, []);
 
-  const totalCount = commands.length;
-  const hasMultiple = totalCount > 1;
-  const safeIndex = totalCount > 0 ? Math.min(activeIndex, totalCount - 1) : 0;
-  const effectiveViewMode: ViewMode = hasMultiple ? viewMode : "slide";
-  const currentCommand = commands[safeIndex];
   const failedKey = view.result?.failed?.key;
-
-  const goToSlide = (nextIndex: number) => {
-    if (totalCount === 0) return;
-    setActiveIndex(Math.max(0, Math.min(totalCount - 1, nextIndex)));
-    setViewMode("slide");
-  };
-
-  const handleNavKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key === "ArrowLeft" && safeIndex > 0) {
-      event.preventDefault();
-      goToSlide(safeIndex - 1);
-    } else if (event.key === "ArrowRight" && safeIndex < totalCount - 1) {
-      event.preventDefault();
-      goToSlide(safeIndex + 1);
-    }
-  };
-
-  const handleTouchStart = (event: TouchEvent<HTMLElement>) => {
-    if (!hasMultiple || event.touches.length !== 1) return;
-    const target = event.target as HTMLElement | null;
-    const ignore = Boolean(
-      target?.closest("input, textarea, select, option, button"),
-    );
-    const touch = event.touches[0]!;
-    touchStartRef.current = { x: touch.clientX, y: touch.clientY, ignore };
-  };
-
-  const handleTouchEnd = (event: TouchEvent<HTMLElement>) => {
-    const start = touchStartRef.current;
-    touchStartRef.current = null;
-    if (!start || start.ignore || event.changedTouches.length !== 1) return;
-    const touch = event.changedTouches[0]!;
-    const deltaX = touch.clientX - start.x;
-    const deltaY = touch.clientY - start.y;
-    if (
-      Math.abs(deltaX) < SWIPE_THRESHOLD_PX ||
-      Math.abs(deltaX) <= Math.abs(deltaY) * 1.2
-    ) {
-      return;
-    }
-    if (deltaX < 0 && safeIndex < totalCount - 1) {
-      goToSlide(safeIndex + 1);
-    } else if (deltaX > 0 && safeIndex > 0) {
-      goToSlide(safeIndex - 1);
-    }
-  };
-
   const label = (field: string) => t(`workspaceFields.${field}`);
   const stateLabel = (state: string) => t(`workspaceStatuses.${state}`);
   const locked = disabled || busy || frozen !== null;
@@ -517,29 +446,118 @@ function WorkspaceContent({
     );
   }
 
-  const currentEntries = currentCommand
-    ? Object.entries(
-        "data" in currentCommand
-          ? currentCommand.data
-          : "changes" in currentCommand
-            ? currentCommand.changes
-            : {},
-      )
-    : [];
-  const currentTargetName =
-    currentCommand && "id" in currentCommand
-      ? currentCommand.id.startsWith("$")
-        ? referenceLabel(currentCommand.id, currentCommand.key)
-        : (view.targets?.[currentCommand.key] ?? currentCommand.id)
-      : undefined;
+  const commandList = (
+    <ol className="m-0 min-w-0 list-none divide-y divide-[var(--v2-border,var(--color-line,#d9dee5))] border-y border-[var(--v2-border,var(--color-line,#d9dee5))] p-0">
+      {commands.map((command, idx) => {
+        const isFailed = Boolean(failedKey) && command.key === failedKey;
+        const isExpanded = Boolean(expandedKeys[command.key]);
+        const operationLabel = t(
+          `workspaceOperations.${command.action.replace(".", "_")}`,
+        );
+        const summary = commandSummary(command, view.targets, referenceLabel);
+        const targetName =
+          "id" in command
+            ? command.id.startsWith("$")
+              ? referenceLabel(command.id, command.key)
+              : (view.targets?.[command.key] ?? command.id)
+            : undefined;
+        const entries = Object.entries(
+          "data" in command
+            ? command.data
+            : "changes" in command
+              ? command.changes
+              : {},
+        );
+        const rowTitle = summary || operationLabel;
+        const panelId = `workspace-command-details-${command.key}`;
+
+        return (
+          <li key={command.key} className="min-w-0 py-2">
+            <div className="flex min-h-[44px] min-w-0 flex-wrap items-start justify-between gap-2">
+              <div className="flex min-w-[8.5rem] flex-1 items-start gap-2 py-1.5">
+                <span className="mt-0.5 inline-flex h-5 min-w-[1.25rem] shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_14%,transparent)] px-1.5 text-[0.68rem] font-bold tabular-nums text-[var(--v2-accent,var(--color-accent,#456b8c))]">
+                  {idx + 1}
+                </span>
+                <span className="mt-1 shrink-0">
+                  <CommandIcon action={command.action} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="break-words text-[0.85rem] font-medium leading-[1.35] text-[var(--v2-ink,var(--color-text,#1f2328))]">
+                    {rowTitle}
+                  </div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.72rem] text-[var(--v2-muted,var(--color-text-muted,#667085))]">
+                    <span>{operationLabel}</span>
+                    {targetName && targetName !== rowTitle && (
+                      <span className="break-words">· {targetName}</span>
+                    )}
+                    {isFailed && (
+                      <span className="inline-flex items-center gap-1 font-semibold text-[var(--color-danger,#b25547)]">
+                        <AlertCircle size={12} aria-hidden="true" />
+                        <span>
+                          {view.result?.failed?.message ?? t("failed")}
+                        </span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                aria-expanded={isExpanded}
+                aria-controls={panelId}
+                aria-label={t("proposalDetailsFor", { title: rowTitle })}
+                onClick={() =>
+                  setExpandedKeys((prev) => ({
+                    ...prev,
+                    [command.key]: !prev[command.key],
+                  }))
+                }
+                className="ui-focus-ring inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1 rounded-[9px] border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] px-2.5 py-1.5 text-[0.75rem] font-medium !text-[var(--v2-ink,var(--color-text,#1f2328))] transition-colors duration-150 hover:bg-[var(--v2-input-fill,var(--color-surface-muted,#f1f3f5))]"
+              >
+                <span>{t("proposalDetails")}</span>
+                <ChevronDown
+                  size={14}
+                  className={`transition-transform duration-150 ${
+                    isExpanded ? "rotate-180" : ""
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+
+            {isExpanded && (
+              <div
+                id={panelId}
+                className="@container/workspace-card mt-1.5 pr-1 pb-2 pl-2 sm:pl-7"
+              >
+                {entries.length > 0 ? (
+                  <div className="grid grid-cols-1 gap-2.5 @[340px]/workspace-card:grid-cols-2">
+                    {entries.map(([field, value]) =>
+                      previewField(command, field, value),
+                    )}
+                  </div>
+                ) : (
+                  <p className="m-0 text-[0.78rem] text-[var(--v2-muted,var(--color-text-muted,#667085))] wrap-anywhere">
+                    {operationLabel}
+                    {targetName ? `: ${targetName}` : ""}
+                  </p>
+                )}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
 
   return (
     <section
-      className="a2ui-glass-shell @container/workspace-preview flex min-w-0 flex-col gap-2.5 overflow-hidden p-3 text-[var(--v2-ink,var(--color-text,#1f2328))] sm:p-3.5"
+      className="flex min-w-0 flex-col gap-2.5 text-[var(--v2-ink,var(--color-text,#1f2328))]"
       aria-label={view.title}
       aria-busy={busy}
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--v2-border,var(--color-line,#d9dee5))] pb-2">
+      <header className="flex flex-wrap items-center justify-between gap-2 pb-1">
         <h3 className="m-0 min-w-0 flex-1 break-words text-[0.875rem] font-semibold tracking-[-0.012em] text-[var(--v2-ink,var(--color-text,#1f2328))]">
           {view.title}
         </h3>
@@ -557,219 +575,6 @@ function WorkspaceContent({
         </span>
       </header>
 
-      {hasMultiple && (
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-input-fill,var(--color-surface-muted,#f1f3f5))] px-2.5 py-0.5 text-[0.72rem] font-semibold tabular-nums text-[var(--v2-muted,var(--color-text-muted,#667085))]">
-            {safeIndex + 1} / {totalCount}
-          </span>
-          <div
-            role="group"
-            aria-label={t("proposalViewMode")}
-            className="inline-flex items-center rounded-[10px] border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-input-fill,var(--color-surface-muted,#f1f3f5))] p-0.5"
-          >
-            <button
-              type="button"
-              aria-label={t("proposalSlideView")}
-              title={t("proposalSlideView")}
-              aria-pressed={effectiveViewMode === "slide"}
-              onClick={() => setViewMode("slide")}
-              className={`ui-focus-ring inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] border-0 transition-colors duration-150 ${
-                effectiveViewMode === "slide"
-                  ? "bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] !text-[var(--v2-accent,var(--color-accent,#456b8c))] shadow-[var(--v2-shadow-sm,var(--shadow-xs))]"
-                  : "bg-transparent !text-[var(--v2-muted,var(--color-text-muted,#667085))] hover:!text-[var(--v2-ink,var(--color-text,#1f2328))]"
-              }`}
-            >
-              <GalleryHorizontalEnd size={14} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              aria-label={t("proposalListView")}
-              title={t("proposalListView")}
-              aria-pressed={effectiveViewMode === "list"}
-              onClick={() => setViewMode("list")}
-              className={`ui-focus-ring inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] border-0 transition-colors duration-150 ${
-                effectiveViewMode === "list"
-                  ? "bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] !text-[var(--v2-accent,var(--color-accent,#456b8c))] shadow-[var(--v2-shadow-sm,var(--shadow-xs))]"
-                  : "bg-transparent !text-[var(--v2-muted,var(--color-text-muted,#667085))] hover:!text-[var(--v2-ink,var(--color-text,#1f2328))]"
-              }`}
-            >
-              <List size={14} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {effectiveViewMode === "slide" && currentCommand ? (
-        <div
-          data-workspace-slide-card={currentCommand.key}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-          className={`@container/workspace-card min-w-0 overflow-hidden rounded-[14px] border transition-[border-color,background-color,opacity] duration-150 ${
-            previewResolved
-              ? "border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[color-mix(in_srgb,var(--v2-surface-solid,var(--color-surface-muted,#f1f3f5))_68%,transparent)]"
-              : "border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[color-mix(in_srgb,var(--v2-surface-solid,var(--color-surface,#ffffff))_82%,transparent)] shadow-[inset_0_1px_0_color-mix(in_srgb,var(--v2-glass-border,rgb(255_255_255_/_60%))_70%,transparent),var(--v2-shadow-sm,var(--shadow-xs))]"
-          }`}
-        >
-          <div className="p-3">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex min-w-0 items-center gap-1.5 text-[0.78rem] font-semibold text-[var(--v2-ink,var(--color-text,#1f2328))]">
-                <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_14%,transparent)] px-1.5 text-[0.68rem] font-bold tabular-nums text-[var(--v2-accent,var(--color-accent,#456b8c))]">
-                  {safeIndex + 1}
-                </span>
-                <CommandIcon action={currentCommand.action} />
-                <span>
-                  {t(
-                    `workspaceOperations.${currentCommand.action.replace(".", "_")}`,
-                  )}
-                </span>
-              </span>
-              {currentTargetName && (
-                <span className="max-w-full truncate rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-input-fill,var(--color-surface-muted,#f1f3f5))] px-2 py-0.5 text-[0.72rem] font-medium text-[var(--v2-muted,var(--color-text-muted,#667085))]">
-                  {currentTargetName}
-                </span>
-              )}
-            </div>
-
-            {currentEntries.length > 0 && (
-              <div className="grid grid-cols-1 gap-2.5 @[340px]/workspace-card:grid-cols-2">
-                {currentEntries.map(([field, value]) =>
-                  previewField(currentCommand, field, value),
-                )}
-              </div>
-            )}
-          </div>
-
-          {hasMultiple && (
-            <nav
-              aria-label={t("workspaceSlideNavigation")}
-              onKeyDown={handleNavKeyDown}
-              className="flex items-center justify-between gap-2 border-t border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[color-mix(in_srgb,var(--v2-input-fill,var(--color-surface-muted,#f1f3f5))_60%,transparent)] px-2 py-1.5"
-            >
-              <button
-                type="button"
-                disabled={safeIndex === 0}
-                onClick={() => goToSlide(safeIndex - 1)}
-                aria-label={t("workspacePreviousStep")}
-                title={t("workspacePreviousStep")}
-                className="ui-focus-ring inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent !text-[var(--v2-ink,var(--color-text,#1f2328))] transition-colors duration-150 hover:bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] disabled:cursor-default disabled:opacity-30"
-              >
-                <ChevronLeft size={16} aria-hidden="true" />
-              </button>
-
-              <div className="flex min-w-0 flex-1 items-center justify-center gap-2.5">
-                {totalCount <= MAX_DOT_INDICATORS ? (
-                  <div className="flex items-center gap-1.5">
-                    {commands.map((dotCommand, idx) => {
-                      const isDotActive = idx === safeIndex;
-                      const isDotFailed =
-                        Boolean(failedKey) && dotCommand.key === failedKey;
-                      return (
-                        <button
-                          key={dotCommand.key}
-                          type="button"
-                          onClick={() => goToSlide(idx)}
-                          aria-label={t("workspaceGoToStep", {
-                            index: idx + 1,
-                          })}
-                          aria-current={isDotActive ? "step" : undefined}
-                          className={`ui-focus-ring h-1.5 cursor-pointer rounded-full border-0 p-0 transition-all duration-150 ${
-                            isDotActive ? "w-5" : "w-1.5"
-                          } ${
-                            isDotFailed
-                              ? "bg-[var(--color-danger,#b25547)]"
-                              : isDotActive
-                                ? "bg-[var(--v2-accent,var(--color-accent,#456b8c))]"
-                                : "bg-[color-mix(in_srgb,var(--v2-muted,var(--color-text-muted,#667085))_38%,transparent)] hover:bg-[var(--v2-muted,var(--color-text-muted,#667085))]"
-                          }`}
-                        />
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div
-                    aria-hidden="true"
-                    className="h-1.5 w-24 max-w-[120px] flex-1 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--v2-border,var(--color-line,#d9dee5))_75%,transparent)]"
-                  >
-                    <div
-                      className="h-full min-w-[10px] rounded-full bg-[var(--v2-accent,var(--color-accent,#456b8c))] transition-[width] duration-200"
-                      style={{
-                        width: `${((safeIndex + 1) / totalCount) * 100}%`,
-                      }}
-                    />
-                  </div>
-                )}
-              </div>
-
-              <button
-                type="button"
-                disabled={safeIndex >= totalCount - 1}
-                onClick={() => goToSlide(safeIndex + 1)}
-                aria-label={t("workspaceNextStep")}
-                title={t("workspaceNextStep")}
-                className="ui-focus-ring inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent !text-[var(--v2-ink,var(--color-text,#1f2328))] transition-colors duration-150 hover:bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] disabled:cursor-default disabled:opacity-30"
-              >
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
-            </nav>
-          )}
-        </div>
-      ) : (
-        <div className="min-w-0 overflow-hidden rounded-[14px] border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[color-mix(in_srgb,var(--v2-surface-solid,var(--color-surface,#ffffff))_82%,transparent)] shadow-[var(--v2-shadow-sm,var(--shadow-xs))]">
-          <ol className="m-0 max-h-[280px] list-none divide-y divide-[var(--v2-border,var(--color-line,#d9dee5))] overflow-y-auto p-0">
-            {commands.map((command, idx) => {
-              const isActive = idx === safeIndex;
-              const isFailed = Boolean(failedKey) && command.key === failedKey;
-              const summary = commandSummary(
-                command,
-                view.targets,
-                referenceLabel,
-              );
-              return (
-                <li key={command.key}>
-                  <button
-                    type="button"
-                    onClick={() => goToSlide(idx)}
-                    aria-current={isActive ? "step" : undefined}
-                    className={`ui-focus-ring flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 border-0 px-3 py-2 text-left transition-colors duration-150 ${
-                      isActive
-                        ? "bg-[color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_9%,transparent)]"
-                        : "bg-transparent hover:bg-[color-mix(in_srgb,var(--v2-border,var(--color-line,#d9dee5))_28%,transparent)]"
-                    }`}
-                  >
-                    <span className="flex min-w-0 flex-1 items-center gap-2">
-                      <span className="inline-flex h-5 min-w-[1.25rem] shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_14%,transparent)] px-1.5 text-[0.68rem] font-bold tabular-nums text-[var(--v2-accent,var(--color-accent,#456b8c))]">
-                        {idx + 1}
-                      </span>
-                      <CommandIcon action={command.action} />
-                      <span className="min-w-0 truncate text-[0.8rem] font-medium text-[var(--v2-ink,var(--color-text,#1f2328))]">
-                        {summary ||
-                          t(
-                            `workspaceOperations.${command.action.replace(".", "_")}`,
-                          )}
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1.5 text-[0.7rem] text-[var(--v2-muted,var(--color-text-muted,#667085))]">
-                      {isFailed && (
-                        <AlertCircle
-                          size={12}
-                          className="text-[var(--color-danger,#b25547)]"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span>
-                        {t(
-                          `workspaceOperations.${command.action.replace(".", "_")}`,
-                        )}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      )}
-
       {(view.result?.results.length ?? 0) > 0 && (
         <p className="m-0 flex items-center gap-1.5 rounded-[10px] bg-[var(--color-success-soft,#eaf4ef)] px-2.5 py-2 text-[0.77rem] font-medium text-[var(--v2-success,var(--color-success,#2f7d5a))]">
           <CheckCircle2 size={14} className="shrink-0" aria-hidden="true" />
@@ -777,6 +582,31 @@ function WorkspaceContent({
             {t("workspaceCommitted", { count: view.result?.results.length })}
           </span>
         </p>
+      )}
+
+      {previewResolved ? (
+        <div className="min-w-0">
+          <button
+            type="button"
+            aria-expanded={showTerminalDetails}
+            onClick={() => setShowTerminalDetails((prev) => !prev)}
+            className="ui-focus-ring inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[9px] border border-transparent bg-transparent px-1.5 py-1.5 text-[0.78rem] font-medium !text-[var(--v2-muted,var(--color-text-muted,#667085))] transition-colors duration-150 hover:!text-[var(--v2-ink,var(--color-text,#1f2328))]"
+          >
+            <span>
+              {t("proposalOriginalDetails", { count: commands.length })}
+            </span>
+            <ChevronDown
+              size={14}
+              className={`transition-transform duration-150 ${
+                showTerminalDetails ? "rotate-180" : ""
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+          {showTerminalDetails && <div className="mt-1.5">{commandList}</div>}
+        </div>
+      ) : (
+        commandList
       )}
 
       {error && (
@@ -791,7 +621,7 @@ function WorkspaceContent({
           {frozen && (
             <button
               type="button"
-              className={SECONDARY_GLASS_BTN_CLASS}
+              className={SECONDARY_BTN_CLASS}
               disabled={busy || disabled}
               onClick={() => void execute(frozen)}
             >
@@ -802,30 +632,32 @@ function WorkspaceContent({
         </div>
       )}
 
-      <footer className="flex flex-wrap items-center justify-end gap-2 pt-0.5">
-        <button
-          type="button"
-          className="ui-focus-ring mr-auto inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-transparent bg-transparent px-3 py-1.5 text-[0.78rem] font-medium !text-[var(--v2-muted,var(--color-text-muted,#667085))] transition-colors duration-150 hover:bg-[var(--color-danger-soft,#f9ecea)] hover:!text-[var(--color-danger,#b25547)] disabled:cursor-default disabled:opacity-45"
-          disabled={locked || previewResolved}
-          onClick={() => submit("cancel")}
-        >
-          <X size={14} aria-hidden="true" />
-          <span>{t("workspaceCancel")}</span>
-        </button>
-        <button
-          type="button"
-          className={PRIMARY_GLASS_BTN_CLASS}
-          disabled={locked || previewResolved}
-          onClick={() => submit("apply", { commands })}
-        >
-          {busy ? (
-            <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-          ) : (
-            <Check size={14} aria-hidden="true" />
-          )}
-          <span>{t("workspaceApply")}</span>
-        </button>
-      </footer>
+      {!previewResolved && (
+        <footer className="flex flex-wrap items-center justify-end gap-2 pt-0.5">
+          <button
+            type="button"
+            className="ui-focus-ring mr-auto inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-transparent bg-transparent px-3 py-2 text-[0.78rem] font-medium !text-[var(--v2-muted,var(--color-text-muted,#667085))] transition-colors duration-150 hover:bg-[var(--color-danger-soft,#f9ecea)] hover:!text-[var(--color-danger,#b25547)] disabled:cursor-default disabled:opacity-45"
+            disabled={locked}
+            onClick={() => submit("cancel")}
+          >
+            <X size={14} aria-hidden="true" />
+            <span>{t("workspaceCancel")}</span>
+          </button>
+          <button
+            type="button"
+            className={PRIMARY_BTN_CLASS}
+            disabled={locked}
+            onClick={() => submit("apply", { commands })}
+          >
+            {busy ? (
+              <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+            ) : (
+              <Check size={14} aria-hidden="true" />
+            )}
+            <span>{t("workspaceApply")}</span>
+          </button>
+        </footer>
+      )}
     </section>
   );
 }

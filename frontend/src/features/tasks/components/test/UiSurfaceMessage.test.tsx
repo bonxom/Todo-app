@@ -114,4 +114,54 @@ describe("UiSurfaceMessage", () => {
     await user.click(screen.getByRole("button", { name: /Confirm/ }));
     expect(applyAction).toHaveBeenCalledTimes(1);
   });
+
+  it("falls back to legacy TaskProposalForm when composed proposal surface is invalid, and to text when proposal is also invalid", async () => {
+    const surface = structuredClone(
+      composedFixture.proposal,
+    ) as UiSurfaceEnvelope;
+    const proposal = structuredClone(
+      (
+        surface.a2ui.messages[2].updateDataModel as {
+          value: { proposal: ProposalEnvelope["proposal"] };
+        }
+      ).value.proposal,
+    );
+    const brokenSurface: UiSurfaceEnvelope = {
+      ...surface,
+      a2ui: {
+        ...surface.a2ui,
+        catalogId: "urn:orbit:a2ui:unknown:v99",
+      },
+    };
+    const proposalEnvelope: ProposalEnvelope = {
+      proposal,
+      text: surface.text,
+      surface: brokenSurface,
+    };
+
+    const { unmount } = renderWithQuery(
+      <UiSurfaceMessage
+        surface={brokenSurface}
+        proposalEnvelope={proposalEnvelope}
+      />,
+    );
+
+    expect(
+      await screen.findByRole("button", { name: /Confirm/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Study Vocabulary")).toBeVisible();
+    unmount();
+
+    const invalidProposalEnvelope: ProposalEnvelope = {
+      ...proposalEnvelope,
+      proposal: { ...proposal, items: [] },
+    };
+    renderWithQuery(
+      <UiSurfaceMessage
+        surface={brokenSurface}
+        proposalEnvelope={invalidProposalEnvelope}
+      />,
+    );
+    expect(await screen.findByText(/Unable to display/)).toBeInTheDocument();
+  });
 });

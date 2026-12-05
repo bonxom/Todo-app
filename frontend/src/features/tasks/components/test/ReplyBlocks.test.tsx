@@ -287,4 +287,66 @@ describe("ReplyBlocks", () => {
       await screen.findByRole("button", { name: /Confirm/ }),
     ).toBeVisible();
   });
+
+  it("preserves focused form input DOM node, typed draft, and focus across sibling block updates", async () => {
+    const user = userEvent.setup();
+    const formFixture = (await import("@/test/fixtures/a2ui-forms-v09.json"))
+      .default;
+    const formSurface = structuredClone(
+      formFixture.envelope,
+    ) as UiSurfaceEnvelope;
+    const bindings = structuredClone(
+      formFixture.stored.actionBindings,
+    ) as import("@/shared/types/A2UI/uiForm").FormActionBinding[];
+
+    const makeReply = (siblingText: string): PublicReply => ({
+      version: 1,
+      blocks: [
+        { id: "t-intro", kind: "text", text: siblingText },
+        {
+          id: "f-edit",
+          kind: "ui",
+          surface: formSurface,
+          actionBindings: bindings,
+        },
+      ],
+    });
+
+    const { rerender } = renderWithQuery(
+      <ReplyBlocks
+        reply={makeReply("Initial sibling note")}
+        turnId="turn-prog-blocks"
+        conversationId="conv-prog-blocks"
+        disabled={false}
+      />,
+    );
+
+    const titleInput = (await screen.findByLabelText(
+      "Task title",
+    )) as HTMLInputElement;
+    titleInput.focus();
+    await user.type(titleInput, " focused");
+    expect(titleInput).toHaveFocus();
+    expect(titleInput).toHaveValue("Original focused");
+
+    rerender(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <ReplyBlocks
+          reply={makeReply("Updated sibling note")}
+          turnId="turn-prog-blocks"
+          conversationId="conv-prog-blocks"
+          disabled={false}
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText("Updated sibling note")).toBeVisible();
+    expect(screen.getByLabelText("Task title")).toBe(titleInput);
+    expect(titleInput).toHaveFocus();
+    expect(titleInput).toHaveValue("Original focused");
+  });
 });

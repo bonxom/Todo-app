@@ -185,23 +185,23 @@ export const cardComponent = createBinderlessComponentImplementation(
     const tone = props.tone ?? "default";
     return (
       <section
-        className={`a2ui-card flex flex-col gap-[0.75rem] w-full min-w-[0] box-border p-[1rem_1.1rem] [border:1px_solid_var(--color-line,#d9dee5)] rounded-[var(--radius-xl,12px)] [background:color-mix(_in_srgb,var(--color-surface,#ffffff)_82%,var(--color-surface-muted,#f1f3f5)_)] [box-shadow:var(--shadow-xs,0_1px_2px_rgba(16,24,40,0.06))] a2ui-card--${tone}`}
+        className={`a2ui-card flex flex-col gap-[0.65rem] w-full min-w-[0] box-border p-3 [border:1px_solid_var(--v2-border,var(--color-line,#d9dee5))] rounded-[var(--radius-xl,12px)] [background:transparent] a2ui-card--${tone}`}
       >
         {(props.title || props.subtitle) && (
-          <header className="a2ui-card-header flex flex-col gap-[0.2rem] pb-[0.55rem] [border-bottom:1px_solid_color-mix(in_srgb,var(--color-line,#d9dee5)_75%,transparent)]">
+          <header className="a2ui-card-header flex flex-col gap-[0.15rem] pb-[0.45rem] [border-bottom:1px_solid_color-mix(in_srgb,var(--v2-border,var(--color-line,#d9dee5))_75%,transparent)]">
             {props.title && (
-              <h3 className="a2ui-card-title m-[0] text-[0.925rem] [font-weight:650] [letter-spacing:-0.015em] [line-height:1.3] text-[var(--color-text,#1f2328)]">
+              <h3 className="a2ui-card-title m-[0] text-[0.9rem] [font-weight:650] [letter-spacing:-0.015em] [line-height:1.3] text-[var(--v2-ink,var(--color-text,#1f2328))]">
                 {props.title}
               </h3>
             )}
             {props.subtitle && (
-              <p className="a2ui-card-subtitle m-[0] text-[0.775rem] [line-height:1.4] text-[var(--color-text-muted,#667085)]">
+              <p className="a2ui-card-subtitle m-[0] text-[0.775rem] [line-height:1.4] text-[var(--v2-muted,var(--color-text-muted,#667085))]">
                 {props.subtitle}
               </p>
             )}
           </header>
         )}
-        <div className="a2ui-card-body flex flex-col gap-[0.65rem] w-full min-w-[0]">
+        <div className="a2ui-card-body flex flex-col gap-[0.6rem] w-full min-w-[0]">
           {props.children.map((childId) => (
             <Fragment key={childId}>{buildChild(childId)}</Fragment>
           ))}
@@ -275,7 +275,7 @@ export const statComponent = createBinderlessComponentImplementation(
 
     return (
       <div
-        className={`a2ui-stat [--stat-accent:var(--color-accent,#456b8c)] flex flex-col gap-[0.4rem] p-[0.875rem_1rem] [border:1px_solid_var(--color-line,#d9dee5)] rounded-[var(--radius-xl,12px)] [background:var(--color-surface,#ffffff)] [box-shadow:var(--shadow-xs,0_1px_2px_rgba(16,24,40,0.06))] min-w-[0] a2ui-stat--${tone}`}
+        className={`a2ui-stat [--stat-accent:var(--color-accent,#456b8c)] flex flex-col gap-[0.4rem] p-[0.875rem_1rem] [border:1px_solid_var(--color-line,#d9dee5)] rounded-[var(--radius-xl,12px)] [background:var(--color-surface,#ffffff)] min-w-[0] a2ui-stat--${tone}`}
       >
         <div className="a2ui-stat-header flex items-center gap-[0.45rem]">
           <span
@@ -334,8 +334,7 @@ export function createTableComponent(rowsPathSchema: z.ZodType<string>) {
       return (
         <div
           className="a2ui-table-wrap w-full max-w-full min-w-[0] overflow-x-auto [border:1px_solid_var(--color-line,#d9dee5)]
-          rounded-[var(--radius-lg,10px)] [background:var(--color-surface,#ffffff)]
-          [box-shadow:var(--shadow-xs,0_1px_2px_rgba(16,24,40,0.06))]"
+          rounded-[var(--radius-lg,10px)] [background:var(--color-surface,#ffffff)]"
         >
           <table
             className="a2ui-table w-full [border-collapse:collapse] text-[0.825rem] text-left [&_th]:p-[0.55rem_0.75rem]
@@ -404,7 +403,7 @@ export const chartComponent = createBinderlessComponentImplementation(
         <div
           className="a2ui-chart flex flex-col gap-[0.75rem] w-full min-w-[0] p-[0.9rem_1rem]
           [border:1px_solid_var(--color-line,#d9dee5)] rounded-[var(--radius-xl,12px)]
-          [background:var(--color-surface,#ffffff)] [box-shadow:var(--shadow-xs,0_1px_2px_rgba(16,24,40,0.06))]"
+          [background:var(--color-surface,#ffffff)]"
         >
           {props.title && (
             <h4 className="a2ui-chart-title m-[0] text-[0.86rem] [font-weight:650] text-[var(--color-text,#1f2328)]">
@@ -440,7 +439,7 @@ export const chartComponent = createBinderlessComponentImplementation(
         <div
           className="a2ui-chart flex flex-col gap-[0.75rem] w-full min-w-[0] p-[0.9rem_1rem]
           [border:1px_solid_var(--color-line,#d9dee5)] rounded-[var(--radius-xl,12px)]
-          [background:var(--color-surface,#ffffff)] [box-shadow:var(--shadow-xs,0_1px_2px_rgba(16,24,40,0.06))]"
+          [background:var(--color-surface,#ffffff)]"
           role="region"
           aria-label={ariaTitle}
         >
@@ -528,7 +527,7 @@ export const chartComponent = createBinderlessComponentImplementation(
         <div
           className="a2ui-chart flex flex-col gap-[0.75rem] w-full min-w-[0] p-[0.9rem_1rem]
           [border:1px_solid_var(--color-line,#d9dee5)] rounded-[var(--radius-xl,12px)]
-          [background:var(--color-surface,#ffffff)] [box-shadow:var(--shadow-xs,0_1px_2px_rgba(16,24,40,0.06))]"
+          [background:var(--color-surface,#ffffff)]"
         >
           <div className="a2ui-chart-header flex flex-wrap items-center justify-between gap-[0.5rem]">
             {props.title && (
@@ -637,7 +636,7 @@ export const chartComponent = createBinderlessComponentImplementation(
       <div
         className="a2ui-chart flex flex-col gap-[0.75rem] w-full min-w-[0] p-[0.9rem_1rem]
         [border:1px_solid_var(--color-line,#d9dee5)] rounded-[var(--radius-xl,12px)]
-        [background:var(--color-surface,#ffffff)] [box-shadow:var(--shadow-xs,0_1px_2px_rgba(16,24,40,0.06))]"
+        [background:var(--color-surface,#ffffff)]"
         role="img"
         aria-label={ariaTitle}
       >
