@@ -92,4 +92,22 @@ describe("FormSurfaceMessage", () => {
       expect(document.activeElement).toBe(titleInput);
     });
   });
+
+  it("renders task edit form inside a clearly bounded card when root is a Column", async () => {
+    const Wrapper = makeWrapper();
+    const { container } = render(
+      <Wrapper>
+        <FormSurfaceMessage
+          surface={envelope}
+          location={location}
+          bindings={bindings}
+        />
+      </Wrapper>,
+    );
+
+    await screen.findByLabelText("Task title");
+    expect(
+      container.querySelector('[data-bounded-card="true"]'),
+    ).toBeInTheDocument();
+  });
 });

@@ -1,15 +1,21 @@
 import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  AlertTriangle,
   Brain,
   CheckCircle2,
   ChevronDown,
   HelpCircle,
+  ListChecks,
   Loader2,
   XCircle,
 } from "lucide-react";
 import type { ReasoningBlock, ToolProgress } from "@/shared/types/chatStream";
-import { formatToolProcessStep } from "./toolProcessText";
+import type { ConversationMessage } from "@/shared/types/domain";
+import {
+  formatToolProcessStep,
+  isIncompleteTurnStatus,
+} from "./toolProcessText";
 
 export interface AgentProcessPanelProps {
   toolProgress?: ToolProgress[];
@@ -17,6 +23,7 @@ export interface AgentProcessPanelProps {
   isLive?: boolean;
   hasResponseText?: boolean;
   compact?: boolean;
+  turnStatus?: ConversationMessage["turnStatus"];
 }
 
 type TimelineItem =
@@ -117,6 +124,7 @@ export default function AgentProcessPanel({
   isLive = false,
   hasResponseText = false,
   compact = false,
+  turnStatus,
 }: AgentProcessPanelProps) {
   const { t } = useTranslation("agent");
   const listId = useId();
@@ -227,17 +235,33 @@ export default function AgentProcessPanel({
     );
   }
 
-  // After completion, collapse into a minimal borderless summary toggle.
+  // After completion or terminal exit, collapse into a minimal borderless summary toggle.
   const hasErrors = toolProgress.some((step) => step.status === "failed");
-  const summaryLabel = !hasTools
-    ? t("thoughtOnly")
-    : hasReasoning
-      ? hasErrors
-        ? t("thoughtWithStepsErrors", { count: toolProgress.length })
-        : t("thoughtWithSteps", { count: toolProgress.length })
-      : hasErrors
-        ? t("processStepsWithErrors", { count: toolProgress.length })
-        : t("processSteps", { count: toolProgress.length });
+  const isIncomplete = isIncompleteTurnStatus(turnStatus);
+  const isCompleted = turnStatus === "completed";
+  const summaryLabel = isIncomplete
+    ? !hasTools
+      ? t("thoughtIncomplete")
+      : hasReasoning
+        ? t("thoughtWithStepsIncomplete", { count: toolProgress.length })
+        : t("processStepsIncomplete", { count: toolProgress.length })
+    : !hasTools
+      ? t("thoughtOnly")
+      : isCompleted
+        ? hasReasoning
+          ? hasErrors
+            ? t("thoughtWithStepsErrors", { count: toolProgress.length })
+            : t("thoughtWithSteps", { count: toolProgress.length })
+          : hasErrors
+            ? t("processStepsWithErrors", { count: toolProgress.length })
+            : t("processSteps", { count: toolProgress.length })
+        : hasReasoning
+          ? hasErrors
+            ? t("thoughtWithStepsErrors", { count: toolProgress.length })
+            : t("thoughtWithStepsNeutral", { count: toolProgress.length })
+          : hasErrors
+            ? t("processStepsWithErrors", { count: toolProgress.length })
+            : t("processStepsNeutral", { count: toolProgress.length });
 
   return (
     <div
@@ -253,7 +277,21 @@ export default function AgentProcessPanel({
         onClick={() => setExpanded((prev) => !prev)}
         className="agent-process-trigger ui-focus-ring"
       >
-        {hasErrors ? (
+        {isIncomplete ? (
+          turnStatus === "failed" || hasErrors ? (
+            <XCircle
+              className="agent-process-icon agent-process-icon--error"
+              size={13}
+              aria-hidden="true"
+            />
+          ) : (
+            <AlertTriangle
+              className="agent-process-icon agent-process-icon--muted"
+              size={13}
+              aria-hidden="true"
+            />
+          )
+        ) : hasErrors ? (
           <XCircle
             className="agent-process-icon agent-process-icon--error"
             size={13}
@@ -265,9 +303,15 @@ export default function AgentProcessPanel({
             size={13}
             aria-hidden="true"
           />
-        ) : (
+        ) : isCompleted ? (
           <CheckCircle2
             className="agent-process-icon agent-process-icon--success"
+            size={13}
+            aria-hidden="true"
+          />
+        ) : (
+          <ListChecks
+            className="agent-process-icon agent-process-icon--muted"
             size={13}
             aria-hidden="true"
           />

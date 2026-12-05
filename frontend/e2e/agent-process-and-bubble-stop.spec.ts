@@ -129,6 +129,7 @@ test("V2 Agents shows live thinking & tool processes, then auto-collapses into a
                     {
                       id: `${turnId}:bot`,
                       sender: "bot",
+                      turnStatus: "completed",
                       text: "I reviewed your 7 tasks and prepared a focused schedule.",
                       timestamp: "2026-11-21T04:00:04.000Z",
                       reasoningBlocks,
@@ -436,4 +437,99 @@ test("V2 Agents preserves companion assistant text above an A2UI surface during 
   ).toBeVisible();
   await expect(page.getByRole("table")).toBeVisible();
   await page.screenshot({ path: `${OUT}/05-a2ui-with-companion-text.png` });
+});
+
+test("V2 Agents aligns failed-turn process panel and outcome explanation when prior steps succeeded", async ({
+  page,
+}) => {
+  await agentWorkspaceFixture(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  const convId = "conv-e2e-1";
+  const turnId = "turn-failed-1";
+
+  await page.route(`**/api/ai/conversations/${convId}**`, async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === `/api/ai/conversations/${convId}`) {
+      return route.fulfill({
+        status: 200,
+        json: {
+          data: {
+            conversationId: convId,
+            title: "E1 Failed Turn Alignment",
+            mode: "auto",
+            before: null,
+            pending: [],
+            activeRun: null,
+            context: { projectId: null, available: true },
+            activities: [
+              {
+                id: "act-1",
+                turnId,
+                toolName: "create_task",
+                title: "Created draft benchmark task",
+                status: "succeeded",
+                timestamp: "2026-11-21T08:00:02.000Z",
+              },
+            ],
+            messages: [
+              {
+                id: `${turnId}:user`,
+                sender: "user",
+                text: "Create a benchmark task and summarize it",
+                timestamp: "2026-11-21T08:00:00.000Z",
+              },
+              {
+                id: `${turnId}:bot`,
+                sender: "bot",
+                turnStatus: "failed",
+                terminalReason: "upstream_timeout",
+                text: "Draft benchmark task was created before the model stalled.",
+                toolProgress: [
+                  {
+                    toolCallId: "tc-create",
+                    label: "Creating benchmark task",
+                    status: "succeeded",
+                    summary: "Created task",
+                  },
+                ],
+                activities: [
+                  {
+                    id: "act-1",
+                    turnId,
+                    toolName: "create_task",
+                    title: "Created draft benchmark task",
+                    status: "succeeded",
+                    timestamp: "2026-11-21T08:00:02.000Z",
+                  },
+                ],
+                timestamp: "2026-11-21T08:00:05.000Z",
+              },
+            ],
+          },
+        },
+      });
+    }
+    return route.fallback();
+  });
+
+  await page.goto(`/v2/agents?conversation=${convId}`);
+  await expect(page.getByTestId("v2-agents-page")).toBeVisible();
+
+  await expect(page.getByText(/Incomplete · 1 step/i)).toBeVisible();
+  await expect(page.getByText(/Completed 1 step/i)).toHaveCount(0);
+  await expect(
+    page.getByText(
+      "Draft benchmark task was created before the model stalled.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText("This reply did not finish.")).toBeVisible();
+  await expect(page.getByText(/Created draft benchmark task/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Retry failed part/i }),
+  ).toHaveCount(0);
+
+  await page.screenshot({
+    path: test.info().outputPath("a5-e1-failed-turn-outcome.png"),
+  });
 });

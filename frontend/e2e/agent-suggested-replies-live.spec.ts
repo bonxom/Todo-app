@@ -432,6 +432,7 @@ test.describe("Live Agent Suggested Replies (A2)", () => {
         .length;
     };
     const beforeCount = await countTasks("Benchmark Redis");
+    const beforeV2Count = await countTasks("Benchmark Redis v2");
 
     await setupRouteAndInit(page, {
       uiVersion: "v1",
@@ -455,18 +456,31 @@ test.describe("Live Agent Suggested Replies (A2)", () => {
     await expect(writeBubble).toBeVisible({ timeout: 15000 });
     await writeBubble.click();
 
-    // Ask mode produces a proposal preview with zero DB writes
-    await expect(main.getByRole("textbox", { name: /Title/i })).toHaveValue(
-      "Benchmark Redis",
-      { timeout: 15000 },
-    );
-    await expect(
-      main.getByRole("button", { name: "Apply changes" }),
-    ).toBeVisible();
+    // Ask mode produces a proposal preview with zero DB writes, then supports inline edit + apply
+    const titleInput = main.getByRole("textbox", { name: /Title/i });
+    await expect(titleInput).toHaveValue("Benchmark Redis", {
+      timeout: 15000,
+    });
+    const applyButton = main.getByRole("button", { name: "Apply changes" });
+    await expect(applyButton).toBeVisible();
     await expect(
       main.getByRole("group", { name: "Suggested replies" }),
     ).toHaveCount(0);
+    await titleInput.fill("Benchmark Redis v2");
     expect(await countTasks("Benchmark Redis")).toBe(beforeCount);
+    expect(await countTasks("Benchmark Redis v2")).toBe(beforeV2Count);
+
+    await applyButton.click();
+    await expect
+      .poll(() => countTasks("Benchmark Redis v2"))
+      .toBe(beforeV2Count + 1);
+    await page.reload();
+    await expect(
+      main.getByRole("button", { name: "Apply changes" }),
+    ).toBeDisabled({
+      timeout: 15000,
+    });
+    expect(await countTasks("Benchmark Redis v2")).toBe(beforeV2Count + 1);
 
     // Switch to Auto mode on a new chat and click the same write suggestion
     await gotoFreshAgent(page);

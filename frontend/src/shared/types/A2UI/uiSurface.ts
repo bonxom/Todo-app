@@ -9,6 +9,9 @@ export type Spacing = "none" | "sm" | "md" | "lg";
 
 export type UiTone = "default" | "accent" | "success" | "warning" | "danger";
 
+export type SemanticRole =
+  "total" | "pending" | "in-progress" | "completed" | "given-up";
+
 export type CardTone = "default" | "accent" | "muted";
 
 export type ChartType = "bar" | "line" | "doughnut";
@@ -21,6 +24,7 @@ export interface TableColumnSpec {
 export interface ChartSeriesSpec {
   key: string;
   label: string;
+  semantic?: SemanticRole;
 }
 
 export interface UiSurfaceEnvelope {

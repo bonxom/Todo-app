@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const frontendPort = Number(process.env.ORBIT_LIVE_FRONTEND_PORT || 5000);
+const frontendUrl = `http://127.0.0.1:${frontendPort}`;
+
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "interactive-task-actions-live.spec.ts",
@@ -7,7 +10,7 @@ export default defineConfig({
   workers: 1,
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:5000",
+    baseURL: frontendUrl,
     trace: "on-first-retry",
   },
   projects: [
@@ -17,9 +20,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "pnpm dev",
+    command: `pnpm exec vite --host 127.0.0.1 --port ${frontendPort}`,
     cwd: import.meta.dirname,
-    url: "http://127.0.0.1:5000",
+    url: frontendUrl,
     reuseExistingServer: false,
     env: {
       VITE_SERVER_URL: "http://127.0.0.1:4011",

@@ -163,4 +163,87 @@ describe("AgentProcessPanel", () => {
     expect(screen.getByText("Searching tasks")).toBeVisible();
     expect(screen.getByText("Found 5 tasks")).toBeVisible();
   });
+
+  it("treats missing final turnStatus neutrally without inventing Completed", async () => {
+    await i18n.changeLanguage("en");
+    const { container } = render(
+      <AgentProcessPanel
+        toolProgress={[
+          {
+            toolCallId: "tc-1",
+            toolName: "orbit_list_tasks",
+            status: "succeeded",
+          },
+        ]}
+        isLive={false}
+      />,
+    );
+
+    const toggle = screen.getByTestId("agent-process-toggle");
+    expect(toggle).toHaveTextContent(/1 step/i);
+    expect(toggle).not.toHaveTextContent(/Completed 1 step/i);
+    expect(
+      container.querySelector(".agent-process-icon--success"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows Completed only when turnStatus is explicitly completed", async () => {
+    await i18n.changeLanguage("en");
+    const { container } = render(
+      <AgentProcessPanel
+        toolProgress={[
+          {
+            toolCallId: "tc-1",
+            toolName: "orbit_list_tasks",
+            status: "succeeded",
+          },
+        ]}
+        isLive={false}
+        turnStatus="completed"
+      />,
+    );
+
+    expect(screen.getByTestId("agent-process-toggle")).toHaveTextContent(
+      /Completed 1 step/i,
+    );
+    expect(
+      container.querySelector(".agent-process-icon--success"),
+    ).toBeInTheDocument();
+  });
+
+  it("does not show Completed when all steps succeeded but turn failed, timed out, or interrupted", async () => {
+    await i18n.changeLanguage("en");
+    const user = userEvent.setup();
+    const successfulSteps = Array.from({ length: 8 }, (_, idx) => ({
+      toolCallId: `tc-${idx + 1}`,
+      toolName: "orbit_list_tasks",
+      status: "succeeded" as const,
+    }));
+
+    for (const status of ["failed", "timed_out", "interrupted"] as const) {
+      const { unmount, container } = render(
+        <AgentProcessPanel
+          toolProgress={successfulSteps}
+          isLive={false}
+          turnStatus={status}
+        />,
+      );
+
+      const toggle = screen.getByTestId("agent-process-toggle");
+      expect(toggle).toHaveTextContent(/not completed|incomplete/i);
+      expect(screen.queryByText(/Completed 8 steps/i)).not.toBeInTheDocument();
+      expect(
+        container.querySelector(".agent-process-icon--success"),
+      ).not.toBeInTheDocument();
+
+      await user.click(toggle);
+      // Individual successful steps remain succeeded
+      expect(
+        container.querySelectorAll(
+          ".agent-process-steps .agent-process-icon--success",
+        ),
+      ).toHaveLength(8);
+      unmount();
+    }
+  });
 });

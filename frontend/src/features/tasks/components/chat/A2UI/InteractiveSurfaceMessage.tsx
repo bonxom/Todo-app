@@ -21,6 +21,41 @@ export interface InteractiveSurfaceMessageProps {
   disabled?: boolean;
 }
 
+function isSimpleTaskActionSurface(
+  surface: UiSurfaceEnvelope,
+  bindings: UiActionBinding[],
+): boolean {
+  if (bindings.length !== 1 || bindings[0]?.name !== "task.complete") {
+    return false;
+  }
+  const updateMsg = surface.a2ui.messages.find(
+    (m) =>
+      m &&
+      typeof m === "object" &&
+      "updateComponents" in m &&
+      m.updateComponents &&
+      typeof m.updateComponents === "object" &&
+      Array.isArray(
+        (m.updateComponents as { components?: unknown }).components,
+      ),
+  ) as
+    | { updateComponents: { components: Array<{ component?: string }> } }
+    | undefined;
+  if (!updateMsg) return false;
+
+  const components = updateMsg.updateComponents.components;
+  const buttonCount = components.filter((c) => c.component === "Button").length;
+  const cardCount = components.filter((c) => c.component === "Card").length;
+  const allowed = new Set(["Card", "Column", "Row", "Text", "Button"]);
+  return (
+    buttonCount === 1 &&
+    cardCount <= 1 &&
+    components.every(
+      (c) => typeof c.component === "string" && allowed.has(c.component),
+    )
+  );
+}
+
 export function InteractiveSurfaceMessage({
   surface,
   location,
@@ -64,6 +99,10 @@ export function InteractiveSurfaceMessage({
   }, [bindings, states]);
 
   const sessionRevision = useAuthStore((s) => s.sessionRevision);
+  const isTaskRow = useMemo(
+    () => isSimpleTaskActionSurface(surface, bindings),
+    [surface, bindings],
+  );
 
   if (!bindings.length || !location.conversationId || !location.turnId) {
     return <MarkdownText text={surface.text} />;
@@ -77,26 +116,31 @@ export function InteractiveSurfaceMessage({
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <A2uiHost
-        identityKey={identityKey}
-        payload={surface.a2ui}
-        registry={interactiveRegistry}
-        dataPatches={dataPatches}
-        fallback={<MarkdownText text={surface.text} />}
-        onAction={async (action) => {
-          if (action.name !== "dispatch") {
-            throw new Error("Unsupported interactive action");
-          }
-          const actionId =
-            action.context && typeof action.context.actionId === "string"
-              ? action.context.actionId
-              : undefined;
-          if (!actionId) {
-            throw new Error("Missing actionId in dispatch context");
-          }
-          await dispatch(actionId);
-        }}
-      />
+      <div
+        data-task-row={isTaskRow ? "true" : undefined}
+        className={isTaskRow ? "a2ui-task-row-host min-w-0" : "min-w-0"}
+      >
+        <A2uiHost
+          identityKey={identityKey}
+          payload={surface.a2ui}
+          registry={interactiveRegistry}
+          dataPatches={dataPatches}
+          fallback={<MarkdownText text={surface.text} />}
+          onAction={async (action) => {
+            if (action.name !== "dispatch") {
+              throw new Error("Unsupported interactive action");
+            }
+            const actionId =
+              action.context && typeof action.context.actionId === "string"
+                ? action.context.actionId
+                : undefined;
+            if (!actionId) {
+              throw new Error("Missing actionId in dispatch context");
+            }
+            await dispatch(actionId);
+          }}
+        />
+      </div>
 
       <div
         role="status"
@@ -136,7 +180,7 @@ export function InteractiveSurfaceMessage({
               key={binding.id}
               type="button"
               onClick={() => void retry(binding.id)}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--v2-glass-border,rgb(255_255_255_/_50%))_45%,transparent)] bg-[linear-gradient(155deg,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_86%,#ffffff),var(--v2-accent,var(--color-accent,#456b8c))_58%,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_88%,#000000))] px-4 py-2 text-xs font-semibold !text-[var(--v2-accent-ink,var(--color-primary-text,#ffffff))] shadow-[inset_0_1px_0_rgb(255_255_255_/_46%),0_6px_16px_-8px_var(--v2-accent,var(--color-accent,#456b8c))] transition-[filter,transform,opacity] duration-150 hover:brightness-[1.06] active:translate-y-[1px]"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--v2-glass-border,rgb(255_255_255_/_50%))_45%,transparent)] bg-[linear-gradient(155deg,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_86%,#ffffff),var(--v2-accent,var(--color-accent,#456b8c))_58%,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_88%,#000000))] px-4 py-2 text-xs font-semibold !text-[var(--v2-accent-ink,var(--color-primary-text,#ffffff))] shadow-[inset_0_1px_0_rgb(255_255_255_/_46%),0_6px_16px_-8px_var(--v2-accent,var(--color-accent,#456b8c))] transition-[filter,transform,opacity] duration-150 motion-reduce:transition-none hover:brightness-[1.06] active:translate-y-[1px]"
             >
               <RotateCcw size={13} aria-hidden="true" />
               <span>{t("uiActionRetry")}</span>

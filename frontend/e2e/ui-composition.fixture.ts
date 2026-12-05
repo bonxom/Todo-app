@@ -29,7 +29,8 @@ export interface SetupUiCompositionOptions {
     | "readonly"
     | "composed-proposal"
     | "malformed-composed-proposal"
-    | "malformed-readonly";
+    | "malformed-readonly"
+    | "semantic-mermaid";
 }
 
 export async function setupUiCompositionMocks(
@@ -144,23 +145,136 @@ export async function setupUiCompositionMocks(
     }
 
     const message =
-      options.mode === "readonly" || options.mode === "malformed-readonly"
+      options.mode === "semantic-mermaid"
         ? {
-            id: "readonly-surface-msg",
+            id: "semantic-mermaid-msg",
             sender: "bot",
-            text: readonlySurface.text,
+            text: "Task status breakdown and workflow",
             timestamp: new Date().toISOString(),
-            surface: readonlySurface,
+            surface: {
+              text: "Task status breakdown and workflow",
+              a2ui: {
+                protocolVersion: "v0.9",
+                catalogId: "urn:orbit:a2ui:composition:v1",
+                surfaceId: "55555555-5555-4555-8555-555555555555",
+                messages: [
+                  {
+                    version: "v0.9",
+                    createSurface: {
+                      surfaceId: "55555555-5555-4555-8555-555555555555",
+                      catalogId: "urn:orbit:a2ui:composition:v1",
+                    },
+                  },
+                  {
+                    version: "v0.9",
+                    updateComponents: {
+                      surfaceId: "55555555-5555-4555-8555-555555555555",
+                      components: [
+                        {
+                          id: "root",
+                          component: "Column",
+                          children: ["statsRow", "statusChart", "flowCard"],
+                          gap: "md",
+                        },
+                        {
+                          id: "statsRow",
+                          component: "Row",
+                          children: ["statDone", "statProgress", "statPending"],
+                          gap: "sm",
+                        },
+                        {
+                          id: "statDone",
+                          component: "Stat",
+                          label: "Completed",
+                          value: "5",
+                          semantic: "completed",
+                        },
+                        {
+                          id: "statProgress",
+                          component: "Stat",
+                          label: "In Progress",
+                          value: "2",
+                          semantic: "in-progress",
+                        },
+                        {
+                          id: "statPending",
+                          component: "Stat",
+                          label: "Pending",
+                          value: "3",
+                          semantic: "pending",
+                        },
+                        {
+                          id: "statusChart",
+                          component: "Chart",
+                          chartType: "doughnut",
+                          title: "Tasks by status",
+                          labelKey: "status",
+                          rowSemanticKey: "role",
+                          rows: { path: "/display/breakdown" },
+                          series: [{ key: "count", label: "Tasks" }],
+                        },
+                        {
+                          id: "flowCard",
+                          component: "Card",
+                          title: "Execution workflow",
+                          children: ["flowDiagram"],
+                        },
+                        {
+                          id: "flowDiagram",
+                          component: "Diagram",
+                          title: "Pipeline steps",
+                          value: { path: "/display/diagramCode" },
+                        },
+                      ],
+                    },
+                  },
+                  {
+                    version: "v0.9",
+                    updateDataModel: {
+                      surfaceId: "55555555-5555-4555-8555-555555555555",
+                      path: "/",
+                      value: {
+                        display: {
+                          breakdown: [
+                            { status: "Pending", role: "pending", count: 3 },
+                            {
+                              status: "Completed",
+                              role: "completed",
+                              count: 5,
+                            },
+                            {
+                              status: "In Progress",
+                              role: "in-progress",
+                              count: 2,
+                            },
+                          ],
+                          diagramCode:
+                            "flowchart TD\nA[Backlog] --> B[Plan]\nB --> C[Build]\nC --> D[Test]\nD --> E[Review]\nE --> F[Ship]\nF --> G[Verify]\nG --> H[Monitor]\nclass A status-pending\nclass C status-in-progress\nclass F status-completed",
+                        },
+                      },
+                    },
+                  },
+                ],
+              },
+            },
           }
-        : {
-            id: "composed-proposal-msg",
-            sender: "bot",
-            text: composedSurface.text,
-            timestamp: new Date().toISOString(),
-            proposal,
-            a2ui: legacyEnvelope.a2ui,
-            surface: composedSurface,
-          };
+        : options.mode === "readonly" || options.mode === "malformed-readonly"
+          ? {
+              id: "readonly-surface-msg",
+              sender: "bot",
+              text: readonlySurface.text,
+              timestamp: new Date().toISOString(),
+              surface: readonlySurface,
+            }
+          : {
+              id: "composed-proposal-msg",
+              sender: "bot",
+              text: composedSurface.text,
+              timestamp: new Date().toISOString(),
+              proposal,
+              a2ui: legacyEnvelope.a2ui,
+              surface: composedSurface,
+            };
 
     return route.fulfill({
       json: {

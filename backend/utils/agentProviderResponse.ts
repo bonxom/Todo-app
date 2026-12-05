@@ -21,6 +21,7 @@ export function validateAgentResponse(
   value: unknown,
   finalOnly: boolean,
   seen: ReadonlySet<string>,
+  allowEmptyContent = false,
 ) {
   let normalizedValue = value;
   if (
@@ -41,7 +42,7 @@ export function validateAgentResponse(
   if (
     /<\s*\/?\s*[|｜\s]*DSML[|｜\s]/i.test(message.content ?? "") ||
     (finalOnly && calls.length) ||
-    (!calls.length && !message.content?.trim())
+    (!calls.length && !allowEmptyContent && !message.content?.trim())
   ) {
     throw new AppError(AI_ERROR.RESPONSE_INVALID);
   }

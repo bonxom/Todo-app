@@ -722,4 +722,168 @@ describe("uiSurfaceValidation", () => {
       ),
     ).toThrow(/Diagram/i);
   });
+
+  it("validates optional Stat/Chart semantic roles and rejects ambiguous or invalid semantic combinations", () => {
+    const validSemantic = {
+      fallbackText: "Status summary",
+      components: [
+        {
+          id: "root",
+          component: "Column" as const,
+          children: ["totalStat", "doneStat", "statusDonut", "trendLine"],
+          gap: "md" as const,
+        },
+        {
+          id: "totalStat",
+          component: "Stat" as const,
+          label: "Total",
+          value: { literal: 15 },
+          semantic: "total" as const,
+          tone: "accent" as const,
+        },
+        {
+          id: "doneStat",
+          component: "Stat" as const,
+          label: "Completed",
+          value: { literal: 10 },
+          semantic: "completed" as const,
+        },
+        {
+          id: "statusDonut",
+          component: "Chart" as const,
+          chartType: "doughnut" as const,
+          rowsPath: "/display/statusRows",
+          labelKey: "statusLabel",
+          rowSemanticKey: "statusRole",
+          series: [{ key: "count", label: "Tasks" }],
+        },
+        {
+          id: "trendLine",
+          component: "Chart" as const,
+          chartType: "line" as const,
+          rowsPath: "/display/trendRows",
+          labelKey: "day",
+          series: [
+            {
+              key: "done",
+              label: "Completed",
+              semantic: "completed" as const,
+            },
+            {
+              key: "active",
+              label: "In progress",
+              semantic: "in-progress" as const,
+            },
+          ],
+        },
+      ],
+      displayData: {
+        statusRows: [
+          { statusLabel: "Hoàn thành", statusRole: "completed", count: 10 },
+          { statusLabel: "Đã từ bỏ", statusRole: "given-up", count: 4 },
+          { statusLabel: "Đang làm", statusRole: "in-progress", count: 1 },
+        ],
+        trendRows: [
+          { day: "Mon", done: 4, active: 2 },
+          { day: "Tue", done: 6, active: 1 },
+        ],
+      },
+    };
+    expect(parseSurfaceSpec(validSemantic, "readonly")).toEqual(validSemantic);
+
+    // Reject simultaneous rowSemanticKey and series[].semantic
+    expect(() =>
+      parseSurfaceSpec(
+        {
+          fallbackText: "Ambiguous",
+          components: [
+            {
+              id: "root",
+              component: "Chart",
+              chartType: "bar",
+              rowsPath: "/display/rows",
+              labelKey: "label",
+              rowSemanticKey: "role",
+              series: [{ key: "count", label: "Count", semantic: "completed" }],
+            },
+          ],
+          displayData: {
+            rows: [{ label: "Done", role: "completed", count: 10 }],
+          },
+        },
+        "readonly",
+      ),
+    ).toThrow();
+
+    // Reject rowSemanticKey on line chart
+    expect(() =>
+      parseSurfaceSpec(
+        {
+          fallbackText: "Line with rowSemanticKey",
+          components: [
+            {
+              id: "root",
+              component: "Chart",
+              chartType: "line",
+              rowsPath: "/display/rows",
+              labelKey: "label",
+              rowSemanticKey: "role",
+              series: [{ key: "count", label: "Count" }],
+            },
+          ],
+          displayData: {
+            rows: [{ label: "Done", role: "completed", count: 10 }],
+          },
+        },
+        "readonly",
+      ),
+    ).toThrow();
+
+    // Reject series[].semantic on doughnut chart
+    expect(() =>
+      parseSurfaceSpec(
+        {
+          fallbackText: "Doughnut with series semantic",
+          components: [
+            {
+              id: "root",
+              component: "Chart",
+              chartType: "doughnut",
+              rowsPath: "/display/rows",
+              labelKey: "label",
+              series: [{ key: "count", label: "Count", semantic: "completed" }],
+            },
+          ],
+          displayData: {
+            rows: [{ label: "Done", count: 10 }],
+          },
+        },
+        "readonly",
+      ),
+    ).toThrow();
+
+    // Reject invalid row semantic role in displayData
+    expect(() =>
+      parseSurfaceSpec(
+        {
+          fallbackText: "Bad row role",
+          components: [
+            {
+              id: "root",
+              component: "Chart",
+              chartType: "bar",
+              rowsPath: "/display/rows",
+              labelKey: "label",
+              rowSemanticKey: "role",
+              series: [{ key: "count", label: "Count" }],
+            },
+          ],
+          displayData: {
+            rows: [{ label: "Done", role: "purple", count: 10 }],
+          },
+        },
+        "readonly",
+      ),
+    ).toThrow();
+  });
 });

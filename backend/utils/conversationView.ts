@@ -13,6 +13,54 @@ import { interruptedReply } from "./interruptedReply.js";
 import { decodeFilename } from "./attachmentFile.js";
 import { publicSuggestedReplies } from "../services/agentSuggestedReplyService.js";
 import type { SuggestedReplies } from "../types/ISuggestedReplies.js";
+import { AppError } from "../error/AppError.js";
+import { AI_ERROR } from "../error/definitions/aiErrors.js";
+
+const SAFE_TERMINAL_REASONS = new Set([
+  "deadline_exceeded",
+  "process_shutdown",
+  "process_restarted",
+  "user_cancelled",
+  "provider_timeout",
+  "provider_error",
+  "response_invalid",
+  "empty_response",
+  "stream_unsupported",
+  "output_limit_exceeded",
+  "config_missing",
+  "unknown_error",
+]);
+
+export function sanitizeTerminalReason(reason?: string): string | undefined {
+  if (!reason || typeof reason !== "string") return undefined;
+  const trimmed = reason.trim();
+  if (!trimmed) return undefined;
+  return SAFE_TERMINAL_REASONS.has(trimmed) ? trimmed : "unknown_error";
+}
+
+export function terminalReasonFromError(err: unknown): string {
+  if (err instanceof AppError) {
+    switch (err.code) {
+      case AI_ERROR.PROVIDER_TIMEOUT.code:
+        return "provider_timeout";
+      case AI_ERROR.PROVIDER_ERROR.code:
+        return "provider_error";
+      case AI_ERROR.RESPONSE_INVALID.code:
+        return "response_invalid";
+      case AI_ERROR.EMPTY_RESPONSE.code:
+        return "empty_response";
+      case AI_ERROR.CHAT_STREAM_UNSUPPORTED.code:
+        return "stream_unsupported";
+      case AI_ERROR.CHAT_OUTPUT_LIMIT.code:
+        return "output_limit_exceeded";
+      case AI_ERROR.CONFIG_MISSING.code:
+        return "config_missing";
+      default:
+        return "provider_error";
+    }
+  }
+  return "unknown_error";
+}
 
 export function publicInteraction(i: AgentInteraction) {
   const {
@@ -51,6 +99,7 @@ export function resultFor(
     activities?: AgentActivity[];
     skillsRead?: ChatTurn["skillsRead"];
     suggestedReplies?: SuggestedReplies | null;
+    terminalReason?: string;
     intent?: ChatTurn["intent"];
     proposalId?: ChatTurn["proposalId"];
     proposalResolution?: ChatTurn["proposalResolution"];
@@ -78,6 +127,14 @@ export function resultFor(
     : turn.status === "awaiting_user"
       ? ("completed" as const)
       : turn.status;
+  const safeReason =
+    effectiveStatus !== "completed" &&
+    effectiveStatus !== "processing" &&
+    effectiveStatus !== "stopping"
+      ? sanitizeTerminalReason(
+          expired ? "deadline_exceeded" : turn.terminalReason,
+        )
+      : undefined;
   const publishedSuggestions = publicSuggestedReplies(
     {
       ...turn,
@@ -97,6 +154,7 @@ export function resultFor(
     conversationId: turn.conversationId,
     requestId: turn.requestId,
     status: effectiveStatus,
+    ...(safeReason ? { terminalReason: safeReason } : {}),
     activities: turn.activities ?? [],
     skillsRead: turn.skillsRead ?? [],
     ...(publishedSuggestions ? { suggestedReplies: publishedSuggestions } : {}),
@@ -143,6 +201,27 @@ export function turnMessages(
   ].includes(turn.status);
   const expired =
     turn.status === "processing" && turn.expiresAt.getTime() < Date.now();
+  const effectiveTurnStatus = expired
+    ? ("failed" as const)
+    : turn.status === "awaiting_user"
+      ? ("completed" as const)
+      : turn.status;
+  const projectedTurnStatus = [
+    "completed",
+    "failed",
+    "cancelled",
+    "timed_out",
+    "interrupted",
+  ].includes(effectiveTurnStatus)
+    ? effectiveTurnStatus
+    : undefined;
+  const safeTerminalReason =
+    incomplete || expired
+      ? (sanitizeTerminalReason(
+          expired ? "deadline_exceeded" : turn.terminalReason,
+        ) ?? "unknown_error")
+      : undefined;
+  const turnActivities = turn.activities?.length ? turn.activities : undefined;
   const hasCanonicalReply = envelope?.reply !== undefined;
   const hasReplyBlocks = Boolean(envelope?.reply?.blocks.length);
   const emitBotMessage =
@@ -184,7 +263,11 @@ export function turnMessages(
             id: `${turn._id}:bot`,
             turnId: turn._id,
             sender: "bot",
-            ...(incomplete ? { turnStatus: turn.status } : {}),
+            ...(projectedTurnStatus ? { turnStatus: projectedTurnStatus } : {}),
+            ...(safeTerminalReason
+              ? { terminalReason: safeTerminalReason }
+              : {}),
+            ...(turnActivities ? { activities: turnActivities } : {}),
             text:
               envelope?.text ??
               (turn.response || interruptedReply(turn.messages)),
@@ -207,6 +290,13 @@ export function turnMessages(
       id: `${turn._id}:${i.id}`,
       turnId: turn._id,
       sender: "bot",
+      ...(projectedTurnStatus ? { turnStatus: projectedTurnStatus } : {}),
+      ...(safeTerminalReason && !emitBotMessage
+        ? { terminalReason: safeTerminalReason }
+        : {}),
+      ...(turnActivities && !emitBotMessage
+        ? { activities: turnActivities }
+        : {}),
       text: i.question,
       timestamp: turn.updatedAt.toISOString(),
       interaction: publicInteraction(i),
@@ -224,7 +314,11 @@ export function turnMessages(
             id: `${turn._id}:bot`,
             turnId: turn._id,
             sender: "bot",
-            ...(incomplete ? { turnStatus: turn.status } : {}),
+            ...(projectedTurnStatus ? { turnStatus: projectedTurnStatus } : {}),
+            ...(safeTerminalReason
+              ? { terminalReason: safeTerminalReason }
+              : {}),
+            ...(turnActivities ? { activities: turnActivities } : {}),
             text:
               envelope?.text ??
               (turn.response || interruptedReply(turn.messages)),

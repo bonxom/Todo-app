@@ -676,6 +676,8 @@ ${webSearchInstruction}`,
       );
       let attempts = 0;
       let emittedReasoningChars = 0;
+      let streamedAnyText = false;
+      let lastStreamedEndsWithSpace = true;
       const rejectCall = async (
         id: string,
         code: string,
@@ -816,7 +818,7 @@ ${webSearchInstruction}`,
               await rejectCall(
                 toolCall.id,
                 "INVALID_TOOL_ARGUMENTS",
-                "Return valid JSON with 1 to 4 distinct single-line replies (1-200 chars each). Correct only this call or omit suggestions.",
+                "Invalid suggest_replies arguments; skip suggestions and finish your response without retrying suggest_replies.",
               );
               continue;
             }
@@ -1994,7 +1996,9 @@ ${webSearchInstruction}`,
           ...(canClarify && allowsContinuationTool("grill_user")
             ? [grillUserTool]
             : []),
-          ...(canSuggestReplies ? [suggestRepliesTool] : []),
+          ...(canSuggestReplies && metrics.suggestion_invalid_count === 0
+            ? [suggestRepliesTool]
+            : []),
           ...(canAnalyzeImages ? [analyzeImageTool] : []),
           ...(proposalsEnabled && allowsContinuationTool("propose_tasks")
             ? [
@@ -2050,6 +2054,25 @@ ${webSearchInstruction}`,
             sum + registry.read(doc.skillId, doc.document).text.length,
           0,
         );
+        const priorSuggestionAnswers = canSuggestReplies
+          ? messages
+              .slice(historyLength)
+              .flatMap((entry) =>
+                entry.role === "assistant" &&
+                entry.tool_calls?.length &&
+                entry.tool_calls.every(
+                  (call) =>
+                    call.type === "function" &&
+                    call.function.name === "suggest_replies",
+                ) &&
+                typeof entry.content === "string" &&
+                entry.content.trim()
+                  ? [entry.content]
+                  : [],
+              )
+          : [];
+        const allowEmptyAfterSuggest = priorSuggestionAnswers.length > 0;
+        let roundEmittedText = false;
         let message: ReturnType<typeof validateAgentResponse>;
         if (memory.stream) {
           const stream = await callAiProvider(async () => {
@@ -2131,6 +2154,26 @@ ${webSearchInstruction}`,
             },
             onText: async (text) => {
               await flushReasoning();
+              if (
+                !roundEmittedText &&
+                streamedAnyText &&
+                !lastStreamedEndsWithSpace &&
+                text.length > 0 &&
+                !/^\s/.test(text)
+              ) {
+                await memory.stream!.emit({
+                  type: "assistant.delta",
+                  payload: {
+                    messageId,
+                    text: "\n\n",
+                  },
+                });
+              }
+              if (text.length > 0) {
+                roundEmittedText = true;
+                streamedAnyText = true;
+                lastStreamedEndsWithSpace = /\s$/.test(text);
+              }
               await memory.stream!.emit({
                 type: "assistant.delta",
                 payload: {
@@ -2141,7 +2184,12 @@ ${webSearchInstruction}`,
             },
           });
           await flushReasoning();
-          message = validateAgentResponse(rawMessage, finalOnly, seenIds);
+          message = validateAgentResponse(
+            rawMessage,
+            finalOnly,
+            seenIds,
+            allowEmptyAfterSuggest,
+          );
         } else {
           const response = await callAiProvider(() =>
             ai.chat.completions.create(
@@ -2159,6 +2207,7 @@ ${webSearchInstruction}`,
             response.choices?.[0]?.message,
             finalOnly,
             seenIds,
+            allowEmptyAfterSuggest,
           );
         }
         messages.push(message);
@@ -2209,9 +2258,7 @@ ${webSearchInstruction}`,
               response: concatenateReplyFallbackText(replyBuilder.reply),
             };
           }
-          if (canSuggestReplies && !memory.stream) {
-            // SSE already retains these text deltas. Preserve the same answer
-            // for legacy sends when suggestions were its only accompanying tool.
+          if (canSuggestReplies) {
             const suggestionAnswers = messages
               .slice(historyLength)
               .flatMap((entry) =>
@@ -2228,12 +2275,13 @@ ${webSearchInstruction}`,
                   : [],
               );
             if (suggestionAnswers.length) {
-              return [
-                ...new Set([...suggestionAnswers, message.content!]),
-              ].join("\n\n");
+              const trailing = message.content?.trim() ? [message.content] : [];
+              return [...new Set([...suggestionAnswers, ...trailing])].join(
+                "\n\n",
+              );
             }
           }
-          return message.content!;
+          return message.content ?? "";
         }
       }
 

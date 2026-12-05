@@ -1,5 +1,55 @@
 import type { TFunction } from "i18next";
 import type { ToolProgress } from "@/shared/types/chatStream";
+import type { ConversationMessage } from "@/shared/types/domain";
+
+export type IncompleteTurnStatus =
+  "failed" | "cancelled" | "timed_out" | "interrupted";
+
+export function isIncompleteTurnStatus(
+  status?: ConversationMessage["turnStatus"] | string | null,
+): status is IncompleteTurnStatus {
+  return (
+    status === "failed" ||
+    status === "cancelled" ||
+    status === "timed_out" ||
+    status === "interrupted"
+  );
+}
+
+const SAFE_TERMINAL_REASON_KEYS = new Set([
+  "deadline_exceeded",
+  "process_shutdown",
+  "process_restarted",
+  "user_cancelled",
+  "provider_timeout",
+  "provider_error",
+  "response_invalid",
+  "empty_response",
+  "stream_unsupported",
+  "output_limit_exceeded",
+  "config_missing",
+  "unknown_error",
+]);
+
+export function resolveTerminalReasonText(
+  status: IncompleteTurnStatus,
+  terminalReason: string | undefined,
+  t: TFunction<"agent">,
+): string {
+  const normalized =
+    terminalReason && SAFE_TERMINAL_REASON_KEYS.has(terminalReason)
+      ? terminalReason
+      : status === "timed_out"
+        ? "deadline_exceeded"
+        : status === "interrupted"
+          ? "process_shutdown"
+          : status === "cancelled"
+            ? "user_cancelled"
+            : "unknown_error";
+  return t(`turnOutcomeReason.${normalized}`, {
+    defaultValue: t("turnOutcomeReason.unknown_error"),
+  });
+}
 
 const KNOWN_TOOL_KEY_MAP: Record<string, string> = {
   orbit_list_tasks: "orbit_list_tasks",
