@@ -119,6 +119,10 @@ test("Ask previews without writes, inline edit and Apply execute once and surviv
     false,
   );
   await preview
+    .getByRole("button", { name: /Details/i })
+    .first()
+    .click();
+  await preview
     .getByLabel("Name: project", { exact: true })
     .fill("Reviewed Website");
   await preview.getByRole("button", { name: "Apply changes" }).click();
@@ -141,11 +145,14 @@ test("Ask previews without writes, inline edit and Apply execute once and surviv
   expect(tasks.data).toHaveLength(5);
   await page.reload();
   await page.getByRole("button", { name: "Open assistant" }).click();
+  const reloadedPreview = page.getByRole("region", {
+    name: "Review changes",
+    exact: true,
+  });
+  await expect(reloadedPreview.getByRole("status")).toContainText(/applied/i);
   await expect(
-    page
-      .getByRole("region", { name: "Review changes", exact: true })
-      .getByRole("button", { name: "Apply changes" }),
-  ).toBeDisabled();
+    reloadedPreview.getByRole("button", { name: "Apply changes" }),
+  ).toHaveCount(0);
 });
 test("lost response retries the same Apply; foreign account cannot execute bound commands", async ({
   page,
@@ -186,19 +193,24 @@ test("lost response retries the same Apply; foreign account cannot execute bound
 test("Cancel writes nothing; preview supports mobile dark keyboard editing", async ({
   page,
   request,
-}) => {
+}, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => localStorage.setItem("orbit-theme", "dark"));
   const chat = await open(page, seed.cancelled.conversationId);
+  const preview = chat.getByRole("region", { name: /Workspace cancel/ });
+  await preview
+    .getByRole("button", { name: /Details/i })
+    .first()
+    .click();
   const input = chat.getByLabel("Name: category", { exact: true });
   await input.focus();
   await expect(input).toBeFocused();
   await input.fill("Keyboard draft");
-  const preview = chat.getByRole("region", { name: /Workspace cancel/ });
   await preview.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(preview.getByRole("status")).toContainText(/cancelled/i);
   await expect(
     preview.getByRole("button", { name: "Apply changes" }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
   const categories = await (
     await request.get(`${seed.baseUrl}/api/categories`, { headers })
   ).json();
@@ -208,7 +220,7 @@ test("Cancel writes nothing; preview supports mobile dark keyboard editing", asy
     ),
   ).toBe(false);
   await page.screenshot({
-    path: "/tmp/orbit-workspace-mobile-dark.png",
+    path: testInfo.outputPath("orbit-workspace-mobile-dark.png"),
     fullPage: true,
   });
 });
@@ -225,12 +237,12 @@ test("unclear requests ask a question in Auto before any write", async ({
       exact: true,
     }),
   ).toBeVisible();
-  await expect(chat.getByRole("radio", { name: "Website" })).toBeVisible();
+  await expect(chat.getByRole("button", { name: "Website" })).toBeVisible();
 });
 test("explicit action click runs task lifecycle and Project/Category management with no second approval", async ({
   page,
   request,
-}) => {
+}, testInfo) => {
   const chat = await send(
     page,
     "workspace-actions show useful task, project and category action controls",
@@ -273,14 +285,15 @@ test("explicit action click runs task lifecycle and Project/Category management 
     ),
   ).toBe(false);
   await page.screenshot({
-    path: "/tmp/orbit-workspace-actions-desktop.png",
+    path: testInfo.outputPath("orbit-workspace-actions-desktop.png"),
     fullPage: true,
   });
 });
 
 test("V2 mobile dark renders the applied preview without a filter or replacement grid", async ({
   page,
-}) => {
+}, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem("orbit-theme", "dark"));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/v2/agents?conversation=${seed.retry.conversationId}`);
   const preview = page.getByRole("region", {
@@ -288,11 +301,16 @@ test("V2 mobile dark renders the applied preview without a filter or replacement
     exact: true,
   });
   await expect(preview).toBeVisible();
-  await page.getByRole("button", { name: "Switch to dark mode" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(preview.getByRole("status")).toContainText(/applied/i);
   await expect(
     preview.getByRole("button", { name: "Apply changes" }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
+  await preview.getByRole("button", { name: /Original details/i }).click();
+  await preview
+    .getByRole("button", { name: /Details for/i })
+    .first()
+    .click();
   await expect(
     preview.getByLabel("Name: category", { exact: true }),
   ).toHaveValue("Retry category");
@@ -304,7 +322,7 @@ test("V2 mobile dark renders the applied preview without a filter or replacement
     ),
   ).toBe(true);
   await page.screenshot({
-    path: "/tmp/orbit-workspace-v2-mobile-dark.png",
+    path: testInfo.outputPath("orbit-workspace-v2-mobile-dark.png"),
     fullPage: true,
   });
 });

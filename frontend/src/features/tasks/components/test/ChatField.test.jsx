@@ -496,6 +496,60 @@ it("renders companionText markdown above an A2UI surface without duplicating fal
   expect(screen.queryByText("Monday: Reading (2h)")).not.toBeInTheDocument();
 });
 
+it("renders canonical reply blocks in order once with local middle-surface fallback", async () => {
+  const composedFixture = (
+    await import("@/test/fixtures/a2ui-composition-v09.json")
+  ).default;
+  const brokenMiddle = structuredClone(composedFixture.readonly);
+  brokenMiddle.a2ui.catalogId = "urn:orbit:a2ui:unknown:v99";
+  brokenMiddle.text = "Fallback for the failed middle surface";
+
+  render(
+    <ChatField
+      onSendMessage={vi.fn()}
+      messages={[
+        {
+          id: "canonical-ordered:bot",
+          sender: "bot",
+          text: "Actual explanation before the preview",
+          companionText: "Actual explanation before the preview",
+          timestamp: new Date().toISOString(),
+          reply: {
+            version: 1,
+            blocks: [
+              {
+                id: "b1",
+                kind: "text",
+                text: "Actual explanation before the preview",
+              },
+              { id: "b2", kind: "text", text: "First ordered block" },
+              { id: "b3", kind: "ui", surface: brokenMiddle },
+              { id: "b4", kind: "text", text: "Last ordered block" },
+            ],
+          },
+        },
+      ]}
+    />,
+  );
+
+  expect(
+    screen.getAllByText("Actual explanation before the preview"),
+  ).toHaveLength(1);
+  expect(screen.getByText("First ordered block")).toBeVisible();
+  expect(
+    screen.getByText("Fallback for the failed middle surface"),
+  ).toBeVisible();
+  expect(screen.getByText("Last ordered block")).toBeVisible();
+
+  const text = document.body.textContent ?? "";
+  expect(text.indexOf("First ordered block")).toBeLessThan(
+    text.indexOf("Fallback for the failed middle surface"),
+  );
+  expect(text.indexOf("Fallback for the failed middle surface")).toBeLessThan(
+    text.indexOf("Last ordered block"),
+  );
+});
+
 describe("ChatField A2 suggested replies", () => {
   const baseChat = {
     mode: "auto",

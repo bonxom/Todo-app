@@ -3,9 +3,15 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 
 const SEED_METADATA_PATH = "/tmp/orbit_ui_action_live_seed.json";
 const DEFAULT_TEST_CREDENTIAL = "Orbit-Local-Playwright-Only-Pass#2026";
-const SCREENSHOT_DIR =
-  process.env.ORBIT_FORMS_SCREENSHOT_DIR ||
-  "/home/bonxom/.gemini/antigravity-cli/brain/e641cdea-f9cc-4cc1-b2dc-27277a9d78f2/scratch/screenshots";
+const SCREENSHOT_DIR = process.env.ORBIT_FORMS_SCREENSHOT_DIR;
+if (SCREENSHOT_DIR) {
+  mkdirSync(SCREENSHOT_DIR, { recursive: true });
+}
+function formScreenshotPath(name: string) {
+  return SCREENSHOT_DIR
+    ? `${SCREENSHOT_DIR}/${name}`
+    : test.info().outputPath(name);
+}
 
 interface SeedMetadata {
   baseUrl: string;
@@ -51,7 +57,6 @@ function loadSeed(): SeedMetadata {
 }
 
 const seed = loadSeed();
-mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
 test.describe("Live Interactive v2 Forms", () => {
   let token = "";
@@ -217,7 +222,7 @@ test.describe("Live Interactive v2 Forms", () => {
       page.getByText(/changed elsewhere since the form opened/i),
     ).toBeVisible();
     await page.screenshot({
-      path: `${SCREENSHOT_DIR}/forms-conflict-desktop.png`,
+      path: formScreenshotPath("forms-conflict-desktop.png"),
     });
 
     // Keep editing retains draft and does not advance version
@@ -571,7 +576,7 @@ test.describe("Live Interactive v2 Forms", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(chatRegion.getByRole("slider")).toHaveCount(0);
     await page.screenshot({
-      path: `${SCREENSHOT_DIR}/forms-edit-dark-desktop.png`,
+      path: formScreenshotPath("forms-edit-dark-desktop.png"),
     });
 
     // 390px mobile viewport
@@ -592,7 +597,7 @@ test.describe("Live Interactive v2 Forms", () => {
       ),
     ).toBe(true);
     await page.screenshot({
-      path: `${SCREENSHOT_DIR}/forms-dual-dark-mobile.png`,
+      path: formScreenshotPath("forms-dual-dark-mobile.png"),
     });
   });
 });
