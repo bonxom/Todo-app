@@ -189,10 +189,7 @@ test.describe("Live Block-Based Assistant Messages", () => {
     await openConversation(page, "10 Blocks Proposal");
     await expect(page.getByText("Proposal intro block")).toBeVisible();
 
-    await page
-      .getByRole("button", { name: /Details for/i })
-      .first()
-      .click();
+    await page.getByRole("button", { name: "Edit task 1" }).click();
     const titleInput = page.getByRole("textbox", { name: "Task 1 title" });
     await titleInput.fill("Edited block proposal task");
 

@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useState, useId, useLayoutEffect, useRef } from "react";
 import { Check, ChevronDown, ChevronUp, Send, X } from "lucide-react";
-import CompactClarification from "./CompactClarification";
 
 function AnswerOption({
   name,
@@ -35,14 +34,14 @@ function AnswerOption({
       <span className="min-w-0 flex-1">
         <span
           id={labelId}
-          className="block font-medium leading-snug wrap-anywhere text-[var(--color-text)]"
+          className="block font-medium leading-snug break-words text-[var(--color-text)]"
         >
           {label}
         </span>
         {description && (
           <span
             id={descriptionId}
-            className="mt-0.5 block text-xs leading-normal wrap-anywhere text-[var(--color-text-muted)]"
+            className="mt-0.5 block text-xs leading-normal break-words text-[var(--color-text-muted)]"
           >
             {description}
           </span>
@@ -65,14 +64,10 @@ function ClarificationSummary({ interaction, children }) {
   const selectedOption = options.find(
     (option) => option.id === answer?.optionId,
   );
-  const answerText = !customAnswer
-    ? (selectedOption?.label ?? answer?.optionId)
-    : undefined;
+  const answerText = customAnswer ?? selectedOption?.label ?? answer?.optionId;
   const label = cancelled
     ? t("cancelledLabel")
-    : customAnswer
-      ? t("yourAnswerLabel")
-      : t("youSelected");
+    : t(customAnswer ? "yourAnswer" : "youSelected");
 
   return (
     <details className="group w-fit min-w-0 max-w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] text-sm text-[var(--color-text)]">
@@ -91,7 +86,7 @@ function ClarificationSummary({ interaction, children }) {
         <span role="status" className="flex min-w-0 items-baseline gap-2">
           <span
             className={
-              cancelled || customAnswer || !answerText
+              cancelled || !answerText
                 ? "shrink-0 text-xs text-[var(--color-text-muted)]"
                 : "sr-only"
             }
@@ -99,7 +94,7 @@ function ClarificationSummary({ interaction, children }) {
             {label}
           </span>
           {!cancelled && answerText && (
-            <span className="truncate font-semibold group-open:whitespace-pre-wrap group-open:wrap-anywhere">
+            <span className="truncate font-semibold group-open:whitespace-pre-wrap group-open:break-words">
               {answerText}
             </span>
           )}
@@ -110,13 +105,13 @@ function ClarificationSummary({ interaction, children }) {
         />
       </summary>
       <div className="space-y-3 border-t border-[var(--color-line)] px-3 py-3">
-        <p className="font-medium leading-snug wrap-anywhere">
+        <p className="font-medium leading-snug break-words">
           {interaction.question}
         </p>
         {options.length > 0 && (
           <ul className="divide-y divide-[var(--color-line)]">
             {options.map((option) => (
-              <li key={option.id} className="py-2 wrap-anywhere">
+              <li key={option.id} className="py-2 break-words">
                 <div className="flex items-start gap-2">
                   {option === selectedOption && !cancelled && (
                     <>
@@ -138,16 +133,6 @@ function ClarificationSummary({ interaction, children }) {
             ))}
           </ul>
         )}
-        {!cancelled && customAnswer && (
-          <div className="space-y-1 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface-muted)]/40 p-2.5 text-xs">
-            <span className="block font-medium text-[var(--color-text-muted)]">
-              {t("yourAnswer")}
-            </span>
-            <p className="m-0 whitespace-pre-wrap wrap-anywhere text-[var(--color-text)]">
-              {customAnswer}
-            </p>
-          </div>
-        )}
         {children}
       </div>
     </details>
@@ -155,19 +140,11 @@ function ClarificationSummary({ interaction, children }) {
 }
 
 export default function InteractionCard(props) {
-  const { interaction, children, disabled = false, sending = false } = props;
-  if (interaction.kind === "clarification") {
-    if (interaction.status === "pending") {
-      return (
-        <CompactClarification
-          key={interaction.id}
-          interaction={interaction}
-          disabled={disabled || sending || !props.onAnswer}
-          onAnswer={props.onAnswer}
-          onReplyToQuestion={props.onReplyToQuestion}
-        />
-      );
-    }
+  const { interaction, children } = props;
+  if (
+    interaction.kind === "clarification" &&
+    interaction.status !== "pending"
+  ) {
     return (
       <ClarificationSummary key={interaction.id} interaction={interaction}>
         {children}
@@ -441,7 +418,7 @@ function InteractionCardContent({
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-py-2 py-1 [scrollbar-width:thin]">
         <h3
           id={questionId}
-          className="mb-2.5 text-sm font-semibold leading-snug wrap-anywhere text-[var(--color-text)]"
+          className="mb-2.5 text-sm font-semibold leading-snug break-words text-[var(--color-text)]"
         >
           {interaction.question}
         </h3>
@@ -542,7 +519,7 @@ function InteractionCardContent({
             {t("changeRequest")}
           </button>
         )}
-        {onCancel && (confirmation || !onSwitchToMessage) && (
+        {onCancel && (
           <button
             className="ui-btn-secondary ui-focus-ring min-h-11 rounded-lg px-3 text-xs font-medium disabled:opacity-50"
             type="button"
@@ -559,7 +536,7 @@ function InteractionCardContent({
           disabled={!canSubmit}
         >
           <Send className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="leading-snug wrap-anywhere">
+          <span className="leading-snug break-words">
             {sending
               ? t("sending")
               : (directOption?.label ??

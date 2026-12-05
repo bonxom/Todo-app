@@ -214,9 +214,7 @@ describe("AgentSessionProvider", () => {
     const user = userEvent.setup();
     render(<AgentSessionHarness initialSurface="bubble" />);
     await user.click(
-      await screen.findByRole("button", {
-        name: "Details for Study Vocabulary",
-      }),
+      await screen.findByRole("button", { name: "Edit task 1" }),
     );
     const titleInput = await screen.findByRole("textbox", {
       name: "Task 1 title",
@@ -387,9 +385,7 @@ describe("AgentSessionProvider", () => {
     ).toBeInTheDocument();
 
     await user.click(
-      await screen.findByRole("button", {
-        name: "Details for Study Vocabulary",
-      }),
+      await screen.findByRole("button", { name: "Edit task 1" }),
     );
     const titleInput = await screen.findByRole("textbox", {
       name: "Task 1 title",
@@ -407,7 +403,7 @@ describe("AgentSessionProvider", () => {
     ).toBeInTheDocument();
   });
 
-  it("preserves draft and explicit reply mode across SmallChat and Agent page, and clears binding on account switch", async () => {
+  it("preserves composer draft across SmallChat and Agent page with pending clarification, and clears draft on account switch", async () => {
     const question = {
       id: "q-duration",
       kind: "clarification" as const,
@@ -442,37 +438,28 @@ describe("AgentSessionProvider", () => {
     render(<AgentSessionHarness initialSurface="bubble" />);
 
     await user.click(
-      await screen.findByRole("button", { name: "Reply to this question" }),
+      await screen.findByRole("button", { name: "Change request" }),
     );
-    expect(
-      screen.getByText(
-        "Replying to: How many weeks should the study plan cover?",
-      ),
-    ).toBeVisible();
     const textbox = screen.getByRole("textbox", { name: "Message" });
     await user.type(textbox, "Six weeks");
 
     // Switch from SmallChat drawer to full Agent page
     await user.click(screen.getByRole("button", { name: /open in agent/i }));
-    expect(
-      await screen.findByText(
-        "Replying to: How many weeks should the study plan cover?",
-      ),
-    ).toBeVisible();
+    await user.click(
+      await screen.findByRole("button", { name: "Change request" }),
+    );
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue(
       "Six weeks",
     );
 
-    // Account switch resets draft and clears reply binding
+    // Account switch resets draft and clears pending question
     load.mockResolvedValue(snapshot([], "conv-other-account"));
     await act(async () => {
       useAuthStore.setState({ sessionRevision: 2 });
     });
     await waitFor(() =>
       expect(
-        screen.queryByText(
-          "Replying to: How many weeks should the study plan cover?",
-        ),
+        screen.queryByRole("button", { name: "Change request" }),
       ).not.toBeInTheDocument(),
     );
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("");

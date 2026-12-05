@@ -76,9 +76,6 @@ export function TaskProposalMessage({
     (proposal.pendingAction && !proposal.isSubmitting) ||
     proposal.conflict ||
     Boolean(proposal.error);
-  const hasSurfacePayload = Boolean(
-    proposal.envelope.surface?.a2ui ?? proposal.envelope.a2ui,
-  );
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -99,11 +96,12 @@ export function TaskProposalMessage({
         }
       />
 
-      {!hasSurfacePayload && outcome && (
-        <div role="status" className="text-[var(--color-text)]">
-          {outcome}
-        </div>
-      )}
+      <div
+        role="status"
+        className={outcome ? "text-[var(--color-text)]" : "sr-only"}
+      >
+        {outcome}
+      </div>
 
       {(proposal.error || detailError) && (
         <p
@@ -129,7 +127,7 @@ export function TaskProposalMessage({
                   .submit(proposal.pendingAction!)
                   .catch(() => undefined)
               }
-              className="ui-focus-ring inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-transparent bg-[var(--v2-accent,var(--color-accent,#456b8c))] px-4 py-2 text-[0.78rem] font-semibold !text-[var(--v2-accent-ink,var(--color-primary-text,#ffffff))] transition-opacity duration-150 hover:opacity-90"
+              className="task-proposal-glass-btn relative inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-full border border-[color-mix(in_srgb,var(--v2-glass-border,rgb(255_255_255_/_50%))_45%,transparent)] bg-[linear-gradient(155deg,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_86%,#ffffff),var(--v2-accent,var(--color-accent,#456b8c))_58%,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_88%,#000000))] px-3.5 py-1.5 text-[0.76rem] font-semibold !text-[var(--v2-accent-ink,var(--color-primary-text,#ffffff))] shadow-[inset_0_1px_0_rgb(255_255_255_/_46%),0_6px_16px_-8px_var(--v2-accent,var(--color-accent,#456b8c))] backdrop-blur-[12px] transition-[filter,transform,opacity] duration-150 hover:brightness-[1.06] active:translate-y-[1px]"
             >
               <RotateCcw size={13} aria-hidden="true" />
               <span>{t("retryRequest")}</span>
@@ -142,7 +140,7 @@ export function TaskProposalMessage({
               onClick={() =>
                 proposal.dirty ? setConfirmReload(true) : void runReload()
               }
-              className="ui-focus-ring inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] px-3.5 py-2 text-[0.78rem] font-semibold !text-[var(--v2-ink,var(--color-text,#1f2328))] transition-colors duration-150 hover:bg-[var(--v2-input-fill,var(--color-surface-muted,#f1f3f5))] disabled:cursor-default disabled:opacity-45"
+              className="task-proposal-glass-btn relative inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[linear-gradient(145deg,var(--v2-glass-fill,var(--color-surface,#ffffff)),var(--v2-shell-fill,var(--color-surface-muted,#f1f3f5)))] px-3.5 py-1.5 text-[0.76rem] font-semibold !text-[var(--v2-ink,var(--color-text,#1f2328))] shadow-[inset_0_1px_0_var(--v2-glass-border,rgb(255_255_255_/_85%)),0_3px_10px_-6px_rgb(16_45_55_/_18%)] backdrop-blur-[12px] transition-[box-shadow,transform,opacity] duration-150 hover:shadow-[inset_0_1px_0_var(--v2-glass-border,rgb(255_255_255_/_95%)),0_6px_14px_-8px_var(--v2-accent,var(--color-accent,#456b8c))] active:translate-y-[1px] disabled:cursor-default disabled:opacity-45"
             >
               <RefreshCw size={13} aria-hidden="true" />
               <span>{t("reloadProposal")}</span>

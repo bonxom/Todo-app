@@ -65,9 +65,6 @@ const ChatMessageItem = memo(function ChatMessageItem({
   suggestedRepliesDisabled = false,
   suggestedRepliesDisabledReason = undefined,
   onSelectSuggestedReply = undefined,
-  onAnswerClarification = undefined,
-  onReplyToQuestion = undefined,
-  interactionSending = false,
 }) {
   const { t } = useTranslation("agent");
   const isUser = message.sender === "user";
@@ -265,10 +262,7 @@ const ChatMessageItem = memo(function ChatMessageItem({
             ) : message.interaction ? (
               <InteractionCard
                 interaction={message.interaction}
-                onAnswer={onAnswerClarification}
-                onReplyToQuestion={onReplyToQuestion}
-                disabled={Boolean(disabled || !onAnswerClarification)}
-                sending={interactionSending}
+                disabled
                 embedded
               />
             ) : (
@@ -450,28 +444,25 @@ const ChatField = ({
   const [slashQuery, setSlashQuery] = useState("");
   const [isSlashMenuOpen, setIsSlashMenuOpen] = useState(false);
   const [selectedToolIndex, setSelectedToolIndex] = useState(0);
-  const pendingConfirmation =
-    chat?.interaction?.kind === "confirmation" &&
-    chat.interaction.status === "pending"
-      ? chat.interaction
-      : null;
-  const pendingClarification =
-    chat?.interaction?.kind === "clarification" &&
-    chat.interaction.status === "pending"
-      ? chat.interaction
-      : null;
+  const [messageInteractionId, setMessageInteractionId] = useState(null);
+  const pendingInteraction =
+    chat?.interaction?.status === "pending" ? chat.interaction : null;
+  const interactionId = pendingInteraction?.id;
+  const showChatInput =
+    Boolean(interactionId) && messageInteractionId === interactionId;
+  const waitingForAnswer = Boolean(interactionId && !showChatInput);
   const activeReplyQuestion =
     chat?.replyToInteractionId &&
-    pendingClarification &&
-    chat.replyToInteractionId === pendingClarification.id &&
-    pendingClarification.allowCustomAnswer
-      ? pendingClarification
+    pendingInteraction?.kind === "clarification" &&
+    chat.replyToInteractionId === pendingInteraction.id &&
+    pendingInteraction.allowCustomAnswer
+      ? pendingInteraction
       : null;
   const isReplyMode = Boolean(
     activeReplyQuestion || chat?.replyToInteractionId,
   );
   const hasModeStatus = Boolean(
-    isReplyMode || chat?.interaction?.status === "pending",
+    isReplyMode || pendingInteraction || showChatInput,
   );
   const showQuestionChangedNotice = Boolean(
     chat?.questionChanged || localQuestionChanged,
@@ -509,24 +500,34 @@ const ChatField = ({
   };
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
-  const prevReplyModeRef = useRef(isReplyMode);
+  const interactionFocusRef = useRef(null);
+  const interactionContainerRef = useRef(null);
 
   useLayoutEffect(() => {
-    if (prevReplyModeRef.current !== isReplyMode) {
-      prevReplyModeRef.current = isReplyMode;
+    const target = interactionFocusRef.current;
+    interactionFocusRef.current = null;
+    if (target === "message" && showChatInput) {
       textareaRef.current?.focus();
     }
-  }, [isReplyMode]);
+    if (target === "answer" && waitingForAnswer) {
+      const card = interactionContainerRef.current?.querySelector("form");
+      const answer =
+        card?.querySelector("textarea:enabled") ??
+        card?.querySelector("input:checked:enabled") ??
+        card?.querySelector("input:enabled, button:enabled");
+      answer?.focus();
+    }
+  }, [showChatInput, waitingForAnswer]);
 
-  const handleEnterReplyMode = useCallback(
-    (targetId) => {
-      const ok = chat?.replyToQuestion?.(targetId);
-      if (ok) {
-        textareaRef.current?.focus();
-      }
-    },
-    [chat],
-  );
+  const handleSwitchToMessage = useCallback(() => {
+    interactionFocusRef.current = "message";
+    setMessageInteractionId(interactionId ?? null);
+  }, [interactionId]);
+
+  const handleBackToQuestion = useCallback(() => {
+    interactionFocusRef.current = "answer";
+    setMessageInteractionId(null);
+  }, []);
 
   const handleExitReplyMode = useCallback(() => {
     chat?.newMessage?.();
@@ -586,15 +587,35 @@ const ChatField = ({
   const latestConversationIdRef = useRef(chat?.conversationId);
   const latestEligibleTailIdRef = useRef(eligibleTailId);
   const latestInteractionRef = useRef(chat?.interaction);
+  const latestInputValueRef = useRef(inputValue);
   const optionClickLockRef = useRef(false);
+  const staleCustomDraftRef = useRef(
+    /** @type {{ conversationId: string | undefined; sessionRevision: number; text: string } | null} */ (
+      null
+    ),
+  );
   useEffect(() => {
     latestConversationIdRef.current = chat?.conversationId;
     latestEligibleTailIdRef.current = eligibleTailId;
     latestInteractionRef.current = chat?.interaction;
-  }, [chat?.conversationId, eligibleTailId, chat?.interaction]);
+    latestInputValueRef.current = inputValue;
+  }, [chat?.conversationId, eligibleTailId, chat?.interaction, inputValue]);
 
-  const handleSelectClarificationOption = useCallback(
-    async (targetInteractionId, value) => {
+  useEffect(() => {
+    const saved = staleCustomDraftRef.current;
+    if (!chat?.questionChanged || !saved) return;
+    staleCustomDraftRef.current = null;
+    if (
+      saved.conversationId === chat?.conversationId &&
+      saved.sessionRevision === useAuthStore.getState().sessionRevision &&
+      !latestInputValueRef.current.trim()
+    ) {
+      setInputValue(saved.text);
+    }
+  }, [chat?.questionChanged, chat?.conversationId, setInputValue]);
+
+  const handleAnswerInteraction = useCallback(
+    async (targetInteractionId, value, cancel = false) => {
       if (
         optionClickLockRef.current ||
         interactionBusy ||
@@ -606,6 +627,10 @@ const ChatField = ({
       }
       const startSessionRevision = useAuthStore.getState().sessionRevision;
       const startConversationId = latestConversationIdRef.current;
+      const customDraft =
+        !cancel && typeof value?.customAnswer === "string"
+          ? value.customAnswer.trim()
+          : "";
       optionClickLockRef.current = true;
       try {
         if (chat?.confirmDiscard) {
@@ -621,7 +646,19 @@ const ChatField = ({
           return;
         }
         isUserScrolledUp.current = false;
-        await chat.answer(value, false, targetInteractionId);
+        if (customDraft) {
+          staleCustomDraftRef.current = {
+            conversationId: startConversationId,
+            sessionRevision: startSessionRevision,
+            text: customDraft,
+          };
+        } else {
+          staleCustomDraftRef.current = null;
+        }
+        const accepted = await chat.answer(value, cancel, targetInteractionId);
+        if (accepted !== false) {
+          staleCustomDraftRef.current = null;
+        }
       } catch (error) {
         setFileError(
           error instanceof Error
@@ -912,29 +949,12 @@ const ChatField = ({
     }
   };
 
-  const filteredMessages = messages.filter(
+  const transcriptMessages = messages.filter(
     (message) =>
       !(
-        pendingConfirmation &&
-        message.interaction?.id === pendingConfirmation.id
+        pendingInteraction && message.interaction?.id === pendingInteraction.id
       ),
   );
-  const transcriptMessages =
-    pendingClarification &&
-    !filteredMessages.some(
-      (message) => message.interaction?.id === pendingClarification.id,
-    )
-      ? [
-          ...filteredMessages,
-          {
-            id: `pending-interaction:${pendingClarification.id}`,
-            sender: "bot",
-            text: pendingClarification.question,
-            interaction: pendingClarification,
-            timestamp: new Date().toISOString(),
-          },
-        ]
-      : filteredMessages;
 
   return (
     <div
@@ -1014,65 +1034,32 @@ const ChatField = ({
             </div>
           )
         ) : (
-          transcriptMessages.map((message) => {
-            const isActiveClarification = Boolean(
-              pendingClarification &&
-              message.interaction?.kind === "clarification" &&
-              message.interaction.status === "pending" &&
-              message.interaction.id === pendingClarification.id,
-            );
-            return (
-              <ChatMessageItem
-                key={message.id}
-                message={message}
-                userAvatar={userAvatar}
-                avatarAppearance={avatarAppearance}
-                conversationId={chat?.conversationId}
-                setProposalDirty={chat?.setProposalDirty}
-                onRetryReply={chat?.runStream?.retryReplyHydration}
-                disabled={
-                  isActiveClarification
-                    ? Boolean(interactionBusy || disabled || submitting)
-                    : Boolean(chat?.loading || chat?.sending)
-                }
-                wideTranscript={wideTranscript}
-                isStreamingMessage={Boolean(
-                  activeRun && message.id === `${activeRun.turnId}:bot`,
-                )}
-                suggestedReplies={
-                  message.id === eligibleTailId
-                    ? validTailSuggestions
-                    : undefined
-                }
-                suggestedRepliesDisabled={suggestionsDisabled}
-                suggestedRepliesDisabledReason={suggestionsDisabledReason}
-                onSelectSuggestedReply={
-                  message.id === eligibleTailId
-                    ? handleSelectSuggestedReply
-                    : undefined
-                }
-                onAnswerClarification={
-                  isActiveClarification
-                    ? (value) =>
-                        handleSelectClarificationOption(
-                          pendingClarification.id,
-                          value,
-                        )
-                    : undefined
-                }
-                onReplyToQuestion={
-                  isActiveClarification &&
-                  pendingClarification.allowCustomAnswer &&
-                  chat?.replyToQuestion
-                    ? () => handleEnterReplyMode(pendingClarification.id)
-                    : undefined
-                }
-                interactionSending={
-                  isActiveClarification ? Boolean(chat?.sending) : false
-                }
-              />
-            );
-          })
+          transcriptMessages.map((message) => (
+            <ChatMessageItem
+              key={message.id}
+              message={message}
+              userAvatar={userAvatar}
+              avatarAppearance={avatarAppearance}
+              conversationId={chat?.conversationId}
+              setProposalDirty={chat?.setProposalDirty}
+              onRetryReply={chat?.runStream?.retryReplyHydration}
+              disabled={Boolean(chat?.loading || chat?.sending)}
+              wideTranscript={wideTranscript}
+              isStreamingMessage={Boolean(
+                activeRun && message.id === `${activeRun.turnId}:bot`,
+              )}
+              suggestedReplies={
+                message.id === eligibleTailId ? validTailSuggestions : undefined
+              }
+              suggestedRepliesDisabled={suggestionsDisabled}
+              suggestedRepliesDisabledReason={suggestionsDisabledReason}
+              onSelectSuggestedReply={
+                message.id === eligibleTailId
+                  ? handleSelectSuggestedReply
+                  : undefined
+              }
+            />
+          ))
         )}
 
         {isTyping && !activeRun && !chat?.runStream?.streamingMessage && (
@@ -1178,7 +1165,7 @@ const ChatField = ({
       )}
 
       <div
-        className={`chat-composer relative shrink-0 ${workspaceComposer ? "agent-workspace-composer mx-auto w-full" : ""} ${startHeading ? "max-w-[760px]" : ""} [&_>_.chat-error]:shrink-0 [&_>_.chat-error]:mb-[10px] ${pendingConfirmation ? "chat-composer--answer flex flex-col min-h-[0]" : ""}`}
+        className={`chat-composer relative shrink-0 ${workspaceComposer ? "agent-workspace-composer mx-auto w-full" : ""} ${startHeading ? "max-w-[760px]" : ""} [&_>_.chat-error]:shrink-0 [&_>_.chat-error]:mb-[10px] ${waitingForAnswer ? "chat-composer--answer flex flex-col min-h-[0]" : ""}`}
       >
         {chat?.error && (
           <div
@@ -1258,13 +1245,51 @@ const ChatField = ({
             {t("questionChangedKeepDraft")}
           </div>
         )}
-        {pendingConfirmation && (
-          <div className="mb-2 contents">
+        {pendingInteraction && showChatInput && (
+          <div className="mb-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <button
+                type="button"
+                onClick={handleBackToQuestion}
+                disabled={chat.sending}
+                className="ui-focus-ring min-h-11 rounded-md px-1 font-medium text-[var(--color-accent-strong)] disabled:opacity-60"
+              >
+                {t("backToQuestion")}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  void handleAnswerInteraction(
+                    pendingInteraction.id,
+                    undefined,
+                    true,
+                  )
+                }
+                disabled={interactionBusy}
+                className="ui-focus-ring min-h-11 rounded-md px-1 font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)] disabled:opacity-60"
+              >
+                {t("skipQuestion")}
+              </button>
+            </div>
+            <span
+              id={composerModeId}
+              className="text-[11px] text-[var(--color-text-muted)]"
+            >
+              {t("yourNewMessageWillReplaceThePendingQuestion")}
+            </span>
+          </div>
+        )}
+        {pendingInteraction && (
+          <div
+            ref={interactionContainerRef}
+            hidden={showChatInput}
+            className={showChatInput ? "hidden" : "contents"}
+          >
             <div className="flex flex-wrap gap-2">
               {(
                 messages.find(
                   (message) =>
-                    message.interaction?.id === pendingConfirmation.id,
+                    message.interaction?.id === pendingInteraction.id,
                 )?.skillsRead ?? []
               ).map((skill) => (
                 <SkillReadBadge
@@ -1274,24 +1299,33 @@ const ChatField = ({
               ))}
             </div>
             <InteractionCard
-              key={pendingConfirmation.id}
-              interaction={pendingConfirmation}
-              onAnswer={chat.answer}
-              onCancel={() => chat.answer(undefined, true)}
+              key={pendingInteraction.id}
+              interaction={pendingInteraction}
+              onAnswer={(value) =>
+                void handleAnswerInteraction(pendingInteraction.id, value)
+              }
+              onCancel={() =>
+                void handleAnswerInteraction(
+                  pendingInteraction.id,
+                  undefined,
+                  true,
+                )
+              }
               disabled={interactionBusy}
               sending={chat.sending}
               docked
+              onSwitchToMessage={handleSwitchToMessage}
             />
           </div>
         )}
-        {isReplyMode ? (
+        {isReplyMode && (
           <div
             aria-live="polite"
             className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-accent)]/40 bg-[var(--color-accent-soft)] px-3 py-1.5 text-xs text-[var(--color-text)]"
           >
             <span
               id={composerModeId}
-              className="min-w-0 flex-1 font-medium wrap-anywhere"
+              className="min-w-0 flex-1 font-medium break-words"
             >
               {activeReplyQuestion
                 ? t("replyingToQuestion", {
@@ -1307,19 +1341,6 @@ const ChatField = ({
               {t("newMessageMode")}
             </button>
           </div>
-        ) : (
-          chat?.interaction?.status === "pending" && (
-            <div
-              id={composerModeId}
-              aria-live="polite"
-              className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-[var(--color-text-muted)]"
-            >
-              <span className="font-medium text-[var(--color-text)]">
-                {t("newMessageMode")}
-              </span>
-              <span>{t("yourNewMessageWillReplaceThePendingQuestion")}</span>
-            </div>
-          )
         )}
         {showStop && stopErrorTurn === activeRun.turnId && (
           <p
@@ -1331,16 +1352,20 @@ const ChatField = ({
         )}
         <form
           onSubmit={handleSubmit}
-          className={`chat-input-form mx-auto ${wideTranscript ? "w-full" : "max-w-[760px]"} ${workspaceComposer ? "grid grid-cols-[minmax(0,1fr)_auto] items-center px-1" : "flex items-end"}`}
+          hidden={waitingForAnswer && !showStop}
+          className={`chat-input-form mx-auto [&[hidden]]:[display:none] ${wideTranscript ? "w-full" : "max-w-[760px]"} ${workspaceComposer ? "grid grid-cols-[minmax(0,1fr)_auto] items-center px-1" : "flex items-end"}`}
         >
-          <ChatToolbar
-            chat={chat}
-            workspace={workspaceComposer}
-            disabled={disabled || submitting}
-            onFiles={() => fileInputRef.current?.click()}
-            onImages={() => imageInputRef.current?.click()}
-          />
+          {(!workspaceComposer || !waitingForAnswer) && (
+            <ChatToolbar
+              chat={chat}
+              workspace={workspaceComposer}
+              disabled={disabled || submitting}
+              onFiles={() => fileInputRef.current?.click()}
+              onImages={() => imageInputRef.current?.click()}
+            />
+          )}
           <div
+            hidden={workspaceComposer && waitingForAnswer}
             className={`relative min-w-0 flex-1 ${workspaceComposer ? "col-span-2 row-start-1" : ""}`}
           >
             {isSlashMenuOpen && (

@@ -55,10 +55,8 @@ describe("ChatField", () => {
     expect(customPlanNodes.filter((el) => !el.closest("details"))).toHaveLength(
       1,
     );
-    expect(
-      customPlanNodes.find((el) => el.closest("details")),
-    ).not.toBeVisible();
-    expect(screen.getByText("Your answer")).toBeVisible();
+    expect(customPlanNodes.find((el) => el.closest("details"))).toBeVisible();
+    expect(screen.getByText("Your answer:")).toBeVisible();
     expect(screen.getAllByText("Selected option")).toHaveLength(1);
     expect(screen.getByText("Ordinary message")).toBeVisible();
     expect(screen.getByText("Choose a plan")).not.toBeVisible();
@@ -967,7 +965,7 @@ describe("ChatField A2 suggested replies", () => {
   });
 });
 
-describe("ChatField A3 compact clarification and explicit composer modes", () => {
+describe("ChatField docked InteractionCard and escape modes", () => {
   const durationQuestion = {
     id: "duration",
     kind: "clarification",
@@ -1013,10 +1011,11 @@ describe("ChatField A3 compact clarification and explicit composer modes", () =>
     },
   ];
 
-  it("keeps normal composer and New message state by default when a clarification is pending", async () => {
+  it("renders pending clarifications docked with radios, descriptions, inline custom answer, Cancel, Send, and Change request escape", async () => {
     const user = userEvent.setup();
     const onSendMessage = vi.fn().mockResolvedValue(true);
-    const chat = makeChat();
+    const answer = vi.fn().mockResolvedValue(true);
+    const chat = makeChat({ answer });
 
     render(
       <ChatField
@@ -1026,113 +1025,81 @@ describe("ChatField A3 compact clarification and explicit composer modes", () =>
       />,
     );
 
-    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Four weeks" })).toBeVisible();
+    expect(screen.getByRole("radio", { name: /Four weeks/ })).toBeVisible();
+    expect(screen.getByText("Balanced pace")).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Reply to this question" }),
+      screen.getByRole("radio", { name: "Write my own answer" }),
     ).toBeVisible();
-    expect(screen.getByText("New message")).toBeVisible();
-
-    const composer = screen.getByRole("textbox", { name: "Message" });
-    expect(composer).toBeVisible();
-    await user.type(composer, "Six weeks");
-    await user.click(screen.getByRole("button", { name: "Send message" }));
-    expect(onSendMessage).toHaveBeenCalledExactlyOnceWith("Six weeks");
-  });
-
-  it("enters explicit reply mode, preserves text/files/skill across New message exit, and sends customAnswer when bound", async () => {
-    const user = userEvent.setup();
-    const onSendMessage = vi.fn().mockResolvedValue(true);
-    const replyToQuestion = vi.fn(() => true);
-    const newMessage = vi.fn();
-
-    const { rerender } = render(
-      <ChatField
-        messages={makeQuestionMessages()}
-        onSendMessage={onSendMessage}
-        chat={makeChat({ replyToQuestion, newMessage })}
-      />,
-    );
+    expect(screen.getByRole("button", { name: "Send answer" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
 
     await user.click(
-      screen.getByRole("button", { name: "Reply to this question" }),
+      screen.getByRole("radio", { name: "Write my own answer" }),
     );
-    expect(replyToQuestion).toHaveBeenCalledWith("duration");
+    const customInput = screen.getByRole("textbox", { name: "Your answer" });
+    expect(customInput).toHaveFocus();
+    await user.type(customInput, "Six weeks");
+    await user.click(screen.getByRole("button", { name: "Send answer" }));
+    expect(answer).toHaveBeenCalledWith(
+      { customAnswer: "Six weeks" },
+      false,
+      "duration",
+    );
 
-    rerender(
+    // Escape clarification cleanly to send an ordinary new request
+    await user.click(screen.getByRole("button", { name: "Change request" }));
+    const composer = screen.getByRole("textbox", { name: "Message" });
+    expect(composer).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: /Back to question/i }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Skip question" })).toBeVisible();
+    await user.type(composer, "Explain TypeScript instead");
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(onSendMessage).toHaveBeenCalledExactlyOnceWith(
+      "Explain TypeScript instead",
+    );
+  });
+
+  it("preserves composer text/files/skill across Back to question and Change request", async () => {
+    const user = userEvent.setup();
+    const onSendMessage = vi.fn().mockResolvedValue(true);
+
+    render(
       <ChatField
         messages={makeQuestionMessages()}
         onSendMessage={onSendMessage}
-        chat={makeChat({
-          replyToInteractionId: "duration",
-          replyToQuestion,
-          newMessage,
-        })}
+        chat={makeChat()}
       />,
     );
 
-    expect(
-      screen.getByText(
-        "Replying to: How many weeks should the study plan cover?",
-      ),
-    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Change request" }));
     const composer = screen.getByRole("textbox", { name: "Message" });
     expect(composer).toHaveFocus();
 
-    // Select a slash skill, upload a file, and type draft
     await user.type(composer, "/gym");
     await user.keyboard("{Enter}");
     const file = new File(["plan"], "plan.txt", { type: "text/plain" });
     await user.upload(screen.getByLabelText("Choose files"), file);
-    await user.type(composer, "Six weeks");
+    await user.type(composer, "Custom plan");
 
-    // Exit to normal mode via keyboard-accessible "New message" button
-    const exitBtn = screen.getByRole("button", { name: "New message" });
-    exitBtn.focus();
-    await user.keyboard("{Enter}");
-    expect(newMessage).toHaveBeenCalledTimes(1);
-    expect(onSendMessage).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: /Back to question/i }));
+    expect(screen.getByRole("radio", { name: /Two weeks/ })).toBeVisible();
 
-    rerender(
-      <ChatField
-        messages={makeQuestionMessages()}
-        onSendMessage={onSendMessage}
-        chat={makeChat({
-          replyToInteractionId: null,
-          replyToQuestion,
-          newMessage,
-        })}
-      />,
-    );
-    expect(composer).toHaveValue("Six weeks");
-    expect(composer).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Change request" }));
+    expect(composer).toHaveValue("Custom plan");
     expect(screen.getByText("plan.txt")).toBeVisible();
     expect(screen.getByLabelText("Remove skill gym")).toBeInTheDocument();
 
-    // Re-enter reply mode and send with attachment & formatted skill text
-    rerender(
-      <ChatField
-        messages={makeQuestionMessages()}
-        onSendMessage={onSendMessage}
-        chat={makeChat({
-          replyToInteractionId: "duration",
-          replyToQuestion,
-          newMessage,
-        })}
-      />,
-    );
     await user.click(screen.getByRole("button", { name: "Send message" }));
     expect(onSendMessage).toHaveBeenCalledWith(
-      "[Skill: gym] Six weeks",
-      {
-        interactionId: "duration",
-        customAnswer: "[Skill: gym] Six weeks",
-      },
+      "[Skill: gym] Custom plan",
+      undefined,
       [file],
     );
   });
 
-  it("omits custom reply when allowCustomAnswer is false or confirmation is pending, while keeping normal composer reachable", () => {
+  it("omits custom radio when allowCustomAnswer is false and keeps confirmation docked with Cancel/Confirm/Change request", () => {
     const { rerender } = render(
       <ChatField
         messages={makeQuestionMessages({
@@ -1146,9 +1113,11 @@ describe("ChatField A3 compact clarification and explicit composer modes", () =>
       />,
     );
     expect(
-      screen.queryByRole("button", { name: "Reply to this question" }),
+      screen.queryByRole("radio", { name: "Write my own answer" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Message" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Change request" }),
+    ).toBeVisible();
 
     const confirmation = {
       id: "confirm-1",
@@ -1170,14 +1139,15 @@ describe("ChatField A3 compact clarification and explicit composer modes", () =>
     );
     expect(screen.getByRole("button", { name: "Confirm" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
-    expect(screen.getByRole("textbox", { name: "Message" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Change request" }),
+    ).toBeVisible();
   });
 
-  it("clicks option without consuming composer draft/files/skill and respects confirmDiscard", async () => {
+  it("respects confirmDiscard when submitting or cancelling a docked clarification and passes expectedInteractionId", async () => {
     const user = userEvent.setup();
     const answer = vi.fn().mockResolvedValue(true);
     const confirmDiscard = vi.fn().mockResolvedValue(false);
-    const file = new File(["draft"], "draft.txt", { type: "text/plain" });
 
     const { rerender } = render(
       <ChatField
@@ -1187,15 +1157,11 @@ describe("ChatField A3 compact clarification and explicit composer modes", () =>
       />,
     );
 
-    const composer = screen.getByRole("textbox", { name: "Message" });
-    await user.type(composer, "/gym");
-    await user.keyboard("{Enter}");
-    await user.upload(screen.getByLabelText("Choose files"), file);
-    await user.type(composer, "My unrelated draft");
-
-    // Declining confirmDiscard prevents option click
-    await user.click(screen.getByRole("button", { name: "Four weeks" }));
-    expect(confirmDiscard).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("radio", { name: /Four weeks/ }));
+    await user.click(screen.getByRole("button", { name: "Send answer" }));
+    expect(confirmDiscard).toHaveBeenCalledWith({
+      includeComposerDraft: false,
+    });
     expect(answer).not.toHaveBeenCalled();
 
     confirmDiscard.mockResolvedValue(true);
@@ -1206,71 +1172,18 @@ describe("ChatField A3 compact clarification and explicit composer modes", () =>
         chat={makeChat({ answer, confirmDiscard })}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Four weeks" }));
+    await user.click(screen.getByRole("button", { name: "Send answer" }));
     expect(answer).toHaveBeenCalledExactlyOnceWith(
       { optionId: "four" },
       false,
       "duration",
     );
-    expect(composer).toHaveValue("My unrelated draft");
-    expect(screen.getByText("draft.txt")).toBeVisible();
-    expect(screen.getByLabelText("Remove skill gym")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(answer).toHaveBeenLastCalledWith(undefined, true, "duration");
   });
 
-  it("keeps draft when custom submission fails upload or returns false, and prevents silent normal fallback when bound question disappears", async () => {
-    const user = userEvent.setup();
-    const onSendMessage = vi.fn().mockResolvedValue(false);
-    const newMessage = vi.fn();
-    const reload = vi.fn();
-    const file = new File(["draft"], "draft.txt", { type: "text/plain" });
-
-    const { rerender } = render(
-      <ChatField
-        messages={makeQuestionMessages()}
-        onSendMessage={onSendMessage}
-        chat={makeChat({
-          replyToInteractionId: "duration",
-          newMessage,
-          reload,
-        })}
-      />,
-    );
-
-    const composer = screen.getByRole("textbox", { name: "Message" });
-    await user.upload(screen.getByLabelText("Choose files"), file);
-    await user.type(composer, "Six weeks");
-    await user.click(screen.getByRole("button", { name: "Send message" }));
-
-    expect(onSendMessage).toHaveBeenCalledTimes(1);
-    expect(composer).toHaveValue("Six weeks");
-    expect(screen.getByText("draft.txt")).toBeVisible();
-
-    // If question disappears/changes while bound in UI props, submit must refresh instead of falling back to normal send
-    rerender(
-      <ChatField
-        messages={makeQuestionMessages()}
-        onSendMessage={onSendMessage}
-        chat={makeChat({
-          interaction: undefined,
-          replyToInteractionId: "duration",
-          newMessage,
-          reload,
-        })}
-      />,
-    );
-    await user.click(screen.getByRole("button", { name: "Send message" }));
-    expect(onSendMessage).toHaveBeenCalledTimes(1);
-    expect(newMessage).toHaveBeenCalled();
-    expect(reload).toHaveBeenCalled();
-    expect(composer).toHaveValue("Six weeks");
-    expect(
-      screen.getByText(
-        "This question changed. Your draft is kept; choose how to send it.",
-      ),
-    ).toBeVisible();
-  });
-
-  it("displays non-blocking questionChanged notice without locking normal chat, and keeps New message exit + retry notice during uncertain pending selection", async () => {
+  it("displays non-blocking questionChanged notice without locking normal chat, and keeps retry notice during uncertain pending selection", async () => {
     const user = userEvent.setup();
     const newMessage = vi.fn();
     const send = vi.fn();
@@ -1289,17 +1202,19 @@ describe("ChatField A3 compact clarification and explicit composer modes", () =>
         "This question changed. Your draft is kept; choose how to send it.",
       ),
     ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Change request" }));
     const composer = screen.getByRole("textbox", { name: "Message" });
     await user.type(composer, "Explain Docker");
     await user.click(screen.getByRole("button", { name: "Send message" }));
     expect(onSendMessage).toHaveBeenCalledExactlyOnceWith("Explain Docker");
 
-    // Uncertain pending selection with active reply mode: New message remains enabled & retry clarifies frozen selection
+    // Uncertain pending selection still surfaces frozen selection & retry button
     rerender(
       <ChatField
         messages={makeQuestionMessages()}
         onSendMessage={onSendMessage}
         chat={makeChat({
+          interaction: undefined,
           locked: true,
           error: "Request timed out",
           pending: {
@@ -1309,38 +1224,12 @@ describe("ChatField A3 compact clarification and explicit composer modes", () =>
             mode: "auto",
             selection: { interactionId: "duration", customAnswer: "Six weeks" },
           },
-          replyToInteractionId: "duration",
           newMessage,
           send,
         })}
       />,
     );
 
-    const exitBtn = screen.getByRole("button", { name: "New message" });
-    expect(exitBtn).toBeEnabled();
-    await user.click(exitBtn);
-    expect(newMessage).toHaveBeenCalledTimes(1);
-
-    rerender(
-      <ChatField
-        messages={makeQuestionMessages()}
-        onSendMessage={onSendMessage}
-        chat={makeChat({
-          locked: true,
-          error: "Request timed out",
-          pending: {
-            conversationId: "conv-a3",
-            requestId: "req-frozen",
-            userInput: "Six weeks",
-            mode: "auto",
-            selection: { interactionId: "duration", customAnswer: "Six weeks" },
-          },
-          replyToInteractionId: null,
-          newMessage,
-          send,
-        })}
-      />,
-    );
     expect(screen.getByText(/Your answer:/)).toBeVisible();
     expect(screen.getByText(/Six weeks/)).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Retry message" }));
@@ -1361,9 +1250,50 @@ describe("ChatField A3 compact clarification and explicit composer modes", () =>
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Four weeks" })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /Four weeks/ })).toBeDisabled();
     expect(
-      screen.queryByRole("button", { name: "Reply to this question" }),
+      screen.queryByRole("button", { name: "Change request" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("restores an inline custom answer into the composer on questionChanged when composer is empty", async () => {
+    const user = userEvent.setup();
+    const answer = vi.fn().mockResolvedValue(false);
+    const { rerender } = render(
+      <ChatField
+        messages={makeQuestionMessages()}
+        onSendMessage={vi.fn()}
+        chat={makeChat({ answer })}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("radio", { name: /Write my own answer/ }),
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: "Your answer" }),
+      "Six weeks",
+    );
+    await user.click(screen.getByRole("button", { name: "Send answer" }));
+    expect(answer).toHaveBeenCalledWith(
+      { customAnswer: "Six weeks" },
+      false,
+      durationQuestion.id,
+    );
+
+    rerender(
+      <ChatField
+        messages={makeQuestionMessages()}
+        onSendMessage={vi.fn()}
+        chat={makeChat({
+          interaction: undefined,
+          questionChanged: true,
+        })}
+      />,
+    );
+
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue(
+      "Six weeks",
+    );
   });
 });

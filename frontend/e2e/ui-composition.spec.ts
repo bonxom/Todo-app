@@ -57,9 +57,7 @@ test("edits, saves, reloads, and confirms a composed propose_tasks surface with 
     page.getByText("Review and confirm the proposed study tasks below."),
   ).toBeVisible();
 
-  await page
-    .getByRole("button", { name: "Details for Study Vocabulary", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Edit task 1", exact: true }).click();
   const title = page.getByRole("textbox", {
     name: "Task 1 title",
     exact: true,
@@ -75,13 +73,12 @@ test("edits, saves, reloads, and confirms a composed propose_tasks surface with 
   await page.getByRole("button", { name: "Open assistant" }).click();
   await expect(page.getByText("Master academic vocabulary")).toBeVisible();
 
+  await page.getByRole("button", { name: "List view", exact: true }).click();
   await page
     .getByRole("checkbox", { name: "Select task: Practice speaking" })
     .uncheck();
   await page.getByRole("button", { name: "Confirm (1)" }).click();
 
-  await expect(page.getByText("Created 1 of 2 proposed tasks.")).toBeVisible();
-  await page.getByRole("button", { name: /Original details/i }).click();
   await expect(
     page.getByRole("checkbox", {
       name: "Select task: Master academic vocabulary",
@@ -105,9 +102,7 @@ test("edits, saves draft, and immediately confirms without reloading the page", 
   await page.goto("/dashboard");
   await page.getByRole("button", { name: "Open assistant" }).click();
 
-  await page
-    .getByRole("button", { name: "Details for Study Vocabulary", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Edit task 1", exact: true }).click();
   const title = page.getByRole("textbox", {
     name: "Task 1 title",
     exact: true,
@@ -117,13 +112,12 @@ test("edits, saves draft, and immediately confirms without reloading the page", 
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved")).toBeVisible();
 
+  await page.getByRole("button", { name: "Next task", exact: true }).click();
   await page
     .getByRole("checkbox", { name: "Select task: Practice speaking" })
     .uncheck();
   await page.getByRole("button", { name: "Confirm (1)" }).click();
 
-  await expect(page.getByText("Created 1 of 2 proposed tasks.")).toBeVisible();
-  await page.getByRole("button", { name: /Original details/i }).click();
   await expect(
     page.getByRole("checkbox", {
       name: "Select task: Save then confirm without reload",
@@ -143,9 +137,7 @@ test("falls back to legacy TaskProposalForm when composed proposal surface is in
   await page.goto("/dashboard");
   await page.getByRole("button", { name: "Open assistant" }).click();
 
-  await page
-    .getByRole("button", { name: "Details for Study Vocabulary", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Edit task 1", exact: true }).click();
   const title = page.getByRole("textbox", {
     name: "Task 1 title",
     exact: true,
@@ -153,10 +145,6 @@ test("falls back to legacy TaskProposalForm when composed proposal surface is in
   await expect(title).toBeVisible();
   await title.fill("Recovered via legacy form");
   await page.getByRole("button", { name: "Confirm (2)" }).click();
-  await expect(
-    page.getByText("Created 2 tasks from this proposal."),
-  ).toBeVisible();
-  await page.getByRole("button", { name: /Original details/i }).click();
   await expect(
     page.getByRole("checkbox", {
       name: "Select task: Recovered via legacy form",

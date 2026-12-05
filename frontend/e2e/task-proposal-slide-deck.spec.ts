@@ -263,7 +263,7 @@ async function maybeShot(page: Page, filename: string) {
   await page.screenshot({ path: `${REVIEW_DIR}/${filename}` });
 }
 
-test("20-task proposal renders as an editable compact list, supports inline Details edit, bulk selection, error jump, and Confirm in V2", async ({
+test("20-task proposal stays compact in Slide & List views, supports inline Pencil edit, bulk selection, error jump, and Confirm in V2", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -277,30 +277,52 @@ test("20-task proposal renders as an editable compact list, supports inline Deta
   await expect(
     page.getByText("Hoàn thiện tài liệu đặc tả API thanh toán"),
   ).toBeVisible();
-  await expect(
-    page.getByText("Tổng hợp checklist nghiệm thu bản phát hành v2.4"),
-  ).toBeVisible();
+  await expect(page.getByText("1 / 20")).toBeVisible();
   await expect(page.getByText("20/20")).toBeVisible();
-  await expect(page.getByText("1 / 20")).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Công việc tiếp theo" }),
-  ).toHaveCount(0);
-  await maybeShot(page, "01-v2-desktop-light-list-20.png");
+  await maybeShot(page, "01-v2-desktop-light-slide-20.png");
 
-  // Error jump button expands row #15 and focuses its invalid category field
+  // Proposal card remains compact (well under 550px tall even for 20 tasks!)
+  const proposalHeight = await page
+    .locator(".task-proposal")
+    .first()
+    .evaluate((el) => el.getBoundingClientRect().height);
+  expect(proposalHeight).toBeLessThan(550);
+
+  // Navigate slides via Next/Prev buttons
+  await page
+    .getByRole("button", { name: "Công việc tiếp theo", exact: true })
+    .click();
+  await expect(page.getByText("2 / 20")).toBeVisible();
+  await expect(
+    page.getByText("Rà soát bảo mật xác thực OAuth2 & token rotation"),
+  ).toBeVisible();
+
+  // Error jump pill jumps straight to task #15 in Edit mode
   await page
     .getByRole("button", { name: "Đi tới công việc đầu tiên bị lỗi" })
     .click();
+  await expect(page.getByText("15 / 20")).toBeVisible();
   const catSelect = page.getByLabel("Danh mục công việc 15");
   await expect(catSelect).toBeVisible();
   await maybeShot(page, "02-v2-desktop-light-edit-error.png");
   await catSelect.selectOption(CATEGORY_ID);
   await page
-    .getByRole("button", {
-      name: "Chi tiết: Sửa lỗi hiển thị ngày hết hạn múi giờ UTC+7",
-    })
+    .getByRole("button", { name: "Hoàn tất chỉnh sửa công việc 15" })
     .click();
-  await maybeShot(page, "02b-v2-desktop-light-list-valid.png");
+  await maybeShot(page, "02b-v2-desktop-light-slide-valid.png");
+
+  // Switch to List view and verify bounded scroll container + checkbox toggle in place
+  await page
+    .getByRole("button", { name: "Xem danh sách", exact: true })
+    .click();
+  await expect(
+    page.getByText("Tổng hợp checklist nghiệm thu bản phát hành v2.4"),
+  ).toBeVisible();
+  const listHeight = await page
+    .locator(".task-proposal")
+    .first()
+    .evaluate((el) => el.getBoundingClientRect().height);
+  expect(listHeight).toBeLessThan(600);
 
   // Uncheck 1 task from list, capture list screenshot, then confirm 19 tasks
   await page
@@ -308,12 +330,10 @@ test("20-task proposal renders as an editable compact list, supports inline Deta
       name: "Chọn công việc: Hoàn thiện tài liệu đặc tả API thanh toán",
     })
     .uncheck();
-  await maybeShot(page, "03-v2-desktop-light-list-19.png");
+  await maybeShot(page, "03-v2-desktop-light-list-20.png");
   await page.getByRole("button", { name: "Xác nhận (19)" }).click();
 
-  await expect(
-    page.getByText("Đã tạo 19 trong số 20 công việc được đề xuất."),
-  ).toBeVisible();
+  await expect(page.getByText("Đã tạo 19 công việc")).toBeVisible();
   await maybeShot(page, "04-v2-desktop-light-created-19.png");
   expect(actions).toHaveLength(1);
   expect(actions[0].action).toBe("confirm");
@@ -335,19 +355,15 @@ test("20-task proposal renders cleanly in V2 Dark mode on Desktop, Mobile (390px
   });
 
   await page.goto(`/v2/agents?conversation=${conversationId}`);
-  await expect(
-    page.getByText("Hoàn thiện tài liệu đặc tả API thanh toán"),
-  ).toBeVisible();
+  await expect(page.getByText("1 / 20")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Xác nhận (20)" }),
   ).toBeEnabled();
-  await maybeShot(page, "05-v2-desktop-dark-list-20.png");
+  await maybeShot(page, "05-v2-desktop-dark-slide-20.png");
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(
-    page.getByText("Hoàn thiện tài liệu đặc tả API thanh toán"),
-  ).toBeVisible();
-  await maybeShot(page, "06-v2-mobile-dark-list-20.png");
+  await expect(page.getByText("1 / 20")).toBeVisible();
+  await maybeShot(page, "06-v2-mobile-dark-slide-20.png");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -355,10 +371,7 @@ test("20-task proposal renders cleanly in V2 Dark mode on Desktop, Mobile (390px
   ).toBe(true);
 
   await page
-    .getByRole("button", {
-      name: "Chi tiết: Hoàn thiện tài liệu đặc tả API thanh toán",
-      exact: true,
-    })
+    .getByRole("button", { name: "Chỉnh sửa công việc 1", exact: true })
     .click();
   await expect(page.getByLabel("Tiêu đề công việc 1")).toBeVisible();
   await maybeShot(page, "07-v2-mobile-dark-edit.png");
@@ -369,6 +382,9 @@ test("20-task proposal renders cleanly in V2 Dark mode on Desktop, Mobile (390px
   ).toBe(true);
 
   await page.setViewportSize({ width: 768, height: 1024 });
+  await page
+    .getByRole("button", { name: "Xem danh sách", exact: true })
+    .click();
   await expect(
     page.getByText("Tổng hợp checklist nghiệm thu bản phát hành v2.4"),
   ).toBeVisible();
@@ -390,9 +406,12 @@ test("20-task proposal fits cleanly inside the narrow V2 Dashboard assistant pop
 
   await page.goto("/v2/dashboard");
   await page.getByRole("button", { name: "Mở trợ lý" }).click();
-  await expect(
-    page.getByText("Hoàn thiện tài liệu đặc tả API thanh toán"),
-  ).toBeVisible();
+  await expect(page.getByText("1 / 20")).toBeVisible();
+  await maybeShot(page, "08-v2-popup-light-slide-20.png");
+
+  await page
+    .getByRole("button", { name: "Xem danh sách", exact: true })
+    .click();
   await expect(
     page.getByText("Tổng hợp checklist nghiệm thu bản phát hành v2.4"),
   ).toBeVisible();

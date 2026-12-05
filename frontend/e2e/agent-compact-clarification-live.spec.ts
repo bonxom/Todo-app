@@ -120,19 +120,19 @@ async function assertClarificationLayout(
   );
   expect(noOverflow).toBe(true);
 
-  const buttons = container
-    .getByRole("group", { name: groupLabel })
-    .getByRole("button");
-  const count = await buttons.count();
-  expect(count).toBeGreaterThan(0);
+  const radiogroup = container.getByRole("radiogroup", { name: groupLabel });
+  await expect(radiogroup).toBeVisible();
+  const radios = radiogroup.getByRole("radio");
+  expect(await radios.count()).toBeGreaterThan(0);
+
+  const actionButtons = container.getByRole("button", {
+    name: /Send answer|Confirm|Cancel|Change request|Gửi câu trả lời|Hủy|Đổi yêu cầu/i,
+  });
+  const count = await actionButtons.count();
+  expect(count).toBeGreaterThanOrEqual(2);
 
   for (let i = 0; i < count; i += 1) {
-    const box = await buttons.nth(i).boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.width).toBeGreaterThanOrEqual(44);
-    expect(box!.height).toBeGreaterThanOrEqual(44);
-
-    const truncated = await buttons.nth(i).evaluate((el) => {
+    const truncated = await actionButtons.nth(i).evaluate((el) => {
       const style = window.getComputedStyle(el);
       return (
         style.textOverflow === "ellipsis" || el.scrollWidth > el.clientWidth + 2
@@ -140,14 +140,6 @@ async function assertClarificationLayout(
     });
     expect(truncated).toBe(false);
   }
-
-  const composer = container.getByRole("textbox", {
-    name: /Message|Tin nhắn/,
-  });
-  await expect(composer).toBeVisible();
-  const composerBox = await composer.boundingBox();
-  expect(composerBox).not.toBeNull();
-  expect(composerBox!.height).toBeGreaterThanOrEqual(20);
 }
 
 function captureScreenshot(page: Page, name: string) {
@@ -202,16 +194,28 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
     await chat.getByRole("button", { name: "Send message" }).click();
 
     await expect(
-      chat.getByRole("group", {
+      chat.getByRole("radiogroup", {
         name: "How many weeks should the study plan cover?",
       }),
     ).toBeVisible({ timeout: 15000 });
-    await expect(chat.getByRole("radio")).toHaveCount(0);
-    await expect(chat.getByText("New message", { exact: true })).toBeVisible();
+    await expect(
+      chat.getByRole("radio", { name: /Four weeks/i }),
+    ).toBeVisible();
+    await expect(
+      chat.getByText("Balanced pace with weekly practice."),
+    ).toBeVisible();
+    await expect(
+      chat.getByRole("button", { name: "Send answer" }),
+    ).toBeVisible();
+    await expect(chat.getByRole("button", { name: "Cancel" })).toBeVisible();
+    await expect(
+      chat.getByRole("button", { name: "Change request" }),
+    ).toBeVisible();
     await captureScreenshot(page, "a3-v1-dashboard-normal-en-1440");
 
-    // 1. One-click option submits once and resolves into compact summary + single user message
-    await chat.getByRole("button", { name: "Four weeks" }).click();
+    // 1. Radio option + Send answer submits once and resolves into summary + single user message
+    await chat.getByRole("radio", { name: /Four weeks/i }).check();
+    await chat.getByRole("button", { name: "Send answer" }).click();
     await expect(
       chat.getByText("Structured 4-week study plan ready."),
     ).toBeVisible({ timeout: 15000 });
@@ -234,24 +238,20 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
       selection: { optionId: "four" },
     });
 
-    // 2. Ask duration again -> explicit custom reply mode -> "Six weeks" -> reload starts normal
+    // 2. Ask duration again -> inline Write my own answer -> "Six weeks" -> reload restores normal composer
     await composer.fill("A3: Ask study duration");
     await chat.getByRole("button", { name: "Send message" }).click();
     await expect(
-      chat.getByRole("button", { name: "Reply to this question" }),
+      chat.getByRole("radio", { name: /Write my own answer/i }),
     ).toBeVisible({ timeout: 15000 });
 
-    await chat.getByRole("button", { name: "Reply to this question" }).click();
-    await expect(
-      chat.getByText(
-        "Replying to: How many weeks should the study plan cover?",
-      ),
-    ).toBeVisible();
-    await expect(composer).toBeFocused();
-    await captureScreenshot(page, "a3-v1-dashboard-reply-mode-en-1440");
+    await chat.getByRole("radio", { name: /Write my own answer/i }).click();
+    const customAnswerBox = chat.getByRole("textbox", { name: "Your answer" });
+    await expect(customAnswerBox).toBeFocused();
+    await captureScreenshot(page, "a3-v1-dashboard-custom-inline-en-1440");
 
-    await composer.fill("Six weeks");
-    await chat.getByRole("button", { name: "Send message" }).click();
+    await customAnswerBox.fill("Six weeks");
+    await chat.getByRole("button", { name: "Send answer" }).click();
     await expect(
       chat.getByText("Structured custom plan ready for: Six weeks."),
     ).toBeVisible({ timeout: 15000 });
@@ -259,14 +259,8 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
       userInput: "Six weeks",
       selection: { customAnswer: "Six weeks" },
     });
-    await expect(
-      chat.getByText(
-        "Replying to: How many weeks should the study plan cover?",
-      ),
-    ).toHaveCount(0);
-    await expect(
-      chat.locator("summary").filter({ hasText: "Your answer" }),
-    ).toBeVisible();
+    await expect(chat.getByText("Your answer:")).toBeVisible();
+    await expect(chat.getByRole("textbox", { name: "Message" })).toBeVisible();
 
     // Reload stays in normal mode and preserves resolved history
     await page.reload();
@@ -276,13 +270,11 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
       reloadedChat.getByText("Structured custom plan ready for: Six weeks."),
     ).toBeVisible({ timeout: 15000 });
     await expect(
-      reloadedChat.getByText(
-        "Replying to: How many weeks should the study plan cover?",
-      ),
+      reloadedChat.getByRole("button", { name: "← Back to question" }),
     ).toHaveCount(0);
   });
 
-  test("supersedes pending duration question with Docker in normal mode and preserves draft across New message exit", async ({
+  test("supersedes pending duration question with Docker via Change request and preserves draft across Back to question", async ({
     page,
     request,
   }) => {
@@ -313,16 +305,23 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
     await composer.fill("A3: Ask study duration");
     await main.getByRole("button", { name: "Send message" }).click();
     await expect(
-      main.getByRole("button", { name: "Reply to this question" }),
+      main.getByRole("button", { name: "Change request" }),
     ).toBeVisible({ timeout: 15000 });
 
-    // Enter reply mode, type Docker request, then exit locally via New message without sending
-    await main.getByRole("button", { name: "Reply to this question" }).click();
+    // Enter Change request composer, type Docker request, switch back locally without sending, then return
+    await main.getByRole("button", { name: "Change request" }).click();
+    await expect(
+      main.getByRole("button", { name: "Skip question" }),
+    ).toBeVisible();
     await composer.fill("Never mind, explain Docker");
     const requestsBeforeExit = await (
       await request.get(`${providerUrl}/__test/requests`)
     ).json();
-    await main.getByRole("button", { name: "New message" }).click();
+    await main.getByRole("button", { name: "← Back to question" }).click();
+    await expect(
+      main.getByRole("button", { name: "Send answer" }),
+    ).toBeVisible();
+    await main.getByRole("button", { name: "Change request" }).click();
     await expect(composer).toHaveValue("Never mind, explain Docker");
     await expect(composer).toBeFocused();
     const requestsAfterExit = await (
@@ -332,7 +331,7 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
       requestsBeforeExit.requests.length,
     );
 
-    // Explicitly submit in normal mode -> supersedes old question and answers Docker cleanly
+    // Explicitly submit ordinary message -> supersedes old question and answers Docker cleanly
     await main.getByRole("button", { name: "Send message" }).click();
     await expect(
       main.getByText(
@@ -341,7 +340,7 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
     ).toBeVisible({ timeout: 15000 });
     expect(turnBodies[1]).not.toHaveProperty("selection");
     await expect(
-      main.locator("summary").filter({ hasText: "(Cancelled)" }),
+      main.locator("summary").filter({ hasText: /Cancelled/i }),
     ).toBeVisible();
 
     const providerReqs = (
@@ -380,16 +379,18 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
     const main = page.getByRole("region", { name: "Agent conversation" });
     const composer = main.getByRole("textbox", { name: "Message" });
 
-    // 1. allowCustomAnswer=false removes custom reply button, keeps normal composer reachable
+    // 1. allowCustomAnswer=false removes inline custom radio, keeps Change request escape reachable
     await composer.fill("A3: Ask fixed choice");
     await main.getByRole("button", { name: "Send message" }).click();
     await expect(
-      main.getByRole("button", { name: "Option Alpha" }),
+      main.getByRole("radio", { name: /Option Alpha/i }),
     ).toBeVisible({ timeout: 15000 });
     await expect(
-      main.getByRole("button", { name: "Reply to this question" }),
+      main.getByRole("radio", { name: /Write my own answer/i }),
     ).toHaveCount(0);
-    await expect(composer).toBeEnabled();
+    await expect(
+      main.getByRole("button", { name: "Change request" }),
+    ).toBeVisible();
 
     // 2. Seed a real legacy kind="confirmation" turn in MongoDB and open it
     const seedResp = await request.post(
@@ -407,13 +408,16 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
 
     await page.goto(`/agent?conversation=${conversationId}`);
     await expect(
-      main.getByRole("heading", { name: "Confirm deleting 2 legacy items?" }),
+      main.getByText("Confirm deleting 2 legacy items?"),
     ).toBeVisible({ timeout: 15000 });
     await expect(main.getByRole("button", { name: "Confirm" })).toBeVisible();
     await expect(main.getByRole("button", { name: "Cancel" })).toBeVisible();
-    await expect(main.getByRole("textbox", { name: "Message" })).toBeVisible();
+    await expect(
+      main.getByRole("button", { name: "Change request" }),
+    ).toBeVisible();
 
-    // Supersede confirmation with ordinary Docker request without granting approval
+    // Supersede confirmation via Change request with ordinary Docker request without granting approval
+    await main.getByRole("button", { name: "Change request" }).click();
     await main
       .getByRole("textbox", { name: "Message" })
       .fill("Never mind, explain Docker");
@@ -454,17 +458,17 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
     await composer.fill("A3: Ask study duration");
     await main.getByRole("button", { name: "Send message" }).click();
     await expect(
-      main.getByRole("button", { name: "Reply to this question" }),
+      main.getByRole("radio", { name: /Write my own answer/i }),
     ).toBeVisible({ timeout: 15000 });
 
     const convId = new URL(page.url()).searchParams.get("conversation");
     expect(convId).toBeTruthy();
 
-    // Tab A enters reply mode and drafts a custom answer
-    await main.getByRole("button", { name: "Reply to this question" }).click();
-    await composer.fill("Six weeks");
+    // Tab A selects custom radio and drafts a custom answer inline
+    await main.getByRole("radio", { name: /Write my own answer/i }).click();
+    await main.getByRole("textbox", { name: "Your answer" }).fill("Six weeks");
 
-    // Tab B supersedes the same question first
+    // Tab B supersedes the same question first via Change request
     const tabB = await context.newPage();
     await setupRouteAndInit(tabB, {
       uiVersion: "v1",
@@ -472,36 +476,30 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
       lang: "en",
     });
     await tabB.goto(`/agent?conversation=${convId}`);
+    const tabBMain = tabB.getByRole("region", { name: "Agent conversation" });
     await expect(
-      tabB
-        .getByRole("region", { name: "Agent conversation" })
-        .getByRole("button", { name: "Four weeks" }),
+      tabBMain.getByRole("radio", { name: /Four weeks/i }),
     ).toBeVisible({ timeout: 15000 });
-    await tabB
-      .getByRole("region", { name: "Agent conversation" })
+    await tabBMain.getByRole("button", { name: "Change request" }).click();
+    await tabBMain
       .getByRole("textbox", { name: "Message" })
       .fill("Never mind, explain Docker");
-    await tabB
-      .getByRole("region", { name: "Agent conversation" })
-      .getByRole("button", { name: "Send message" })
-      .click();
+    await tabBMain.getByRole("button", { name: "Send message" }).click();
     await expect(
-      tabB
-        .getByRole("region", { name: "Agent conversation" })
-        .getByText(
-          "Docker packages applications and dependencies into isolated containers.",
-        ),
+      tabBMain.getByText(
+        "Docker packages applications and dependencies into isolated containers.",
+      ),
     ).toBeVisible({ timeout: 15000 });
     await tabB.close();
 
-    // Tab A submits stale custom reply -> real 409 AI_0010 -> draft kept, normal mode, notice shown, no auto-resend
+    // Tab A submits stale custom answer -> real 409 AI_0010 -> draft kept in composer, notice shown, no auto-resend
     let turnPostCount = 0;
     const countPosts = async (route: import("@playwright/test").Route) => {
       if (route.request().method() === "POST") turnPostCount += 1;
       await route.fallback();
     };
     await page.route("**/api/ai/conversations/*/turns", countPosts);
-    await main.getByRole("button", { name: "Send message" }).click();
+    await main.getByRole("button", { name: "Send answer" }).click();
 
     await expect(
       main.getByText(
@@ -510,22 +508,17 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
     ).toBeVisible({ timeout: 15000 });
     await captureScreenshot(page, "a3-v1-agent-conflict-en-1440");
     await expect(composer).toHaveValue("Six weeks");
-    await expect(
-      main.getByText(
-        "Replying to: How many weeks should the study plan cover?",
-      ),
-    ).toHaveCount(0);
     expect(turnPostCount).toBe(1);
     await page.unroute("**/api/ai/conversations/*/turns", countPosts);
 
-    // Uncertain admission: open new question, drop first POST response, exit reply mode locally, retry exact selection/requestId
+    // Uncertain admission: open new question, drop first POST response, retry exact selection/requestId
     await composer.fill("A3: Ask study duration");
     await main.getByRole("button", { name: "Send message" }).click();
     await expect(
-      main.getByRole("button", { name: "Reply to this question" }),
+      main.getByRole("radio", { name: /Write my own answer/i }),
     ).toBeVisible({ timeout: 15000 });
-    await main.getByRole("button", { name: "Reply to this question" }).click();
-    await composer.fill("Six weeks");
+    await main.getByRole("radio", { name: /Write my own answer/i }).click();
+    await main.getByRole("textbox", { name: "Your answer" }).fill("Six weeks");
 
     const retryBodies: Array<Record<string, unknown>> = [];
     let dropFirst = true;
@@ -542,18 +535,17 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
       await route.fallback();
     };
     await page.route("**/api/ai/conversations/*/turns", dropOnce);
-    await main.getByRole("button", { name: "Send message" }).click();
+    await main.getByRole("button", { name: "Send answer" }).click();
 
     await expect(
       main.getByRole("button", { name: "Retry message" }),
     ).toBeVisible({
       timeout: 15000,
     });
-    // Exit reply mode locally while pending selection is frozen
-    await main.getByRole("button", { name: "New message" }).click();
+    // During uncertain retry, frozen selection is held and Change request / Send answer stay locked until Retry completes
     await expect(main.getByText(/Your answer:/)).toBeVisible();
     await expect(
-      main.getByRole("button", { name: "Send message" }),
+      main.getByRole("button", { name: "Change request" }),
     ).toBeDisabled();
 
     // Retry replays exact original requestId & customAnswer selection
@@ -587,11 +579,12 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
 
     await composer.fill("A3: Ask study duration");
     await main.getByRole("button", { name: "Send message" }).click();
-    await expect(main.getByRole("button", { name: "Four weeks" })).toBeVisible({
+    await expect(main.getByRole("radio", { name: /Four weeks/i })).toBeVisible({
       timeout: 15000,
     });
 
-    // Prepare draft text, file, and /gym skill
+    // Prepare draft text, file, and /gym skill in Change request mode, then return and answer card option
+    await main.getByRole("button", { name: "Change request" }).click();
     await composer.fill("/gym");
     await page.keyboard.press("Enter");
     await expect(page.getByLabel("Remove skill gym")).toBeVisible();
@@ -604,8 +597,10 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
       });
     await composer.fill("Independent draft");
 
-    // Option click does NOT consume draft, file, or skill
-    await main.getByRole("button", { name: "Four weeks" }).click();
+    // Answering docked clarification does NOT consume composer draft, file, or skill
+    await main.getByRole("button", { name: "← Back to question" }).click();
+    await main.getByRole("radio", { name: /Four weeks/i }).check();
+    await main.getByRole("button", { name: "Send answer" }).click();
     await expect(
       main.getByText("Structured 4-week study plan ready."),
     ).toBeVisible({ timeout: 15000 });
@@ -628,10 +623,10 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
     await composer.fill("A3: Ask study duration");
     await main.getByRole("button", { name: "Send message" }).click();
     await expect(
-      main.getByRole("button", { name: "Reply to this question" }),
+      main.getByRole("button", { name: "Change request" }),
     ).toBeVisible({ timeout: 15000 });
 
-    await main.getByRole("button", { name: "Reply to this question" }).click();
+    await main.getByRole("button", { name: "Change request" }).click();
     await composer.fill("/gym");
     await page.keyboard.press("Enter");
     await main
@@ -663,14 +658,14 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
     await expect(composer).toHaveValue("Six weeks");
     await expect(main.getByText("schedule.txt")).toBeVisible();
     await expect(
-      main.getByRole("button", { name: "Four weeks" }),
+      main.getByRole("button", { name: "← Back to question" }),
     ).toBeVisible();
 
     // Retry submit succeeds with formatted skill & uploaded file
     await main.getByRole("button", { name: "Send message" }).click();
     await expect(
       main.getByText(
-        "Structured custom plan ready for: [Skill: gym] Six weeks.",
+        "Ordinary chat overview ready for: [Skill: gym] Six weeks.",
       ),
     ).toBeVisible({ timeout: 15000 });
     await expect(composer).toHaveValue("");
@@ -681,34 +676,32 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
       main.getByRole("button", { name: "Remove schedule.txt" }),
     ).toHaveCount(0);
 
-    // Dirty proposal guard prevents option click until user accepts discard
+    // Dirty proposal guard prevents answering docked clarification until user accepts discard
     await ensureMode(main, "ask");
     await composer.fill("Lên kế hoạch dự án và đánh dấu khảo sát hoàn thành");
     await main.getByRole("button", { name: "Send message" }).click();
     await expect(main.getByText("Khảo sát yêu cầu khách hàng")).toBeVisible({
       timeout: 15000,
     });
-    await main
-      .getByRole("button", { name: /Details for/i })
-      .first()
-      .click();
+    await main.getByRole("button", { name: "Edit task" }).first().click();
     await main
       .getByRole("textbox", { name: "Task 1 title" })
       .fill("Dirty edited task");
 
     await composer.fill("A3: Ask study duration");
     await main.getByRole("button", { name: "Send message" }).click();
-    await expect(main.getByRole("button", { name: "Four weeks" })).toBeVisible({
+    await expect(main.getByRole("radio", { name: /Four weeks/i })).toBeVisible({
       timeout: 15000,
     });
 
-    await main.getByRole("button", { name: "Four weeks" }).click();
+    await main.getByRole("radio", { name: /Four weeks/i }).check();
+    await main.getByRole("button", { name: "Send answer" }).click();
     const discardDialog = page.getByRole("dialog");
     await expect(discardDialog).toBeVisible();
     await discardDialog.getByRole("button", { name: "Keep editing" }).click();
     await expect(discardDialog).toHaveCount(0);
     await expect(
-      main.getByRole("button", { name: "Four weeks" }),
+      main.getByRole("radio", { name: /Four weeks/i }),
     ).toBeVisible();
   });
 
@@ -737,7 +730,7 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
     await viDrawer.getByRole("button", { name: "Gửi tin nhắn" }).click();
 
     await expect(
-      viDrawer.getByRole("group", {
+      viDrawer.getByRole("radiogroup", {
         name: "Bạn muốn lập kế hoạch học trong bao lâu?",
       }),
     ).toBeVisible({ timeout: 15000 });
@@ -748,24 +741,26 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
     );
     await captureScreenshot(page, "a3-v2-drawer-dark-vi-320");
 
-    // Enter reply mode, type draft, then Open in Agent (drawer -> full-page transition preserves mode & draft)
-    await viDrawer.getByRole("button", { name: "Trả lời câu hỏi này" }).click();
+    // Enter Change request mode, type draft, then Open in Agent (drawer -> full-page transition preserves draft & question)
+    await viDrawer.getByRole("button", { name: "Đổi yêu cầu" }).click();
     await viComposer.fill("Sáu tuần linh hoạt");
     await viDrawer.getByRole("button", { name: /Mở trong|Open in/i }).click();
     const viPageChat = page.getByRole("region", {
       name: "Hội thoại với trợ lý",
     });
     await expect(
-      viPageChat.getByText(
-        "Đang trả lời: Bạn muốn lập kế hoạch học trong bao lâu?",
-      ),
+      viPageChat.getByRole("button", { name: "Đổi yêu cầu" }),
+    ).toBeVisible({ timeout: 15000 });
+    await viPageChat.getByRole("button", { name: "Đổi yêu cầu" }).click();
+    await expect(
+      viPageChat.getByRole("button", { name: "← Trở lại câu hỏi" }),
     ).toBeVisible({ timeout: 15000 });
     await expect(
       viPageChat.getByRole("textbox", { name: "Tin nhắn" }),
     ).toHaveValue("Sáu tuần linh hoạt");
     await captureScreenshot(page, "a3-v2-agents-reply-dark-vi-320");
 
-    // 2. V2 tablet 768px light EN + keyboard Space activation
+    // 2. V2 tablet 768px light EN + keyboard Space/Enter activation
     await page.setViewportSize({ width: 768, height: 900 });
     await setupRouteAndInit(page, {
       uiVersion: "v2",
@@ -778,7 +773,7 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
     await enV2Composer.fill("A3: Ask study duration");
     await enV2Chat.getByRole("button", { name: "Send message" }).click();
     await expect(
-      enV2Chat.getByRole("group", {
+      enV2Chat.getByRole("radiogroup", {
         name: "How many weeks should the study plan cover?",
       }),
     ).toBeVisible({ timeout: 15000 });
@@ -789,9 +784,11 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
     );
     await captureScreenshot(page, "a3-v2-agents-light-en-768");
 
-    const fourWeeks = enV2Chat.getByRole("button", { name: "Four weeks" });
+    const fourWeeks = enV2Chat.getByRole("radio", { name: /Four weeks/i });
     await fourWeeks.focus();
     await page.keyboard.press("Space");
+    await expect(fourWeeks).toBeChecked();
+    await enV2Chat.getByRole("button", { name: "Send answer" }).click();
     await expect(
       enV2Chat.getByText("Structured 4-week study plan ready."),
     ).toBeVisible({ timeout: 15000 });
@@ -811,7 +808,7 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
       .fill("A3: Ask study duration");
     await v1Chat.getByRole("button", { name: "Send message" }).click();
     await expect(
-      v1Chat.getByRole("group", {
+      v1Chat.getByRole("radiogroup", {
         name: "How many weeks should the study plan cover?",
       }),
     ).toBeVisible({ timeout: 15000 });
@@ -862,7 +859,7 @@ test.describe("Live Agent Compact Clarification & Explicit Reply Mode (A3)", () 
     await expect(
       user2Page
         .getByRole("region", { name: "Agent conversation" })
-        .getByRole("button", { name: "Four weeks" }),
+        .getByRole("radio", { name: /Four weeks/i }),
     ).toHaveCount(0);
     await user2Page.close();
   });

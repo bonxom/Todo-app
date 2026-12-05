@@ -53,6 +53,7 @@ export function createFormComponents(options?: {
       const props = compiledFormButtonPropertiesSchema.parse(
         context.componentModel.properties,
       );
+      const buttonReasonId = useId();
       const model = context.dataContext.dataModel;
       const signal = model.getSignal<UiActionState>(props.actionState.path);
       const state = useSignalValue(signal) ?? {
@@ -63,8 +64,6 @@ export function createFormComponents(options?: {
       const isDisabled = state.disabled || state.status !== "ready";
       const isPending = state.status === "pending";
       const isSucceeded = state.status === "succeeded";
-
-      const buttonReasonId = useId();
       const unavailableReason =
         state.status === "unavailable" && state.reason
           ? state.reason
@@ -84,14 +83,14 @@ export function createFormComponents(options?: {
               });
               void context.dispatchAction(resolved as Record<string, unknown>);
             }}
-            className={`a2ui-button ui-focus-ring box-border inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-4 py-2 text-[0.8rem] font-semibold transition-[opacity,background-color,border-color] duration-150 ${
+            className={`a2ui-button task-proposal-glass-btn relative box-border inline-flex min-h-[44px] items-center justify-center gap-2 overflow-hidden rounded-full border px-4 py-1.5 text-[0.8rem] font-semibold backdrop-blur-[12px] backdrop-saturate-150 transition-[filter,transform,opacity,background-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--v2-accent,var(--color-accent,#456b8c))] ${
               isSucceeded
-                ? "border-[color-mix(in_srgb,var(--v2-success,var(--color-success,#2f7d5a))_40%,transparent)] bg-[var(--color-success-soft,#eaf5ef)] text-[var(--v2-success,var(--color-success,#2f7d5a))]"
-                : "border-transparent bg-[var(--v2-accent,var(--color-accent,#456b8c))] !text-[var(--v2-accent-ink,var(--color-primary-text,#ffffff))]"
+                ? "border-[color-mix(in_srgb,var(--v2-success,var(--color-success,#2f7d5a))_45%,transparent)] bg-[var(--color-success-soft,#eaf5ef)] text-[var(--v2-success,var(--color-success,#2f7d5a))]"
+                : "border-[color-mix(in_srgb,var(--v2-glass-border,rgb(255_255_255_/_50%))_45%,transparent)] bg-[linear-gradient(155deg,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_86%,#ffffff),var(--v2-accent,var(--color-accent,#456b8c))_58%,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_88%,#000000))] !text-[var(--v2-accent-ink,var(--color-primary-text,#ffffff))] shadow-[inset_0_1px_0_rgb(255_255_255_/_46%),0_6px_16px_-8px_var(--v2-accent,var(--color-accent,#456b8c))]"
             } ${
               isDisabled
                 ? "cursor-not-allowed opacity-55"
-                : "cursor-pointer hover:opacity-90"
+                : "cursor-pointer hover:brightness-[1.06] active:translate-y-[1px]"
             }`}
           >
             {isPending && (
@@ -103,7 +102,7 @@ export function createFormComponents(options?: {
           {unavailableReason && (
             <p
               id={buttonReasonId}
-              className="m-0 text-xs text-[var(--v2-muted,var(--color-text-muted,#57606a))]"
+              className="m-0 text-xs text-[var(--color-text-muted,#57606a)]"
             >
               {unavailableReason}
             </p>
