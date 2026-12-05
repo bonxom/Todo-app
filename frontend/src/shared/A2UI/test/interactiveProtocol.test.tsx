@@ -133,4 +133,29 @@ describe("interactiveProtocol & interactiveComponents", () => {
       interactiveRegistry.createProcessor(proposalComponentPayload, vi.fn()),
     ).toThrow();
   });
+
+  it("associates unavailable disabled reasons via aria-describedby on the action button", async () => {
+    const payload = cloneInteractivePayload();
+    render(
+      <A2uiHost
+        payload={payload}
+        registry={interactiveRegistry}
+        dataPatches={{
+          "/actionState/finishTask": {
+            status: "unavailable",
+            disabled: true,
+            reason: "Start this task before completing it.",
+          },
+        }}
+        onAction={vi.fn()}
+        fallback={<div data-testid="fallback">Fallback rendered</div>}
+      />,
+    );
+
+    const button = await screen.findByRole("button", { name: "Hoàn thành" });
+    expect(button).toBeDisabled();
+    const reason = screen.getByText("Start this task before completing it.");
+    expect(reason).toBeVisible();
+    expect(button).toHaveAttribute("aria-describedby", reason.id);
+  });
 });

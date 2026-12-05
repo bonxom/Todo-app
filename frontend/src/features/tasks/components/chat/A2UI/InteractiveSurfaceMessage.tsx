@@ -76,7 +76,7 @@ export function InteractiveSurfaceMessage({
   const identityKey = `${sessionRevision}:${location.turnId ?? "saved"}:${surface.a2ui.surfaceId}:${surface.a2ui.catalogId}`;
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="a2ui-interactive-surface flex min-w-0 flex-col gap-2">
       <A2uiHost
         identityKey={identityKey}
         payload={surface.a2ui}
@@ -136,7 +136,7 @@ export function InteractiveSurfaceMessage({
               key={binding.id}
               type="button"
               onClick={() => void retry(binding.id)}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--v2-glass-border,rgb(255_255_255_/_50%))_45%,transparent)] bg-[linear-gradient(155deg,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_86%,#ffffff),var(--v2-accent,var(--color-accent,#456b8c))_58%,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_88%,#000000))] px-4 py-2 text-xs font-semibold !text-[var(--v2-accent-ink,var(--color-primary-text,#ffffff))] shadow-[inset_0_1px_0_rgb(255_255_255_/_46%),0_6px_16px_-8px_var(--v2-accent,var(--color-accent,#456b8c))] transition-[filter,transform,opacity] duration-150 hover:brightness-[1.06] active:translate-y-[1px]"
+              className="ui-focus-ring inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-transparent bg-[var(--v2-accent,var(--color-accent,#456b8c))] px-4 py-2 text-xs font-semibold !text-[var(--v2-accent-ink,var(--color-primary-text,#ffffff))] transition-opacity duration-150 hover:opacity-90"
             >
               <RotateCcw size={13} aria-hidden="true" />
               <span>{t("uiActionRetry")}</span>

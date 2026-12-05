@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import MockAdapter from "axios-mock-adapter";
@@ -87,7 +88,7 @@ describe("workspace result actions", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(http.history.post).toHaveLength(0);
   });
-  it("edits only preview data, preserves reference wiring, and applies once", async () => {
+  it("renders multi-command previews as an ordered list, retains edits across collapse/reopen, preserves references, and applies once", async () => {
     const commands = [
       {
         key: "project",
@@ -107,33 +108,93 @@ describe("workspace result actions", () => {
         rows: [],
         commands,
         state: "applied",
+        result: {
+          outcome: "succeeded",
+          results: [
+            {
+              key: "project",
+              action: "project.create",
+              resource: { id: projectId },
+            },
+            {
+              key: "task",
+              action: "task.create",
+              resource: { id },
+            },
+          ],
+        },
       },
     });
     const user = userEvent.setup();
     mount(envelope({ ...base, resource: "changes", rows: [], commands }));
-    expect(screen.getByText("1 / 2")).toBeInTheDocument();
-    expect(screen.getByLabelText("Name: project")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Title: task")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Next step" }));
-    const title = screen.getByLabelText("Title: task");
+
+    expect(screen.queryByText("1 / 2")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Next step" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "List view" }),
+    ).not.toBeInTheDocument();
+
+    const list = screen.getByRole("list");
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("Launch");
+    expect(rows[1]).toHaveTextContent("Plan");
+
+    await user.click(
+      within(rows[1]!).getByRole("button", { name: /Details/i }),
+    );
+    const title = within(rows[1]!).getByLabelText("Title: task");
     await user.clear(title);
     await user.type(title, "Launch today");
+    // Collapse and reopen details -> edited value retained without sending a request
+    await user.click(
+      within(rows[1]!).getByRole("button", { name: /Details/i }),
+    );
+    expect(
+      within(rows[1]!).queryByLabelText("Title: task"),
+    ).not.toBeInTheDocument();
+    expect(rows[1]).toHaveTextContent("Launch today");
+    await user.click(
+      within(rows[1]!).getByRole("button", { name: /Details/i }),
+    );
+    expect(within(rows[1]!).getByLabelText("Title: task")).toHaveValue(
+      "Launch today",
+    );
+
     expect(http.history.post).toHaveLength(0);
     await user.click(screen.getByRole("button", { name: "Apply changes" }));
     await waitFor(() => expect(http.history.post).toHaveLength(1));
-    expect(JSON.parse(http.history.post[0].data).commands[1]).toEqual({
-      key: "task",
-      action: "task.create",
-      data: {
-        title: "Launch today",
-        projectId: "$project",
-        priority: "Medium",
-      },
+    expect(JSON.parse(http.history.post[0].data)).toEqual({
+      requestId: "77777777-7777-4777-8777-777777777777",
+      action: "apply",
+      commands: [
+        {
+          key: "project",
+          action: "project.create",
+          data: { name: "Launch", color: "#123456" },
+        },
+        {
+          key: "task",
+          action: "task.create",
+          data: {
+            title: "Launch today",
+            projectId: "$project",
+            priority: "Medium",
+          },
+        },
+      ],
     });
+    expect(await screen.findByText("2 changes applied.")).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Apply changes" }),
-    ).toBeDisabled();
+      screen.queryByRole("button", { name: "Apply changes" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Details/i }),
+    ).toBeInTheDocument();
   });
+
   it("freezes an uncertain Apply and retries the exact body while retaining edits", async () => {
     const commands = [
       { key: "task", action: "task.create", data: { title: "Plan" } },
@@ -150,6 +211,8 @@ describe("workspace result actions", () => {
     });
     const user = userEvent.setup();
     mount(envelope({ ...base, resource: "changes", rows: [], commands }));
+    const row = screen.getByRole("listitem");
+    await user.click(within(row).getByRole("button", { name: /Details/i }));
     const input = screen.getByLabelText("Title: task");
     await user.clear(input);
     await user.type(input, "Uncertain title");
@@ -210,14 +273,17 @@ describe("workspace result actions", () => {
     ];
     const user = userEvent.setup();
     mount(envelope({ ...base, resource: "changes", rows: [], commands }));
-    await user.click(screen.getByRole("button", { name: "Next step" }));
-    const title = screen.getByLabelText("Title: task");
+    const rows = screen.getAllByRole("listitem");
+    await user.click(
+      within(rows[1]!).getByRole("button", { name: /Details/i }),
+    );
+    const title = within(rows[1]!).getByLabelText("Title: task");
     expect(title).toBeEnabled();
     expect(
-      screen.getByRole("group", { name: "Project: task" }),
+      within(rows[1]!).getByRole("group", { name: "Project: task" }),
     ).toHaveTextContent("Launch");
     expect(
-      screen.queryByRole("textbox", { name: "Project: task" }),
+      within(rows[1]!).queryByRole("textbox", { name: "Project: task" }),
     ).not.toBeInTheDocument();
     await user.clear(title);
     fireEvent.compositionStart(title);
@@ -237,6 +303,11 @@ describe("workspace result actions", () => {
       .reply(422, { message: "Choose a different title" });
     const user = userEvent.setup();
     mount(envelope({ ...base, resource: "changes", rows: [], commands }));
+    await user.click(
+      within(screen.getByRole("listitem")).getByRole("button", {
+        name: /Details/i,
+      }),
+    );
     const title = screen.getByLabelText("Title: task");
     await user.clear(title);
     await user.type(title, "Draft title");
@@ -250,7 +321,8 @@ describe("workspace result actions", () => {
       screen.queryByRole("button", { name: "Retry" }),
     ).not.toBeInTheDocument();
   });
-  it("identifies update and delete targets by server-owned names", () => {
+  it("identifies update and delete targets by server-owned names", async () => {
+    const user = userEvent.setup();
     const commands = [{ key: "task", action: "task.delete", id }];
     mount(
       envelope({
@@ -261,7 +333,12 @@ describe("workspace result actions", () => {
         targets: { task: "Plan launch" },
       }),
     );
-    expect(screen.getByText("Plan launch")).toBeInTheDocument();
+    const row = screen.getByRole("listitem");
+    expect(row).toHaveTextContent("Plan launch");
+    expect(row).toHaveTextContent("Delete task");
+    expect(screen.queryByText(id)).not.toBeInTheDocument();
+    await user.click(within(row).getByRole("button", { name: /Details/i }));
+    expect(row).toHaveTextContent("Plan launch");
     expect(screen.queryByText(id)).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Apply changes" }),
@@ -285,23 +362,30 @@ describe("workspace result actions", () => {
     ];
     const user = userEvent.setup();
     mount(envelope({ ...base, resource: "changes", rows: [], commands }));
-    const name = screen.getByLabelText("Name: project");
+    const rows = screen.getAllByRole("listitem");
+    await user.click(
+      within(rows[0]!).getByRole("button", { name: /Details/i }),
+    );
+    const name = within(rows[0]!).getByLabelText("Name: project");
     await user.clear(name);
     await user.type(name, "Mission launch");
-    await user.click(screen.getByRole("button", { name: "Go to step 3" }));
-    const title = screen.getByLabelText("Title: task");
+
+    await user.click(
+      within(rows[2]!).getByRole("button", { name: /Details/i }),
+    );
+    const title = within(rows[2]!).getByLabelText("Title: task");
     await user.clear(title);
     await user.type(title, "Plan the mission");
     expect(
-      screen.getByRole("group", { name: "Project: task" }),
+      within(rows[2]!).getByRole("group", { name: "Project: task" }),
     ).toHaveTextContent("Mission launch");
     expect(
-      screen.getByRole("group", { name: "Category: task" }),
+      within(rows[2]!).getByRole("group", { name: "Category: task" }),
     ).toHaveTextContent("Work");
     expect(screen.queryByDisplayValue("$project")).not.toBeInTheDocument();
     expect(screen.queryByDisplayValue("$category")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Next step" }));
-    expect(screen.getByText("Plan the mission")).toBeInTheDocument();
+
+    expect(rows[3]).toHaveTextContent("Plan the mission");
     expect(screen.queryByText("$task")).not.toBeInTheDocument();
     expect(http.history.post).toHaveLength(0);
   });
@@ -329,7 +413,7 @@ describe("workspace result actions", () => {
       screen.queryByText(/Some changes were applied/),
     ).not.toBeInTheDocument();
   });
-  it("cancels a preview without executing its commands", async () => {
+  it("cancels a preview without executing its commands and collapses into compact result with details", async () => {
     const commands = [
       { key: "category", action: "category.create", data: { name: "Work" } },
     ];
@@ -351,8 +435,11 @@ describe("workspace result actions", () => {
     });
     expect(JSON.parse(http.history.post[0].data).commands).toBeUndefined();
     expect(
-      screen.getByRole("button", { name: "Apply changes" }),
-    ).toBeDisabled();
+      screen.queryByRole("button", { name: "Apply changes" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Work")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Details/i }));
+    expect(screen.getByText("Work")).toBeVisible();
   });
   it("shows partial failure details and retries the same request", async () => {
     const commands = [
@@ -415,6 +502,11 @@ describe("workspace result actions", () => {
     const original = mount(
       envelope({ ...base, resource: "changes", rows: [], commands }),
     );
+    await user.click(
+      within(screen.getByRole("listitem")).getByRole("button", {
+        name: /Details/i,
+      }),
+    );
     await user.click(screen.getByRole("button", { name: "Apply changes" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Task could not be created",
@@ -423,10 +515,15 @@ describe("workspace result actions", () => {
     expect(screen.getByLabelText("Title: task")).toBeDisabled();
     original.unmount();
     mount(envelope(partial));
-    expect(screen.getByLabelText("Title: task")).toBeDisabled();
     expect(
       screen.getByRole("button", { name: "Apply changes" }),
     ).toBeDisabled();
+    await user.click(
+      within(screen.getByRole("listitem")).getByRole("button", {
+        name: /Details/i,
+      }),
+    );
+    expect(screen.getByLabelText("Title: task")).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(http.history.post).toHaveLength(2));
     expect(http.history.post[1].data).toBe(first);
@@ -437,7 +534,7 @@ describe("workspace result actions", () => {
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 
-  it("supports touch swipe between slides and switches to compact list view", async () => {
+  it("supports editing multiple Vietnamese/Unicode commands inline in an ordered list without view switches", async () => {
     const commands = [
       { key: "c1", action: "category.create", data: { name: "Thực tập" } },
       {
@@ -448,42 +545,181 @@ describe("workspace result actions", () => {
       { key: "c3", action: "category.create", data: { name: "Sức khỏe" } },
     ];
     const user = userEvent.setup();
-    const { container } = mount(
-      envelope({ ...base, resource: "changes", rows: [], commands }),
+    mount(envelope({ ...base, resource: "changes", rows: [], commands }));
+    expect(
+      screen.queryByRole("button", { name: "Slide view" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "List view" }),
+    ).not.toBeInTheDocument();
+
+    const rows = screen.getAllByRole("listitem");
+    expect(rows).toHaveLength(3);
+    await user.click(
+      within(rows[1]!).getByRole("button", { name: /Details/i }),
     );
-    expect(screen.getByText("1 / 3")).toBeInTheDocument();
-    const card = container.querySelector(
-      '[data-workspace-slide-card="c1"]',
-    ) as HTMLElement;
-    expect(card).toBeTruthy();
+    expect(within(rows[1]!).getByLabelText("Name: c2")).toHaveValue(
+      "Đồ án / Đề tài",
+    );
+    await user.click(
+      within(rows[2]!).getByRole("button", { name: /Details/i }),
+    );
+    expect(within(rows[2]!).getByLabelText("Name: c3")).toHaveValue("Sức khỏe");
+  });
 
-    // Swipe left -> advances to step 2
-    fireEvent.touchStart(card, {
-      touches: [{ clientX: 240, clientY: 120 }],
+  it("preserves category/project create order, $key refs, expectedUpdatedAt, and invalidates workspace and conversation queries on Apply", async () => {
+    const commands = [
+      { key: "cat", action: "category.create", data: { name: "Study" } },
+      { key: "proj", action: "project.create", data: { name: "Exam" } },
+      {
+        key: "createTask",
+        action: "task.create",
+        data: { title: "Read notes", projectId: "$proj", categoryId: "$cat" },
+      },
+      {
+        key: "updateTask",
+        action: "task.update",
+        id,
+        expectedUpdatedAt: "2026-11-29T01:00:00.000Z",
+        changes: { priority: "High" },
+      },
+    ];
+    http.onPost(/workspace-actions$/).reply(200, {
+      workspace: {
+        ...base,
+        resource: "changes",
+        rows: [],
+        commands,
+        state: "applied",
+        result: {
+          outcome: "succeeded",
+          results: [
+            {
+              key: "cat",
+              action: "category.create",
+              resource: { id: categoryId },
+            },
+            {
+              key: "proj",
+              action: "project.create",
+              resource: { id: projectId },
+            },
+            {
+              key: "createTask",
+              action: "task.create",
+              resource: { id: "3123456789abcdef01234567" },
+            },
+            {
+              key: "updateTask",
+              action: "task.update",
+              resource: { id },
+            },
+          ],
+        },
+      },
     });
-    fireEvent.touchEnd(card, {
-      changedTouches: [{ clientX: 120, clientY: 125 }],
-    });
-    expect(screen.getByText("2 / 3")).toBeInTheDocument();
-    expect(screen.getByLabelText("Name: c2")).toHaveValue("Đồ án / Đề tài");
+    const user = userEvent.setup();
+    const { client } = mount(
+      envelope({
+        ...base,
+        resource: "changes",
+        rows: [],
+        commands,
+        targets: { updateTask: "Plan launch" },
+      }),
+    );
+    client.setQueryData(["tasks"], []);
+    client.setQueryData(["projects"], []);
+    client.setQueryData(["categories"], []);
+    client.setQueryData(["agent", "conversations"], []);
 
-    // Swipe right -> goes back to step 1
-    const card2 = container.querySelector(
-      '[data-workspace-slide-card="c2"]',
-    ) as HTMLElement;
-    fireEvent.touchStart(card2, {
-      touches: [{ clientX: 100, clientY: 120 }],
-    });
-    fireEvent.touchEnd(card2, {
-      changedTouches: [{ clientX: 210, clientY: 118 }],
-    });
-    expect(screen.getByText("1 / 3")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Apply changes" }));
+    expect(await screen.findByText("4 changes applied.")).toBeVisible();
 
-    // Switch to compact list view and jump directly to step 3
-    await user.click(screen.getByRole("button", { name: "List view" }));
-    expect(screen.queryByLabelText("Name: c1")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Sức khỏe/ }));
-    expect(screen.getByText("3 / 3")).toBeInTheDocument();
-    expect(screen.getByLabelText("Name: c3")).toHaveValue("Sức khỏe");
+    expect(JSON.parse(http.history.post[0].data)).toEqual({
+      requestId: "77777777-7777-4777-8777-777777777777",
+      action: "apply",
+      commands,
+    });
+    await waitFor(() => {
+      expect(client.getQueryState(["tasks"])?.isInvalidated).toBe(true);
+      expect(client.getQueryState(["projects"])?.isInvalidated).toBe(true);
+      expect(client.getQueryState(["categories"])?.isInvalidated).toBe(true);
+      expect(
+        client.getQueryState(["agent", "conversations"])?.isInvalidated,
+      ).toBe(true);
+    });
+  });
+
+  it("keeps committed step count and failed reason both visible on partial outcome and retries frozen request", async () => {
+    const commands = [
+      { key: "project", action: "project.create", data: { name: "Launch" } },
+      {
+        key: "task",
+        action: "task.create",
+        data: { title: "Plan", projectId: "$project" },
+      },
+    ];
+    const partialResult = {
+      outcome: "partial",
+      results: [
+        {
+          key: "project",
+          action: "project.create",
+          resource: { id: projectId },
+        },
+      ],
+      failed: {
+        key: "task",
+        code: "CONFLICT",
+        message: "Task title conflict",
+      },
+    };
+    http.onPost(/workspace-actions$/).replyOnce(200, {
+      workspace: {
+        ...base,
+        resource: "changes",
+        rows: [],
+        commands,
+        state: "partial",
+        result: partialResult,
+      },
+      result: partialResult,
+    });
+    http.onPost(/workspace-actions$/).replyOnce(200, {
+      workspace: {
+        ...base,
+        resource: "changes",
+        rows: [],
+        commands,
+        state: "applied",
+        result: {
+          outcome: "succeeded",
+          results: [
+            {
+              key: "project",
+              action: "project.create",
+              resource: { id: projectId },
+            },
+            {
+              key: "task",
+              action: "task.create",
+              resource: { id },
+            },
+          ],
+        },
+      },
+    });
+    const user = userEvent.setup();
+    mount(envelope({ ...base, resource: "changes", rows: [], commands }));
+    await user.click(screen.getByRole("button", { name: "Apply changes" }));
+
+    expect(await screen.findByText("1 changes applied.")).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent("Task title conflict");
+    const firstBody = http.history.post[0].data;
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(http.history.post).toHaveLength(2));
+    expect(http.history.post[1].data).toBe(firstBody);
+    expect(await screen.findByText("2 changes applied.")).toBeVisible();
   });
 });

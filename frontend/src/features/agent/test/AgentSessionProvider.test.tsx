@@ -214,7 +214,9 @@ describe("AgentSessionProvider", () => {
     const user = userEvent.setup();
     render(<AgentSessionHarness initialSurface="bubble" />);
     await user.click(
-      await screen.findByRole("button", { name: "Edit task 1" }),
+      await screen.findByRole("button", {
+        name: "Details for Study Vocabulary",
+      }),
     );
     const titleInput = await screen.findByRole("textbox", {
       name: "Task 1 title",
@@ -385,7 +387,9 @@ describe("AgentSessionProvider", () => {
     ).toBeInTheDocument();
 
     await user.click(
-      await screen.findByRole("button", { name: "Edit task 1" }),
+      await screen.findByRole("button", {
+        name: "Details for Study Vocabulary",
+      }),
     );
     const titleInput = await screen.findByRole("textbox", {
       name: "Task 1 title",

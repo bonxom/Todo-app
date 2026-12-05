@@ -91,7 +91,7 @@ Disabling the flag rejects both explicit and inherited proposal generation inten
 
 ### Verification
 
-Browser tests use the shared protocol fixture and mocked HTTP responses; they cover save/reload, subset confirmation, lost-response retry, cancellation and dirty navigation on mobile. MongoDB integration tests independently exercise concurrent confirms, receipt replay, payload conflicts, task/stat updates and rollback after partial execution. Browser tests do not call a live model.
+Browser tests use the shared protocol fixture and mocked HTTP responses; they cover compact list rendering with inline `Details` disclosures, validation/jump-to-error recovery, save/reload, subset confirmation, lost-response retry, cancellation and dirty navigation on mobile. MongoDB integration tests independently exercise concurrent confirms, receipt replay, payload conflicts, task/stat updates and rollback after partial execution. Browser tests do not call a live model.
 
 The shared fixture lives inside the frontend package so its tests can be type-checked within the frontend-only Docker build context. Backend contract tests read the same fixture from the repository checkout.
 

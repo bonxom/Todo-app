@@ -234,7 +234,7 @@ test.describe("Live Interactive A2UI Task Actions", () => {
     await expect(btn).toBeEnabled();
     await btn.click();
 
-    const retryBtn = page.getByRole("button", { name: /Retry/i });
+    const retryBtn = page.getByRole("button", { name: "Retry", exact: true });
     await expect(retryBtn).toBeVisible();
     await expect(btn).toBeDisabled();
 
