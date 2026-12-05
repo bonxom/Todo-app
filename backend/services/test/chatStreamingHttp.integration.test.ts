@@ -5,6 +5,7 @@ import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import TaskProposal from "../../models/A2UI/TaskProposal.js";
+import ChatTurn from "../../models/ChatTurn.js";
 import {
   connectChatTestMongo,
   disconnectChatTestMongo,
@@ -678,5 +679,234 @@ describe.skipIf(!hasChatTestMongo())(
       },
       10000,
     );
+
+    it("distinguishes streaming ordinary topic switch, custom answer, cancel-only, and stale selection conflict", async () => {
+      const { userId, conversationIds } = await createUserAndConversations(2);
+      const token = jwt.sign({ id: userId }, "fixture-only-jwt-secret", {
+        expiresIn: "1h",
+      });
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      };
+
+      const capturedRequests: Array<{
+        userText: string;
+        systemText: string;
+      }> = [];
+      let providerGate = deferred();
+      let holdNextResponse = false;
+
+      customProviderHandler = async (request, res) => {
+        const systemText =
+          request.messages.find((m) => m.role === "system")?.content ?? "";
+        const userText =
+          [...request.messages].reverse().find((m) => m.role === "user")
+            ?.content ?? "";
+        capturedRequests.push({ userText, systemText });
+
+        res.writeHead(200, { "Content-Type": "text/event-stream" });
+        const send = (delta: object, finish_reason: string | null = null) =>
+          res.write(
+            `data: ${JSON.stringify({ id: "a3-http", object: "chat.completion.chunk", created: 1, model: "fixture", choices: [{ index: 0, delta, finish_reason, logprobs: null }] })}\n\n`,
+          );
+
+        if (userText === "Plan React study") {
+          send(
+            {
+              tool_calls: [
+                {
+                  index: 0,
+                  id: `grill-${randomUUID()}`,
+                  type: "function",
+                  function: {
+                    name: "grill_user",
+                    arguments: JSON.stringify({
+                      question: "How many weeks should the study plan cover?",
+                      options: [
+                        { id: "two", label: "Two weeks" },
+                        { id: "four", label: "Four weeks" },
+                      ],
+                      allowCustomAnswer: true,
+                    }),
+                  },
+                },
+              ],
+            },
+            "tool_calls",
+          );
+          res.end("data: [DONE]\n\n");
+          return true;
+        }
+
+        if (holdNextResponse) {
+          await providerGate.promise;
+        }
+
+        if (userText === "Never mind, explain Docker") {
+          send(
+            {
+              content:
+                "Docker runs workloads in isolated containers using Linux namespaces.",
+            },
+            "stop",
+          );
+        } else {
+          send({ content: `Response for: ${userText}` }, "stop");
+        }
+        res.end("data: [DONE]\n\n");
+        return true;
+      };
+
+      try {
+        const startAndAwaitTurn = async (
+          convId: string,
+          body: Record<string, unknown>,
+        ) => {
+          const base = `${backendUrl}/api/ai/conversations/${convId}/turns`;
+          const start = await fetch(base, {
+            method: "POST",
+            headers,
+            body: JSON.stringify(body),
+          });
+          const json = await start.json();
+          if (start.status !== 202) {
+            return { status: start.status, body: json };
+          }
+          let doneBody: any;
+          await vi.waitFor(
+            async () => {
+              const snap = await fetch(`${base}/${json.data.turnId}`, {
+                headers,
+              }).then((r) => r.json());
+              expect([
+                "completed",
+                "failed",
+                "cancelled",
+                "timed_out",
+                "interrupted",
+              ]).toContain(snap.data.status);
+              doneBody = snap.data;
+            },
+            { timeout: 5000 },
+          );
+          return { status: 202, turnId: json.data.turnId, snapshot: doneBody };
+        };
+
+        // 1. Duration question -> ordinary Docker topic switch
+        const conv1 = conversationIds[0];
+        const q1 = await startAndAwaitTurn(conv1, {
+          requestId: randomUUID(),
+          userInput: "Plan React study",
+          mode: "auto",
+        });
+        expect(q1.status).toBe(202);
+        const q1Id = q1.snapshot.result.interaction.id;
+
+        providerGate = deferred();
+        holdNextResponse = true;
+        const dockerReqId = randomUUID();
+        const dockerPromise = startAndAwaitTurn(conv1, {
+          requestId: dockerReqId,
+          userInput: "Never mind, explain Docker",
+          mode: "auto",
+        });
+        await vi.waitFor(() =>
+          expect(
+            capturedRequests.some(
+              (r) => r.userText === "Never mind, explain Docker",
+            ),
+          ).toBe(true),
+        );
+        providerGate.resolve();
+        const dockerRes = await dockerPromise;
+        holdNextResponse = false;
+
+        expect(dockerRes.status).toBe(202);
+        expect(dockerRes.snapshot.result.response).toContain("Docker");
+        const dockerCapture = capturedRequests.find(
+          (r) => r.userText === "Never mind, explain Docker",
+        )!;
+        expect(dockerCapture.systemText).not.toContain(
+          "Answered clarification (server data):",
+        );
+        expect(dockerCapture.systemText).not.toContain("Approved action");
+
+        const q1Persisted = await ChatTurn.findOne({
+          conversationId: conv1,
+          "interactions.id": q1Id,
+        }).lean();
+        expect(q1Persisted?.interactions[0]?.status).toBe("cancelled");
+        const dockerPersisted = await ChatTurn.findOne({
+          requestId: dockerReqId,
+        }).lean();
+        expect(dockerPersisted?.selection).toBeUndefined();
+
+        // Stale selection against already-cancelled q1Id -> 409 AI_0010
+        const staleRes = await startAndAwaitTurn(conv1, {
+          requestId: randomUUID(),
+          userInput: "Four weeks",
+          mode: "auto",
+          selection: { interactionId: q1Id, optionId: "four" },
+        });
+        expect(staleRes.status).toBe(409);
+        expect(staleRes.body.code).toBe("AI_0010");
+
+        // 2. Explicit custom answer vs explicit cancel-only on conv2
+        const conv2 = conversationIds[1];
+        const q2 = await startAndAwaitTurn(conv2, {
+          requestId: randomUUID(),
+          userInput: "Plan React study",
+          mode: "auto",
+        });
+        const q2Id = q2.snapshot.result.interaction.id;
+        const customRes = await startAndAwaitTurn(conv2, {
+          requestId: randomUUID(),
+          userInput: "Six weeks",
+          mode: "auto",
+          selection: { interactionId: q2Id, customAnswer: "Six weeks" },
+        });
+        expect(customRes.status).toBe(202);
+        expect(customRes.snapshot.result.response).toBe(
+          "Response for: Six weeks",
+        );
+        const customCapture = capturedRequests.at(-1)!;
+        expect(customCapture.systemText).toContain(
+          "Answered clarification (server data):",
+        );
+        expect(customCapture.systemText).toContain("Six weeks");
+        const q2Persisted = await ChatTurn.findOne({
+          conversationId: conv2,
+          "interactions.id": q2Id,
+        }).lean();
+        expect(q2Persisted?.interactions[0]?.status).toBe("answered");
+
+        // Explicit cancel-only should not invoke provider
+        const q3 = await startAndAwaitTurn(conv2, {
+          requestId: randomUUID(),
+          userInput: "Plan React study",
+          mode: "auto",
+        });
+        const q3Id = q3.snapshot.result.interaction.id;
+        const countBeforeCancel = capturedRequests.length;
+        const cancelRes = await startAndAwaitTurn(conv2, {
+          requestId: randomUUID(),
+          userInput: "Cancel",
+          mode: "auto",
+          selection: { interactionId: q3Id, cancel: true },
+        });
+        expect(cancelRes.status).toBe(202);
+        expect(cancelRes.snapshot.result.response).toBe("");
+        expect(capturedRequests.length).toBe(countBeforeCancel);
+        const q3Persisted = await ChatTurn.findOne({
+          conversationId: conv2,
+          "interactions.id": q3Id,
+        }).lean();
+        expect(q3Persisted?.interactions[0]?.status).toBe("cancelled");
+      } finally {
+        providerGate.resolve();
+        customProviderHandler = null;
+      }
+    }, 15000);
   },
 );

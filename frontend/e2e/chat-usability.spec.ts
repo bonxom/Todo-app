@@ -136,6 +136,15 @@ async function chatFixture(
         delete snapshot.interaction;
       }
       snapshot.messages.push({
+        id: `${payload.requestId}:user`,
+        sender: "user",
+        text: payload.userInput,
+        ...(payload.selection
+          ? { replyToInteractionId: payload.selection.interactionId }
+          : {}),
+        timestamp,
+      });
+      snapshot.messages.push({
         id: `${payload.requestId}:reply`,
         sender: "bot",
         text: "Đã nhận lựa chọn của bạn.",
@@ -270,16 +279,13 @@ test("422 answer stays unresolved and can be edited after reloading", async ({
   page,
 }) => {
   const api = await chatFixture(page, true);
-  const selected = page.getByRole("radio", {
+  const selected = page.getByRole("button", {
     name: "Thói quen nhẹ mỗi ngày",
-    exact: true,
   });
-  await selected.check();
   api.fail(422);
-  await page.getByRole("button", { name: "Send answer", exact: true }).click();
+  await selected.click();
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page.getByText("You selected", { exact: true })).toHaveCount(0);
-  await expect(selected).toBeChecked();
   await screenshot(page, "03-ask-validation-error");
   api.fail(0);
   await page
@@ -287,10 +293,7 @@ test("422 answer stays unresolved and can be edited after reloading", async ({
     .click();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(selected).toBeEnabled();
-  await page
-    .getByRole("radio", { name: "Tập trung giao tiếp", exact: true })
-    .check();
-  await page.getByRole("button", { name: "Send answer", exact: true }).click();
+  await page.getByRole("button", { name: "Tập trung giao tiếp" }).click();
   await expect(
     page.getByText("Đã nhận lựa chọn của bạn.", { exact: true }),
   ).toBeVisible();
@@ -302,11 +305,8 @@ test("503 retry keeps its request ID and only confirms after success", async ({
   page,
 }) => {
   const api = await chatFixture(page, true);
-  await page
-    .getByRole("radio", { name: "Thói quen nhẹ mỗi ngày", exact: true })
-    .check();
   api.fail(503);
-  await page.getByRole("button", { name: "Send answer", exact: true }).click();
+  await page.getByRole("button", { name: "Thói quen nhẹ mỗi ngày" }).click();
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page.getByText("You selected", { exact: true })).toHaveCount(0);
   const original = structuredClone(api.requests[0]);
@@ -376,87 +376,72 @@ test("mobile keyboard stays in chat and close restores the launcher", async ({
   ).toBeFocused();
 });
 
-test("Ask custom answer, cancel and replacement retain distinct payloads", async ({
+test("Ask custom answer and replacement retain distinct payloads", async ({
   page,
 }) => {
   const api = await chatFixture(page, true);
   await page
-    .getByRole("radio", { name: "Write my own answer", exact: true })
+    .getByRole("button", { name: "Reply to this question", exact: true })
     .click();
   await page
-    .getByRole("textbox", { name: "Your answer" })
+    .getByRole("textbox", { name: "Message", exact: true })
     .fill("Tôi chỉ có 10 phút mỗi ngày");
   await screenshot(page, "07-ask-custom-desktop");
-  await page.getByRole("button", { name: "Send answer", exact: true }).click();
+  await page.getByRole("button", { name: "Send message", exact: true }).click();
   await expect.poll(() => api.requests.length).toBe(1);
   expect(api.requests[0].selection?.customAnswer).toBe(
     "Tôi chỉ có 10 phút mỗi ngày",
   );
   expect(api.requests[0].selection?.optionId).toBeUndefined();
-  const resetQuestion = async () => {
-    api.setSnapshot({
-      conversationId: "existing-ask",
-      title: "Học tiếng Anh",
-      mode: "ask",
-      pending: [],
-      before: null,
-      interaction: structuredClone(question),
-      messages: [],
-    });
-    await page.reload();
-    await page.getByRole("button", { name: "Open assistant" }).click();
-    await expect(
-      page.getByRole("button", { name: "Change request", exact: true }),
-    ).toBeVisible();
-  };
-  await resetQuestion();
+
+  api.setSnapshot({
+    conversationId: "existing-ask",
+    title: "Học tiếng Anh",
+    mode: "ask",
+    pending: [],
+    before: null,
+    interaction: structuredClone(question),
+    messages: [
+      {
+        id: "question-message",
+        sender: "bot",
+        text: question.question,
+        timestamp,
+        interaction: structuredClone(question),
+      },
+    ],
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Open assistant" }).click();
   await expect(
-    page.getByRole("button", { name: "Cancel", exact: true }),
-  ).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Change request", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Skip question", exact: true })
-    .click();
-  await expect.poll(() => api.requests.length).toBe(2);
-  expect(api.requests[1].selection?.cancel).toBe(true);
-  await resetQuestion();
-  await page.getByRole("button", { name: "Change request" }).click();
+    page.getByRole("button", { name: "Reply to this question", exact: true }),
+  ).toBeVisible();
   await page
     .getByRole("textbox", { name: "Message", exact: true })
     .fill("Đổi sang học tiếng Nhật");
   await page.getByRole("button", { name: "Send message" }).click();
-  await expect.poll(() => api.requests.length).toBe(3);
-  expect(api.requests[2].selection).toBeUndefined();
-  expect(api.requests[2].mode).toBe("ask");
-  await expect(page.getByRole("radio")).toHaveCount(0);
+  await expect.poll(() => api.requests.length).toBe(2);
+  expect(api.requests[1].selection).toBeUndefined();
+  expect(api.requests[1].mode).toBe("ask");
 });
 
-test("keyboard users can move past the custom option and resume their typed answer", async ({
+test("keyboard users can enter reply mode, keep draft on New message exit, and activate options", async ({
   page,
 }) => {
   await chatFixture(page, true);
-  const lastOption = page.getByRole("radio", { name: "Luyện thi IELTS" });
-  const ownAnswer = page.getByRole("radio", { name: "Write my own answer" });
-  const answer = page.getByRole("textbox", { name: "Your answer" });
+  const lastOption = page.getByRole("button", { name: "Luyện thi IELTS" });
+  const replyBtn = page.getByRole("button", { name: "Reply to this question" });
+  const composer = page.getByRole("textbox", { name: "Message" });
 
   await lastOption.focus();
-  await page.keyboard.press("ArrowDown");
-  await expect(ownAnswer).toBeFocused();
-  await expect(ownAnswer).toBeChecked();
-  await page.keyboard.press("ArrowUp");
-  await expect(lastOption).toBeFocused();
-
-  await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Tab");
-  await expect(answer).toBeFocused();
-  await answer.fill("Cuối tuần");
-  await page.getByRole("button", { name: "Change request" }).click();
-  await expect(page.getByRole("textbox", { name: "Message" })).toBeFocused();
-  await page.getByRole("button", { name: /Back to question/ }).click();
-  await expect(answer).toBeFocused();
-  await expect(answer).toHaveValue("Cuối tuần");
+  await expect(replyBtn).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(composer).toBeFocused();
+  await composer.fill("Cuối tuần");
+  await page.getByRole("button", { name: "New message" }).click();
+  await expect(composer).toBeFocused();
+  await expect(composer).toHaveValue("Cuối tuần");
 });
 
 test("answered clarification shows one compact row and opens the original question on demand", async ({
@@ -464,8 +449,7 @@ test("answered clarification shows one compact row and opens the original questi
 }) => {
   await page.setViewportSize({ width: 320, height: 600 });
   await chatFixture(page, true);
-  await page.getByRole("radio", { name: "Luyện thi IELTS" }).check();
-  await page.getByRole("button", { name: "Send answer" }).click();
+  await page.getByRole("button", { name: "Luyện thi IELTS" }).click();
   const summary = page.locator("summary").filter({ hasText: "You selected" });
   await expect(summary).toContainText("Luyện thi IELTS");
   await expect(page.getByText(question.question, { exact: true })).toBeHidden();
@@ -525,13 +509,12 @@ test("accepted clarification collapses while the agent is still streaming", asyn
     route.fulfill({ contentType: "text/event-stream", body: "" }),
   );
 
-  const option = page.getByRole("radio", { name: "Luyện thi IELTS" });
+  const option = page.getByRole("button", { name: "Luyện thi IELTS" });
   const summary = page
     .locator("summary")
     .filter({ hasText: "Luyện thi IELTS" });
   try {
-    await option.check();
-    await page.getByRole("button", { name: "Send answer" }).click();
+    await option.click();
     await expect(option).toBeDisabled();
     await expect(summary).toHaveCount(0);
   } finally {
@@ -540,9 +523,6 @@ test("accepted clarification collapses while the agent is still streaming", asyn
   await expect(page.getByText("I am preparing the next steps.")).toBeVisible();
   await expect(summary).toBeVisible();
   await expect(option).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Send answer" })).toHaveCount(
-    0,
-  );
   await expect(
     page.getByRole("button", { name: "Stop", exact: true }),
   ).toBeVisible();
@@ -559,28 +539,21 @@ test("short mobile Ask keeps custom input and submit reachable in dark mode", as
   await page.getByRole("button", { name: "Open assistant" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page
-    .getByRole("radio", { name: "Write my own answer", exact: true })
+    .getByRole("button", { name: "Reply to this question", exact: true })
     .click();
-  await page
-    .getByRole("textbox", { name: "Your answer" })
-    .fill("20 phút vào buổi sáng");
-  const send = page.getByRole("button", { name: "Send answer", exact: true });
-  const change = page.getByRole("button", {
-    name: "Change request",
+  const input = page.getByRole("textbox", { name: "Message" });
+  await input.fill("20 phút vào buổi sáng");
+  const send = page.getByRole("button", { name: "Send message", exact: true });
+  const exitBtn = page.getByRole("button", {
+    name: "New message",
     exact: true,
   });
   await expect(send).toBeEnabled();
   await expect(send).toBeInViewport({ ratio: 1 });
-  await expect(change).toBeInViewport({ ratio: 1 });
-  await expect(
-    page.getByRole("textbox", { name: "Your answer" }),
-  ).toBeInViewport({ ratio: 0.95 });
-  await expect(page.getByRole("textbox", { name: "Your answer" })).toHaveCSS(
-    "resize",
-    "none",
-  );
+  await expect(exitBtn).toBeInViewport({ ratio: 1 });
+  await expect(input).toBeInViewport({ ratio: 0.95 });
   expect((await send.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  expect((await change.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await exitBtn.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await screenshot(page, "08-mobile-short-dark-ask");
   await send.click();
   await expect(page.getByText("Đã nhận lựa chọn của bạn.")).toBeVisible();
@@ -599,15 +572,17 @@ for (const width of [390, 768, 1440]) {
       true,
       "/v2/agents?conversation=existing-ask",
     );
-    const group = page.getByRole("radiogroup", { name: question.question });
+    const group = page.getByRole("group", { name: question.question });
     await expect(group).toBeVisible();
-    const custom = group.getByRole("radio", { name: "Tự nhập câu trả lời" });
-    await custom.click();
-    const input = page.getByRole("textbox", { name: "Câu trả lời của bạn" });
+    const replyBtn = group.getByRole("button", {
+      name: "Trả lời câu hỏi này",
+    });
+    await replyBtn.click();
+    const input = page.getByRole("textbox", { name: "Tin nhắn" });
     await expect(input).toBeFocused();
     await input.fill("Tôi chỉ rảnh vào buổi tối các ngày trong tuần.");
     const send = page.getByRole("button", {
-      name: "Gửi câu trả lời",
+      name: "Gửi tin nhắn",
       exact: true,
     });
     await expect(send).toBeInViewport({ ratio: 1 });
@@ -672,16 +647,23 @@ test("short mobile error keeps recovery actions reachable", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 500 });
   const api = await chatFixture(page, true);
-  await page.getByRole("radio", { name: "Thói quen nhẹ mỗi ngày" }).check();
   api.fail(503);
-  await page.getByRole("button", { name: "Send answer" }).click();
+  await page.getByRole("button", { name: "Thói quen nhẹ mỗi ngày" }).click();
   const retry = page.getByRole("button", { name: "Retry message" });
+  const reload = page.getByRole("button", { name: "Reload conversation" });
+  const composer = page.getByRole("textbox", { name: "Message" });
   await expect(retry).toBeVisible();
+  await expect(retry).toBeInViewport({ ratio: 1 });
+  await expect(reload).toBeInViewport({ ratio: 1 });
+  await expect(composer).toBeInViewport({ ratio: 1 });
   await screenshot(page, "12-mobile-short-error");
   await retry.click({ trial: true });
-  await expect(
-    page.getByRole("button", { name: "Send answer" }),
-  ).toBeInViewport({ ratio: 1 });
+  const optionButton = page.getByRole("button", {
+    name: "Thói quen nhẹ mỗi ngày",
+  });
+  await optionButton.scrollIntoViewIfNeeded();
+  await expect(optionButton).toBeDisabled();
+  await expect(optionButton).toBeInViewport({ ratio: 1 });
   await screenshot(page, "12-mobile-short-error");
   api.fail(0);
   await retry.click();

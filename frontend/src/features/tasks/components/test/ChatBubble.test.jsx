@@ -358,17 +358,14 @@ it("restores Ask, allows new messages, and retries a choice with the same reques
   render(<ChatBubble />);
   await user.click(screen.getByRole("button", { name: "Open assistant" }));
   expect(
-    await screen.findByRole("heading", { name: "Choose a plan" }),
+    await screen.findByRole("group", { name: "Choose a plan" }),
   ).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "Change request" }));
   await user.click(screen.getByRole("button", { name: "Expand options" }));
   expect(
     screen.getByRole("button", { name: "Agent mode: ask" }),
   ).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("textbox", { name: "Message" })).toBeEnabled();
-  await user.click(screen.getByRole("button", { name: /Back to question/i }));
-  await user.click(screen.getByRole("radio", { name: "Quick plan" }));
-  await user.click(screen.getByRole("button", { name: "Send answer" }));
+  await user.click(screen.getByRole("button", { name: "Quick plan" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Answer connection lost",
   );
@@ -452,16 +449,18 @@ it("sends selected mode and allows a custom clarification answer", async () => {
     "Plan my day{Enter}",
   );
   expect(
-    await screen.findByRole("heading", { name: "Choose a plan" }),
+    await screen.findByRole("group", { name: "Choose a plan" }),
   ).toBeVisible();
   expect(send).toHaveBeenCalledWith(expect.objectContaining({ mode: "ask" }));
-  await user.click(screen.getByRole("radio", { name: /Write my own answer/i }));
-  await user.type(
-    screen.getByRole("textbox", { name: /Your answer/i }),
-    "Only morning tasks",
+  await user.click(
+    screen.getByRole("button", { name: "Reply to this question" }),
   );
+  expect(screen.getByText("Replying to: Choose a plan")).toBeVisible();
   send.mockResolvedValue({ data: "Done", status: "completed" });
-  await user.click(screen.getByRole("button", { name: "Send answer" }));
+  await user.type(
+    screen.getByRole("textbox", { name: "Message" }),
+    "Only morning tasks{Enter}",
+  );
   expect(send).toHaveBeenCalledWith(
     expect.objectContaining({
       userInput: "Only morning tasks",
@@ -488,8 +487,7 @@ it("reloads a processing answer without replaying the original chat send", async
   const user = userEvent.setup();
   render(<ChatBubble />);
   await user.click(screen.getByRole("button", { name: "Open assistant" }));
-  await user.click(await screen.findByRole("radio", { name: "Quick plan" }));
-  await user.click(screen.getByRole("button", { name: "Send answer" }));
+  await user.click(await screen.findByRole("button", { name: "Quick plan" }));
   expect(await screen.findByRole("alert")).toBeVisible();
   const original = send.mock.calls[0][0];
   load.mockResolvedValue({
@@ -522,9 +520,8 @@ it("allows reloading when processing response history reload fails", async () =>
   const user = userEvent.setup();
   render(<ChatBubble />);
   await user.click(screen.getByRole("button", { name: "Open assistant" }));
-  await user.click(await screen.findByRole("radio", { name: "Quick plan" }));
   load.mockRejectedValueOnce(new Error("History unavailable"));
-  await user.click(screen.getByRole("button", { name: "Send answer" }));
+  await user.click(await screen.findByRole("button", { name: "Quick plan" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "History unavailable",
   );
@@ -555,14 +552,13 @@ it("allows a new message to replace a menu without treating text as approval", a
   render(<ChatBubble />);
   await user.click(screen.getByRole("button", { name: "Open assistant" }));
   expect(
-    await screen.findByRole("heading", { name: "Choose a plan" }),
+    await screen.findByRole("group", { name: "Choose a plan" }),
   ).toBeVisible();
   load.mockResolvedValue({
     ...snapshot([message("New response")]),
     conversationId: "saved",
     mode: "ask",
   });
-  await user.click(screen.getByRole("button", { name: "Change request" }));
   await user.type(
     screen.getByRole("textbox", { name: "Message" }),
     "Change my request{Enter}",
@@ -574,7 +570,7 @@ it("allows a new message to replace a menu without treating text as approval", a
   });
   expect(send.mock.calls[0][0]).not.toHaveProperty("selection");
   expect(
-    screen.queryByRole("heading", { name: "Choose a plan" }),
+    screen.queryByRole("group", { name: "Choose a plan" }),
   ).not.toBeInTheDocument();
 });
 
