@@ -106,11 +106,14 @@ test.describe("Live Agent Task Creation & Clarification Smoke", () => {
 
     // Question card should appear
     await expect(
-      chat.getByRole("group", { name: "Bạn muốn tập vào lúc nào?" }),
+      page.getByRole("heading", { name: "Bạn muốn tập vào lúc nào?" }),
     ).toBeVisible({ timeout: 15000 });
 
-    // One-click "Buổi sáng" option button
-    await chat.getByRole("button", { name: "Buổi sáng", exact: true }).click();
+    // Select "Buổi sáng" radio
+    await page.getByRole("radio", { name: "Buổi sáng" }).click();
+
+    // Click Send answer
+    await page.getByRole("button", { name: "Send answer" }).click();
 
     await expect(creationReplies).toHaveCount(2, { timeout: 15000 });
     await expect(
@@ -186,13 +189,11 @@ test.describe("Live Agent Task Creation & Clarification Smoke", () => {
 
     await composer.fill("Hỏi thêm rồi đề xuất bước tiếp theo");
     await chat.getByRole("button", { name: "Send message" }).click();
-    await chat.getByRole("button", { name: "Kiểm thử nghiệm thu" }).click();
+    await chat.getByRole("radio", { name: "Kiểm thử nghiệm thu" }).check();
+    await chat.getByRole("button", { name: "Send answer" }).click();
     await expect(
-      chat.locator("summary").filter({ hasText: "Kiểm thử nghiệm thu" }),
+      chat.getByRole("status").filter({ hasText: "Kiểm thử nghiệm thu" }),
     ).toBeVisible();
-    await expect(
-      chat.getByRole("button", { name: "Kiểm thử nghiệm thu" }),
-    ).toHaveCount(0);
     await expect(
       chat.getByText("Viết kịch bản kiểm thử nghiệm thu", { exact: true }),
     ).toBeVisible();

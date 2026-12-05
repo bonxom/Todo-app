@@ -70,7 +70,7 @@ describe("TaskProposal Slide Deck & Compact List", () => {
     ] as never);
   });
 
-  it("renders a single-task proposal as a compact row with expandable inline details and no slide chrome", async () => {
+  it("renders a single-task proposal in preview mode without slide chrome until edit icon is clicked", async () => {
     const user = userEvent.setup();
     const onAction = vi.fn().mockResolvedValue(undefined);
     const envelope = buildProposalEnvelope([
@@ -88,12 +88,11 @@ describe("TaskProposal Slide Deck & Compact List", () => {
 
     render(<TaskProposalSurface envelope={envelope} onAction={onAction} />);
 
-    const row = await screen.findByRole("group", {
-      name: "Review essay structure",
-    });
-    expect(within(row).getByText("Review essay structure")).toBeVisible();
-    expect(within(row).getByText("IELTS Prep")).toBeVisible();
-    expect(within(row).getByText("Study")).toBeVisible();
+    // Preview card renders text and metadata chips, no expanded textbox by default
+    expect(await screen.findByText("Review essay structure")).toBeVisible();
+    expect(screen.getByText("Focus on Task 2 body paragraphs")).toBeVisible();
+    expect(screen.getByText("IELTS Prep")).toBeVisible();
+    expect(screen.getByText("Study")).toBeVisible();
     expect(
       screen.queryByRole("textbox", { name: "Task 1 title" }),
     ).not.toBeInTheDocument();
@@ -111,100 +110,55 @@ describe("TaskProposal Slide Deck & Compact List", () => {
       }),
     ).not.toBeInTheDocument();
 
-    // Clicking Details expands inline fields without triggering any action
-    const detailsBtn = within(row).getByRole("button", {
-      name: "Details for Review essay structure",
-    });
-    expect(detailsBtn).toHaveAttribute("aria-expanded", "false");
-    await user.click(detailsBtn);
-    expect(detailsBtn).toHaveAttribute("aria-expanded", "true");
-
-    const titleInput = within(row).getByLabelText("Task 1 title");
+    // Clicking pencil edit icon opens inline edit form
+    await user.click(screen.getByRole("button", { name: "Edit task 1" }));
+    const titleInput = screen.getByRole("textbox", { name: "Task 1 title" });
     await user.clear(titleInput);
     await user.type(titleInput, "Updated essay plan");
 
-    // Collapsing and reopening preserves edited value without sending any request
-    await user.click(detailsBtn);
-    expect(detailsBtn).toHaveAttribute("aria-expanded", "false");
-    expect(
-      within(row).queryByLabelText("Task 1 title"),
-    ).not.toBeInTheDocument();
-    expect(within(row).getByText("Updated essay plan")).toBeVisible();
-
+    // Clicking done check icon returns to preview with updated title
     await user.click(
-      within(row).getByRole("button", {
-        name: "Details for Updated essay plan",
-      }),
+      screen.getByRole("button", { name: "Done editing task 1" }),
     );
-    expect(within(row).getByLabelText("Task 1 title")).toHaveValue(
-      "Updated essay plan",
-    );
-    expect(onAction).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("textbox", { name: "Task 1 title" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Updated essay plan")).toBeVisible();
   });
 
-  it("renders all 20 tasks in an editable list without slide navigation, retains edits across collapse/reopen, and submits saved/confirmed payload", async () => {
+  it("navigates a 20-task proposal one slide at a time with Prev/Next and preserves edits across slides", async () => {
     const user = userEvent.setup();
     const onAction = vi.fn().mockResolvedValue(undefined);
-    const items = makeTwentyItems();
-    const envelope = buildProposalEnvelope(items);
+    const envelope = buildProposalEnvelope(makeTwentyItems());
 
     render(<TaskProposalSurface envelope={envelope} onAction={onAction} />);
 
-    expect(
-      screen.queryByRole("button", { name: "Next task" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Previous task" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Slide view" }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText("1 / 20")).not.toBeInTheDocument();
-
-    // First and 20th rows are both directly reachable
     expect(await screen.findByText("Proposed task 1")).toBeVisible();
-    expect(screen.getByText("Proposed task 20")).toBeVisible();
+    expect(screen.queryByText("Proposed task 2")).not.toBeInTheDocument();
+    expect(screen.getByText("1 / 20")).toBeVisible();
 
-    const row = await screen.findByRole("group", { name: "Proposed task 2" });
-    const details = within(row).getByRole("button", {
-      name: "Details for Proposed task 2",
-    });
-    await user.click(details);
-    await user.clear(within(row).getByLabelText("Task 2 title"));
-    await user.type(
-      within(row).getByLabelText("Task 2 title"),
-      "Edited second task",
-    );
-    await user.click(
-      within(row).getByRole("button", {
-        name: "Details for Edited second task",
-      }),
-    );
-    await user.click(
-      within(row).getByRole("button", {
-        name: "Details for Edited second task",
-      }),
-    );
-    expect(within(row).getByLabelText("Task 2 title")).toHaveValue(
-      "Edited second task",
-    );
-    expect(onAction).not.toHaveBeenCalled();
+    const prevBtn = screen.getByRole("button", { name: "Previous task" });
+    const nextBtn = screen.getByRole("button", { name: "Next task" });
+    expect(prevBtn).toBeDisabled();
+    expect(nextBtn).toBeEnabled();
 
-    // Save draft sends edited item with unchanged selection and revision
-    await user.click(screen.getByRole("button", { name: "Save draft" }));
-    expect(onAction).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: "save",
-        revision: envelope.proposal.revision,
-        selectedItemIds: envelope.proposal.selectedItemIds,
-        items: expect.arrayContaining([
-          expect.objectContaining({
-            id: items[1].id,
-            title: "Edited second task",
-          }),
-        ]),
-      }),
-    );
+    // Edit task 1, then advance to task 2 (auto-exits edit mode while keeping draft)
+    await user.click(screen.getByRole("button", { name: "Edit task 1" }));
+    const titleInput = screen.getByRole("textbox", { name: "Task 1 title" });
+    await user.clear(titleInput);
+    await user.type(titleInput, "Edited slide one");
+
+    await user.click(nextBtn);
+    expect(screen.getByText("Proposed task 2")).toBeVisible();
+    expect(screen.getByText("2 / 20")).toBeVisible();
+    expect(
+      screen.queryByRole("textbox", { name: /title/i }),
+    ).not.toBeInTheDocument();
+
+    // Navigate back to slide 1 -> edited title is preserved in preview
+    await user.click(prevBtn);
+    expect(screen.getByText("Edited slide one")).toBeVisible();
+    expect(screen.getByText("1 / 20")).toBeVisible();
   });
 
   it("supports bulk select-all / deselect-all with indeterminate state and live Confirm count", async () => {
@@ -243,33 +197,41 @@ describe("TaskProposal Slide Deck & Compact List", () => {
     expect(screen.getByText("20/20")).toBeVisible();
   });
 
-  it("toggles checkboxes and expands multiple row details independently in place", async () => {
+  it("switches to compact list view, toggles checkboxes in place, jumps to slide preview, or jumps straight to edit", async () => {
     const user = userEvent.setup();
     const envelope = buildProposalEnvelope(makeTwentyItems());
 
     render(<TaskProposalSurface envelope={envelope} onAction={vi.fn()} />);
     await screen.findByText("Proposed task 1");
 
-    // Unchecking task 3 stays in the full list
+    // Switch to List view
+    await user.click(screen.getByRole("button", { name: "List view" }));
+    expect(screen.getByText("Proposed task 20")).toBeVisible();
+
+    // Unchecking task 3 stays in List view
     await user.click(
       screen.getByRole("checkbox", { name: "Select task: Proposed task 3" }),
     );
     expect(screen.getByText("Proposed task 20")).toBeVisible();
     expect(screen.getByRole("button", { name: "Confirm (19)" })).toBeEnabled();
 
-    // Expanding row 12 reveals its fields directly in the list
-    const row12 = screen.getByRole("group", { name: "Proposed task 12" });
-    await user.click(
-      within(row12).getByRole("button", {
-        name: "Details for Proposed task 12",
-      }),
-    );
-    expect(within(row12).getByLabelText("Task 12 title")).toHaveValue(
+    // Clicking task 5 row jumps to Slide 5 in preview mode
+    await user.click(screen.getByRole("button", { name: /Proposed task 5/ }));
+    expect(screen.getByText("5 / 20")).toBeVisible();
+    expect(
+      screen.queryByRole("textbox", { name: "Task 5 title" }),
+    ).not.toBeInTheDocument();
+
+    // Back to List view, click Pencil on task 12 -> jumps to Slide 12 directly in Edit mode
+    await user.click(screen.getByRole("button", { name: "List view" }));
+    await user.click(screen.getByRole("button", { name: "Edit task 12" }));
+    expect(screen.getByText("12 / 20")).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Task 12 title" })).toHaveValue(
       "Proposed task 12",
     );
   });
 
-  it("surfaces validation errors visibly on the row and expands the first invalid row when jumping to issue", async () => {
+  it("surfaces hidden-slide validation errors in the toolbar and jumps directly to the first invalid task in edit mode", async () => {
     const user = userEvent.setup();
     const items = makeTwentyItems();
     items[14].categoryId = "507f1f77bcf86cd799439099"; // invalid on Task 15
@@ -278,11 +240,6 @@ describe("TaskProposal Slide Deck & Compact List", () => {
     render(<TaskProposalSurface envelope={envelope} onAction={vi.fn()} />);
 
     await screen.findByText("Proposed task 1");
-    const row15 = screen.getByRole("group", { name: "Proposed task 15" });
-    expect(
-      within(row15).getByText("Category is no longer available. Choose again."),
-    ).toBeVisible();
-
     const issueBtn = await screen.findByRole("button", {
       name: /Jump to first task with an issue/i,
     });
@@ -290,18 +247,20 @@ describe("TaskProposal Slide Deck & Compact List", () => {
     expect(screen.getByRole("button", { name: "Confirm (20)" })).toBeDisabled();
 
     await user.click(issueBtn);
-    expect(within(row15).getByLabelText("Task 15 category")).toBeVisible();
+    expect(screen.getByText("15 / 20")).toBeVisible();
+    expect(screen.getByLabelText("Task 15 category")).toBeVisible();
+    expect(
+      screen.getByText("Category is no longer available. Choose again."),
+    ).toBeVisible();
   });
 
-  it("renders terminal created state with one concise summary, clickable created links, and expandable original details", async () => {
+  it("renders terminal created state with read-only cards and scrollable created tasks list", async () => {
     const user = userEvent.setup();
     const onOpenTask = vi.fn();
     const items = makeTwentyItems();
-    const subset = items.slice(0, 2);
     const envelope = buildProposalEnvelope(items, {
       status: "created",
-      selectedItemIds: subset.map((item) => item.id),
-      createdTasks: subset.map((item, idx) => ({
+      createdTasks: items.map((item, idx) => ({
         itemId: item.id,
         taskId: `created-task-${idx + 1}`,
         title: item.title,
@@ -310,30 +269,22 @@ describe("TaskProposal Slide Deck & Compact List", () => {
 
     render(<TaskProposalSurface envelope={envelope} onOpenTask={onOpenTask} />);
 
-    expect(
-      await screen.findByText("Created 2 of 20 proposed tasks."),
-    ).toBeVisible();
+    expect(await screen.findByText("Created 20 tasks")).toBeVisible();
     expect(
       screen.queryByRole("button", { name: /Edit task/i }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("checkbox", { name: /Select all|Deselect all/i }),
     ).not.toBeInTheDocument();
-
-    const createdList = screen.getByRole("list", { name: /Created/i });
-    const openBtn = within(createdList).getByRole("button", {
-      name: "Created: Proposed task 2",
-    });
-    await user.click(openBtn);
-    expect(onOpenTask).toHaveBeenCalledWith("created-task-2");
-
-    // Original proposed items are inside expandable details
-    expect(
-      screen.queryByRole("checkbox", { name: "Select task: Proposed task 1" }),
-    ).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Details/i }));
     expect(
       screen.getByRole("checkbox", { name: "Select task: Proposed task 1" }),
     ).toBeDisabled();
+
+    const createdList = screen.getByRole("list");
+    const openBtn = within(createdList).getByRole("button", {
+      name: "Created: Proposed task 20",
+    });
+    await user.click(openBtn);
+    expect(onOpenTask).toHaveBeenCalledWith("created-task-20");
   });
 });

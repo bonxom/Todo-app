@@ -103,7 +103,6 @@ it.each([
     expect(screen.queryByText(feedback)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(action) }));
     expect(await screen.findByText(feedback)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Original details/i }));
     await waitFor(() =>
       expect(
         screen.getByRole("checkbox", { name: /Select task: Study Vocabulary/ }),

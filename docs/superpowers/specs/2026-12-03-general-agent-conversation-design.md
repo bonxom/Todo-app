@@ -2,6 +2,18 @@
 
 Date: 2026-12-03. Status: approved by the user; not implemented. The A1 implementation plan requires separate review and approval.
 
+## Presentation amendment — 2026-12-06
+
+The user-directed hotfix **`04adc1f`** on main supersedes the A3/A4 presentation requirements below where they conflict. This amendment records the user's selected behavior; the original milestone plans/reviews remain historical evidence. A5 must verify the hotfixed presentation with the retained backend contracts, not restore the original compact/flat rendering.
+
+- **Clarification:** `CompactClarification` is removed. Use docked `InteractionCard` with radio options and descriptions, an inline “Write my own answer” textarea, explicit Send answer / Cancel / Change request and resolved `ClarificationSummary`. Selecting a radio alone does not send. Change request gives an accessible route to ordinary chat without making a selection or approving the old workflow; preserve independent drafts/files/skills and the existing Back to question / Skip question flow.
+- **Task Proposal:** `TaskProposalItemFields` is removed; use `TaskProposalSlideCard`, Slide Deck 1/N, Edit task and List view. Keep all supported fields, selection, draft save, confirm/cancel, dirty guards and committed outcomes.
+- **Workspace Preview:** Keep restored Slide view / List view and pagination with editable supported fields, command order/references and existing Apply/Cancel/partial/retry semantics. Search/filter forms remain removed.
+- **Framing:** Keep restored `.a2ui-glass-shell`, `.task-proposal-glass-btn` and existing form/button layout. Retain the accessibility/responsive improvements, including `aria-describedby`, touch-target improvements, `ui-focus-ring` and `break-words`.
+- **Preserved runtime:** The hotfix does not revert `backend/`, A2 Suggested Replies, Progressive A2UI, non-locking Change request, `409 AI_0010` recovery, dirty drafts, frozen retries, ownership, Ask/Auto authorization or receipt/version contracts.
+
+For acceptance mapping, **A13** now checks radio selection plus explicit Send answer, inline custom answer, reachable Change request and resolved summary instead of one-click option bubbles. **A14/A15** keep their operation/state invariants through slide/list/card UI; flat-list defaults, inline Details editing and removal of glass framing are no longer acceptance requirements. Backend topic-switch/custom-answer cases A16/A17 remain applicable; exercise them through the hotfixed UI. All other product/runtime constraints and A19 integrated verification remain in force.
+
 ## 1. Product direction and milestone boundaries
 
 Orbit is a general-purpose assistant that can use Orbit workspace capabilities. Users can discuss ideas, learn, write, analyze information, plan, and manage work in the same conversation. The assistant chooses useful capabilities from the request and context; users do not need to name tools or activate skills manually.

@@ -71,9 +71,7 @@ describe("TaskComposition (split TaskList + TaskProposalActions & legacy TaskPro
 
     render(<TaskProposalSurface envelope={envelope} onAction={onAction} />);
     await screen.findByText("Work");
-    await user.click(
-      screen.getByRole("button", { name: "Details for Study Vocabulary" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Edit task 1" }));
 
     const titleInput = screen.getByLabelText("Task 1 title");
     await user.clear(titleInput);
@@ -110,9 +108,7 @@ describe("TaskComposition (split TaskList + TaskProposalActions & legacy TaskPro
       ),
     ).toBeInTheDocument();
     await screen.findByText("Work");
-    await user.click(
-      screen.getByRole("button", { name: "Details for Study Vocabulary" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Edit task 1" }));
     await screen.findByRole("option", { name: "Study" });
 
     // Clear title -> disables Confirm and Save in separate TaskProposalActions node
@@ -206,10 +202,8 @@ describe("TaskComposition (split TaskList + TaskProposalActions & legacy TaskPro
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Confirm/ })).toBeDisabled();
 
-    // Open details and fix category to valid Work
-    await user.click(
-      screen.getByRole("button", { name: "Details for Study Vocabulary" }),
-    );
+    // Open edit mode and fix category to valid Work
+    await user.click(screen.getByRole("button", { name: "Edit task 1" }));
     await screen.findByRole("option", { name: "Work" });
     await user.selectOptions(
       screen.getByLabelText("Task 1 category"),
@@ -246,8 +240,10 @@ describe("TaskComposition (split TaskList + TaskProposalActions & legacy TaskPro
     render(<TaskProposalSurface envelope={envelope} onOpenTask={onOpenTask} />);
 
     expect(
-      await screen.findByText("Created 1 task from this proposal."),
-    ).toBeVisible();
+      await screen.findByRole("checkbox", {
+        name: "Select task: Study Vocabulary",
+      }),
+    ).toBeDisabled();
     expect(
       screen.queryByRole("button", { name: "Edit task 1" }),
     ).not.toBeInTheDocument();
@@ -260,13 +256,6 @@ describe("TaskComposition (split TaskList + TaskProposalActions & legacy TaskPro
     });
     await user.click(openBtn);
     expect(onOpenTask).toHaveBeenCalledWith("task-created-123");
-
-    await user.click(screen.getByRole("button", { name: /Original details/i }));
-    expect(
-      screen.getByRole("checkbox", {
-        name: "Select task: Study Vocabulary",
-      }),
-    ).toBeDisabled();
   });
 
   it("falls back to legacy complete form with the same editor state when composed surface fails validation", async () => {
@@ -282,9 +271,7 @@ describe("TaskComposition (split TaskList + TaskProposalActions & legacy TaskPro
 
     render(<TaskProposalSurface envelope={envelope} onAction={onAction} />);
     await screen.findByText("Work");
-    await user.click(
-      screen.getByRole("button", { name: "Details for Study Vocabulary" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Edit task 1" }));
 
     // Legacy form is rendered as fallback and remains interactive
     const titleInput = screen.getByLabelText("Task 1 title");
@@ -395,9 +382,7 @@ describe("TaskComposition (split TaskList + TaskProposalActions & legacy TaskPro
     );
 
     await screen.findByText("Work");
-    await user.click(
-      screen.getByRole("button", { name: "Details for Study Vocabulary" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Edit task 1" }));
     const titleInput = screen.getByLabelText("Task 1 title");
     await user.clear(titleInput);
     await user.type(titleInput, "Saved then confirmed");
@@ -419,9 +404,6 @@ describe("TaskComposition (split TaskList + TaskProposalActions & legacy TaskPro
         revision: 2,
         items: [expect.objectContaining({ title: "Saved then confirmed" })],
       }),
-    );
-    await user.click(
-      await screen.findByRole("button", { name: /Original details/i }),
     );
     expect(
       await screen.findByRole("checkbox", {
@@ -516,9 +498,7 @@ describe("TaskComposition (split TaskList + TaskProposalActions & legacy TaskPro
     );
 
     await screen.findByText("Work");
-    await user.click(
-      screen.getByRole("button", { name: "Details for Study Vocabulary" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Edit task 1" }));
     const titleInput = screen.getByLabelText("Task 1 title");
     await user.clear(titleInput);
     await user.type(titleInput, "Stale local edit");

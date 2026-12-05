@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   act,
   fireEvent,
@@ -206,7 +205,7 @@ it("submits a pending Auto clarification preserving auto mode and selection", as
   );
 });
 
-it("preserves custom clarification text across reply mode and New message exit, and sends replacement without selection", async () => {
+it("preserves composer draft across Change request and Back to question, and sends replacement without selection", async () => {
   const user = userEvent.setup();
   const onSendMessage = vi.fn().mockResolvedValue(true);
   const answer = vi.fn();
@@ -219,43 +218,28 @@ it("preserves custom clarification text across reply mode and New message exit, 
     status: "pending",
   };
 
-  function Harness() {
-    const [replyToInteractionId, setReplyToInteractionId] = useState(null);
-    return (
-      <ChatField
-        messages={[]}
-        onSendMessage={onSendMessage}
-        chat={{
-          ...chat,
-          interaction: customInteraction,
-          replyToInteractionId,
-          replyToQuestion: (id) => {
-            setReplyToInteractionId(id);
-            return true;
-          },
-          newMessage: () => setReplyToInteractionId(null),
-          answer,
-        }}
-      />
-    );
-  }
-
-  render(<Harness />);
-
-  // Enter explicit reply mode and type custom text in the shared composer
-  await user.click(
-    screen.getByRole("button", { name: "Reply to this question" }),
+  render(
+    <ChatField
+      messages={[]}
+      onSendMessage={onSendMessage}
+      chat={{
+        ...chat,
+        interaction: customInteraction,
+        answer,
+      }}
+    />,
   );
-  expect(screen.getByText("Replying to: Which time slot?")).toBeVisible();
+
+  // Switch out of docked clarification to compose a new request
+  await user.click(screen.getByRole("button", { name: "Change request" }));
   const messageInput = screen.getByRole("textbox", { name: "Message" });
   expect(messageInput).toHaveFocus();
   await user.type(messageInput, "My special time");
 
-  // Exit back to normal New message mode and keep draft text
-  await user.click(screen.getByRole("button", { name: "New message" }));
-  expect(
-    screen.queryByText("Replying to: Which time slot?"),
-  ).not.toBeInTheDocument();
+  // Return to docked InteractionCard and switch back preserving draft
+  await user.click(screen.getByRole("button", { name: /Back to question/i }));
+  expect(screen.getByRole("radio", { name: "Option 1" })).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Change request" }));
   expect(messageInput).toHaveValue("My special time");
   expect(messageInput).toHaveFocus();
 

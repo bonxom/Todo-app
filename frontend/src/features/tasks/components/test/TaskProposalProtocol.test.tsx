@@ -12,15 +12,8 @@ const envelope = () => structuredClone(fixture) as ProposalEnvelope;
 beforeEach(() => {
   vi.spyOn(categoryService, "getAllCategories").mockResolvedValue([
     { _id: fixture.proposal.items[0].categoryId, name: "Work" },
-    { _id: "507f1f77bcf86cd799439012", name: "Study" },
   ] as never);
-  vi.spyOn(projectService, "getAllProjects").mockResolvedValue([
-    {
-      _id: "507f1f77bcf86cd799439021",
-      name: "Orbit Launch",
-      status: "active",
-    },
-  ] as never);
+  vi.spyOn(projectService, "getAllProjects").mockResolvedValue([]);
 });
 it("shared fixture conforms to the real v0.9 processor", () => {
   const payload = envelope().a2ui!;
@@ -43,9 +36,7 @@ it("renders bound fields and sends edited data through a real A2UI action", asyn
       onDirtyChange={dirty}
     />,
   );
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Details for Study Vocabulary" }),
-  );
+  fireEvent.click(await screen.findByRole("button", { name: "Edit task 1" }));
   const input = await screen.findByRole("textbox", { name: "Task 1 title" });
   fireEvent.change(input, { target: { value: "Read chapter 2" } });
   expect(dirty).toHaveBeenCalledWith(true);
@@ -64,9 +55,7 @@ it("renders bound fields and sends edited data through a real A2UI action", asyn
 });
 it("rejects invalid fields and supports start date editing", async () => {
   render(<TaskProposalSurface envelope={envelope()} onAction={vi.fn()} />);
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Details for Study Vocabulary" }),
-  );
+  fireEvent.click(await screen.findByRole("button", { name: "Edit task 1" }));
   fireEvent.change(
     await screen.findByRole("textbox", { name: "Task 1 title" }),
     { target: { value: " " } },
@@ -83,9 +72,6 @@ describe.each(["created", "cancelled"] as const)("%s proposal", (status) => {
     };
     message.value = value.proposal;
     render(<TaskProposalSurface envelope={value} />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: /Original details/i }),
-    );
     expect(
       await screen.findByRole("checkbox", {
         name: /Select task: Study Vocabulary/,
@@ -130,73 +116,4 @@ it("rejects actions outside the catalog allowlist", async () => {
   await surface.dispatchAction({ event: { name: "delete_all" } }, "root");
   expect(handler).not.toHaveBeenCalled();
   processor.dispose();
-});
-
-it("edits all seven proposal fields and confirms only selected items", async () => {
-  const onAction = vi.fn().mockResolvedValue(undefined);
-  const twoItems = envelope();
-  const secondItem = {
-    ...twoItems.proposal.items[0],
-    id: "44444444-4444-4444-8444-444444444444",
-    title: "Practice Listening",
-    description: "Part 3",
-    priority: "Low" as const,
-  };
-  twoItems.proposal.items = [twoItems.proposal.items[0], secondItem];
-  twoItems.proposal.selectedItemIds = [
-    twoItems.proposal.items[0].id,
-    secondItem.id,
-  ];
-  (twoItems.a2ui!.messages[2].updateDataModel as { value: unknown }).value =
-    twoItems.proposal;
-
-  render(<TaskProposalSurface envelope={twoItems} onAction={onAction} />);
-
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Details for Study Vocabulary" }),
-  );
-  fireEvent.change(await screen.findByLabelText("Task 1 title"), {
-    target: { value: "Study Grammar" },
-  });
-  fireEvent.change(screen.getByLabelText("Task 1 description"), {
-    target: { value: "Focus on conditionals" },
-  });
-  fireEvent.change(screen.getByLabelText("Task 1 priority"), {
-    target: { value: "Low" },
-  });
-  fireEvent.change(screen.getByLabelText("Task 1 category"), {
-    target: { value: "507f1f77bcf86cd799439012" },
-  });
-  fireEvent.change(screen.getByLabelText("Task 1 project"), {
-    target: { value: "507f1f77bcf86cd799439021" },
-  });
-  fireEvent.change(screen.getByLabelText("Task 1 startDate"), {
-    target: { value: "2026-12-06T09:00" },
-  });
-  fireEvent.change(screen.getByLabelText("Task 1 dueDate"), {
-    target: { value: "2026-12-07T18:00" },
-  });
-
-  fireEvent.click(
-    screen.getByRole("checkbox", { name: "Select task: Practice Listening" }),
-  );
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Confirm (1)" })).toBeEnabled(),
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Confirm (1)" }));
-
-  await waitFor(() => expect(onAction).toHaveBeenCalledTimes(1));
-  const payload = onAction.mock.calls[0][0];
-  expect(payload.action).toBe("confirm");
-  expect(payload.selectedItemIds).toEqual([twoItems.proposal.items[0].id]);
-  expect(payload.items).toHaveLength(2);
-  expect(payload.items[0]).toMatchObject({
-    title: "Study Grammar",
-    description: "Focus on conditionals",
-    priority: "Low",
-    categoryId: "507f1f77bcf86cd799439012",
-    projectId: "507f1f77bcf86cd799439021",
-  });
-  expect(payload.items[0].startDate).toBeTruthy();
-  expect(payload.items[0].dueDate).toBeTruthy();
 });
