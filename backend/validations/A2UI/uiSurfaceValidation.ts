@@ -76,6 +76,14 @@ export const uiToneSchema = z.enum([
   "danger",
 ]);
 
+export const semanticRoleSchema = z.enum([
+  "total",
+  "pending",
+  "in-progress",
+  "completed",
+  "given-up",
+]);
+
 export const cardToneSchema = z.enum(["default", "accent", "muted"]);
 
 export const chartTypeSchema = z.enum(["bar", "line", "doughnut"]);
@@ -110,6 +118,7 @@ export const tableColumnSchema = z.strictObject({
 export const chartSeriesSchema = z.strictObject({
   key: keySchema,
   label: z.string().trim().min(1).max(200),
+  semantic: semanticRoleSchema.optional(),
 });
 
 const columnNodeSchema = z.strictObject({
@@ -150,6 +159,7 @@ const statNodeSchema = z.strictObject({
   caption: z.string().trim().min(1).max(200).optional(),
   progress: z.number().finite().min(0).max(100).optional(),
   tone: uiToneSchema.optional(),
+  semantic: semanticRoleSchema.optional(),
 });
 
 const tableNodeSchema = z.strictObject({
@@ -169,6 +179,7 @@ const chartNodeSchema = z.strictObject({
   title: z.string().trim().min(1).max(200).optional(),
   rowsPath: displayPathSchema,
   labelKey: keySchema,
+  rowSemanticKey: keySchema.optional(),
   series: z
     .array(chartSeriesSchema)
     .min(1)
@@ -508,9 +519,53 @@ export function validateDisplayBindings(
         });
       }
 
+      const hasSeriesSemantic = node.series.some(
+        (s) => s.semantic !== undefined,
+      );
+      if (node.rowSemanticKey && hasSeriesSemantic) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["components", i, "rowSemanticKey"],
+          message:
+            "Chart cannot specify both rowSemanticKey and series semantic roles",
+        });
+      }
+      if (node.rowSemanticKey) {
+        if (node.chartType === "line" || node.series.length !== 1) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["components", i, "rowSemanticKey"],
+            message:
+              "rowSemanticKey is supported only for single-series bar or doughnut charts",
+          });
+        }
+        if (node.rowSemanticKey === node.labelKey) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["components", i, "rowSemanticKey"],
+            message: "rowSemanticKey must not equal labelKey",
+          });
+        }
+      }
+      if (hasSeriesSemantic && node.chartType === "doughnut") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["components", i, "series"],
+          message:
+            "Doughnut chart does not support series semantic roles; use rowSemanticKey",
+        });
+      }
+
       const seriesKeys = new Set<string>();
       for (let sIdx = 0; sIdx < node.series.length; sIdx++) {
         const sKey = node.series[sIdx].key;
+        if (node.rowSemanticKey && sKey === node.rowSemanticKey) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["components", i, "series", sIdx, "key"],
+            message: `Chart series key '${sKey}' must not equal rowSemanticKey`,
+          });
+        }
         if (sKey === node.labelKey) {
           ctx.addIssue({
             code: "custom",
@@ -574,6 +629,16 @@ export function validateDisplayBindings(
               code: "custom",
               path: ["displayData", key, rIdx, sKey],
               message: `Doughnut chart row ${rIdx} series '${sKey}' must be >= 0`,
+            });
+          }
+        }
+        if (node.rowSemanticKey) {
+          const roleVal = row[node.rowSemanticKey];
+          if (!semanticRoleSchema.safeParse(roleVal).success) {
+            ctx.addIssue({
+              code: "custom",
+              path: ["displayData", key, rIdx, node.rowSemanticKey],
+              message: `Chart row ${rIdx} '${node.rowSemanticKey}' must be a canonical semantic role`,
             });
           }
         }
@@ -713,6 +778,7 @@ export const compiledPresentationComponentSchemas = [
     caption: z.string().trim().min(1).max(200).optional(),
     progress: z.number().finite().min(0).max(100).optional(),
     tone: uiToneSchema.optional(),
+    semantic: semanticRoleSchema.optional(),
   }),
   z.strictObject({
     id: keySchema,
@@ -730,6 +796,7 @@ export const compiledPresentationComponentSchemas = [
     title: z.string().trim().min(1).max(200).optional(),
     rows: z.strictObject({ path: displayPathSchema }),
     labelKey: keySchema,
+    rowSemanticKey: keySchema.optional(),
     series: z
       .array(chartSeriesSchema)
       .min(1)

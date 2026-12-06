@@ -1294,5 +1294,153 @@ describe.skipIf(!hasChatTestMongo())(
       expect(typedRes.status).toBe(200);
       expect(typedRes.body.data).toBe("Comparison between Redis and MongoDB.");
     });
+
+    it("omits suggest_replies from later rounds after invalid arguments, separates streamed multi-round text, and allows empty follow-up round after content+suggest_replies", async () => {
+      vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "true");
+      vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", "false");
+      const { userId, conversationIds } = await createUserAndConversations(2);
+      const user = (await User.findById(userId))!;
+
+      // Case 1: invalid suggest_replies stops exposing suggest_replies on next round and preserves prior valid candidate
+      completion
+        .mockResolvedValueOnce({
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content: null,
+                tool_calls: [
+                  {
+                    id: "sr-ok",
+                    type: "function",
+                    function: {
+                      name: "suggest_replies",
+                      arguments: JSON.stringify({
+                        replies: [{ text: "Show caching example" }],
+                      }),
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        })
+        .mockResolvedValueOnce({
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content: null,
+                tool_calls: [
+                  {
+                    id: "sr-bad-once",
+                    type: "function",
+                    function: {
+                      name: "suggest_replies",
+                      arguments: JSON.stringify({
+                        replies: [{ text: "Bad\nline" }],
+                      }),
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        })
+        .mockImplementationOnce(async (payload) => {
+          const toolNames = (payload.tools ?? []).map(
+            (t: { function: { name: string } }) => t.function.name,
+          );
+          expect(toolNames).not.toContain("suggest_replies");
+          return {
+            choices: [
+              {
+                message: {
+                  role: "assistant",
+                  content: "Final Redis answer.",
+                },
+              },
+            ],
+          };
+        });
+
+      const invalidRes = await conversationService.send(
+        {
+          conversationId: conversationIds[0],
+          requestId: randomUUID(),
+          userInput: "Explain Redis",
+        },
+        { user, requestId: randomUUID(), scopes: ["tasks:write"] },
+      );
+      expect(invalidRes.data).toBe("Final Redis answer.");
+      expect(invalidRes.suggestedReplies?.replies).toEqual([
+        { text: "Show caching example" },
+      ]);
+
+      // Case 2: streamed round 0 text + suggest_replies followed by empty round 1 completes cleanly without throwing
+      const { turn } = await claimFor(
+        userId,
+        conversationIds[1],
+        randomUUID(),
+        { userInput: "Compare Redis and MongoDB" },
+      );
+      completion
+        .mockImplementationOnce(async () => {
+          async function* gen() {
+            yield {
+              id: "chunk-1",
+              object: "chat.completion.chunk",
+              created: Date.now(),
+              model: "test-model",
+              choices: [
+                {
+                  index: 0,
+                  delta: {
+                    role: "assistant",
+                    content: "Redis is in-memory.",
+                    tool_calls: [
+                      {
+                        index: 0,
+                        id: "sr-r0",
+                        type: "function",
+                        function: {
+                          name: "suggest_replies",
+                          arguments: JSON.stringify({
+                            replies: [{ text: "Compare Redis and MongoDB" }],
+                          }),
+                        },
+                      },
+                    ],
+                  },
+                  finish_reason: "tool_calls",
+                  logprobs: null,
+                },
+              ],
+            } as ChatCompletionChunk;
+          }
+          return gen();
+        })
+        .mockReturnValueOnce(streamText(""));
+
+      chatRunService.start(turn.toObject(), {
+        user,
+        requestId: turn.requestId,
+        scopes: ["tasks:write"],
+      });
+      await vi.waitFor(
+        () => expect(chatRunService.hasActiveRun(turn._id)).toBe(false),
+        { timeout: 5000 },
+      );
+      const snap = await chatStreamRepository.getSnapshot(
+        userId,
+        conversationIds[1],
+        turn._id,
+      );
+      expect(snap.status).toBe("completed");
+      expect(snap.result?.response).toBe("Redis is in-memory.");
+      expect(snap.result?.suggestedReplies?.replies).toEqual([
+        { text: "Compare Redis and MongoDB" },
+      ]);
+    });
   },
 );

@@ -10,31 +10,63 @@ import {
   AlertTriangle,
   RotateCcw,
 } from "lucide-react";
-import type { TurnSnapshot } from "@/shared/types/chatStream";
+import type { ToolProgress, TurnSnapshot } from "@/shared/types/chatStream";
+import type { AgentActivity, ConversationMessage } from "@/shared/types/domain";
 import type { ConnectionState } from "@/features/tasks/hooks/chatStreamReducer";
-import { formatToolProcessStep } from "./toolProcessText";
+import {
+  formatToolProcessStep,
+  isIncompleteTurnStatus,
+  resolveTerminalReasonText,
+} from "./toolProcessText";
 
 export interface ChatRunStatusProps {
   run: TurnSnapshot | null;
   connection?: ConnectionState;
-  status?: TurnSnapshot["status"];
+  status?: TurnSnapshot["status"] | ConversationMessage["turnStatus"];
+  terminalReason?: string;
+  hasRetainedContent?: boolean;
+  hasRetainedUiLock?: boolean;
+  activities?: AgentActivity[];
+  toolProgress?: ToolProgress[];
+  replyLoadFailed?: boolean;
   hideToolProgress?: boolean;
   onStop?: () => Promise<TurnSnapshot | null | void>;
   onReconnect?: () => Promise<void>;
+  onRetryReply?: () => Promise<void>;
+  onReload?: () => void;
 }
 
 export const ChatRunStatus: React.FC<ChatRunStatusProps> = ({
   run,
   status,
+  terminalReason,
+  hasRetainedContent = false,
+  hasRetainedUiLock = false,
+  activities,
+  toolProgress,
+  replyLoadFailed = false,
   connection = "idle",
   hideToolProgress = false,
   onStop,
   onReconnect,
+  onRetryReply,
+  onReload,
 }) => {
   const { t } = useTranslation("agent");
   const [isStopping, setIsStopping] = useState(false);
 
   const runStatus = run?.status ?? status;
+  const effectiveReason = run?.terminalReason ?? terminalReason;
+  const effectiveToolProgress = run?.toolProgress ?? toolProgress ?? [];
+  const committedEffects = (activities ?? []).filter(
+    (act) => act.status === "succeeded",
+  );
+  const unknownEffects = (activities ?? []).filter(
+    (act) => act.status === "unknown",
+  );
+  const hasUnknownToolStep =
+    unknownEffects.length === 0 &&
+    effectiveToolProgress.some((step) => step.status === "unknown");
   const isProcessing = runStatus === "processing";
   const isStoppingState = isStopping || runStatus === "stopping";
   const hasBanner =
@@ -44,11 +76,7 @@ export const ChatRunStatus: React.FC<ChatRunStatusProps> = ({
   const hasToolProgress = Boolean(
     !hideToolProgress && run && run.toolProgress && run.toolProgress.length > 0,
   );
-  const hasTerminalBadge =
-    runStatus === "cancelled" ||
-    runStatus === "failed" ||
-    runStatus === "timed_out" ||
-    runStatus === "interrupted";
+  const hasTerminalBadge = isIncompleteTurnStatus(runStatus);
   const hasStopControl = Boolean(
     (isStoppingState && onStop) ||
     isStopping ||
@@ -157,44 +185,89 @@ export const ChatRunStatus: React.FC<ChatRunStatusProps> = ({
         </div>
       )}
 
-      {/* Terminal run status badges */}
-      {runStatus === "cancelled" && (
+      {/* Terminal run status outcome explanation */}
+      {isIncompleteTurnStatus(runStatus) && (
         <div
-          data-testid="run-status-cancelled"
-          className="inline-flex items-center gap-1.5 self-start rounded-md bg-[var(--color-surface-muted)] px-2 py-1 text-xs font-medium text-[var(--color-text-muted)]"
+          data-testid={`run-status-${runStatus}`}
+          role="status"
+          className={`flex flex-col gap-1.5 rounded-lg border p-2.5 text-xs ${
+            runStatus === "failed"
+              ? "border-[var(--color-line-danger,#fee2e2)] bg-[var(--color-surface-danger,#fef2f2)] text-[var(--color-text-danger,#b91c1c)]"
+              : runStatus === "timed_out"
+                ? "border-[var(--color-line-warning,#fef3c7)] bg-[var(--color-surface-warning,#fffbeb)] text-[var(--color-text-warning,#b45309)]"
+                : "border-[var(--color-line)] bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]"
+          }`}
         >
-          <Square className="h-3 w-3" />
-          <span>{t("stopped")}</span>
-        </div>
-      )}
-
-      {runStatus === "failed" && (
-        <div
-          data-testid="run-status-failed"
-          className="inline-flex items-center gap-1.5 self-start rounded-md bg-[var(--color-surface-danger,#fef2f2)] px-2 py-1 text-xs font-medium text-[var(--color-text-danger,#b91c1c)]"
-        >
-          <XCircle className="h-3 w-3" />
-          <span>{t("failedStatus")}</span>
-        </div>
-      )}
-
-      {runStatus === "timed_out" && (
-        <div
-          data-testid="run-status-timed_out"
-          className="inline-flex items-center gap-1.5 self-start rounded-md bg-[var(--color-surface-warning,#fffbeb)] px-2 py-1 text-xs font-medium text-[var(--color-text-warning,#b45309)]"
-        >
-          <AlertTriangle className="h-3 w-3" />
-          <span>{t("timedOut")}</span>
-        </div>
-      )}
-
-      {runStatus === "interrupted" && (
-        <div
-          data-testid="run-status-interrupted"
-          className="inline-flex items-center gap-1.5 self-start rounded-md bg-[var(--color-surface-muted)] px-2 py-1 text-xs font-medium text-[var(--color-text-muted)]"
-        >
-          <AlertTriangle className="h-3 w-3" />
-          <span>{t("interrupted")}</span>
+          <div className="flex items-center gap-1.5 font-medium">
+            {runStatus === "failed" ? (
+              <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : runStatus === "cancelled" ? (
+              <Square className="h-3 w-3 shrink-0" aria-hidden="true" />
+            ) : (
+              <AlertTriangle
+                className="h-3.5 w-3.5 shrink-0"
+                aria-hidden="true"
+              />
+            )}
+            <span>
+              {runStatus === "cancelled"
+                ? t("stopped")
+                : runStatus === "failed"
+                  ? t("failedStatus")
+                  : runStatus === "timed_out"
+                    ? t("timedOut")
+                    : t("interrupted")}
+            </span>
+          </div>
+          <p className="m-0 break-words leading-snug text-[var(--color-text)]">
+            {resolveTerminalReasonText(runStatus, effectiveReason, t)}
+          </p>
+          {hasRetainedContent && (
+            <p className="m-0 break-words leading-snug text-[var(--color-text-muted)]">
+              {hasRetainedUiLock
+                ? t("turnRetainedUiLocked")
+                : t("turnRetainedContent")}
+            </p>
+          )}
+          {committedEffects.length > 0 && (
+            <p className="m-0 break-words leading-snug text-[var(--color-text)]">
+              <span className="font-medium">{t("turnCommittedEffects")}</span>{" "}
+              {committedEffects.map((act) => act.title).join(", ")}
+            </p>
+          )}
+          {unknownEffects.length > 0 && (
+            <p className="m-0 break-words leading-snug text-[var(--color-text-warning,#b45309)]">
+              <span className="font-medium">{t("turnUnknownEffects")}</span>{" "}
+              {unknownEffects.map((act) => act.title).join(", ")}
+            </p>
+          )}
+          {hasUnknownToolStep && (
+            <p className="m-0 break-words leading-snug text-[var(--color-text-warning,#b45309)]">
+              {t("turnUnknownToolFallback")}
+            </p>
+          )}
+          {(replyLoadFailed && onRetryReply) || onReload ? (
+            <div className="mt-0.5 flex flex-wrap gap-2">
+              {replyLoadFailed && onRetryReply && (
+                <button
+                  type="button"
+                  onClick={() => void onRetryReply()}
+                  className="ui-focus-ring inline-flex min-h-[44px] cursor-pointer items-center rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover,#f3f4f6)]"
+                >
+                  {t("replyLoadRetry")}
+                </button>
+              )}
+              {onReload && (
+                <button
+                  type="button"
+                  onClick={onReload}
+                  className="ui-focus-ring inline-flex min-h-[44px] cursor-pointer items-center rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover,#f3f4f6)]"
+                >
+                  {t("reloadConversation")}
+                </button>
+              )}
+            </div>
+          ) : null}
         </div>
       )}
 

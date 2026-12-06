@@ -9,6 +9,7 @@ import {
 } from "@a2ui/react/v0_9";
 import MermaidDiagram from "@/features/tasks/components/chat/MermaidDiagram";
 import type { DisplayScalar } from "@/shared/types/A2UI/uiSurface";
+import { isSemanticRole, resolveSemanticColor } from "./semanticColors";
 import {
   UI_COMPOSITION_LIMITS,
   cardToneSchema,
@@ -18,6 +19,7 @@ import {
   displayScalarSchema,
   emphasisSchema,
   keySchema,
+  semanticRoleSchema,
   spacingSchema,
   tableColumnSchema,
   uiToneSchema,
@@ -96,6 +98,7 @@ const statApi = {
       caption: z.string().trim().min(1).max(200).optional(),
       progress: z.number().finite().min(0).max(100).optional(),
       tone: uiToneSchema.optional(),
+      semantic: semanticRoleSchema.optional(),
     })
     .strict(),
 };
@@ -121,6 +124,7 @@ const chartApi = {
       title: z.string().trim().min(1).max(200).optional(),
       rows: z.object({ path: displayPathSchema }).strict(),
       labelKey: keySchema,
+      rowSemanticKey: keySchema.optional(),
       series: z
         .array(chartSeriesSchema)
         .min(1)
@@ -268,6 +272,7 @@ export const statComponent = createBinderlessComponentImplementation(
     const resolvedValue =
       bindingPath !== null ? boundValue : (props.value as DisplayScalar);
     const tone = props.tone ?? "default";
+    const semantic = props.semantic;
     const progress =
       props.progress !== undefined
         ? Math.min(100, Math.max(0, Math.round(props.progress)))
@@ -275,7 +280,15 @@ export const statComponent = createBinderlessComponentImplementation(
 
     return (
       <div
-        className={`a2ui-stat [--stat-accent:var(--color-accent,#456b8c)] flex flex-col gap-[0.4rem] p-[0.875rem_1rem] [border:1px_solid_var(--color-line,#d9dee5)] rounded-[var(--radius-xl,12px)] [background:var(--color-surface,#ffffff)] [box-shadow:var(--shadow-xs,0_1px_2px_rgba(16,24,40,0.06))] min-w-[0] a2ui-stat--${tone}`}
+        data-semantic={semantic}
+        style={
+          semantic
+            ? ({
+                "--stat-accent": resolveSemanticColor(semantic),
+              } as React.CSSProperties)
+            : undefined
+        }
+        className={`a2ui-stat [--stat-accent:var(--color-accent,#456b8c)] flex flex-col gap-[0.4rem] p-[0.875rem_1rem] [border:1px_solid_var(--color-line,#d9dee5)] rounded-[var(--radius-xl,12px)] [background:var(--color-surface,#ffffff)] [box-shadow:var(--shadow-xs,0_1px_2px_rgba(16,24,40,0.06))] min-w-[0] ${semantic ? "" : `a2ui-stat--${tone}`}`.trim()}
       >
         <div className="a2ui-stat-header flex items-center gap-[0.45rem]">
           <span
@@ -422,10 +435,17 @@ export const chartComponent = createBinderlessComponentImplementation(
       const seriesKey = props.series[0].key;
       const items = rows.map((row, idx) => {
         const value = Math.max(0, Number(row[seriesKey] ?? 0));
+        const rawRole = props.rowSemanticKey
+          ? row[props.rowSemanticKey]
+          : undefined;
+        const semanticRole = isSemanticRole(rawRole) ? rawRole : undefined;
         return {
           label: formatDisplayScalar(row[props.labelKey]),
           value,
-          color: CHART_PALETTE[idx % CHART_PALETTE.length],
+          semantic: semanticRole,
+          color: semanticRole
+            ? resolveSemanticColor(semanticRole)
+            : CHART_PALETTE[idx % CHART_PALETTE.length],
         };
       });
       const total = items.reduce((sum, item) => sum + item.value, 0);
@@ -486,6 +506,7 @@ export const chartComponent = createBinderlessComponentImplementation(
                     [&_small]:text-[0.72rem] [&_small]:[font-variant-numeric:tabular-nums]
                     [&_small]:text-[var(--color-text-muted,#667085)] [&_small]:min-w-[2.1rem] [&_small]:text-right"
                     key={idx}
+                    data-semantic={item.semantic}
                   >
                     <i style={{ background: item.color }} aria-hidden="true" />
                     <span className="a2ui-chart-legendLabel text-[var(--color-text,#1f2328)] overflow-hidden text-ellipsis whitespace-nowrap">
@@ -537,21 +558,27 @@ export const chartComponent = createBinderlessComponentImplementation(
               </h4>
             )}
             <div className="a2ui-chart-pills flex flex-wrap items-center gap-[0.65rem]">
-              {props.series.map((s, sIdx) => (
-                <span
-                  key={s.key}
-                  className="a2ui-chart-pill inline-flex items-center gap-[0.35rem] text-[0.725rem] [font-weight:550]
-                  text-[var(--color-text-muted,#667085)] [&_i]:w-[8px] [&_i]:h-[8px] [&_i]:rounded-[999px] [&_i]:inline-block"
-                >
-                  <i
-                    style={{
-                      background: CHART_PALETTE[sIdx % CHART_PALETTE.length],
-                    }}
-                    aria-hidden="true"
-                  />
-                  {s.label}
-                </span>
-              ))}
+              {props.series.map((s, sIdx) => {
+                const color = s.semantic
+                  ? resolveSemanticColor(s.semantic)
+                  : CHART_PALETTE[sIdx % CHART_PALETTE.length];
+                return (
+                  <span
+                    key={s.key}
+                    data-semantic={s.semantic}
+                    className="a2ui-chart-pill inline-flex items-center gap-[0.35rem] text-[0.725rem] [font-weight:550]
+                    text-[var(--color-text-muted,#667085)] [&_i]:w-[8px] [&_i]:h-[8px] [&_i]:rounded-[999px] [&_i]:inline-block"
+                  >
+                    <i
+                      style={{
+                        background: color,
+                      }}
+                      aria-hidden="true"
+                    />
+                    {s.label}
+                  </span>
+                );
+              })}
             </div>
           </div>
           <svg
@@ -584,7 +611,9 @@ export const chartComponent = createBinderlessComponentImplementation(
               );
             })}
             {props.series.map((s, sIdx) => {
-              const color = CHART_PALETTE[sIdx % CHART_PALETTE.length];
+              const color = s.semantic
+                ? resolveSemanticColor(s.semantic)
+                : CHART_PALETTE[sIdx % CHART_PALETTE.length];
               const points = rows.map((row, rIdx) => ({
                 x: xForIndex(rIdx),
                 y: yForValue(Number(row[s.key] ?? 0)),
@@ -647,61 +676,81 @@ export const chartComponent = createBinderlessComponentImplementation(
               {props.title}
             </h4>
           )}
-          <div className="a2ui-chart-pills flex flex-wrap items-center gap-[0.65rem]">
-            {props.series.map((s, sIdx) => (
-              <span
-                key={s.key}
-                className="a2ui-chart-pill inline-flex items-center gap-[0.35rem] text-[0.725rem] [font-weight:550]
-                text-[var(--color-text-muted,#667085)] [&_i]:w-[8px] [&_i]:h-[8px] [&_i]:rounded-[999px] [&_i]:inline-block"
-              >
-                <i
-                  style={{
-                    background: CHART_PALETTE[sIdx % CHART_PALETTE.length],
-                  }}
-                  aria-hidden="true"
-                />
-                {s.label}
-              </span>
-            ))}
-          </div>
+          {!props.rowSemanticKey && (
+            <div className="a2ui-chart-pills flex flex-wrap items-center gap-[0.65rem]">
+              {props.series.map((s, sIdx) => {
+                const color = s.semantic
+                  ? resolveSemanticColor(s.semantic)
+                  : CHART_PALETTE[sIdx % CHART_PALETTE.length];
+                return (
+                  <span
+                    key={s.key}
+                    data-semantic={s.semantic}
+                    className="a2ui-chart-pill inline-flex items-center gap-[0.35rem] text-[0.725rem] [font-weight:550]
+                    text-[var(--color-text-muted,#667085)] [&_i]:w-[8px] [&_i]:h-[8px] [&_i]:rounded-[999px] [&_i]:inline-block"
+                  >
+                    <i
+                      style={{
+                        background: color,
+                      }}
+                      aria-hidden="true"
+                    />
+                    {s.label}
+                  </span>
+                );
+              })}
+            </div>
+          )}
         </div>
         <div className="a2ui-bar-list flex flex-col gap-[0.65rem]">
-          {rows.map((row, rIdx) => (
-            <div
-              key={rIdx}
-              className="a2ui-bar-group grid grid-cols-[minmax(72px,110px)_1fr] items-center gap-[0.75rem]"
-            >
-              <div className="a2ui-bar-label text-[0.78rem] [font-weight:550] text-[var(--color-text,#1f2328)] overflow-hidden text-ellipsis whitespace-nowrap">
-                {formatDisplayScalar(row[props.labelKey])}
-              </div>
-              <div className="a2ui-bar-tracks flex flex-col gap-[0.3rem]">
-                {props.series.map((s, sIdx) => {
-                  const val = Number(row[s.key] ?? 0);
-                  const pct = Math.min(
-                    100,
-                    Math.max(0, (Math.max(0, val) / maxVal) * 100),
-                  );
-                  const color = CHART_PALETTE[sIdx % CHART_PALETTE.length];
-                  return (
-                    <div
-                      key={s.key}
-                      className="a2ui-bar-row grid grid-cols-[1fr_auto] items-center gap-[0.55rem]"
-                    >
-                      <div className="a2ui-bar-track h-[8px] rounded-[999px] [background:var(--color-surface-muted,#f1f3f5)] overflow-hidden">
-                        <div
-                          className="a2ui-bar-fill h-full rounded-[999px] min-w-[4px] [transition:width_220ms_ease]"
-                          style={{ width: `${pct}%`, background: color }}
-                        />
+          {rows.map((row, rIdx) => {
+            const rawRowRole = props.rowSemanticKey
+              ? row[props.rowSemanticKey]
+              : undefined;
+            const rowSemantic = isSemanticRole(rawRowRole)
+              ? rawRowRole
+              : undefined;
+            return (
+              <div
+                key={rIdx}
+                className="a2ui-bar-group grid grid-cols-[minmax(72px,110px)_1fr] items-center gap-[0.75rem]"
+              >
+                <div className="a2ui-bar-label text-[0.78rem] [font-weight:550] text-[var(--color-text,#1f2328)] overflow-hidden text-ellipsis whitespace-nowrap">
+                  {formatDisplayScalar(row[props.labelKey])}
+                </div>
+                <div className="a2ui-bar-tracks flex flex-col gap-[0.3rem]">
+                  {props.series.map((s, sIdx) => {
+                    const val = Number(row[s.key] ?? 0);
+                    const pct = Math.min(
+                      100,
+                      Math.max(0, (Math.max(0, val) / maxVal) * 100),
+                    );
+                    const semantic = rowSemantic ?? s.semantic;
+                    const color = semantic
+                      ? resolveSemanticColor(semantic)
+                      : CHART_PALETTE[sIdx % CHART_PALETTE.length];
+                    return (
+                      <div
+                        key={s.key}
+                        className="a2ui-bar-row grid grid-cols-[1fr_auto] items-center gap-[0.55rem]"
+                      >
+                        <div className="a2ui-bar-track h-[8px] rounded-[999px] [background:var(--color-surface-muted,#f1f3f5)] overflow-hidden">
+                          <div
+                            data-semantic={semantic}
+                            className="a2ui-bar-fill h-full rounded-[999px] min-w-[4px] [transition:width_220ms_ease]"
+                            style={{ width: `${pct}%`, background: color }}
+                          />
+                        </div>
+                        <span className="a2ui-bar-val text-[0.74rem] [font-weight:600] [font-variant-numeric:tabular-nums] text-[var(--color-text-muted,#667085)] min-w-[2rem] text-right">
+                          {val.toLocaleString(getLocale())}
+                        </span>
                       </div>
-                      <span className="a2ui-bar-val text-[0.74rem] [font-weight:600] [font-variant-numeric:tabular-nums] text-[var(--color-text-muted,#667085)] min-w-[2rem] text-right">
-                        {val.toLocaleString(getLocale())}
-                      </span>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     );

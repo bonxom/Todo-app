@@ -18,6 +18,9 @@ export type DiagramValue = { literal: string } | { path: string };
 
 export type UiTone = "default" | "accent" | "success" | "warning" | "danger";
 
+export type SemanticRole =
+  "total" | "pending" | "in-progress" | "completed" | "given-up";
+
 export type CardTone = "default" | "accent" | "muted";
 
 export type ChartType = "bar" | "line" | "doughnut";
@@ -30,6 +33,7 @@ export type TableColumnSpec = {
 export type ChartSeriesSpec = {
   key: string;
   label: string;
+  semantic?: SemanticRole;
 };
 
 export type UiNode =
@@ -61,6 +65,7 @@ export type UiNode =
       caption?: string;
       progress?: number;
       tone?: UiTone;
+      semantic?: SemanticRole;
     }
   | {
       id: string;
@@ -75,6 +80,7 @@ export type UiNode =
       title?: string;
       rowsPath: string;
       labelKey: string;
+      rowSemanticKey?: string;
       series: ChartSeriesSpec[];
     }
   | {

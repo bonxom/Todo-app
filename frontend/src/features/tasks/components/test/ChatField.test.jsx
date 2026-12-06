@@ -1296,4 +1296,76 @@ describe("ChatField docked InteractionCard and escape modes", () => {
       "Six weeks",
     );
   });
+
+  it("passes failed turnStatus to AgentProcessPanel, retains read-only UI, and shows outcome recovery", () => {
+    render(
+      <ChatField
+        onSendMessage={vi.fn()}
+        chat={makeChat({ reload: vi.fn() })}
+        messages={[
+          {
+            id: "turn-fail:user",
+            sender: "user",
+            text: "Show my task summary",
+            timestamp: new Date().toISOString(),
+          },
+          {
+            id: "turn-fail:bot",
+            turnId: "turn-fail",
+            sender: "bot",
+            turnStatus: "failed",
+            terminalReason: "provider_error",
+            text: "Summary",
+            timestamp: new Date().toISOString(),
+            toolProgress: [
+              {
+                toolCallId: "tc-1",
+                toolName: "orbit_list_tasks",
+                status: "succeeded",
+              },
+              {
+                toolCallId: "tc-2",
+                toolName: "present_ui",
+                status: "succeeded",
+              },
+            ],
+            activities: [
+              {
+                id: "act-1",
+                requestId: "req-1",
+                toolCallId: "tc-0",
+                kind: "task_created",
+                status: "succeeded",
+                title: "Created: Prep",
+                resourceType: "task",
+                resourceId: "task-1",
+                occurredAt: new Date().toISOString(),
+              },
+            ],
+            reply: {
+              version: 1,
+              blocks: [
+                {
+                  id: "blk-1",
+                  kind: "text",
+                  text: "Retained partial summary",
+                },
+              ],
+            },
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Retained partial summary")).toBeVisible();
+    const toggle = screen.getByTestId("agent-process-toggle");
+    expect(toggle).toHaveTextContent(/not completed|incomplete/i);
+    expect(toggle).not.toHaveTextContent(/Completed 2 steps/i);
+    const banner = screen.getByTestId("run-status-failed");
+    expect(banner).toHaveTextContent(/could not finish|did not finish/i);
+    expect(banner).toHaveTextContent(/Created: Prep/);
+    expect(
+      screen.getByRole("button", { name: /reload conversation/i }),
+    ).toBeVisible();
+  });
 });

@@ -212,4 +212,80 @@ describe.skipIf(!hasChatTestMongo())("real streaming turn lifecycle", () => {
       }
     },
   );
+
+  it("retains emitted reply blocks and committed activities while sanitizing raw failure reason", async () => {
+    const { userId, conversationIds } = await createUserAndConversations(1);
+    const conversationId = conversationIds[0];
+    const user = (await User.findById(userId))!;
+    const { turn } = await claimFor(
+      userId,
+      conversationId,
+      "lifecycle-partial-failure",
+    );
+
+    vi.spyOn(agentService, "chatWithMcp").mockImplementation(
+      async (_input, _context, memory) => {
+        await memory?.checkpoint?.(
+          [{ role: "user", content: "Create and summarize" }],
+          [
+            {
+              id: "act-1",
+              requestId: turn.requestId,
+              toolCallId: "tc-create",
+              kind: "task_created",
+              status: "succeeded",
+              title: "Created: Prep",
+              resourceType: "task",
+              resourceId: "task-1",
+              occurredAt: new Date().toISOString(),
+            },
+          ],
+          [],
+          {
+            version: 1,
+            blocks: [
+              { id: "blk-1", kind: "text", text: "Retained analysis block" },
+            ],
+          },
+          { b1: "blk-1" },
+        );
+        throw new Error("Raw upstream provider error secret=abc123");
+      },
+    );
+
+    chatRunService.start(turn.toObject(), {
+      user,
+      requestId: turn.requestId,
+      scopes: ["tasks:write"],
+    });
+
+    await vi.waitFor(
+      () => expect(chatRunService.hasActiveRun(turn._id)).toBe(false),
+      { timeout: 5000 },
+    );
+
+    const snapshot = await chatStreamRepository.getSnapshot(
+      userId,
+      conversationId,
+      turn._id,
+    );
+    expect(snapshot.status).toBe("failed");
+    expect(snapshot.terminalReason).toBe("unknown_error");
+    expect(snapshot.result?.reply?.blocks).toHaveLength(1);
+    expect(snapshot.result?.activities).toHaveLength(1);
+
+    const history = await conversationService.get(userId, conversationId);
+    const bot = history?.messages.find((m) => m.id === `${turn._id}:bot`) as
+      | {
+          turnStatus?: string;
+          terminalReason?: string;
+          reply?: { blocks: Array<{ id: string }> };
+          activities?: Array<{ title: string }>;
+        }
+      | undefined;
+    expect(bot?.turnStatus).toBe("failed");
+    expect(bot?.terminalReason).toBe("unknown_error");
+    expect(bot?.reply?.blocks).toHaveLength(1);
+    expect(bot?.activities?.[0]?.title).toBe("Created: Prep");
+  });
 });

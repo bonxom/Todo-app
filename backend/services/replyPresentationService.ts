@@ -1,4 +1,5 @@
 import { workspaceUiService } from "./A2UI/workspaceUiService.js";
+import { sanitizeTerminalReason } from "../utils/conversationView.js";
 import { UI_WORKSPACE_CATALOG_ID } from "../validations/A2UI/workspaceUiValidation.js";
 import { createHash } from "node:crypto";
 import { isTaskProposalsEnabled } from "../config/A2UI/a2ui.js";
@@ -382,9 +383,10 @@ export function terminalReplyNotification(
   resultRef: TerminalResultRef;
 } {
   const summary = concatenateReplyFallbackText(reply, 2048);
+  const safeReason = sanitizeTerminalReason(turn.terminalReason);
   return {
     status: turn.status,
-    ...(turn.terminalReason ? { terminalReason: turn.terminalReason } : {}),
+    ...(safeReason ? { terminalReason: safeReason } : {}),
     result: {
       turnId: turn._id,
       conversationId: turn.conversationId,
@@ -393,7 +395,7 @@ export function terminalReplyNotification(
       mode: turn.mode ?? "auto",
       data: summary,
       response: summary,
-      ...(turn.terminalReason ? { terminalReason: turn.terminalReason } : {}),
+      ...(safeReason ? { terminalReason: safeReason } : {}),
     },
     resultRef: {
       turnId: turn._id,

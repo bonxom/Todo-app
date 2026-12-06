@@ -32,6 +32,7 @@ import SuggestedReplies from "./SuggestedReplies";
 import { SkillReadBadge } from "@/features/agent/skills/SkillReadBadge";
 import { ChatRunStatus } from "./ChatRunStatus";
 import AgentProcessPanel from "./AgentProcessPanel";
+import { isIncompleteTurnStatus } from "./toolProcessText";
 import {
   hasEditableOrProposalUi,
   parseSuggestedReplies,
@@ -58,6 +59,7 @@ const ChatMessageItem = memo(function ChatMessageItem({
   conversationId,
   setProposalDirty,
   onRetryReply,
+  onReload,
   disabled,
   wideTranscript,
   isStreamingMessage = false,
@@ -113,6 +115,7 @@ const ChatMessageItem = memo(function ChatMessageItem({
       isLive={isStreamingMessage}
       hasResponseText={Boolean(message.text?.trim() || companionText)}
       compact={!wideTranscript}
+      turnStatus={message.turnStatus}
     />
   );
   const skillsRead = !isUser && message.skillsRead?.length > 0 && (
@@ -208,7 +211,9 @@ const ChatMessageItem = memo(function ChatMessageItem({
                   turnId={message.turnId}
                   conversationId={conversationId}
                   disabled={Boolean(
-                    disabled || message.turnStatus || isStreamingMessage,
+                    disabled ||
+                    isIncompleteTurnStatus(message.turnStatus) ||
+                    isStreamingMessage,
                   )}
                   onDirtyChange={setProposalDirty}
                   uiActionOutcomes={message.uiActionOutcomes}
@@ -246,7 +251,9 @@ const ChatMessageItem = memo(function ChatMessageItem({
                     : undefined
                 }
                 onDirtyChange={setProposalDirty}
-                disabled={Boolean(disabled || message.turnStatus)}
+                disabled={Boolean(
+                  disabled || isIncompleteTurnStatus(message.turnStatus),
+                )}
               />
             ) : message.proposal ? (
               <TaskProposalMessage
@@ -296,8 +303,22 @@ const ChatMessageItem = memo(function ChatMessageItem({
           </div>
         )}
         {skillsRead}
-        {message.turnStatus && (
-          <ChatRunStatus run={null} status={message.turnStatus} />
+        {isIncompleteTurnStatus(message.turnStatus) && (
+          <ChatRunStatus
+            run={null}
+            status={message.turnStatus}
+            terminalReason={message.terminalReason}
+            hasRetainedContent={Boolean(hasVisibleBody)}
+            hasRetainedUiLock={Boolean(
+              hasA2ui ||
+              message.reply?.blocks?.some((block) => block.kind === "ui"),
+            )}
+            activities={message.activities}
+            toolProgress={message.toolProgress}
+            replyLoadFailed={message.replyLoadFailed}
+            onRetryReply={onRetryReply}
+            onReload={onReload}
+          />
         )}
         <AttachmentList
           conversationId={conversationId}
@@ -309,7 +330,7 @@ const ChatMessageItem = memo(function ChatMessageItem({
         <div
           className={
             openReply
-              ? "col-span-2 row-start-3 min-w-0 sm:col-span-1 sm:col-start-2"
+              ? "col-span-2 row-start-3 min-w-0 sm:col-span-1 sm:col-start-2 sm:max-w-[min(100%,88ch)]"
               : "basis-full min-w-0 pl-9"
           }
         >
@@ -546,7 +567,7 @@ const ChatField = ({
     chat?.capabilities?.suggestedReplies &&
     tailMessage &&
     tailMessage.sender === "bot" &&
-    !tailMessage.turnStatus &&
+    !isIncompleteTurnStatus(tailMessage.turnStatus) &&
     !activeRun &&
     !chat?.isStreaming &&
     !isTyping &&
@@ -1043,6 +1064,7 @@ const ChatField = ({
               conversationId={chat?.conversationId}
               setProposalDirty={chat?.setProposalDirty}
               onRetryReply={chat?.runStream?.retryReplyHydration}
+              onReload={chat?.reload}
               disabled={Boolean(chat?.loading || chat?.sending)}
               wideTranscript={wideTranscript}
               isStreamingMessage={Boolean(

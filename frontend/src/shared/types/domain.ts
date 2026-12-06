@@ -257,13 +257,19 @@ export interface ChatResponse extends ApiEnvelope<string> {
   uiActionOutcomes?: UiActionOutcome[];
   reply?: PublicReply;
   resultRef?: TerminalResultRef;
-  suggestedReplies?: SuggestedReplies;
+  turnStatus?:
+    "completed" | "failed" | "cancelled" | "timed_out" | "interrupted";
+  terminalReason?: string;
   activities?: AgentActivity[];
+  suggestedReplies?: SuggestedReplies;
 }
 
 export interface ConversationMessage {
   turnId?: string;
-  turnStatus?: "failed" | "cancelled" | "timed_out" | "interrupted";
+  turnStatus?:
+    "completed" | "failed" | "cancelled" | "timed_out" | "interrupted";
+  terminalReason?: string;
+  activities?: AgentActivity[];
   toolProgress?: ToolProgress[];
   reasoningBlocks?: ReasoningBlock[];
   skillsRead?: SkillReadRecord[];

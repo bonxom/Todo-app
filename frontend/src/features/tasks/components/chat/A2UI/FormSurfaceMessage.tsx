@@ -186,6 +186,21 @@ function EditableFormSurfaceMessage({
     () => createFormRegistry({ onFieldChange }),
     [onFieldChange],
   );
+  const hasCardRoot = useMemo(() => {
+    const updateMsg = surface.a2ui.messages.find(
+      (m) => m && typeof m === "object" && "updateComponents" in m,
+    ) as
+      | {
+          updateComponents?: {
+            components?: Array<{ id?: string; component?: string }>;
+          };
+        }
+      | undefined;
+    const root = updateMsg?.updateComponents?.components?.find(
+      (c) => c.id === "root",
+    );
+    return root?.component === "Card";
+  }, [surface]);
   const identityKey = `${sessionRevision}:${location.turnId ?? "saved"}:${surface.a2ui.surfaceId}:${surface.a2ui.catalogId}`;
 
   const conflictEntries = Object.entries(forms).filter(
@@ -210,7 +225,12 @@ function EditableFormSurfaceMessage({
   return (
     <div
       ref={containerRef}
-      className="a2ui-form-surface flex min-w-0 flex-col gap-2"
+      data-bounded-card="true"
+      className={`a2ui-form-surface flex min-w-0 flex-col gap-2.5 ${
+        hasCardRoot
+          ? ""
+          : "rounded-[var(--v2-radius-card,var(--radius-xl,12px))] border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] p-3.5 shadow-[var(--v2-shadow-sm,var(--shadow-xs))]"
+      }`.trim()}
     >
       <A2uiHost
         identityKey={identityKey}

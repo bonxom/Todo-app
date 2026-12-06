@@ -118,6 +118,12 @@ test("Ask previews without writes, inline edit and Apply execute once and surviv
   expect(projects.some((p: { name: string }) => p.name === "Ask Website")).toBe(
     false,
   );
+  await expect(preview.getByText("1 / 6")).toBeVisible();
+  await preview.getByRole("button", { name: "List view", exact: true }).click();
+  await expect(preview.getByText("Ask Website", { exact: true })).toBeVisible();
+  await preview
+    .getByRole("button", { name: "Slide view", exact: true })
+    .click();
   await preview
     .getByLabel("Name: project", { exact: true })
     .fill("Reviewed Website");
