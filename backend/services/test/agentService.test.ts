@@ -742,4 +742,28 @@ describe("Automatic task proposal selection", () => {
     ).resolves.toBe("Done");
     expect(create).toHaveBeenCalledOnce();
   });
+
+  it("omits reasoning_effort when AI_REASONING_EFFORT is unset and forwards it when set", async () => {
+    vi.stubEnv("AI_REASONING_EFFORT", "");
+    completionCreate.mockResolvedValueOnce(done);
+    await expect(
+      agentService.chatWithMcp("Hello", askContext, { mode: "auto" }),
+    ).resolves.toBe("Done");
+    expect(completionCreate).toHaveBeenCalledTimes(1);
+    expect(completionCreate.mock.calls[0][0]).not.toHaveProperty(
+      "reasoning_effort",
+    );
+
+    completionCreate.mockReset();
+    vi.stubEnv("AI_REASONING_EFFORT", "none");
+    completionCreate.mockResolvedValueOnce(done);
+    await expect(
+      agentService.chatWithMcp("Hello", askContext, { mode: "auto" }),
+    ).resolves.toBe("Done");
+    expect(completionCreate).toHaveBeenCalledTimes(1);
+    expect(completionCreate.mock.calls[0][0]).toHaveProperty(
+      "reasoning_effort",
+      "none",
+    );
+  });
 });

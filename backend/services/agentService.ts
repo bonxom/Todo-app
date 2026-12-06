@@ -100,6 +100,7 @@ import type { AgentMemory, AgentInteraction } from "../types/IAgent.js";
 import { getAiClient } from "../libs/aiClient.js";
 import { callAiProvider } from "../libs/aiProvider.js";
 import { getAiModel } from "../config/env.js";
+import { getAiReasoningEffort } from "../config/aiReasoning.js";
 import { AppError } from "../error/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
 import { TASK_PROPOSAL_ERROR } from "../error/definitions/A2UI/taskProposalErrors.js";
@@ -358,6 +359,7 @@ export const agentService = {
       const ai = getAiClient();
       const model = getAiModel();
       if (!model) throw new AppError(AI_ERROR.CONFIG_MISSING);
+      const reasoningEffort = getAiReasoningEffort();
       const personalSnapshot =
         memory.personalSnapshot ??
         (await personalSkillService.getEnabledSnapshot(
@@ -2072,6 +2074,13 @@ ${webSearchInstruction}`,
               )
           : [];
         const allowEmptyAfterSuggest = priorSuggestionAnswers.length > 0;
+        const completionParams = {
+          model,
+          messages: payloadMessages,
+          tools,
+          tool_choice: (finalOnly ? "none" : "auto") as "none" | "auto",
+          ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
+        };
         let roundEmittedText = false;
         let message: ReturnType<typeof validateAgentResponse>;
         if (memory.stream) {
@@ -2084,10 +2093,7 @@ ${webSearchInstruction}`,
                 ) => Promise<AsyncIterable<ChatCompletionChunk>>
               )(
                 {
-                  model,
-                  messages: payloadMessages,
-                  tools,
-                  tool_choice: finalOnly ? "none" : "auto",
+                  ...completionParams,
                   stream: true,
                 },
                 { timeout, maxRetries: 0, signal: memory.stream!.signal },
@@ -2192,15 +2198,10 @@ ${webSearchInstruction}`,
           );
         } else {
           const response = await callAiProvider(() =>
-            ai.chat.completions.create(
-              {
-                model,
-                messages: payloadMessages,
-                tools,
-                tool_choice: finalOnly ? "none" : "auto",
-              },
-              { timeout, maxRetries: 0 },
-            ),
+            ai.chat.completions.create(completionParams, {
+              timeout,
+              maxRetries: 0,
+            }),
           );
           stage = "provider_response";
           message = validateAgentResponse(
