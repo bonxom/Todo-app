@@ -27,7 +27,7 @@
 
 - **E1 (Turn Outcome UX):** Safe `turnStatus` / `terminalReason` / `activities` projection without leaking internal details, UI status surface (`ChatRunStatus`), and Playwright failed-turn verification (`agent-process-and-bubble-stop.spec.ts`).
 - **E2 (Suggestion Quality & Latency):** Tightened `backend/skills/content/conversation/SKILL.md` (`9,640` chars) and `suggestRepliesTool` parameter guidance (`agentSuggestedReplyService.ts`) to keep suggestions direct, intent-driven, matching user language, free of persona roleplay, and free of meta-outros. Fixed false-positive glued-delta detection for JS spread expressions (`...Foo`) in the evaluation runner.
-- **E3 (Visual Consistency & `04adc1f` Preservation):** Preserved `InteractionCard`, `TaskProposalSlideCard`, Workspace Slide/List view toggle, and `.a2ui-glass-shell`; verified Ask-mode inline edits write `0` times before clicking Apply (`agent-suggested-replies-live.spec.ts`) and Slide/List toggle in `workspace-actions-live.spec.ts`.
+- **E3 (Visual Consistency & `04adc1f` Preservation):** Preserved `InteractionCard`, `TaskProposalSlideCard`, Workspace Slide/List view toggle, and `.a2ui-glass-shell`; verified Ask-mode inline edits write `0` times before clicking Apply (`agent-suggested-replies-live.spec.ts`) and Slide/List toggle in `workspace-actions-live.spec.ts`. Aligned `SuggestedReplies.tsx` bubbles with Orbit Liquid Glass (`.task-proposal-glass-btn`, `--v2-glass-fill`/`--v2-shell-fill`/`--v2-glass-border`, `backdrop-blur-[14px]`, `rounded-[22px]`, `ArrowUpRight` cue, `prefers-reduced-transparency` / `prefers-reduced-motion`, V1 dark-safe fallbacks) and constrained `ChatField.jsx` `openReply` suggestion wrappers to `sm:max-w-[min(100%,88ch)]` (commit `5255940`).
 - **E4 (Semantic Domain Palette Alignment):** Optional `semantic` on `Stat` and `ChartSeriesSpec`, plus optional `rowSemanticKey` on `Chart` (`"total" | "pending" | "in-progress" | "completed" | "given-up"`), covered by `ui-composition.spec.ts` and real-provider case `E4-semantic-summary`.
 - **E5 (Mermaid Diagrams & Portal Accessibility):** `MermaidDiagram.jsx` fit/expand modal via `createPortal(..., document.body)` with `trapDialogTab` and `handlePortalKeyDown` calling `e.stopPropagation()` so `Escape` closes the expanded diagram rather than bubbling to `SmallChat` and closing the assistant drawer.
 - **E6 (Contextual Task Rows & Form Framing):** Fixed React hook ordering in `InteractiveSurfaceMessage.tsx` (`isTaskRow = useMemo(...)` prior to early return) and updated `frontend/src/styles/index.css` to use descendant selectors (`.a2ui-task-row-host .a2ui-text`, `.a2ui-task-row-host .a2ui-button-group`) + `whitespace-nowrap` so `@a2ui/react/v0_9` custom-element wrappers (`<a2ui-react-text>`, `<a2ui-react-button>`) keep horizontal single-row layout without single-character wrapping.
@@ -45,12 +45,12 @@
 - `pnpm run format:check`: **Passed** (`All matched files use Prettier code style!`).
 - `pnpm run build` (`tsc --noEmit`): **Passed** (exit code `0`).
 
-### Frontend (`frontend/`)
+### Frontend (`frontend/`, verified after commit `5255940`)
 
 - `pnpm test`: **135 passed (135)** files, **824 passed (824)** tests.
 - `pnpm run lint`: **0 errors**, **2 warnings** (`MermaidDiagram.jsx` `react-refresh/only-export-components` and `react-hooks/exhaustive-deps` ref cleanup warning).
 - `pnpm run format:check`: **Passed** (`All matched files use Prettier code style!`).
-- `pnpm run build` (`pnpm run typecheck && vite build`): **Passed** (`tsc -b` + Vite bundle built in `13.30s`).
+- `pnpm run build` (`pnpm run typecheck && vite build`): **Passed** (`tsc -b` + Vite bundle built in `13.83s`).
 
 ## 5. Playwright Browser & Visual Verification
 
@@ -66,7 +66,7 @@
 | **Batch D5** | `progressive` P3 setup → `SIGKILL` → resume → verify                                 | **`1 setup + 1 verify passed`**                                                                                                           | Live process interruption recovery verified.                                                                                                                                                                                                                                                                                                                                                                                   |
 | **Batch D6** | `progressive` P9 flags-off (`BLOCK=false, PROGRESSIVE=false, SURFACE_UPDATES=false`) | **`1 passed`**                                                                                                                            | Clean degradation with progressive flags disabled.                                                                                                                                                                                                                                                                                                                                                                             |
 
-Visual PNG screenshots inspected across `1440px` desktop and `390px` mobile (light & dark themes) confirmed E1 failed-turn outcome rendering, E4 semantic colors, E5 Mermaid fit/expanded Escape behavior, and E6 single-row contextual task action alignment without vertical text wrapping.
+Visual PNG screenshots inspected across `1440px` desktop and `390px` mobile (light & dark themes) confirmed E1 failed-turn outcome rendering, E4 semantic colors, E5 Mermaid fit/expanded Escape behavior, E6 single-row contextual task action alignment without vertical text wrapping, and (post-`5255940`, `agent-suggested-replies-live.spec.ts` `5 passed, 1 skipped`) Liquid Glass `SuggestedReplies` rendering across V2 Light `1440px`, V2 Dark `390px`, V2 Dashboard Drawer Dark `1440px`, and V1 Popup Light `1440px`.
 
 ## 6. Unified Real-Provider Evaluation (`44` Cases × `3` Repeats = `132` Runs)
 
