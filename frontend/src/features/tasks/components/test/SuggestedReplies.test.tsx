@@ -32,6 +32,12 @@ describe("SuggestedReplies component", () => {
 
     expect(first).toHaveAttribute("type", "button");
     expect(second).toHaveAttribute("type", "button");
+    expect(first).toHaveClass(
+      "task-proposal-glass-btn",
+      "backdrop-blur-[14px]",
+      "min-h-[44px]",
+    );
+    expect(first.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
 
     await user.click(first);
     expect(onSelect).toHaveBeenCalledTimes(1);

@@ -330,7 +330,7 @@ const ChatMessageItem = memo(function ChatMessageItem({
         <div
           className={
             openReply
-              ? "col-span-2 row-start-3 min-w-0 sm:col-span-1 sm:col-start-2"
+              ? "col-span-2 row-start-3 min-w-0 sm:col-span-1 sm:col-start-2 sm:max-w-[min(100%,88ch)]"
               : "basis-full min-w-0 pl-9"
           }
         >
