@@ -318,6 +318,15 @@ test("completes task via keyboard on interactive Button, refreshes dashboard and
 
   const btn = page.getByRole("button", { name: "Hoàn thành", exact: true });
   await expect(btn).toBeEnabled();
+  await expect(page.locator('[data-task-row="true"]')).toBeVisible();
+  const titleEl = page.locator('[data-task-row="true"] .a2ui-card-title');
+  await expect
+    .poll(async () => (await titleEl.boundingBox())?.width ?? 0)
+    .toBeGreaterThanOrEqual(120);
+  await page.waitForTimeout(250);
+  await page.screenshot({
+    path: test.info().outputPath("a5-e6-task-row-1440.png"),
+  });
   await btn.focus();
   await btn.press("Enter");
 
@@ -391,14 +400,18 @@ test("renders comfortably on 390px narrow mobile viewport without horizontal ove
 
   const btn = page.getByRole("button", { name: "Hoàn thành", exact: true });
   await expect(btn).toBeEnabled();
-  const box = await btn.boundingBox();
-  expect(box).not.toBeNull();
-  expect(box!.height).toBeGreaterThanOrEqual(44);
+  await expect(page.locator('[data-task-row="true"]')).toBeVisible();
+  await expect
+    .poll(async () => (await btn.boundingBox())?.height ?? 0)
+    .toBeGreaterThanOrEqual(44);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
+  await page.screenshot({
+    path: test.info().outputPath("a5-e6-task-row-390.png"),
+  });
 });
 
 test("isolates delayed in-flight action when switching conversations", async ({

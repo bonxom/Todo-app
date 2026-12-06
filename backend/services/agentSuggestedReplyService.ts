@@ -100,7 +100,7 @@ export const suggestRepliesTool: ChatCompletionTool = {
   function: {
     name: "suggest_replies",
     description:
-      "Optional best-effort tool to propose 1 to 4 short follow-up messages written strictly from the user's point of view (what the user might send next), in the user's language. Never use assistant persona ('tại hạ', 'thí chủ'), assistant-to-user questions, generic filler ('Continue', 'Learn more'), or simulated confirmations ('Confirm'). Prioritize the main answer: batch alongside reads or call once before your final answer, never retry after rejection, and omit if no distinct follow-up adds value. Does not mutate data or pause the turn.",
+      "Optional best-effort tool to propose 1 to 4 concise, grammatical follow-up messages written strictly from the user's point of view (what the user might send next), in the user's language. Never repeat, list, or announce these suggestions in your prose answer, never use assistant persona ('tại hạ', 'thí chủ'), assistant-to-user questions, generic filler ('Continue', 'Learn more'), or simulated confirmations ('Confirm'). Batch alongside read tools or call once before your final answer (never emit a duplicate closing outro afterward), never retry after rejection, and omit if no distinct follow-up adds value. Does not mutate data or pause the turn.",
     parameters: {
       type: "object",
       additionalProperties: false,
@@ -120,7 +120,7 @@ export const suggestRepliesTool: ChatCompletionTool = {
                 minLength: 1,
                 maxLength: 200,
                 description:
-                  "Complete visible text (1-200 chars, single line) that will be sent verbatim if the user clicks it.",
+                  "Complete everyday user prompt (1-200 chars, single line) matching the language of the user's latest message, sent verbatim if clicked. Write strictly in ordinary user voice ('mình'/'tôi' or pronoun-free in Vietnamese; 'I'/'me' or imperative in English); never use assistant persona ('tại hạ', 'thí chủ', 'ní hảo').",
               },
             },
             required: ["text"],

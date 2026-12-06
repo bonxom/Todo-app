@@ -159,3 +159,71 @@ test("falls back to legacy TaskProposalForm when composed proposal surface is in
   await expect(page.getByText("Monday: Reading (2h)")).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
 });
+
+test("aligns semantic Stat and Chart colors and renders fitted, theme-aware, expandable Mermaid diagrams on desktop and mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await setupUiCompositionMocks(page, { mode: "semantic-mermaid" });
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Open assistant" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Execution workflow" }),
+  ).toBeVisible();
+
+  const statCompletedAccent = await page
+    .locator('.a2ui-stat[data-semantic="completed"]')
+    .evaluate((el) =>
+      window.getComputedStyle(el).getPropertyValue("--stat-accent").trim(),
+    );
+  const chartCompletedBg = await page
+    .locator('.a2ui-chart-legendRow[data-semantic="completed"] i')
+    .evaluate((el) => window.getComputedStyle(el).backgroundColor);
+  expect(statCompletedAccent).not.toBe("");
+  expect(chartCompletedBg).not.toBe("");
+
+  const diagramCanvas = page.locator(".chat-diagram-canvas svg").first();
+  await expect(diagramCanvas).toBeVisible({ timeout: 15000 });
+  const canvasBox = await page
+    .locator(".chat-diagram-canvas")
+    .first()
+    .boundingBox();
+  expect(canvasBox).not.toBeNull();
+  expect(canvasBox!.width).toBeGreaterThan(80);
+  expect(canvasBox!.height).toBeGreaterThan(40);
+  expect(canvasBox!.height).toBeLessThanOrEqual(426);
+
+  await page.screenshot({
+    path: test.info().outputPath("a5-e4-e5-semantic-mermaid-light-1440.png"),
+  });
+
+  const expandBtn = page
+    .getByRole("button", { name: "Expand diagram" })
+    .first();
+  await expect(expandBtn).toBeVisible();
+  await expandBtn.click();
+
+  const dialog = page.getByRole("dialog", { name: "Expanded diagram viewer" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("svg").first()).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => {
+    document.documentElement.setAttribute("data-theme", "dark");
+    document.documentElement.classList.add("dark");
+  });
+  await expect(dialog.locator("svg").first()).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath("a5-e4-e5-mermaid-expanded-dark-390.png"),
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+    ),
+  ).toBe(true);
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(expandBtn).toBeFocused();
+});

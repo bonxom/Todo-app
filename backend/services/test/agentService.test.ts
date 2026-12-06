@@ -701,6 +701,10 @@ describe("Automatic task proposal selection", () => {
     expect(baseline?.text).toContain("Plan four weeks of React study.");
     expect(baseline?.text).toContain("Explain how cache invalidation works");
     expect(baseline?.text).toContain("Preview the deadline changes");
+    expect(baseline?.text).toContain("Xem task slide v2");
+    expect(baseline?.text).toContain("Lên lịch gym tuần sau");
+    expect(baseline?.text).toContain("Dời buổi gym sang ngày mai");
+    expect(baseline?.text.length ?? 0).toBeLessThanOrEqual(10_000);
     const exposedToolNames = payload.tools.map(
       (t: { function: { name: string } }) => t.function.name,
     );

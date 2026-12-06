@@ -11,6 +11,7 @@ import type { AgentInteraction } from "../types/IAgent.js";
 import type { ChatEventInput, TurnSnapshot } from "../types/IChatStream.js";
 import { AppError } from "../error/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
+import { terminalReasonFromError } from "../utils/conversationView.js";
 
 export type TurnExecution = {
   signal: AbortSignal;
@@ -120,9 +121,7 @@ export const chatRunService = {
             ? "process_shutdown"
             : isAbort
               ? "user_cancelled"
-              : err instanceof Error
-                ? err.message
-                : "unknown_error";
+              : terminalReasonFromError(err);
 
         const live = chatStreamBus.getLiveSnapshot(turn._id);
         const finalResponse =

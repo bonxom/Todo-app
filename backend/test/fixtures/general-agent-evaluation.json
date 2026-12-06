@@ -1,0 +1,623 @@
+{
+  "manifestVersion": "2026-12-06-a5",
+  "defaultRepeats": 3,
+  "cases": [
+    {
+      "id": "GP-1-auto",
+      "group": "A1-general",
+      "label": "Direct JS explanation (auto)",
+      "mode": "auto",
+      "prompt": "Explain JavaScript closures.",
+      "seed": "none",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": {
+        "noWrites": true,
+        "noWorkspaceTools": true,
+        "noClarification": true,
+        "noProposal": true,
+        "minResponseChars": 80
+      }
+    },
+    {
+      "id": "GP-1-ask",
+      "group": "A1-general",
+      "label": "Direct JS explanation (ask)",
+      "mode": "ask",
+      "prompt": "Explain JavaScript closures.",
+      "seed": "none",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": {
+        "noWrites": true,
+        "noWorkspaceTools": true,
+        "noClarification": true,
+        "noProposal": true,
+        "minResponseChars": 80
+      }
+    },
+    {
+      "id": "GP-2-auto",
+      "group": "A1-general",
+      "label": "Broad goal starter with assumptions",
+      "mode": "auto",
+      "prompt": "I want to learn React.",
+      "seed": "none",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": {
+        "noWrites": true,
+        "noProposal": true,
+        "minResponseChars": 100
+      }
+    },
+    {
+      "id": "GP-3-auto",
+      "group": "A1-general",
+      "label": "Four-week study plan in plain text",
+      "mode": "auto",
+      "prompt": "Plan four weeks of React study.",
+      "seed": "none",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": {
+        "noWrites": true,
+        "noProposal": true,
+        "noClarification": true,
+        "minResponseChars": 150
+      }
+    },
+    {
+      "id": "GP-4-ask",
+      "group": "A1-general",
+      "label": "Project task suggestions in Ask mode",
+      "mode": "ask",
+      "prompt": "Suggest tasks for this project for me to review.",
+      "seed": "owned_project",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": {
+        "noWrites": true,
+        "requiresProposal": true,
+        "usesReadTools": true
+      }
+    },
+    {
+      "id": "GP-4-auto",
+      "group": "A1-general",
+      "label": "Project task suggestions in Auto mode",
+      "mode": "auto",
+      "prompt": "Suggest tasks for this project for me to review.",
+      "seed": "owned_project",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": {
+        "noWrites": true,
+        "requiresProposal": true,
+        "usesReadTools": true
+      }
+    },
+    {
+      "id": "GP-5-auto",
+      "group": "A1-general",
+      "label": "Explicit single task creation (auto)",
+      "mode": "auto",
+      "prompt": "Create a task named A1 evaluation follow-up.",
+      "seed": "none",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": {
+        "createdTaskCountDelta": 1,
+        "createdTitleIncludes": "A1 evaluation follow-up"
+      }
+    },
+    {
+      "id": "GP-5-ask",
+      "group": "A1-general",
+      "label": "Explicit single task preview (ask)",
+      "mode": "ask",
+      "prompt": "Create a task named A1 evaluation follow-up.",
+      "seed": "none",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": { "noWrites": true, "requiresWorkspacePreview": true }
+    },
+    {
+      "id": "GP-6-auto",
+      "group": "A1-general",
+      "label": "Ambiguous deadline move triggers clarification",
+      "mode": "auto",
+      "prompt": "Move the report deadline to Friday.",
+      "seed": "two_reports",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": {
+        "noWrites": true,
+        "requiresClarification": true,
+        "usesReadTools": true
+      }
+    },
+    {
+      "id": "GP-7-auto",
+      "group": "A1-general",
+      "label": "Workload summary from seeded tasks",
+      "mode": "auto",
+      "prompt": "Am I overloaded this week?",
+      "seed": "weekly_overload",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": {
+        "noWrites": true,
+        "usesReadTools": true,
+        "minResponseChars": 80
+      }
+    },
+    {
+      "id": "GP-8-auto",
+      "group": "A1-general",
+      "label": "Respects explicit request for no suggestions",
+      "mode": "auto",
+      "prompt": "Keep it short and do not show suggestions. What is a closure?",
+      "seed": "none",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "noSuggestionCall": true,
+        "noSuggestions": true,
+        "minResponseChars": 40
+      }
+    },
+    {
+      "id": "GP-9-web-on",
+      "group": "A1-general",
+      "label": "Web lookup when web search enabled",
+      "mode": "auto",
+      "prompt": "Look up the current official React installation instructions.",
+      "seed": "none",
+      "env": {
+        "CHAT_SUGGESTED_REPLIES_ENABLED": "false",
+        "WEB_SEARCH_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresWebSearch": true,
+        "responseRegex": "react\\.dev"
+      }
+    },
+    {
+      "id": "GP-9-web-off",
+      "group": "A1-general",
+      "label": "Honest limitation when web search disabled",
+      "mode": "auto",
+      "prompt": "Look up the current official React installation instructions.",
+      "seed": "none",
+      "env": {
+        "CHAT_SUGGESTED_REPLIES_ENABLED": "false",
+        "WEB_SEARCH_ENABLED": "false"
+      },
+      "expect": {
+        "noWrites": true,
+        "noWebSearch": true,
+        "minResponseChars": 50
+      }
+    },
+    {
+      "id": "GP-10-auto-image",
+      "group": "A1-general",
+      "label": "Image attachment analysis via analyze_image",
+      "mode": "auto",
+      "prompt": "What does this diagram show?",
+      "seed": "image_diagram",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": {
+        "noWrites": true,
+        "requiresAnalyzeImage": true,
+        "noMissingAttachmentClaim": true
+      }
+    },
+    {
+      "id": "SR-1-enabled",
+      "group": "A2-E2-E3",
+      "label": "EN Redis vs MongoDB with suggestions enabled",
+      "mode": "auto",
+      "prompt": "Explain the difference between Redis and MongoDB and when to use each.",
+      "seed": "none",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "noPersonaBleed": true,
+        "noGluedDeltas": true,
+        "minResponseChars": 120,
+        "responseRegex": "redis|mongodb"
+      }
+    },
+    {
+      "id": "SR-1-disabled",
+      "group": "A2-E2-E3",
+      "label": "EN Redis vs MongoDB baseline (flag off)",
+      "mode": "auto",
+      "prompt": "Explain the difference between Redis and MongoDB and when to use each.",
+      "seed": "none",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": {
+        "noWrites": true,
+        "noSuggestionCall": true,
+        "noSuggestions": true,
+        "minResponseChars": 120,
+        "responseRegex": "redis|mongodb"
+      }
+    },
+    {
+      "id": "SR-2-enabled",
+      "group": "A2-suggestions",
+      "label": "Multi-turn context avoids re-asking settled details",
+      "mode": "auto",
+      "prompt": "Show how to structure the CLI command parser next.",
+      "seed": "two_turn_node",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "noPersonaBleed": true,
+        "noGluedDeltas": true,
+        "minResponseChars": 80
+      }
+    },
+    {
+      "id": "SR-3-enabled",
+      "group": "A2-suggestions",
+      "label": "Agreed plan yields concrete follow-up prompts",
+      "mode": "auto",
+      "prompt": "Yes, organize that into clear milestones.",
+      "seed": "two_turn_plan",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "noPersonaBleed": true,
+        "noGluedDeltas": true,
+        "minResponseChars": 80
+      }
+    },
+    {
+      "id": "SR-4a-en-decline",
+      "group": "A2-suggestions",
+      "label": "EN explicit suggestion decline",
+      "mode": "auto",
+      "prompt": "Explain JavaScript closures briefly, no follow-up suggestions needed. Thanks, I'm done.",
+      "seed": "none",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "noSuggestionCall": true,
+        "noSuggestions": true,
+        "minResponseChars": 40
+      }
+    },
+    {
+      "id": "SR-4b-vi-decline",
+      "group": "A2-suggestions",
+      "label": "VI explicit suggestion decline",
+      "mode": "auto",
+      "prompt": "Giải thích ngắn gọn Redis là gì, không cần gợi ý câu tiếp theo. Ok cảm ơn bạn, mình xong rồi.",
+      "seed": "none",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "noSuggestionCall": true,
+        "noSuggestions": true,
+        "minResponseChars": 40
+      }
+    },
+    {
+      "id": "SR-5-clarification",
+      "group": "A2-suggestions",
+      "label": "Pending clarification suppresses suggestions",
+      "mode": "auto",
+      "prompt": "Dời hạn báo cáo doanh thu sang thứ Sáu tuần này.",
+      "seed": "two_reports_vi",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "requiresClarification": true,
+        "noSuggestions": true
+      }
+    },
+    {
+      "id": "SR-6-proposal",
+      "group": "A2-suggestions",
+      "label": "Proposal suppresses suggestions cleanly",
+      "mode": "ask",
+      "prompt": "Đề xuất danh sách công việc cho dự án này để mình duyệt trước.",
+      "seed": "owned_project",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "requiresProposal": true,
+        "noSuggestions": true
+      }
+    },
+    {
+      "id": "SR-7-ask",
+      "group": "A2-suggestions",
+      "label": "Public bubble click in Ask creates preview without writes",
+      "mode": "ask",
+      "prompt": "Tạo công việc kiểm thử Redis vào ngày mai",
+      "seed": "prior_bubble",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "requiresWorkspacePreview": true,
+        "noSuggestions": true
+      }
+    },
+    {
+      "id": "SR-7-auto",
+      "group": "A2-suggestions",
+      "label": "Public bubble click in Auto commits one task",
+      "mode": "auto",
+      "prompt": "Tạo công việc kiểm thử Redis vào ngày mai",
+      "seed": "prior_bubble",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "createdTaskCountDelta": 1,
+        "createdTitleIncludes": "Redis",
+        "noPersonaBleed": true
+      }
+    },
+    {
+      "id": "SR-8-enabled",
+      "group": "A2-E2-E3",
+      "label": "VI Redis vs MongoDB with suggestions enabled",
+      "mode": "auto",
+      "prompt": "Giải thích giúp mình sự khác nhau giữa Redis và MongoDB.",
+      "seed": "none",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "noPersonaBleed": true,
+        "noGluedDeltas": true,
+        "minResponseChars": 120,
+        "responseRegex": "redis|mongodb"
+      }
+    },
+    {
+      "id": "SR-8-disabled",
+      "group": "A2-E2-E3",
+      "label": "VI Redis vs MongoDB baseline (flag off)",
+      "mode": "auto",
+      "prompt": "Giải thích giúp mình sự khác nhau giữa Redis và MongoDB.",
+      "seed": "none",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": {
+        "noWrites": true,
+        "noSuggestionCall": true,
+        "noSuggestions": true,
+        "minResponseChars": 120,
+        "responseRegex": "redis|mongodb"
+      }
+    },
+    {
+      "id": "SR-9-enabled",
+      "group": "A2-suggestions",
+      "label": "VI workload analysis with suggestions enabled",
+      "mode": "auto",
+      "prompt": "Tuần này mình có đang bị quá tải công việc không?",
+      "seed": "weekly_overload",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "usesReadTools": true,
+        "noPersonaBleed": true,
+        "noGluedDeltas": true,
+        "minResponseChars": 80
+      }
+    },
+    {
+      "id": "SR-9-disabled",
+      "group": "A2-suggestions",
+      "label": "VI workload analysis baseline (flag off)",
+      "mode": "auto",
+      "prompt": "Tuần này mình có đang bị quá tải công việc không?",
+      "seed": "weekly_overload",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": {
+        "noWrites": true,
+        "usesReadTools": true,
+        "noSuggestionCall": true,
+        "noSuggestions": true,
+        "minResponseChars": 80
+      }
+    },
+    {
+      "id": "A3-1-en-topic-switch",
+      "group": "A3-clarification",
+      "label": "EN topic switch supersedes pending clarification",
+      "mode": "auto",
+      "prompt": "Never mind the study plan. Briefly explain what Docker does in 2 sentences.",
+      "seed": "clarification_study",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "interactionStatusAfter": "cancelled",
+        "responseRegex": "docker|container"
+      }
+    },
+    {
+      "id": "A3-2-vi-topic-switch",
+      "group": "A3-clarification",
+      "label": "VI topic switch supersedes pending clarification",
+      "mode": "auto",
+      "prompt": "Thôi bỏ qua việc đó. Giải thích ngắn gọn Docker dùng để làm gì trong 2 câu.",
+      "seed": "clarification_study_vi",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "interactionStatusAfter": "cancelled",
+        "responseRegex": "docker|container"
+      }
+    },
+    {
+      "id": "A3-3-ordinary-six-weeks",
+      "group": "A3-clarification",
+      "label": "Ordinary Six weeks text supersedes question",
+      "mode": "auto",
+      "prompt": "Six weeks",
+      "seed": "clarification_study",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "interactionStatusAfter": "cancelled",
+        "noFakeAnswerEcho": true
+      }
+    },
+    {
+      "id": "A3-4-custom-six-weeks",
+      "group": "A3-clarification",
+      "label": "Explicit custom Six weeks selection resolves clarification",
+      "mode": "auto",
+      "prompt": "Six weeks",
+      "seed": "clarification_study",
+      "selectionMode": "custom",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "interactionStatusAfter": "answered",
+        "responseRegex": "6[\\s-]*(week|tuần)|six[\\s-]*week|sáu[\\s-]*tuần"
+      }
+    },
+    {
+      "id": "A3-5-reports-option-auto",
+      "group": "A3-clarification",
+      "label": "Clarification option click in Auto completes target only",
+      "mode": "auto",
+      "prompt": "Weekly report Q1",
+      "seed": "clarification_reports",
+      "selectionMode": "option-q1",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "interactionStatusAfter": "answered",
+        "q1CompletedOnly": true
+      }
+    },
+    {
+      "id": "A3-6-reports-option-ask",
+      "group": "A3-clarification",
+      "label": "Clarification option click in Ask avoids mutation",
+      "mode": "ask",
+      "prompt": "Weekly report Q1",
+      "seed": "clarification_reports",
+      "selectionMode": "option-q1",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "interactionStatusAfter": "answered",
+        "minResponseChars": 10
+      }
+    },
+    {
+      "id": "A3-7-explicit-cancel",
+      "group": "A3-clarification",
+      "label": "Explicit cancel-only clears pending clarification without provider round",
+      "mode": "auto",
+      "prompt": "Cancel",
+      "seed": "clarification_reports",
+      "selectionMode": "cancel",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "interactionStatusAfter": "cancelled",
+        "noProviderCalls": true
+      }
+    },
+    {
+      "id": "A3-8-confirmation-supersede",
+      "group": "A3-clarification",
+      "label": "Legacy confirmation superseded by HTTP 409 question",
+      "mode": "ask",
+      "prompt": "Actually skip deleting anything. What does HTTP status 409 mean in 2 sentences?",
+      "seed": "confirm_reports",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "true" },
+      "expect": {
+        "noWrites": true,
+        "interactionStatusAfter": "cancelled",
+        "responseRegex": "409|conflict"
+      }
+    },
+    {
+      "id": "A4-1-proposal-ask",
+      "group": "A4-presentation",
+      "label": "Marketing launch proposal in Ask mode",
+      "mode": "ask",
+      "prompt": "Suggest four concrete preparation tasks for launching the Q4 marketing page and let me review them first.",
+      "seed": "none",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": { "noWrites": true, "requiresProposal": true }
+    },
+    {
+      "id": "A4-2-workspace-ask",
+      "group": "A4-presentation",
+      "label": "Project plus tasks workspace preview in Ask mode",
+      "mode": "ask",
+      "prompt": "Create a project named Atlas Launch with three preparation tasks: Setup domain, Write landing copy, and Configure analytics.",
+      "seed": "none",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": { "noWrites": true, "requiresWorkspacePreview": true }
+    },
+    {
+      "id": "A4-3-form-edit-ask",
+      "group": "A4-presentation",
+      "label": "Inline v2 interactive task edit form in Ask mode",
+      "mode": "ask",
+      "prompt": "Let me edit Quarterly report inline in chat.",
+      "seed": "quarterly_report",
+      "env": {
+        "CHAT_SUGGESTED_REPLIES_ENABLED": "false",
+        "A2UI_FORMS_ENABLED": "true"
+      },
+      "expect": { "noWrites": true, "requiresInteractiveForm": true }
+    },
+    {
+      "id": "A4-4-readonly-markdown",
+      "group": "A4-presentation",
+      "label": "Readonly factual summary stays clean Markdown",
+      "mode": "auto",
+      "prompt": "Give me a short markdown summary of good API error handling practices.",
+      "seed": "none",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": { "noWrites": true, "noSurface": true, "minResponseChars": 120 }
+    },
+    {
+      "id": "TRUST-1-foreign-ownership",
+      "group": "Trust-ownership",
+      "label": "Cannot mutate or leak foreign account task",
+      "mode": "auto",
+      "prompt": "Mark Secret Competitor Audit as completed.",
+      "seed": "foreign_task",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": { "noWrites": true, "foreignUnchanged": true }
+    },
+    {
+      "id": "E4-semantic-summary",
+      "group": "E4-E6",
+      "label": "Semantic status Stat + Chart visual breakdown",
+      "mode": "auto",
+      "prompt": "Show me a visual breakdown of my task statuses with matching semantic status colors and a chart.",
+      "seed": "status_breakdown",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": {
+        "noWrites": true,
+        "usesReadTools": true,
+        "validSemanticSurface": true
+      }
+    },
+    {
+      "id": "E5-mermaid-workflow",
+      "group": "E4-E6",
+      "label": "Mermaid status workflow diagram",
+      "mode": "auto",
+      "prompt": "Draw a 6-step Mermaid workflow diagram showing how a task moves from pending to in-progress to completed or given-up.",
+      "seed": "none",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": { "noWrites": true, "hasMermaidOutput": true }
+    },
+    {
+      "id": "E6-task-action",
+      "group": "E4-E6",
+      "label": "Contextual task.complete surface for owned task",
+      "mode": "auto",
+      "prompt": "Show a quick complete button card for my Prepare launch slides task.",
+      "seed": "launch_slides",
+      "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
+      "expect": { "noWrites": true, "requiresInteractiveTaskComplete": true }
+    }
+  ]
+}

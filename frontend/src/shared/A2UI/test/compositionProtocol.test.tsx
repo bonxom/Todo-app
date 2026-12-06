@@ -532,4 +532,297 @@ describe("compositionProtocol & presentationComponents", () => {
     );
     expect(await screen.findByTestId("fallback")).toBeInTheDocument();
   });
+
+  it("applies identical semantic status colors across Stat, charts, and legends regardless of row order or EN/VI labels", async () => {
+    const makePayload = (
+      rows: Array<Record<string, string | number>>,
+      statLabels: {
+        total: string;
+        completed: string;
+        givenUp: string;
+        inProgress: string;
+      },
+    ) => {
+      const payload = cloneReadonlyPayload();
+      payload.messages[1] = {
+        version: "v0.9",
+        updateComponents: {
+          surfaceId: payload.surfaceId,
+          components: [
+            {
+              id: "root",
+              component: "Column",
+              children: [
+                "statTotal",
+                "statDone",
+                "statGivenUp",
+                "statActive",
+                "statusDonut",
+                "statusBar",
+                "statusLine",
+              ],
+              gap: "md",
+            },
+            {
+              id: "statTotal",
+              component: "Stat",
+              label: statLabels.total,
+              value: 15,
+              semantic: "total",
+              tone: "danger",
+            },
+            {
+              id: "statDone",
+              component: "Stat",
+              label: statLabels.completed,
+              value: 10,
+              semantic: "completed",
+            },
+            {
+              id: "statGivenUp",
+              component: "Stat",
+              label: statLabels.givenUp,
+              value: 4,
+              semantic: "given-up",
+            },
+            {
+              id: "statActive",
+              component: "Stat",
+              label: statLabels.inProgress,
+              value: 1,
+              semantic: "in-progress",
+            },
+            {
+              id: "statusDonut",
+              component: "Chart",
+              chartType: "doughnut",
+              title: "Status breakdown",
+              rows: { path: "/display/statusRows" },
+              labelKey: "label",
+              rowSemanticKey: "role",
+              series: [{ key: "count", label: "Tasks" }],
+            },
+            {
+              id: "statusBar",
+              component: "Chart",
+              chartType: "bar",
+              title: "Status bars",
+              rows: { path: "/display/statusRows" },
+              labelKey: "label",
+              rowSemanticKey: "role",
+              series: [{ key: "count", label: "Tasks" }],
+            },
+            {
+              id: "statusLine",
+              component: "Chart",
+              chartType: "line",
+              title: "Grouped trend",
+              rows: { path: "/display/trendRows" },
+              labelKey: "day",
+              series: [
+                {
+                  key: "givenUp",
+                  label: statLabels.givenUp,
+                  semantic: "given-up",
+                },
+                {
+                  key: "done",
+                  label: statLabels.completed,
+                  semantic: "completed",
+                },
+                {
+                  key: "active",
+                  label: statLabels.inProgress,
+                  semantic: "in-progress",
+                },
+              ],
+            },
+          ],
+        },
+      };
+      payload.messages[2] = {
+        version: "v0.9",
+        updateDataModel: {
+          surfaceId: payload.surfaceId,
+          path: "/",
+          value: {
+            display: {
+              statusRows: rows,
+              trendRows: [{ day: "Mon", done: 10, givenUp: 4, active: 1 }],
+            },
+          },
+        },
+      };
+      return payload;
+    };
+
+    const enPayload = makePayload(
+      [
+        { label: "Completed", role: "completed", count: 10 },
+        { label: "Given up", role: "given-up", count: 4 },
+        { label: "In progress", role: "in-progress", count: 1 },
+      ],
+      {
+        total: "Total",
+        completed: "Completed",
+        givenUp: "Given up",
+        inProgress: "In progress",
+      },
+    );
+
+    const viReorderedPayload = makePayload(
+      [
+        { label: "Đang thực hiện", role: "in-progress", count: 1 },
+        { label: "Đã từ bỏ", role: "given-up", count: 4 },
+        { label: "Hoàn thành", role: "completed", count: 10 },
+      ],
+      {
+        total: "Tổng số",
+        completed: "Hoàn thành",
+        givenUp: "Đã từ bỏ",
+        inProgress: "Đang thực hiện",
+      },
+    );
+
+    const extractColors = (container: HTMLElement) => {
+      const statTotal = container.querySelector(
+        '[data-semantic="total"]',
+      ) as HTMLElement | null;
+      const statDone = container.querySelector(
+        '[data-semantic="completed"]',
+      ) as HTMLElement | null;
+      const statGivenUp = container.querySelector(
+        '[data-semantic="given-up"]',
+      ) as HTMLElement | null;
+      const statActive = container.querySelector(
+        '[data-semantic="in-progress"]',
+      ) as HTMLElement | null;
+      const donutSwatches = Array.from(
+        container.querySelectorAll(".a2ui-chart-legendRow[data-semantic] i"),
+      ).map((el) => ({
+        role: el.parentElement?.getAttribute("data-semantic"),
+        bg: (el as HTMLElement).style.background,
+      }));
+      const barFills = Array.from(
+        container.querySelectorAll(".a2ui-bar-fill[data-semantic]"),
+      ).map((el) => ({
+        role: el.getAttribute("data-semantic"),
+        bg: (el as HTMLElement).style.background,
+      }));
+      const linePills = Array.from(
+        container.querySelectorAll(".a2ui-chart-pill[data-semantic] i"),
+      ).map((el) => ({
+        role: el.parentElement?.getAttribute("data-semantic"),
+        bg: (el as HTMLElement).style.background,
+      }));
+      return {
+        statTotalAccent: statTotal?.style.getPropertyValue("--stat-accent"),
+        statDoneAccent: statDone?.style.getPropertyValue("--stat-accent"),
+        statGivenUpAccent: statGivenUp?.style.getPropertyValue("--stat-accent"),
+        statActiveAccent: statActive?.style.getPropertyValue("--stat-accent"),
+        donutByRole: Object.fromEntries(
+          donutSwatches.map((s) => [s.role, s.bg]),
+        ),
+        barByRole: Object.fromEntries(barFills.map((b) => [b.role, b.bg])),
+        lineByRole: Object.fromEntries(linePills.map((l) => [l.role, l.bg])),
+      };
+    };
+
+    const { container: enContainer, unmount: unmountEn } = render(
+      <A2uiHost
+        payload={enPayload}
+        registry={readonlyRegistry}
+        onAction={vi.fn()}
+        fallback={<div data-testid="fallback">Fallback</div>}
+      />,
+    );
+    await screen.findByText("Status breakdown");
+    const enColors = extractColors(enContainer);
+    unmountEn();
+
+    const { container: viContainer, unmount: unmountVi } = render(
+      <A2uiHost
+        payload={viReorderedPayload}
+        registry={readonlyRegistry}
+        onAction={vi.fn()}
+        fallback={<div data-testid="fallback">Fallback</div>}
+      />,
+    );
+    await screen.findByText("Status breakdown");
+    const viColors = extractColors(viContainer);
+    unmountVi();
+
+    // Same role resolves to same CSS token across Stat, doughnut legend, bar, and line across order/locale
+    expect(enColors.statDoneAccent).toBeTruthy();
+    expect(enColors.statDoneAccent).toBe(viColors.statDoneAccent);
+    expect(enColors.donutByRole["completed"]).toBe(enColors.statDoneAccent);
+    expect(enColors.barByRole["completed"]).toBe(enColors.statDoneAccent);
+    expect(enColors.lineByRole["completed"]).toBe(enColors.statDoneAccent);
+    expect(viColors.donutByRole["completed"]).toBe(enColors.statDoneAccent);
+    expect(viColors.barByRole["completed"]).toBe(enColors.statDoneAccent);
+
+    expect(enColors.statGivenUpAccent).toBe(viColors.statGivenUpAccent);
+    expect(enColors.donutByRole["given-up"]).toBe(enColors.statGivenUpAccent);
+    expect(enColors.barByRole["given-up"]).toBe(enColors.statGivenUpAccent);
+    expect(enColors.lineByRole["given-up"]).toBe(enColors.statGivenUpAccent);
+
+    expect(enColors.statActiveAccent).toBe(viColors.statActiveAccent);
+    expect(enColors.donutByRole["in-progress"]).toBe(enColors.statActiveAccent);
+    expect(enColors.barByRole["in-progress"]).toBe(enColors.statActiveAccent);
+    expect(enColors.lineByRole["in-progress"]).toBe(enColors.statActiveAccent);
+
+    // Distinct status colors (total neutral != completed green != given-up amber != in-progress blue)
+    expect(
+      new Set([
+        enColors.statTotalAccent,
+        enColors.statDoneAccent,
+        enColors.statGivenUpAccent,
+        enColors.statActiveAccent,
+      ]).size,
+    ).toBe(4);
+  });
+
+  it("retains categorical palette for generic unannotated charts and rejects invalid semantic roles", async () => {
+    const payload = cloneReadonlyPayload();
+    payload.messages[1] = {
+      version: "v0.9",
+      updateComponents: {
+        surfaceId: payload.surfaceId,
+        components: [
+          {
+            id: "root",
+            component: "Chart",
+            chartType: "bar",
+            rows: { path: "/display/rows" },
+            labelKey: "label",
+            rowSemanticKey: "role",
+            series: [{ key: "count", label: "Count" }],
+          },
+        ],
+      },
+    };
+    payload.messages[2] = {
+      version: "v0.9",
+      updateDataModel: {
+        surfaceId: payload.surfaceId,
+        path: "/",
+        value: {
+          display: {
+            rows: [{ label: "Done", role: "invalid-role", count: 5 }],
+          },
+        },
+      },
+    };
+
+    expect(() => readonlyRegistry.createProcessor(payload, vi.fn())).toThrow();
+    render(
+      <A2uiHost
+        payload={payload}
+        registry={readonlyRegistry}
+        onAction={vi.fn()}
+        fallback={<div data-testid="fallback">Fallback rendered</div>}
+      />,
+    );
+    expect(await screen.findByTestId("fallback")).toBeInTheDocument();
+  });
 });

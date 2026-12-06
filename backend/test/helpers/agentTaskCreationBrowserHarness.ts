@@ -540,6 +540,9 @@ export async function startBrowserHarness(): Promise<HarnessState> {
       const hasSuggestTool = tools.some(
         (t) => t.function.name === "suggest_replies",
       );
+      const hasEmitBlockTool = tools.some(
+        (t) => t.function.name === "emit_reply_block",
+      );
 
       if (userText === "A2: Explain Redis vs MongoDB") {
         if (!calledTools.includes("suggest_replies") && hasSuggestTool) {
@@ -595,20 +598,31 @@ export async function startBrowserHarness(): Promise<HarnessState> {
       }
 
       if (userText === "A2: Large multi-block reply") {
-        const blockCount = calledTools.filter(
-          (name) => name === "emit_reply_block",
-        ).length;
-        if (blockCount === 0) {
-          return sendToolCall("emit_reply_block", {
-            kind: "text",
-            text: `Section 1: ${"A".repeat(8500)}`,
-          });
-        }
-        if (blockCount === 1) {
-          return sendToolCall("emit_reply_block", {
-            kind: "text",
-            text: `Section 2: ${"B".repeat(8500)}`,
-          });
+        if (hasEmitBlockTool) {
+          const blockCount = calledTools.filter(
+            (name) => name === "emit_reply_block",
+          ).length;
+          if (blockCount === 0) {
+            return sendToolCall("emit_reply_block", {
+              kind: "text",
+              text: `Section 1: ${"A".repeat(8500)}`,
+            });
+          }
+          if (blockCount === 1) {
+            return sendToolCall("emit_reply_block", {
+              kind: "text",
+              text: `Section 2: ${"B".repeat(8500)}`,
+            });
+          }
+          if (!calledTools.includes("suggest_replies") && hasSuggestTool) {
+            return sendToolCall("suggest_replies", {
+              replies: [
+                { text: "Summarize Section 2 in 3 bullets" },
+                { text: "Show key metrics" },
+              ],
+            });
+          }
+          return sendContent("Summary overview complete.");
         }
         if (!calledTools.includes("suggest_replies") && hasSuggestTool) {
           return sendToolCall("suggest_replies", {
@@ -618,7 +632,9 @@ export async function startBrowserHarness(): Promise<HarnessState> {
             ],
           });
         }
-        return sendContent("Summary overview complete.");
+        return sendContent(
+          `Summary overview complete.\n\nSection 1: ${"A".repeat(8500)}\n\nSection 2: ${"B".repeat(8500)}`,
+        );
       }
 
       if (userText === "Summarize Section 2 in 3 bullets") {

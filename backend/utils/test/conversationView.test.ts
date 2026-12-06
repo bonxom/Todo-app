@@ -89,4 +89,53 @@ describe("turnMessages", () => {
       "Mình đã tổng hợp lịch học của bạn bên dưới:",
     );
   });
+
+  it("projects turnStatus completed on completed turns and sanitizes terminalReason on failed turns", () => {
+    const completedMsgs = turnMessages(makeTurn({ status: "completed" }));
+    const completedBot = completedMsgs.find((m) => m.sender === "bot") as
+      { turnStatus?: string; terminalReason?: string } | undefined;
+    expect(completedBot?.turnStatus).toBe("completed");
+    expect(completedBot?.terminalReason).toBeUndefined();
+
+    const failedRawMsgs = turnMessages(
+      makeTurn({
+        status: "failed",
+        terminalReason: "OpenAI 502 raw upstream html body secret=xyz",
+        activities: [
+          {
+            id: "act-1",
+            requestId: "req-1",
+            toolCallId: "tc-1",
+            kind: "task_created",
+            status: "succeeded",
+            title: "Created: Benchmark",
+            resourceType: "task",
+            resourceId: "task-1",
+            occurredAt: "2026-11-21T10:00:00.000Z",
+          },
+        ],
+      }),
+    );
+    const failedBot = failedRawMsgs.find((m) => m.sender === "bot") as
+      | {
+          turnStatus?: string;
+          terminalReason?: string;
+          activities?: Array<{ id: string }>;
+        }
+      | undefined;
+    expect(failedBot?.turnStatus).toBe("failed");
+    expect(failedBot?.terminalReason).toBe("unknown_error");
+    expect(failedBot?.activities).toHaveLength(1);
+
+    const timedOutMsgs = turnMessages(
+      makeTurn({
+        status: "timed_out",
+        terminalReason: "deadline_exceeded",
+      }),
+    );
+    const timedOutBot = timedOutMsgs.find((m) => m.sender === "bot") as
+      { turnStatus?: string; terminalReason?: string } | undefined;
+    expect(timedOutBot?.turnStatus).toBe("timed_out");
+    expect(timedOutBot?.terminalReason).toBe("deadline_exceeded");
+  });
 });

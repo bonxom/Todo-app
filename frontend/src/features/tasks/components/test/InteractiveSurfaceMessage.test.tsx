@@ -120,4 +120,108 @@ describe("InteractiveSurfaceMessage", () => {
       screen.queryByRole("button", { name: "Hoàn thành" }),
     ).not.toBeInTheDocument();
   });
+
+  it("renders supported single task.complete Card/Text/Button surface as a contextual task row without extra reads, keeping multi-action surfaces as cards", async () => {
+    vi.spyOn(taskService, "getTaskById").mockResolvedValue({
+      _id: interactiveFixture.taskId,
+      title: "Chuẩn bị slide demo",
+      status: "in-progress",
+      priority: "Medium",
+      startDate: "2026-04-06T00:00:00.000Z",
+      categoryId: "aaaaaaaaaaaaaaaaaaaaaaaa",
+      projectId: null,
+    });
+    const submitSpy = vi.spyOn(uiActionService, "submit");
+
+    const { container, rerender } = renderWithQuery(
+      <InteractiveSurfaceMessage
+        surface={surface}
+        location={location}
+        bindings={bindings}
+      />,
+    );
+
+    await screen.findByRole("button", { name: "Hoàn thành" });
+    expect(
+      container.querySelector('[data-task-row="true"]'),
+    ).toBeInTheDocument();
+    expect(submitSpy).not.toHaveBeenCalled();
+
+    // Multi-action surface keeps standard card layout (not task-row)
+    const multiSurface = structuredClone(surface);
+    const multiSurfaceId = "22222222-2222-4222-8222-222222222222";
+    multiSurface.a2ui.surfaceId = multiSurfaceId;
+    (
+      multiSurface.a2ui.messages[0] as { createSurface: { surfaceId: string } }
+    ).createSurface.surfaceId = multiSurfaceId;
+    (
+      multiSurface.a2ui.messages[1] as {
+        updateComponents: { surfaceId: string };
+      }
+    ).updateComponents.surfaceId = multiSurfaceId;
+    (
+      multiSurface.a2ui.messages[2] as {
+        updateDataModel: {
+          surfaceId: string;
+          value: { actionState: Record<string, unknown> };
+        };
+      }
+    ).updateDataModel.surfaceId = multiSurfaceId;
+    (
+      multiSurface.a2ui.messages[2] as {
+        updateDataModel: {
+          value: { actionState: Record<string, unknown> };
+        };
+      }
+    ).updateDataModel.value.actionState.secondTask = {
+      status: "loading",
+      disabled: true,
+    };
+    const updateMsg = multiSurface.a2ui.messages[1] as {
+      updateComponents: { components: Array<Record<string, unknown>> };
+    };
+    (updateMsg.updateComponents.components[0]!.children as string[]).push(
+      "secondBtn",
+    );
+    updateMsg.updateComponents.components.push({
+      id: "secondBtn",
+      component: "Button",
+      label: "Second",
+      action: {
+        event: {
+          name: "dispatch",
+          context: { actionId: "44444444-4444-4444-8444-444444444444" },
+        },
+      },
+      actionState: { path: "/actionState/secondTask" },
+    });
+    const multiBindings: UiActionBinding[] = [
+      ...bindings,
+      {
+        id: "44444444-4444-4444-8444-444444444444",
+        key: "secondTask",
+        name: "task.complete",
+        taskId: "0123456789abcdef01234568",
+      },
+    ];
+
+    rerender(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <InteractiveSurfaceMessage
+          surface={multiSurface}
+          location={{ ...location, surfaceId: multiSurfaceId }}
+          bindings={multiBindings}
+        />
+      </QueryClientProvider>,
+    );
+
+    await screen.findByRole("button", { name: "Second" });
+    expect(
+      container.querySelector('[data-task-row="true"]'),
+    ).not.toBeInTheDocument();
+  });
 });

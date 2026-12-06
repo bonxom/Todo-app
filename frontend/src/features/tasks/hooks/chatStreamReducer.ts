@@ -72,6 +72,8 @@ interface ResultEnvelope {
   response?: string;
   data?: string;
   companionText?: string;
+  terminalReason?: string;
+  activities?: ConversationMessage["activities"];
   interaction?: ConversationMessage["interaction"];
   proposal?: ConversationMessage["proposal"];
   a2ui?: ConversationMessage["a2ui"];
@@ -161,11 +163,22 @@ export function projectMessage(
     id: botMessageId,
     turnId: res?.turnId ?? snapshot.turnId,
     sender: "bot",
-    ...(["failed", "cancelled", "timed_out", "interrupted"].includes(
-      snapshot.status,
-    )
+    ...([
+      "completed",
+      "failed",
+      "cancelled",
+      "timed_out",
+      "interrupted",
+    ].includes(snapshot.status)
       ? { turnStatus: snapshot.status as ConversationMessage["turnStatus"] }
       : {}),
+    ...(["failed", "cancelled", "timed_out", "interrupted"].includes(
+      snapshot.status,
+    ) &&
+    (snapshot.terminalReason || res?.terminalReason)
+      ? { terminalReason: snapshot.terminalReason ?? res?.terminalReason }
+      : {}),
+    ...(res?.activities?.length ? { activities: res.activities } : {}),
     ...(snapshot.toolProgress?.length
       ? { toolProgress: snapshot.toolProgress }
       : {}),

@@ -15,10 +15,10 @@ The versioned catalog schema defines the available A2UI components and permissio
 - **`Column` / `Row`** (`children`, `gap: "none"|"sm"|"md"|"lg"`): Vertical root vs 2–3 peer `Stat`/`Card`.
 - **`Card`** (`children`, `title?`, `subtitle?`, `tone?: "default"|"accent"|"muted"`): Group nodes.
 - **`Text`** (`value: {literal}|{path:"/display/<k>"}`, `emphasis: "normal"|"muted"|"heading"`).
-- **`Stat`** (`label`, `value`, `caption?`, `progress?: 0..100`, `tone?: "default"|"accent"|"success"|"warning"|"danger"`).
+- **`Stat`** (`label`, `value`, `caption?`, `progress?: 0..100`, `tone?: "default"|"accent"|"success"|"warning"|"danger"`, `semantic?: "total"|"pending"|"in-progress"|"completed"|"given-up"`): Use `semantic` for task-status KPIs (`total`/`pending` neutral, `in-progress` blue, `completed` green, `given-up` amber) regardless of language.
 - **`Table`** (`columns: {key,label}[]`, `rowsPath: "/display/<k>"`): 1–12 cols, 0–50 rows.
-- **`Chart`** (`chartType: "bar"|"line"|"doughnut"`, `title?`, `rowsPath`, `labelKey`, `series: {key,label}[]`).
-- **`Diagram`** (`title?`, `value`): Mermaid (`flowchart`, `sequenceDiagram`, `stateDiagram-v2`), `<=4000` chars.
+- **`Chart`** (`chartType: "bar"|"line"|"doughnut"`, `title?`, `rowsPath`, `labelKey`, `rowSemanticKey?`, `series: {key,label,semantic?}[]`): For task-status breakdown charts, set `rowSemanticKey` (on single-series `bar`/`doughnut`, where every row carries canonical role `"total"|"pending"|"in-progress"|"completed"|"given-up"`) or `series[].semantic` (on `bar`/`line`). Never use both together, and leave generic categorical/project charts unannotated.
+- **`Diagram`** (`title?`, `value`): Mermaid (`flowchart`, `sequenceDiagram`, `stateDiagram-v2`), `<=4000` chars. For task-workflow nodes with known status, you may attach canonical classes `status-pending`, `status-in-progress`, `status-completed`, or `status-given-up`; never author `%%{init:...}%%`, `classDef`, or `style` color overrides.
 - **`Button`** (`label` 1–120 chars, `actionKey`): Triggers `actions[actionKey]`.
 - **Forms (when enabled):** `Input`, `Select`, `Slider` accept ONLY `{id, component, label, formKey, fieldKey}` — **never** `options`, `value`, `defaultValue`, `placeholder`, `min`, `max`, or `rows` (server supplies seeds/options/validators and rejects extra props).
   - `task.edit` (`task.update`, `taskId`, `formKey`): **MUST** include BOTH `fields: {title, priority}` AND render BOTH `Input` (`title`) + `Select` (`priority`) in the form, even when editing only priority or title.

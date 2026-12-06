@@ -69,6 +69,13 @@ export const uiToneSchema = z.enum([
   "warning",
   "danger",
 ]);
+export const semanticRoleSchema = z.enum([
+  "total",
+  "pending",
+  "in-progress",
+  "completed",
+  "given-up",
+]);
 export const cardToneSchema = z.enum(["default", "accent", "muted"]);
 export const chartTypeSchema = z.enum(["bar", "line", "doughnut"]);
 
@@ -83,6 +90,7 @@ export const chartSeriesSchema: z.ZodType<ChartSeriesSpec> = z
   .object({
     key: keySchema,
     label: z.string().trim().min(1).max(200),
+    semantic: semanticRoleSchema.optional(),
   })
   .strict();
 
@@ -153,6 +161,7 @@ export const statPropertiesSchema = z
     caption: z.string().trim().min(1).max(200).optional(),
     progress: z.number().finite().min(0).max(100).optional(),
     tone: uiToneSchema.optional(),
+    semantic: semanticRoleSchema.optional(),
   })
   .strict();
 
@@ -172,6 +181,7 @@ export const chartPropertiesSchema = z
     title: z.string().trim().min(1).max(200).optional(),
     rows: z.object({ path: displayPathSchema }).strict(),
     labelKey: keySchema,
+    rowSemanticKey: keySchema.optional(),
     series: z
       .array(chartSeriesSchema)
       .min(1)
@@ -536,8 +546,36 @@ export function validateDisplayBindings(
       if (node.chartType === "doughnut" && node.series.length !== 1) {
         throw new Error("Doughnut chart must declare exactly 1 series");
       }
+      const hasSeriesSemantic = node.series.some(
+        (s) => s.semantic !== undefined,
+      );
+      if (node.rowSemanticKey && hasSeriesSemantic) {
+        throw new Error(
+          "Chart cannot specify both rowSemanticKey and series semantic roles",
+        );
+      }
+      if (node.rowSemanticKey) {
+        if (node.chartType === "line" || node.series.length !== 1) {
+          throw new Error(
+            "rowSemanticKey is supported only for single-series bar or doughnut charts",
+          );
+        }
+        if (node.rowSemanticKey === node.labelKey) {
+          throw new Error("rowSemanticKey must not equal labelKey");
+        }
+      }
+      if (hasSeriesSemantic && node.chartType === "doughnut") {
+        throw new Error(
+          "Doughnut chart does not support series semantic roles; use rowSemanticKey",
+        );
+      }
       const seriesKeys = new Set<string>();
       for (const s of node.series) {
+        if (node.rowSemanticKey && s.key === node.rowSemanticKey) {
+          throw new Error(
+            `Chart series key '${s.key}' must not equal rowSemanticKey`,
+          );
+        }
         if (s.key === node.labelKey) {
           throw new Error(
             `Chart series key '${s.key}' must not equal labelKey`,
@@ -579,6 +617,14 @@ export function validateDisplayBindings(
           if (node.chartType === "doughnut" && val < 0) {
             throw new Error(
               `Doughnut chart row ${rIdx} series '${sKey}' must be >= 0`,
+            );
+          }
+        }
+        if (node.rowSemanticKey) {
+          const roleVal = row[node.rowSemanticKey];
+          if (!semanticRoleSchema.safeParse(roleVal).success) {
+            throw new Error(
+              `Chart row ${rIdx} '${node.rowSemanticKey}' must be a canonical semantic role`,
             );
           }
         }

@@ -48,3 +48,12 @@ Create the two Docker Hub repositories before the first deployment if the accoun
 - `todoapp-frontend`
 
 For safer production releases, configure a protected GitHub environment named `production` and require approval before deployment.
+
+## General Agent Rollout, Verification, and Rollback (`CHAT_SUGGESTED_REPLIES_ENABLED` & A2UI Flags)
+
+Suggested Replies is gated by `CHAT_SUGGESTED_REPLIES_ENABLED` (default `false` in `backend/.env.example`) independently of `A2UI_*` and `CHAT_BLOCK_MESSAGES_ENABLED`. Always deploy code before enabling `CHAT_SUGGESTED_REPLIES_ENABLED=true`.
+
+1. **Before enabling (`CHAT_SUGGESTED_REPLIES_ENABLED=false` baseline):** Confirm `/healthz` returns `200 {"ok":true}`, verify `/api/ai/conversations/capabilities` advertises `suggestedReplies: false`, and confirm existing conversations with stored suggestions stay readable without displaying active reply bubbles.
+2. **Staged activation:** Set `CHAT_SUGGESTED_REPLIES_ENABLED=true` in the target environment's `backend/.env` only after readiness passes, restart the backend (`ensureAppReady()` reloads skill registry hashes on startup), and verify `/healthz` (`200`), `/api/ai/conversations/capabilities` (`suggestedReplies: true`), and a canary turn. Monitor `agent_turn_metrics` (`suggestion_generated_count`, `suggestion_invalid_count`, `suggestion_suppressed_count`, `provider_rounds`) and `suggested_reply_publication_metrics`.
+3. **Instant flag rollback:** Set `CHAT_SUGGESTED_REPLIES_ENABLED=false` in the target environment's `backend/.env` and restart the backend process. Previously saved history remains backward-compatible and readable, while `publicSuggestedReplies` and `/api/ai/conversations/capabilities` immediately suppress new and old suggestion bubbles without requiring a code rollback.
+4. **Full image/skill rollback:** Re-deploy the previous immutable commit-SHA Docker image tags (`CD` workflow) and confirm `/healthz` (`200`) plus `/api/ai/conversations/capabilities`. Note: never edit production secrets or `backend/.env` from automated scripts; apply configuration changes only through explicit deployment operations.

@@ -66,6 +66,7 @@ export function compilePresentationNode(
         ...(node.caption !== undefined ? { caption: node.caption } : {}),
         ...(node.progress !== undefined ? { progress: node.progress } : {}),
         ...(node.tone !== undefined ? { tone: node.tone } : {}),
+        ...(node.semantic !== undefined ? { semantic: node.semantic } : {}),
       };
     case "Table":
       return {
@@ -82,6 +83,9 @@ export function compilePresentationNode(
         ...(node.title !== undefined ? { title: node.title } : {}),
         rows: { path: node.rowsPath },
         labelKey: node.labelKey,
+        ...(node.rowSemanticKey !== undefined
+          ? { rowSemanticKey: node.rowSemanticKey }
+          : {}),
         series: node.series,
       };
     case "Diagram":

@@ -210,4 +210,76 @@ describe("uiSurfaceService.compileSurface", () => {
       },
     ]);
   });
+
+  it("compiles optional Stat.semantic, Chart.rowSemanticKey, and Chart.series[].semantic", () => {
+    const stored: StoredUiSurface = {
+      catalogId: UI_COMPOSITION_CATALOG_ID,
+      surfaceId: specFixture.surfaceId,
+      spec: {
+        fallbackText: "Semantic status",
+        components: [
+          {
+            id: "root",
+            component: "Column",
+            gap: "md",
+            children: ["statDone", "donutStatus", "barSeries"],
+          },
+          {
+            id: "statDone",
+            component: "Stat",
+            label: "Completed",
+            value: { literal: 10 },
+            semantic: "completed",
+          },
+          {
+            id: "donutStatus",
+            component: "Chart",
+            chartType: "doughnut",
+            rowsPath: "/display/statusRows",
+            labelKey: "label",
+            rowSemanticKey: "role",
+            series: [{ key: "count", label: "Tasks" }],
+          },
+          {
+            id: "barSeries",
+            component: "Chart",
+            chartType: "bar",
+            rowsPath: "/display/trend",
+            labelKey: "day",
+            series: [
+              { key: "done", label: "Completed", semantic: "completed" },
+              { key: "givenUp", label: "Given up", semantic: "given-up" },
+            ],
+          },
+        ],
+        displayData: {
+          statusRows: [
+            { label: "Completed", role: "completed", count: 10 },
+            { label: "Pending", role: "pending", count: 5 },
+          ],
+          trend: [{ day: "Mon", done: 10, givenUp: 4 }],
+        },
+      },
+    };
+
+    const envelope = compileSurface(stored);
+    const updateComponents = envelope.a2ui.messages[1] as {
+      updateComponents: { components: Record<string, unknown>[] };
+    };
+    expect(updateComponents.updateComponents.components[1]).toMatchObject({
+      id: "statDone",
+      semantic: "completed",
+    });
+    expect(updateComponents.updateComponents.components[2]).toMatchObject({
+      id: "donutStatus",
+      rowSemanticKey: "role",
+    });
+    expect(updateComponents.updateComponents.components[3]).toMatchObject({
+      id: "barSeries",
+      series: [
+        { key: "done", label: "Completed", semantic: "completed" },
+        { key: "givenUp", label: "Given up", semantic: "given-up" },
+      ],
+    });
+  });
 });

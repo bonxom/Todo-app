@@ -17,6 +17,11 @@
   --color-warning-soft: #faf0df;
   --color-danger: #b25547;
   --color-danger-soft: #f9ecea;
+  --a2ui-status-total: var(--color-text-muted, #667085);
+  --a2ui-status-pending: var(--color-text-muted, #667085);
+  --a2ui-status-in-progress: var(--color-accent, #456b8c);
+  --a2ui-status-completed: var(--color-success, #2f7d5a);
+  --a2ui-status-given-up: var(--color-warning, #a46a2a);
   --color-overlay: rgba(12, 17, 29, 0.42);
 
   --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.06);
@@ -74,6 +79,11 @@
   --color-warning-soft: #3b3023;
   --color-danger: #f0a99e;
   --color-danger-soft: #412c30;
+  --a2ui-status-total: var(--color-text-muted, #a7b8cd);
+  --a2ui-status-pending: var(--color-text-muted, #a7b8cd);
+  --a2ui-status-in-progress: var(--color-accent, #80b4d4);
+  --a2ui-status-completed: var(--color-success, #8ad3ac);
+  --a2ui-status-given-up: var(--color-warning, #e6bb81);
   --color-overlay: rgba(5, 11, 22, 0.72);
   --shadow-xs: none;
   --shadow-sm: 0 6px 16px rgba(0, 0, 0, 0.2);
@@ -1314,6 +1324,107 @@ textarea.ui-input {
 
 .chat-diagram-canvas svg {
   @apply max-w-none!;
+}
+
+.chat-diagram-canvas
+  svg
+  .status-pending
+  > :is(rect, polygon, circle, ellipse, path) {
+  stroke: var(
+    --a2ui-status-pending,
+    var(--color-text-muted, #667085)
+  ) !important;
+  fill: color-mix(
+    in srgb,
+    var(--a2ui-status-pending, #667085) 12%,
+    var(--color-surface, #ffffff)
+  ) !important;
+}
+
+.chat-diagram-canvas
+  svg
+  .status-in-progress
+  > :is(rect, polygon, circle, ellipse, path) {
+  stroke: var(
+    --a2ui-status-in-progress,
+    var(--color-accent, #456b8c)
+  ) !important;
+  fill: color-mix(
+    in srgb,
+    var(--a2ui-status-in-progress, #456b8c) 14%,
+    var(--color-surface, #ffffff)
+  ) !important;
+}
+
+.chat-diagram-canvas
+  svg
+  .status-completed
+  > :is(rect, polygon, circle, ellipse, path) {
+  stroke: var(
+    --a2ui-status-completed,
+    var(--color-success, #2f7d5a)
+  ) !important;
+  fill: color-mix(
+    in srgb,
+    var(--a2ui-status-completed, #2f7d5a) 14%,
+    var(--color-surface, #ffffff)
+  ) !important;
+}
+
+.chat-diagram-canvas
+  svg
+  .status-given-up
+  > :is(rect, polygon, circle, ellipse, path) {
+  stroke: var(--a2ui-status-given-up, var(--color-warning, #a46a2a)) !important;
+  fill: color-mix(
+    in srgb,
+    var(--a2ui-status-given-up, #a46a2a) 14%,
+    var(--color-surface, #ffffff)
+  ) !important;
+}
+
+/* Task 2E: Host-scoped contextual task row presentation for simple task.complete cards */
+.a2ui-task-row-host .a2ui-card {
+  @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1 rounded-[var(--v2-radius-card,var(--radius-xl,12px))] px-3.5 py-3;
+}
+
+.a2ui-task-row-host .a2ui-card-header {
+  @apply col-start-1 min-w-0 border-b-0 pb-0;
+}
+
+.a2ui-task-row-host .a2ui-card-body {
+  display: contents;
+}
+
+.a2ui-task-row-host .a2ui-text {
+  @apply col-start-1 row-start-2 min-w-0 text-[0.8125rem] text-[var(--v2-muted,var(--color-text-muted,#667085))];
+}
+
+.a2ui-task-row-host .a2ui-button-group {
+  @apply col-start-2 row-start-1 row-span-2 items-end justify-self-end whitespace-nowrap;
+}
+
+@media (max-width: 520px) {
+  .a2ui-task-row-host .a2ui-card {
+    @apply grid-cols-[minmax(0,1fr)] gap-2.5;
+  }
+
+  .a2ui-task-row-host .a2ui-text {
+    @apply row-start-auto;
+  }
+
+  .a2ui-task-row-host .a2ui-button-group {
+    @apply col-start-1 row-start-auto row-span-1 items-start justify-self-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a2ui-button,
+  .task-proposal-glass-btn,
+  .a2ui-stat-progress-fill,
+  .a2ui-bar-fill {
+    transition: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

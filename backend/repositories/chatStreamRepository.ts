@@ -1,5 +1,8 @@
 import mongoose from "mongoose";
-import { publicInteraction } from "../utils/conversationView.js";
+import {
+  publicInteraction,
+  sanitizeTerminalReason,
+} from "../utils/conversationView.js";
 import ChatTurn from "../models/ChatTurn.js";
 import ChatTurnEvent from "../models/ChatTurnEvent.js";
 import ChatRunSlot from "../models/ChatRunSlot.js";
@@ -112,7 +115,7 @@ export function toSnapshot(turn: IChatTurn): TurnSnapshot {
       skillsRead: turn.skillsRead,
       uiSurface: turn.uiSurface,
       proposalId: turn.proposalId,
-      terminalReason: turn.terminalReason,
+      terminalReason: sanitizeTerminalReason(turn.terminalReason),
       ...(publishedSuggestions
         ? { suggestedReplies: publishedSuggestions }
         : {}),
@@ -141,7 +144,9 @@ export function toSnapshot(turn: IChatTurn): TurnSnapshot {
       ? { reasoningBlocks: turn.reasoningBlocks }
       : {}),
     deadlineAt: deadlineDate.toISOString(),
-    ...(turn.terminalReason ? { terminalReason: turn.terminalReason } : {}),
+    ...(turn.terminalReason
+      ? { terminalReason: sanitizeTerminalReason(turn.terminalReason) }
+      : {}),
     ...(turn.replyRevision !== undefined
       ? { replyRevision: turn.replyRevision }
       : {}),
@@ -352,7 +357,11 @@ export const chatStreamRepository = {
           activities: baseSnapshot.result.activities ?? turn.activities ?? [],
           skillsRead: baseSnapshot.result.skillsRead ?? turn.skillsRead ?? [],
           ...(baseSnapshot.result.terminalReason
-            ? { terminalReason: baseSnapshot.result.terminalReason }
+            ? {
+                terminalReason: sanitizeTerminalReason(
+                  baseSnapshot.result.terminalReason,
+                ),
+              }
             : {}),
           ...(presented.reply ? { reply: presented.reply } : {}),
           ...(publishedSuggestions
@@ -830,8 +839,9 @@ export const chatStreamRepository = {
       ? presentedReply.text || persistedResponse
       : outcome.result.response || persistedResponse;
 
+    const sanitizedReason = sanitizeTerminalReason(outcome.terminalReason);
     turn.status = outcome.status;
-    turn.terminalReason = outcome.terminalReason;
+    turn.terminalReason = sanitizedReason;
     turn.response = persistedResponse;
     turn.partialResponse = persistedResponse;
     if (finalToolProgress.length > 0) {
@@ -880,9 +890,7 @@ export const chatStreamRepository = {
           ...(publishedSuggestions
             ? { suggestedReplies: publishedSuggestions }
             : {}),
-          ...(outcome.terminalReason
-            ? { terminalReason: outcome.terminalReason }
-            : {}),
+          ...(sanitizedReason ? { terminalReason: sanitizedReason } : {}),
         }
       : {
           ...restOutcomeResult,
@@ -899,9 +907,7 @@ export const chatStreamRepository = {
           ...(publishedSuggestions
             ? { suggestedReplies: publishedSuggestions }
             : {}),
-          ...(outcome.terminalReason
-            ? { terminalReason: outcome.terminalReason }
-            : {}),
+          ...(sanitizedReason ? { terminalReason: sanitizedReason } : {}),
         };
     turn.finalResult = canonicalResult;
 
@@ -933,15 +939,13 @@ export const chatStreamRepository = {
             requestId: turn.requestId,
             mode: turn.mode ?? "auto",
             status: outcome.status,
-            terminalReason: outcome.terminalReason,
+            terminalReason: sanitizedReason,
           },
           presentedReply.reply,
         )
       : {
           status: outcome.status,
-          ...(outcome.terminalReason
-            ? { terminalReason: outcome.terminalReason }
-            : {}),
+          ...(sanitizedReason ? { terminalReason: sanitizedReason } : {}),
           result: canonicalResult,
         };
     if (presentedReply?.reply) {
