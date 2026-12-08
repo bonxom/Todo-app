@@ -285,6 +285,7 @@ export interface ConversationMessage {
   resultRef?: TerminalResultRef;
   suggestedReplies?: SuggestedReplies;
   replyLoadFailed?: boolean;
+  isHistorical?: boolean;
   id: string;
   sender: string;
   text: string;

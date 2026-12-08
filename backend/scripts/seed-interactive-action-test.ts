@@ -50,6 +50,8 @@ function configureIsolatedEnv(mongoUri: string, dbName: string): void {
   process.env.A2UI_INTERACTIVE_ENABLED =
     process.env.A2UI_INTERACTIVE_ENABLED ?? "true";
   process.env.A2UI_FORMS_ENABLED = process.env.A2UI_FORMS_ENABLED ?? "false";
+  process.env.A2UI_CONTEXTUAL_ACTIONS_ENABLED =
+    process.env.A2UI_CONTEXTUAL_ACTIONS_ENABLED ?? "false";
   process.env.CHAT_BLOCK_MESSAGES_ENABLED =
     process.env.CHAT_BLOCK_MESSAGES_ENABLED ?? "false";
   process.env.A2UI_PROGRESSIVE_ENABLED =
@@ -98,28 +100,34 @@ async function runServe(): Promise<void> {
     { default: app, ensureAppReady },
     { authService },
     { default: Category },
+    { default: Project },
     { default: Task },
     { default: Stat },
     { default: Conversation },
     { default: ChatTurn },
     { default: TaskProposal },
+    { default: WorkspaceAction },
     { McpWriteReceipt },
     { interactiveUiService },
     { formUiService },
+    { contextualUiService, toPublicContextualActionBindings },
     { UI_INTERACTIVE_CATALOG_ID },
     { UI_COMPOSITION_CATALOG_ID },
   ] = await Promise.all([
     import("../app.js"),
     import("../services/authService.js"),
     import("../models/Category.js"),
+    import("../models/Project.js"),
     import("../models/Task.js"),
     import("../models/Stat.js"),
     import("../models/Conversation.js"),
     import("../models/ChatTurn.js"),
     import("../models/A2UI/TaskProposal.js"),
+    import("../models/A2UI/WorkspaceAction.js"),
     import("../repositories/taskCommandRepository.js"),
     import("../services/A2UI/interactiveUiService.js"),
     import("../services/A2UI/formUiService.js"),
+    import("../services/A2UI/contextualUiService.js"),
     import("../types/A2UI/IUiAction.js"),
     import("../types/A2UI/IUiSurface.js"),
   ]);
@@ -127,11 +135,13 @@ async function runServe(): Promise<void> {
   await mongoose.connect(mongoUri, { dbName });
   await Promise.all([
     Category.init(),
+    Project.init(),
     Task.init(),
     Stat.init(),
     Conversation.init(),
     ChatTurn.init(),
     TaskProposal.init(),
+    WorkspaceAction.init(),
     McpWriteReceipt.init(),
   ]);
   await ensureAppReady();
@@ -1248,6 +1258,957 @@ async function runServe(): Promise<void> {
     };
   }
 
+  async function seedContextualConversations() {
+    if (
+      process.env.A2UI_FORMS_ENABLED !== "true" ||
+      process.env.A2UI_CONTEXTUAL_ACTIONS_ENABLED !== "true"
+    ) {
+      return {
+        tasks: {} as Record<string, string>,
+        projects: {} as Record<string, string>,
+        categories: {} as Record<string, string>,
+        conversations: {} as Record<string, unknown>,
+      };
+    }
+
+    const primaryCatId = primaryCategory!._id;
+    const [workCategory, deleteTargetCategory, foreignExtraCategory] =
+      await Category.create([
+        {
+          userId: primaryUser._id,
+          name: "Work Focus",
+          description: "Primary work tasks",
+        },
+        {
+          userId: primaryUser._id,
+          name: "Delete Target Category",
+          description: "Category scheduled for deletion test",
+        },
+        {
+          userId: foreignUser._id,
+          name: "Foreign Secret Category",
+          description: "Foreign user category",
+        },
+      ]);
+
+    const [activeProject, deleteTargetProject, foreignProject] =
+      await Project.create([
+        {
+          userId: primaryUser._id,
+          name: "Active Alpha Project",
+          description: "Active project for contextual assignment and edit",
+          color: "#0EA5E9",
+          status: "active",
+        },
+        {
+          userId: primaryUser._id,
+          name: "Delete Target Project",
+          description: "Project scheduled for deletion hook test",
+          color: "#F97316",
+          status: "active",
+        },
+        {
+          userId: foreignUser._id,
+          name: "Foreign Secret Project",
+          description: "Foreign user project",
+          color: "#EF4444",
+          status: "active",
+        },
+      ]);
+
+    const [
+      ctxDueDateTask,
+      ctxConflictTask,
+      ctxProposedTask,
+      ctxAssignTask,
+      ctxFixedCompleteTask,
+      ctxFixedDeleteTask,
+      ctxRaceTask,
+      ctxProjectMemberTask,
+      ctxCategoryMemberTask,
+      ctxFlagOffTask,
+    ] = await Task.create([
+      {
+        title: "Submit Q4 report",
+        description: "Deadline-only edit target",
+        status: "in-progress",
+        priority: "Medium",
+        categoryId: primaryCatId,
+        dueDate: new Date("2026-12-20T17:00:00.000Z"),
+      },
+      {
+        title: "Release checklist",
+        description: "Initial release notes",
+        status: "in-progress",
+        priority: "Medium",
+        categoryId: primaryCatId,
+        dueDate: new Date("2026-12-22T12:00:00.000Z"),
+      },
+      {
+        title: "Review architecture",
+        description: "Baseline description",
+        status: "in-progress",
+        priority: "Medium",
+        categoryId: primaryCatId,
+      },
+      {
+        title: "Ship milestone",
+        description: "Task waiting for project assignment",
+        status: "in-progress",
+        priority: "Medium",
+        categoryId: workCategory._id,
+        projectId: null,
+      },
+      {
+        title: "Complete fixed v3 task",
+        description: "Single-row fixed completion target",
+        status: "in-progress",
+        priority: "High",
+        categoryId: primaryCatId,
+      },
+      {
+        title: "Delete fixed v3 task",
+        description: "Fixed delete target",
+        status: "pending",
+        priority: "Low",
+        categoryId: primaryCatId,
+      },
+      {
+        title: "Race fixed v3 task",
+        description: "Two-tab concurrency race target",
+        status: "in-progress",
+        priority: "High",
+        categoryId: primaryCatId,
+      },
+      {
+        title: "Task inside Delete Target Project",
+        status: "pending",
+        priority: "Low",
+        categoryId: primaryCatId,
+        projectId: deleteTargetProject._id,
+      },
+      {
+        title: "Task inside Delete Target Category",
+        status: "pending",
+        priority: "Low",
+        categoryId: deleteTargetCategory._id,
+      },
+      {
+        title: "Flag-off toggle target",
+        status: "in-progress",
+        priority: "Medium",
+        categoryId: primaryCatId,
+      },
+    ]);
+
+    const saveContextualConv = async (
+      title: string,
+      prompt: string,
+      surface: Awaited<ReturnType<typeof contextualUiService.prepare>>,
+      mode: "auto" | "ask" = "ask",
+    ) => {
+      const convId = randomUUID();
+      const turnId = randomUUID();
+      await Conversation.create({
+        _id: convId,
+        userId: primaryUser._id,
+        title,
+        sequence: 1,
+        mode,
+      });
+      await ChatTurn.create({
+        _id: turnId,
+        conversationId: convId,
+        userId: primaryUser._id,
+        requestId: randomUUID(),
+        executionToken: randomUUID(),
+        sequence: 1,
+        status: "completed",
+        userInput: prompt,
+        response: surface.spec.fallbackText,
+        mode,
+        interactions: [],
+        reply: {
+          version: 1,
+          blocks: [{ id: "ctx-block-1", kind: "ui", surface }],
+        },
+        messages: [],
+        activities: [],
+        expiresAt: new Date(Date.now() + 60_000),
+      });
+      return {
+        conversationId: convId,
+        turnId,
+        surfaceId: surface.surfaceId,
+        bindings: toPublicContextualActionBindings(surface.actionBindings),
+      };
+    };
+
+    const [
+      dueDateSurface,
+      conflictSurface,
+      proposedSurface,
+      assignSurface,
+      taskCreateSurface,
+      projectCrudSurface,
+      categoryCrudSurface,
+      fixedActionsSurface,
+      flagOffSurface,
+    ] = await Promise.all([
+      contextualUiService.prepare(
+        {
+          catalogId: "urn:orbit:a2ui:interactive:v3",
+          fallbackText: "Edit the deadline for Submit Q4 report.",
+          components: [
+            {
+              id: "root",
+              component: "Card",
+              title: "Update deadline",
+              subtitle: "Submit Q4 report",
+              children: ["deadlineInput", "saveBtn"],
+            },
+            {
+              id: "deadlineInput",
+              component: "DateTimeInput",
+              label: "Due date",
+              formKey: "schedule",
+              fieldKey: "deadline",
+            },
+            {
+              id: "saveBtn",
+              component: "Button",
+              label: "Save deadline",
+              actionKey: "saveDeadline",
+            },
+          ],
+          displayData: {},
+          forms: {
+            schedule: {
+              purpose: "task.edit",
+              fields: { dueDate: "deadline" },
+            },
+          },
+          actions: {
+            saveDeadline: {
+              name: "task.update",
+              id: String(ctxDueDateTask._id),
+              formKey: "schedule",
+            },
+          },
+        },
+        primaryUser,
+      ),
+      contextualUiService.prepare(
+        {
+          catalogId: "urn:orbit:a2ui:interactive:v3",
+          fallbackText: "Edit Release checklist details.",
+          components: [
+            {
+              id: "root",
+              component: "Card",
+              title: "Edit Release checklist",
+              children: [
+                "titleInput",
+                "descInput",
+                "priorityRadio",
+                "dueInput",
+                "saveBtn",
+              ],
+            },
+            {
+              id: "titleInput",
+              component: "Input",
+              label: "Task title",
+              formKey: "editTask",
+              fieldKey: "title",
+            },
+            {
+              id: "descInput",
+              component: "Textarea",
+              label: "Description",
+              formKey: "editTask",
+              fieldKey: "description",
+            },
+            {
+              id: "priorityRadio",
+              component: "RadioGroup",
+              label: "Priority",
+              formKey: "editTask",
+              fieldKey: "priority",
+            },
+            {
+              id: "dueInput",
+              component: "DateTimeInput",
+              label: "Due date",
+              formKey: "editTask",
+              fieldKey: "dueDate",
+            },
+            {
+              id: "saveBtn",
+              component: "Button",
+              label: "Save task",
+              actionKey: "saveTask",
+            },
+          ],
+          displayData: {},
+          forms: {
+            editTask: {
+              purpose: "task.edit",
+              fields: {
+                title: "title",
+                description: "description",
+                priority: "priority",
+                dueDate: "dueDate",
+              },
+            },
+          },
+          actions: {
+            saveTask: {
+              name: "task.update",
+              id: String(ctxConflictTask._id),
+              formKey: "editTask",
+            },
+          },
+        },
+        primaryUser,
+      ),
+      contextualUiService.prepare(
+        {
+          catalogId: "urn:orbit:a2ui:interactive:v3",
+          fallbackText:
+            "Review proposed priority change for Review architecture.",
+          components: [
+            {
+              id: "root",
+              component: "Card",
+              title: "Proposed priority update",
+              children: ["prioritySelect", "descInput", "saveBtn"],
+            },
+            {
+              id: "prioritySelect",
+              component: "Select",
+              label: "Priority",
+              formKey: "proposeEdit",
+              fieldKey: "taskPriority",
+            },
+            {
+              id: "descInput",
+              component: "Textarea",
+              label: "Description",
+              formKey: "proposeEdit",
+              fieldKey: "taskDescription",
+            },
+            {
+              id: "saveBtn",
+              component: "Button",
+              label: "Save proposal",
+              actionKey: "saveProposal",
+            },
+          ],
+          displayData: {},
+          forms: {
+            proposeEdit: {
+              purpose: "task.edit",
+              fields: {
+                priority: "taskPriority",
+                description: "taskDescription",
+              },
+              initialValues: {
+                taskPriority: "High",
+              },
+            },
+          },
+          actions: {
+            saveProposal: {
+              name: "task.update",
+              id: String(ctxProposedTask._id),
+              formKey: "proposeEdit",
+            },
+          },
+        },
+        primaryUser,
+      ),
+      contextualUiService.prepare(
+        {
+          catalogId: "urn:orbit:a2ui:interactive:v3",
+          fallbackText: "Assign a project to Ship milestone.",
+          components: [
+            {
+              id: "root",
+              component: "Card",
+              title: "Assign project",
+              children: ["projectSelect", "saveBtn"],
+            },
+            {
+              id: "projectSelect",
+              component: "Select",
+              label: "Project",
+              formKey: "assignForm",
+              fieldKey: "projectId",
+            },
+            {
+              id: "saveBtn",
+              component: "Button",
+              label: "Save assignment",
+              actionKey: "saveAssignment",
+            },
+          ],
+          displayData: {},
+          forms: {
+            assignForm: {
+              purpose: "task.edit",
+              fields: { projectId: "projectId" },
+            },
+          },
+          actions: {
+            saveAssignment: {
+              name: "task.update",
+              id: String(ctxAssignTask._id),
+              formKey: "assignForm",
+            },
+          },
+        },
+        primaryUser,
+      ),
+      contextualUiService.prepare(
+        {
+          catalogId: "urn:orbit:a2ui:interactive:v3",
+          fallbackText: "Create a new task.",
+          components: [
+            {
+              id: "root",
+              component: "Card",
+              title: "New contextual task",
+              children: [
+                "titleInput",
+                "descInput",
+                "priorityRadio",
+                "catSelect",
+                "projSelect",
+                "dueInput",
+                "createBtn",
+              ],
+            },
+            {
+              id: "titleInput",
+              component: "Input",
+              label: "Task title",
+              formKey: "newTask",
+              fieldKey: "title",
+            },
+            {
+              id: "descInput",
+              component: "Textarea",
+              label: "Description",
+              formKey: "newTask",
+              fieldKey: "description",
+            },
+            {
+              id: "priorityRadio",
+              component: "RadioGroup",
+              label: "Priority",
+              formKey: "newTask",
+              fieldKey: "priority",
+            },
+            {
+              id: "catSelect",
+              component: "Select",
+              label: "Category",
+              formKey: "newTask",
+              fieldKey: "categoryId",
+            },
+            {
+              id: "projSelect",
+              component: "Select",
+              label: "Project",
+              formKey: "newTask",
+              fieldKey: "projectId",
+            },
+            {
+              id: "dueInput",
+              component: "DateTimeInput",
+              label: "Due date",
+              formKey: "newTask",
+              fieldKey: "dueDate",
+            },
+            {
+              id: "createBtn",
+              component: "Button",
+              label: "Create task",
+              actionKey: "createTask",
+            },
+          ],
+          displayData: {},
+          forms: {
+            newTask: {
+              purpose: "task.create",
+              fields: {
+                title: "title",
+                description: "description",
+                priority: "priority",
+                categoryId: "categoryId",
+                projectId: "projectId",
+                dueDate: "dueDate",
+              },
+            },
+          },
+          actions: {
+            createTask: {
+              name: "task.create",
+              formKey: "newTask",
+            },
+          },
+        },
+        primaryUser,
+      ),
+      contextualUiService.prepare(
+        {
+          catalogId: "urn:orbit:a2ui:interactive:v3",
+          fallbackText: "Create, edit, or delete projects.",
+          components: [
+            {
+              id: "root",
+              component: "Column",
+              gap: "md",
+              children: ["createCard", "editCard", "deleteCard"],
+            },
+            {
+              id: "createCard",
+              component: "Card",
+              title: "Create project",
+              children: ["cName", "cDesc", "cColor", "cBtn"],
+            },
+            {
+              id: "cName",
+              component: "Input",
+              label: "New project name",
+              formKey: "createProj",
+              fieldKey: "name",
+            },
+            {
+              id: "cDesc",
+              component: "Textarea",
+              label: "New project description",
+              formKey: "createProj",
+              fieldKey: "description",
+            },
+            {
+              id: "cColor",
+              component: "ColorInput",
+              label: "New project color",
+              formKey: "createProj",
+              fieldKey: "color",
+            },
+            {
+              id: "cBtn",
+              component: "Button",
+              label: "Create project",
+              actionKey: "doCreateProject",
+            },
+            {
+              id: "editCard",
+              component: "Card",
+              title: "Edit Active Alpha Project",
+              children: ["eName", "eDesc", "eColor", "eStatus", "eBtn"],
+            },
+            {
+              id: "eName",
+              component: "Input",
+              label: "Edit project name",
+              formKey: "editProj",
+              fieldKey: "name",
+            },
+            {
+              id: "eDesc",
+              component: "Textarea",
+              label: "Edit project description",
+              formKey: "editProj",
+              fieldKey: "description",
+            },
+            {
+              id: "eColor",
+              component: "ColorInput",
+              label: "Edit project color",
+              formKey: "editProj",
+              fieldKey: "color",
+            },
+            {
+              id: "eStatus",
+              component: "RadioGroup",
+              label: "Project status",
+              formKey: "editProj",
+              fieldKey: "status",
+            },
+            {
+              id: "eBtn",
+              component: "Button",
+              label: "Save project",
+              actionKey: "doUpdateProject",
+            },
+            {
+              id: "deleteCard",
+              component: "Card",
+              title: "Remove project",
+              children: ["dBtn"],
+            },
+            {
+              id: "dBtn",
+              component: "Button",
+              label: "Delete project",
+              actionKey: "doDeleteProject",
+            },
+          ],
+          displayData: {},
+          forms: {
+            createProj: {
+              purpose: "project.create",
+              fields: {
+                name: "name",
+                description: "description",
+                color: "color",
+              },
+            },
+            editProj: {
+              purpose: "project.edit",
+              fields: {
+                name: "name",
+                description: "description",
+                color: "color",
+                status: "status",
+              },
+            },
+          },
+          actions: {
+            doCreateProject: {
+              name: "project.create",
+              formKey: "createProj",
+            },
+            doUpdateProject: {
+              name: "project.update",
+              id: String(activeProject._id),
+              formKey: "editProj",
+            },
+            doDeleteProject: {
+              name: "project.delete",
+              id: String(deleteTargetProject._id),
+            },
+          },
+        },
+        primaryUser,
+      ),
+      contextualUiService.prepare(
+        {
+          catalogId: "urn:orbit:a2ui:interactive:v3",
+          fallbackText: "Create, edit, or delete categories.",
+          components: [
+            {
+              id: "root",
+              component: "Column",
+              gap: "md",
+              children: ["createCard", "editCard", "deleteCard"],
+            },
+            {
+              id: "createCard",
+              component: "Card",
+              title: "Create category",
+              children: ["cName", "cDesc", "cBtn"],
+            },
+            {
+              id: "cName",
+              component: "Input",
+              label: "New category name",
+              formKey: "createCat",
+              fieldKey: "name",
+            },
+            {
+              id: "cDesc",
+              component: "Textarea",
+              label: "New category description",
+              formKey: "createCat",
+              fieldKey: "description",
+            },
+            {
+              id: "cBtn",
+              component: "Button",
+              label: "Create category",
+              actionKey: "doCreateCategory",
+            },
+            {
+              id: "editCard",
+              component: "Card",
+              title: "Edit Work Focus",
+              children: ["eName", "eDesc", "eBtn"],
+            },
+            {
+              id: "eName",
+              component: "Input",
+              label: "Edit category name",
+              formKey: "editCat",
+              fieldKey: "name",
+            },
+            {
+              id: "eDesc",
+              component: "Textarea",
+              label: "Edit category description",
+              formKey: "editCat",
+              fieldKey: "description",
+            },
+            {
+              id: "eBtn",
+              component: "Button",
+              label: "Save category",
+              actionKey: "doUpdateCategory",
+            },
+            {
+              id: "deleteCard",
+              component: "Card",
+              title: "Remove category",
+              children: ["dBtn"],
+            },
+            {
+              id: "dBtn",
+              component: "Button",
+              label: "Delete category",
+              actionKey: "doDeleteCategory",
+            },
+          ],
+          displayData: {},
+          forms: {
+            createCat: {
+              purpose: "category.create",
+              fields: { name: "name", description: "description" },
+            },
+            editCat: {
+              purpose: "category.edit",
+              fields: { name: "name", description: "description" },
+            },
+          },
+          actions: {
+            doCreateCategory: {
+              name: "category.create",
+              formKey: "createCat",
+            },
+            doUpdateCategory: {
+              name: "category.update",
+              id: String(workCategory._id),
+              formKey: "editCat",
+            },
+            doDeleteCategory: {
+              name: "category.delete",
+              id: String(deleteTargetCategory._id),
+            },
+          },
+        },
+        primaryUser,
+      ),
+      contextualUiService.prepare(
+        {
+          catalogId: "urn:orbit:a2ui:interactive:v3",
+          fallbackText: "Complete or delete tasks.",
+          components: [
+            {
+              id: "root",
+              component: "Column",
+              gap: "sm",
+              children: ["completeCard", "deleteCard", "raceCard"],
+            },
+            {
+              id: "completeCard",
+              component: "Card",
+              title: "Complete fixed v3 task",
+              children: ["completeBtn"],
+            },
+            {
+              id: "completeBtn",
+              component: "Button",
+              label: "Complete v3 task",
+              actionKey: "completeFixed",
+            },
+            {
+              id: "deleteCard",
+              component: "Card",
+              title: "Delete fixed v3 task",
+              children: ["deleteBtn"],
+            },
+            {
+              id: "deleteBtn",
+              component: "Button",
+              label: "Delete v3 task",
+              actionKey: "deleteFixed",
+            },
+            {
+              id: "raceCard",
+              component: "Card",
+              title: "Race fixed v3 task",
+              children: ["raceBtn"],
+            },
+            {
+              id: "raceBtn",
+              component: "Button",
+              label: "Complete race task",
+              actionKey: "completeRace",
+            },
+          ],
+          displayData: {},
+          forms: {},
+          actions: {
+            completeFixed: {
+              name: "task.update",
+              id: String(ctxFixedCompleteTask._id),
+              changes: { status: "completed" },
+            },
+            deleteFixed: {
+              name: "task.delete",
+              id: String(ctxFixedDeleteTask._id),
+            },
+            completeRace: {
+              name: "task.update",
+              id: String(ctxRaceTask._id),
+              changes: { status: "completed" },
+            },
+          },
+        },
+        primaryUser,
+      ),
+      contextualUiService.prepare(
+        {
+          catalogId: "urn:orbit:a2ui:interactive:v3",
+          fallbackText: "Edit Flag-off toggle target.",
+          components: [
+            {
+              id: "root",
+              component: "Card",
+              title: "Flag-off task edit",
+              children: ["titleInput", "saveBtn"],
+            },
+            {
+              id: "titleInput",
+              component: "Input",
+              label: "Task title",
+              formKey: "flagForm",
+              fieldKey: "title",
+            },
+            {
+              id: "saveBtn",
+              component: "Button",
+              label: "Save flag task",
+              actionKey: "saveFlagTask",
+            },
+          ],
+          displayData: {},
+          forms: {
+            flagForm: {
+              purpose: "task.edit",
+              fields: { title: "title" },
+            },
+          },
+          actions: {
+            saveFlagTask: {
+              name: "task.update",
+              id: String(ctxFlagOffTask._id),
+              formKey: "flagForm",
+            },
+          },
+        },
+        primaryUser,
+      ),
+    ]);
+
+    const [
+      ctxDueDate,
+      ctxConflict,
+      ctxProposed,
+      ctxAssign,
+      ctxTaskCreate,
+      ctxProjectCrud,
+      ctxCategoryCrud,
+      ctxFixedActions,
+      ctxFlagOff,
+    ] = await Promise.all([
+      saveContextualConv(
+        "20 A6 Due Date Only",
+        "Change only the deadline of Submit Q4 report",
+        dueDateSurface,
+      ),
+      saveContextualConv(
+        "21 A6 Conflict Recovery",
+        "Edit Release checklist",
+        conflictSurface,
+      ),
+      saveContextualConv(
+        "22 A6 Proposed Priority",
+        "Propose high priority for Review architecture",
+        proposedSurface,
+      ),
+      saveContextualConv(
+        "23 A6 Assign Project",
+        "Assign Ship milestone to a project",
+        assignSurface,
+      ),
+      saveContextualConv(
+        "24 A6 Create Task",
+        "Show a form to create a new task",
+        taskCreateSurface,
+      ),
+      saveContextualConv(
+        "25 A6 Project CRUD",
+        "Manage projects",
+        projectCrudSurface,
+      ),
+      saveContextualConv(
+        "26 A6 Category CRUD",
+        "Manage categories",
+        categoryCrudSurface,
+      ),
+      saveContextualConv(
+        "27 A6 Fixed Actions",
+        "Quick task actions",
+        fixedActionsSurface,
+      ),
+      saveContextualConv(
+        "28 A6 Flag Off",
+        "Flag-off verification form",
+        flagOffSurface,
+      ),
+    ]);
+
+    return {
+      tasks: {
+        ctxDueDateTaskId: String(ctxDueDateTask._id),
+        ctxConflictTaskId: String(ctxConflictTask._id),
+        ctxProposedTaskId: String(ctxProposedTask._id),
+        ctxAssignTaskId: String(ctxAssignTask._id),
+        ctxFixedCompleteTaskId: String(ctxFixedCompleteTask._id),
+        ctxFixedDeleteTaskId: String(ctxFixedDeleteTask._id),
+        ctxRaceTaskId: String(ctxRaceTask._id),
+        ctxProjectMemberTaskId: String(ctxProjectMemberTask._id),
+        ctxCategoryMemberTaskId: String(ctxCategoryMemberTask._id),
+        ctxFlagOffTaskId: String(ctxFlagOffTask._id),
+      },
+      projects: {
+        activeProjectId: String(activeProject._id),
+        deleteTargetProjectId: String(deleteTargetProject._id),
+        foreignProjectId: String(foreignProject._id),
+      },
+      categories: {
+        workCategoryId: String(workCategory._id),
+        deleteTargetCategoryId: String(deleteTargetCategory._id),
+        foreignExtraCategoryId: String(foreignExtraCategory._id),
+      },
+      conversations: {
+        ctxDueDate,
+        ctxConflict,
+        ctxProposed,
+        ctxAssign,
+        ctxTaskCreate,
+        ctxProjectCrud,
+        ctxCategoryCrud,
+        ctxFixedActions,
+        ctxFlagOff,
+      },
+    };
+  }
+
   const allConvs = await Promise.all([
     seedInteractiveConversation({
       title: "01 Complete Slide",
@@ -1373,8 +2334,12 @@ async function runServe(): Promise<void> {
     }),
     seedBlockConversations(),
     seedFormConversations(),
+    seedContextualConversations(),
   ]);
-  const formSeeded = allConvs[allConvs.length - 1] as Awaited<
+  const contextualSeeded = allConvs[allConvs.length - 1] as Awaited<
+    ReturnType<typeof seedContextualConversations>
+  >;
+  const formSeeded = allConvs[allConvs.length - 2] as Awaited<
     ReturnType<typeof seedFormConversations>
   >;
   const [
@@ -1388,7 +2353,88 @@ async function runServe(): Promise<void> {
     blockConvs,
   ] = allConvs;
 
-  const server = http.createServer(app);
+  const server = http.createServer((req, res) => {
+    const remote = req.socket.remoteAddress ?? "";
+    const isLoopback =
+      remote === "127.0.0.1" ||
+      remote === "::1" ||
+      remote === "::ffff:127.0.0.1";
+    if (req.url === "/__fixture/contextual-flag" && req.method === "POST") {
+      if (!isLoopback || req.headers["x-orbit-fixture-secret"] !== credential) {
+        res.writeHead(403, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Forbidden" }));
+        return;
+      }
+      let raw = "";
+      req.on("data", (chunk) => {
+        raw += String(chunk);
+      });
+      req.on("end", () => {
+        try {
+          const parsed = JSON.parse(raw) as { enabled?: boolean };
+          process.env.A2UI_CONTEXTUAL_ACTIONS_ENABLED = parsed.enabled
+            ? "true"
+            : "false";
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(
+            JSON.stringify({
+              A2UI_CONTEXTUAL_ACTIONS_ENABLED:
+                process.env.A2UI_CONTEXTUAL_ACTIONS_ENABLED,
+            }),
+          );
+        } catch {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: "Invalid JSON" }));
+        }
+      });
+      return;
+    }
+    if (req.url === "/__fixture/snapshot" && req.method === "GET") {
+      if (!isLoopback || req.headers["x-orbit-fixture-secret"] !== credential) {
+        res.writeHead(403, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Forbidden" }));
+        return;
+      }
+      void Promise.all([
+        Task.countDocuments({}),
+        Project.countDocuments({ userId: primaryUser._id }),
+        Category.countDocuments({ userId: primaryUser._id }),
+        WorkspaceAction.countDocuments({
+          userId: String(primaryUser._id),
+          contextualKind: "claim",
+        }),
+        McpWriteReceipt.countDocuments({ userId: String(primaryUser._id) }),
+      ])
+        .then(
+          ([
+            taskCount,
+            projectCount,
+            categoryCount,
+            claimCount,
+            receiptCount,
+          ]) => {
+            res.writeHead(200, { "Content-Type": "application/json" });
+            res.end(
+              JSON.stringify({
+                taskCount,
+                projectCount,
+                categoryCount,
+                claimCount,
+                receiptCount,
+                contextualEnabled:
+                  process.env.A2UI_CONTEXTUAL_ACTIONS_ENABLED === "true",
+              }),
+            );
+          },
+        )
+        .catch(() => {
+          res.writeHead(500, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: "Snapshot failed" }));
+        });
+      return;
+    }
+    app(req, res);
+  });
   await new Promise<void>((resolve) => {
     server.listen(PORT, HOST, () => resolve());
   });
@@ -1403,6 +2449,10 @@ async function runServe(): Promise<void> {
     categories: {
       primaryId: String(primaryCategory._id),
       foreignId: String(foreignCategory._id),
+      ...contextualSeeded.categories,
+    },
+    projects: {
+      ...contextualSeeded.projects,
     },
     tasks: {
       inProgressId: String(inProgressTask._id),
@@ -1416,6 +2466,7 @@ async function runServe(): Promise<void> {
       foreignId: String(foreignTask._id),
       progressiveFormId: String(progressiveFormTask._id),
       ...formSeeded.tasks,
+      ...contextualSeeded.tasks,
     },
     conversations: {
       complete: convComplete,
@@ -1427,6 +2478,7 @@ async function runServe(): Promise<void> {
       switchB: convSwitchB,
       ...blockConvs,
       ...formSeeded.conversations,
+      ...contextualSeeded.conversations,
     },
   };
 

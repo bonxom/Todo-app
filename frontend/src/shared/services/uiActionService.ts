@@ -1,4 +1,9 @@
 import { z } from "zod";
+import { parseContextualActionResult } from "../A2UI/contextualSchema";
+import type {
+  ContextualActionResult,
+  ContextualSubmitInput,
+} from "../types/A2UI/contextualUi";
 import type {
   UiActionInput,
   UiActionLocation,
@@ -6,6 +11,13 @@ import type {
 } from "../types/A2UI/uiAction";
 import type { FormSubmitInput, UiFormResult } from "../types/A2UI/uiForm";
 import axiosInstance from "./httpClient";
+
+export class ContextualResponseUncertainError extends Error {
+  constructor(message = "Malformed or mismatched contextual action response") {
+    super(message);
+    this.name = "ContextualResponseUncertainError";
+  }
+}
 
 const objectIdRegex = /^[a-fA-F0-9]{24}$/;
 const isoDatetimeSchema = z.string().datetime({ offset: true });
@@ -123,6 +135,40 @@ export const uiActionService = {
       parsed.actionId !== input.actionId
     ) {
       throw new Error("Mismatched UI form response identity");
+    }
+    return parsed;
+  },
+
+  async submitContextual(
+    location: UiActionLocation,
+    input: ContextualSubmitInput,
+  ): Promise<ContextualActionResult> {
+    const response = await axiosInstance.post(
+      `/api/ai/conversations/${location.conversationId}/turns/${location.turnId}/surfaces/${location.surfaceId}/actions`,
+      {
+        requestId: input.requestId,
+        actionId: input.actionId,
+        ...(input.values !== undefined ? { values: input.values } : {}),
+        ...(input.baseUpdatedAt !== undefined
+          ? { baseUpdatedAt: input.baseUpdatedAt }
+          : {}),
+      },
+    );
+    let parsed: ContextualActionResult;
+    try {
+      parsed = parseContextualActionResult(response.data);
+    } catch {
+      throw new ContextualResponseUncertainError(
+        "Malformed contextual action response",
+      );
+    }
+    if (
+      parsed.requestId !== input.requestId ||
+      parsed.actionId !== input.actionId
+    ) {
+      throw new ContextualResponseUncertainError(
+        "Mismatched contextual action response identity",
+      );
     }
     return parsed;
   },

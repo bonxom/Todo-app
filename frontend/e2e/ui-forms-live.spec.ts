@@ -595,4 +595,143 @@ test.describe("Live Interactive v2 Forms", () => {
       path: `${SCREENSHOT_DIR}/forms-dual-dark-mobile.png`,
     });
   });
+
+  test("A6 due-date-only: renders contextual deadline form without title/priority, validates invalid dates, and persists dueDate", async ({
+    page,
+    request,
+  }) => {
+    expect(seed.conversations.ctxDueDate).toBeTruthy();
+
+    let actionCount = 0;
+    page.on("request", (req) => {
+      if (req.url().includes("/actions") && req.method() === "POST") {
+        actionCount += 1;
+      }
+    });
+
+    await page.goto(
+      `/agent?conversation=${seed.conversations.ctxDueDate.conversationId}`,
+    );
+
+    const dueInput = page.getByLabel("Due date");
+    const saveBtn = page.getByRole("button", { name: "Save deadline" });
+
+    await expect(dueInput).toBeVisible();
+    await expect(page.getByLabel("Task title")).toHaveCount(0);
+    await expect(page.getByLabel("Priority")).toHaveCount(0);
+    await expect(saveBtn).toBeDisabled();
+
+    // Impossible date blocks save and remains visible on blur
+    await dueInput.fill("2026-02-31 10:00");
+    await dueInput.blur();
+    await expect(saveBtn).toBeDisabled();
+    expect(actionCount).toBe(0);
+
+    // Clear date maps to null and enables save, then persists to DB
+    await page.getByRole("button", { name: "Clear date" }).click();
+    await expect(saveBtn).toBeEnabled();
+    expect(actionCount).toBe(0);
+
+    await saveBtn.click();
+    await expect(page.getByRole("status")).toContainText(
+      /Submit Q4 report|completed|updated|saved/i,
+    );
+    expect(actionCount).toBe(1);
+
+    const taskRes = await request.get(
+      `${seed.baseUrl}/api/tasks/${seed.tasks.ctxDueDateTaskId}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    expect(taskRes.ok()).toBeTruthy();
+    const updatedTask = await taskRes.json();
+    expect(updatedTask.dueDate).toBeNull();
+    expect(updatedTask.title).toBe("Submit Q4 report");
+  });
+
+  test("A6 conflict recovery: keeps Save blocked after TASK_VERSION_CONFLICT until explicit Load latest and user choice", async ({
+    page,
+    request,
+  }) => {
+    expect(seed.conversations.ctxConflict).toBeTruthy();
+
+    let actionPosts = 0;
+    const actionRequests: Array<{ requestId: string; baseUpdatedAt?: string }> =
+      [];
+    page.on("request", (req) => {
+      if (req.url().includes("/actions") && req.method() === "POST") {
+        actionPosts += 1;
+        actionRequests.push(
+          req.postDataJSON() as { requestId: string; baseUpdatedAt?: string },
+        );
+      }
+    });
+
+    await page.goto(
+      `/agent?conversation=${seed.conversations.ctxConflict.conversationId}`,
+    );
+
+    const titleInput = page.getByLabel("Task title");
+    const saveBtn = page.getByRole("button", { name: "Save task" });
+    await expect(titleInput).toHaveValue("Release checklist");
+
+    // External owned write advances task version
+    const patchRes = await request.put(
+      `${seed.baseUrl}/api/tasks/${seed.tasks.ctxConflictTaskId}`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        data: {
+          title: "Release checklist v2",
+          description: "Server-side update",
+        },
+      },
+    );
+    expect(patchRes.ok()).toBeTruthy();
+
+    await titleInput.fill("My unsaved release draft");
+    await expect(saveBtn).toBeEnabled();
+    await saveBtn.click();
+
+    await expect(
+      page.getByText(/This task changed since it was loaded/i),
+    ).toBeVisible();
+    await expect(saveBtn).toBeDisabled();
+
+    // Editing another field must NOT re-enable Save while recovery is required
+    await page.getByLabel("Description").fill("Edited during conflict");
+    await expect(saveBtn).toBeDisabled();
+    expect(actionPosts).toBe(1);
+
+    // Explicit Load latest stages candidate without submitting or mutating draft
+    await page.getByRole("button", { name: "Load latest" }).click();
+    await expect(page.getByText(/Latest saved values loaded/i)).toBeVisible();
+    await expect(page.getByText("Release checklist v2")).toBeVisible();
+    await expect(titleInput).toHaveValue("My unsaved release draft");
+    await expect(saveBtn).toBeDisabled();
+    expect(actionPosts).toBe(1);
+
+    // Choosing Keep my edits on latest accepts new baseline/version without writing
+    await page.getByRole("button", { name: "Keep my edits on latest" }).click();
+    await expect(titleInput).toHaveValue("My unsaved release draft");
+    await expect(saveBtn).toBeEnabled();
+    expect(actionPosts).toBe(1);
+
+    // Explicit Save uses a new request UUID and recovered baseUpdatedAt
+    await saveBtn.click();
+    await expect(page.getByRole("status")).toContainText(
+      /My unsaved release draft|completed|updated|saved/i,
+    );
+    expect(actionPosts).toBe(2);
+    expect(actionRequests[1].requestId).not.toBe(actionRequests[0].requestId);
+    expect(actionRequests[1].baseUpdatedAt).not.toBe(
+      actionRequests[0].baseUpdatedAt,
+    );
+
+    const finalRes = await request.get(
+      `${seed.baseUrl}/api/tasks/${seed.tasks.ctxConflictTaskId}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    const finalTask = await finalRes.json();
+    expect(finalTask.title).toBe("My unsaved release draft");
+    expect(finalTask.description).toBe("Edited during conflict");
+  });
 });

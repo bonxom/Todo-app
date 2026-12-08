@@ -60,6 +60,7 @@ export function parseSuggestedReplies(
 const EDITABLE_OR_PROPOSAL_CATALOGS = new Set([
   "urn:orbit:a2ui:workspace:v1",
   "urn:orbit:a2ui:interactive:v2",
+  "urn:orbit:a2ui:interactive:v3",
 ]);
 
 export function hasEditableOrProposalUi(item: {

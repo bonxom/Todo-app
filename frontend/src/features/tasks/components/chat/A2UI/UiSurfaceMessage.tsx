@@ -1,6 +1,10 @@
 import { WorkspaceSurfaceMessage } from "./WorkspaceSurfaceMessage";
 import { A2uiHost } from "@/shared/A2UI/A2uiHost";
 import { useAuthStore } from "@/stores/useAuthStore";
+import {
+  UI_INTERACTIVE_V3_CATALOG_ID,
+  type ContextualActionBinding,
+} from "@/shared/types/A2UI/contextualUi";
 import type { ProposalEnvelope } from "@/shared/types/A2UI/taskProposal";
 import {
   UI_INTERACTIVE_CATALOG_ID,
@@ -27,7 +31,16 @@ export interface UiSurfaceMessageProps {
   uiActionOutcomes?: UiActionOutcome[];
   proposalEnvelope?: ProposalEnvelope;
   disabled?: boolean;
+  isHistorical?: boolean;
   onDirtyChange?: (id: string, dirty: boolean) => void;
+}
+
+function isContextualBinding(
+  binding: AnyActionBinding,
+): binding is ContextualActionBinding {
+  return (
+    "mode" in binding && (binding.mode === "form" || binding.mode === "fixed")
+  );
 }
 
 export function UiSurfaceMessage({
@@ -38,6 +51,7 @@ export function UiSurfaceMessage({
   uiActionOutcomes,
   proposalEnvelope,
   disabled,
+  isHistorical,
   onDirtyChange,
 }: UiSurfaceMessageProps) {
   const sessionRevision = useAuthStore((s) => s.sessionRevision);
@@ -67,13 +81,61 @@ export function UiSurfaceMessage({
     );
   }
 
+  if (surface.a2ui.catalogId === UI_INTERACTIVE_V3_CATALOG_ID) {
+    if (!conversationId || !turnId || !actionBindings?.length) {
+      return <MarkdownText text={surface.text} />;
+    }
+    const contextualBindings = actionBindings.filter(isContextualBinding);
+    if (!contextualBindings.length) {
+      return <MarkdownText text={surface.text} />;
+    }
+    const formBindings = contextualBindings.filter(
+      (b): b is Extract<ContextualActionBinding, { mode: "form" }> =>
+        b.mode === "form",
+    );
+    const fixedBindings = contextualBindings.filter(
+      (b): b is Extract<ContextualActionBinding, { mode: "fixed" }> =>
+        b.mode === "fixed",
+    );
+    const location = {
+      conversationId,
+      turnId,
+      surfaceId: surface.a2ui.surfaceId,
+    };
+
+    if (formBindings.length > 0) {
+      return (
+        <FormSurfaceMessage
+          surface={surface}
+          location={location}
+          bindings={formBindings}
+          fixedBindings={fixedBindings}
+          disabled={disabled}
+          isHistorical={isHistorical}
+          onDirtyChange={onDirtyChange}
+        />
+      );
+    }
+
+    return (
+      <InteractiveSurfaceMessage
+        surface={surface}
+        location={location}
+        bindings={fixedBindings}
+        outcomes={uiActionOutcomes}
+        disabled={disabled}
+      />
+    );
+  }
+
   if (surface.a2ui.catalogId === UI_INTERACTIVE_V2_CATALOG_ID) {
     if (!conversationId || !turnId || !actionBindings?.length) {
       return <MarkdownText text={surface.text} />;
     }
     const formBindings = actionBindings.filter(
       (b): b is FormActionBinding =>
-        b.name === "task.update" || b.name === "tasks.preview",
+        !("mode" in b) &&
+        (b.name === "task.update" || b.name === "tasks.preview"),
     );
     if (!formBindings.length) {
       return <MarkdownText text={surface.text} />;
@@ -98,7 +160,7 @@ export function UiSurfaceMessage({
       return <MarkdownText text={surface.text} />;
     }
     const v1Bindings = actionBindings.filter(
-      (b): b is UiActionBinding => b.name === "task.complete",
+      (b): b is UiActionBinding => !("mode" in b) && b.name === "task.complete",
     );
     return (
       <InteractiveSurfaceMessage

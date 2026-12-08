@@ -217,6 +217,7 @@ const ChatMessageItem = memo(function ChatMessageItem({
                   )}
                   onDirtyChange={setProposalDirty}
                   uiActionOutcomes={message.uiActionOutcomes}
+                  isHistorical={Boolean(message.isHistorical)}
                 />
                 {isStreamingMessage && message.text?.trim() && (
                   <div className="mt-3">
@@ -251,6 +252,7 @@ const ChatMessageItem = memo(function ChatMessageItem({
                     : undefined
                 }
                 onDirtyChange={setProposalDirty}
+                isHistorical={Boolean(message.isHistorical)}
                 disabled={Boolean(
                   disabled || isIncompleteTurnStatus(message.turnStatus),
                 )}

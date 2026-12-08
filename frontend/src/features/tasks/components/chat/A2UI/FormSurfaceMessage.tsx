@@ -1,19 +1,40 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, CheckCircle2, RotateCcw } from "lucide-react";
+import { AlertCircle, CheckCircle2, RefreshCw, RotateCcw } from "lucide-react";
 import { A2uiHost } from "@/shared/A2UI/A2uiHost";
-import { createFormRegistry } from "@/shared/A2UI/formCatalog";
+import {
+  createContextualFormRegistry,
+  createFormRegistry,
+} from "@/shared/A2UI/formCatalog";
+import {
+  UI_INTERACTIVE_V3_CATALOG_ID,
+  type ContextualActionSummary,
+  type ContextualValue,
+} from "@/shared/types/A2UI/contextualUi";
 import type { UiActionLocation } from "@/shared/types/A2UI/uiAction";
 import type { FormActionBinding } from "@/shared/types/A2UI/uiForm";
 import type { UiSurfaceEnvelope } from "@/shared/types/A2UI/uiSurface";
-import { useUiForm } from "../../../hooks/A2UI/useUiForm";
+import {
+  useUiAction,
+  type ContextualFixedActionBinding,
+} from "../../../hooks/A2UI/useUiAction";
+import {
+  useUiForm,
+  type AnyFormActionBinding,
+} from "../../../hooks/A2UI/useUiForm";
 import MarkdownText from "../MarkdownText";
+import {
+  ContextualDeleteConfirmPanel,
+  ContextualSummaryBar,
+} from "./ContextualActionOverlays";
 
 export interface FormSurfaceMessageProps {
   surface: UiSurfaceEnvelope;
   location: UiActionLocation;
-  bindings: FormActionBinding[];
+  bindings: AnyFormActionBinding[];
+  fixedBindings?: ContextualFixedActionBinding[];
   disabled?: boolean;
+  isHistorical?: boolean;
   onDirtyChange?: (surfaceId: string, dirty: boolean) => void;
 }
 
@@ -23,13 +44,20 @@ function record(value: unknown): Record<string, unknown> | undefined {
     : undefined;
 }
 
+function isLegacyPreviewBinding(
+  binding: AnyFormActionBinding,
+): binding is Extract<FormActionBinding, { name: "tasks.preview" }> {
+  return !("mode" in binding) && binding.name === "tasks.preview";
+}
+
 function removePreviewControls(
   surface: UiSurfaceEnvelope,
-  bindings: FormActionBinding[],
+  bindings: AnyFormActionBinding[],
 ): UiSurfaceEnvelope {
-  const previews = bindings.filter(
-    (binding) => binding.name === "tasks.preview",
-  );
+  if (surface.a2ui.catalogId === UI_INTERACTIVE_V3_CATALOG_ID) {
+    return surface;
+  }
+  const previews = bindings.filter(isLegacyPreviewBinding);
   if (previews.length === 0) return surface;
   const forms = new Set(previews.map((binding) => binding.formKey));
   const actions = new Set(previews.map((binding) => binding.id));
@@ -103,13 +131,16 @@ function removePreviewControls(
 }
 
 export function FormSurfaceMessage(props: FormSurfaceMessageProps) {
+  const isContextual =
+    props.surface.a2ui.catalogId === UI_INTERACTIVE_V3_CATALOG_ID;
   const editSurface = useMemo(
     () => removePreviewControls(props.surface, props.bindings),
     [props.surface, props.bindings],
   );
   if (
+    !isContextual &&
     props.bindings.length > 0 &&
-    props.bindings.every((binding) => binding.name === "tasks.preview")
+    props.bindings.every(isLegacyPreviewBinding)
   ) {
     return <MarkdownText text={props.surface.text} />;
   }
@@ -117,42 +148,71 @@ export function FormSurfaceMessage(props: FormSurfaceMessageProps) {
     <EditableFormSurfaceMessage
       {...props}
       surface={editSurface}
-      bindings={props.bindings.filter(
-        (binding) => binding.name === "task.update",
-      )}
+      bindings={
+        isContextual
+          ? props.bindings
+          : props.bindings.filter((binding) => !isLegacyPreviewBinding(binding))
+      }
     />
   );
 }
+
+const formatDisplayValue = (val: unknown): string => {
+  if (val === null || val === undefined || val === "") return "—";
+  return String(val);
+};
 
 function EditableFormSurfaceMessage({
   surface,
   location,
   bindings,
+  fixedBindings = [],
   disabled,
+  isHistorical,
   onDirtyChange,
 }: FormSurfaceMessageProps) {
   const { t } = useTranslation("agent");
+  const isContextual = surface.a2ui.catalogId === UI_INTERACTIVE_V3_CATALOG_ID;
 
   const {
     forms,
     actionStates,
     statusMessage,
     errorMessage,
+    loadingLatestForms,
+    serverExecutionDisabled,
     sessionRevision,
     invalidFocusTarget,
-    dataPatches,
+    dataPatches: formDataPatches,
     onFieldChange,
+    onFieldValidityChange,
     submitForm,
     retryForm,
     keepEditing,
     discardFormChanges,
+    loadLatestBaseline,
+    acceptBaselineRecovery,
   } = useUiForm({
     surface,
     location,
     bindings,
     disabled,
+    isHistorical,
     onDirtyChange,
   });
+
+  const fixedAction = useUiAction({
+    surface: isContextual ? surface : undefined,
+    location,
+    bindings: isContextual ? fixedBindings : [],
+    disabled: Boolean(disabled || serverExecutionDisabled),
+  });
+
+  const [pendingDeleteBinding, setPendingDeleteBinding] =
+    useState<ContextualFixedActionBinding | null>(null);
+  const [pendingDiscardRecoveryForm, setPendingDiscardRecoveryForm] = useState<
+    string | null
+  >(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -183,9 +243,31 @@ function EditableFormSurfaceMessage({
   }, [invalidFocusTarget]);
 
   const registry = useMemo(
-    () => createFormRegistry({ onFieldChange }),
-    [onFieldChange],
+    () =>
+      isContextual
+        ? createContextualFormRegistry({
+            onFieldChange: (formKey, fieldKey, value: ContextualValue) =>
+              onFieldChange(formKey, fieldKey, value),
+            onFieldValidityChange,
+          })
+        : createFormRegistry({
+            onFieldChange: (formKey, fieldKey, value) =>
+              onFieldChange(formKey, fieldKey, value),
+          }),
+    [isContextual, onFieldChange, onFieldValidityChange],
   );
+
+  const dataPatches = useMemo(() => {
+    if (!isContextual || fixedBindings.length === 0) return formDataPatches;
+    const merged: Record<string, unknown> = { ...formDataPatches };
+    for (const fb of fixedBindings) {
+      if (fixedAction.states[fb.id]) {
+        merged[`/actionState/${fb.key}`] = fixedAction.states[fb.id];
+      }
+    }
+    return merged;
+  }, [isContextual, fixedBindings, formDataPatches, fixedAction.states]);
+
   const hasCardRoot = useMemo(() => {
     const updateMsg = surface.a2ui.messages.find(
       (m) => m && typeof m === "object" && "updateComponents" in m,
@@ -201,10 +283,32 @@ function EditableFormSurfaceMessage({
     );
     return root?.component === "Card";
   }, [surface]);
+
+  const summaries = useMemo<ContextualActionSummary[]>(() => {
+    if (!isContextual) return [];
+    const list: ContextualActionSummary[] = [];
+    for (const b of bindings) {
+      if ("summary" in b && b.summary) list.push(b.summary);
+    }
+    for (const fb of fixedBindings) {
+      if (fb.summary) list.push(fb.summary);
+    }
+    return list;
+  }, [isContextual, bindings, fixedBindings]);
+
+  const hasProposedDraft = useMemo(
+    () =>
+      isContextual &&
+      Object.values(forms).some(
+        (sess) => Boolean(sess.proposed) && sess.dirty && !sess.committed,
+      ),
+    [isContextual, forms],
+  );
+
   const identityKey = `${sessionRevision}:${location.turnId ?? "saved"}:${surface.a2ui.surfaceId}:${surface.a2ui.catalogId}`;
 
   const conflictEntries = Object.entries(forms).filter(
-    ([, sess]) => sess.conflict !== null,
+    ([, sess]) => sess.conflict !== null || Boolean(sess.recoveryRequired),
   );
   const uncertainFormKeys = Object.entries(forms)
     .filter(([, sess]) => {
@@ -215,12 +319,22 @@ function EditableFormSurfaceMessage({
       );
     })
     .map(([formKey]) => formKey);
+  const uncertainFixedBindings = isContextual
+    ? fixedBindings.filter(
+        (b) => fixedAction.states[b.id]?.status === "uncertain",
+      )
+    : [];
   const uncertainSet = new Set(uncertainFormKeys);
   const dirtyNonConflictEntries = Object.entries(forms).filter(
     ([formKey, sess]) =>
       sess.conflict === null &&
+      !sess.recoveryRequired &&
       ((sess.dirty && !sess.pending) || uncertainSet.has(formKey)),
   );
+
+  const combinedStatus = statusMessage ?? fixedAction.statusMessage;
+  const combinedError = errorMessage ?? fixedAction.errorMessage;
+  const retryDisabled = Boolean(disabled || serverExecutionDisabled);
 
   return (
     <div
@@ -232,6 +346,13 @@ function EditableFormSurfaceMessage({
           : "rounded-[var(--v2-radius-card,var(--radius-xl,12px))] border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] p-3.5 shadow-[var(--v2-shadow-sm,var(--shadow-xs))]"
       }`.trim()}
     >
+      {isContextual && (
+        <ContextualSummaryBar
+          summaries={summaries}
+          hasProposedDraft={hasProposedDraft}
+        />
+      )}
+
       <A2uiHost
         identityKey={identityKey}
         payload={surface.a2ui}
@@ -247,42 +368,85 @@ function EditableFormSurfaceMessage({
               : undefined;
           const formKey =
             typeof context?.formKey === "string" ? context.formKey : undefined;
-          if (!actionId || !formKey) return;
-          await submitForm(actionId, formKey);
+          if (!actionId) return;
+
+          if (formKey) {
+            await submitForm(actionId, formKey);
+            return;
+          }
+
+          if (isContextual) {
+            const fb = fixedBindings.find((b) => b.id === actionId);
+            if (!fb) return;
+            if (fb.name.endsWith(".delete")) {
+              setPendingDeleteBinding(fb);
+              return;
+            }
+            await fixedAction.dispatch(actionId);
+          }
         }}
       />
 
-      {statusMessage && (
+      {pendingDeleteBinding && (
+        <ContextualDeleteConfirmPanel
+          binding={pendingDeleteBinding}
+          onCancel={() => setPendingDeleteBinding(null)}
+          onConfirm={() => {
+            const target = pendingDeleteBinding;
+            setPendingDeleteBinding(null);
+            void fixedAction.dispatch(target.id);
+          }}
+        />
+      )}
+
+      {combinedStatus && (
         <div
           className="flex items-center gap-2 rounded-[10px] border border-[color-mix(in_srgb,var(--v2-success,var(--color-success,#2f7d5a))_30%,transparent)] bg-[var(--color-success-soft,#eaf4ef)] px-3 py-2 text-[0.78rem] font-medium text-[var(--v2-success,var(--color-success,#2f7d5a))]"
           role="status"
           aria-live="polite"
         >
           <CheckCircle2 size={14} className="shrink-0" aria-hidden="true" />
-          <span>{statusMessage}</span>
+          <span>{combinedStatus}</span>
         </div>
       )}
 
-      {errorMessage && (
+      {combinedError && (
         <div
           className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[color-mix(in_srgb,var(--color-danger,#b25547)_32%,transparent)] bg-[var(--color-danger-soft,#f9ecea)] px-3 py-2 text-[0.78rem] font-medium text-[var(--color-danger,#b25547)]"
           role="alert"
         >
           <div className="flex items-center gap-2">
             <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
-            <span>{errorMessage}</span>
+            <span>{combinedError}</span>
           </div>
-          {uncertainFormKeys.map((formKey) => (
-            <button
-              key={formKey}
-              type="button"
-              onClick={() => void retryForm(formKey)}
-              className="task-proposal-glass-btn relative inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[linear-gradient(145deg,var(--v2-glass-fill,var(--color-surface,#ffffff)),var(--v2-shell-fill,var(--color-surface-muted,#f1f3f5)))] px-3 py-1 text-[0.76rem] font-semibold !text-[var(--v2-ink,var(--color-text,#1f2328))] shadow-[inset_0_1px_0_var(--v2-glass-border,rgb(255_255_255_/_85%)),0_3px_10px_-6px_rgb(16_45_55_/_18%)] backdrop-blur-[12px]"
-            >
-              <RotateCcw size={12} aria-hidden="true" />
-              <span>{t("uiActionRetry")}</span>
-            </button>
-          ))}
+          {!retryDisabled &&
+            uncertainFormKeys.map((formKey) => (
+              <button
+                key={formKey}
+                type="button"
+                onClick={() => void retryForm(formKey)}
+                className="task-proposal-glass-btn relative inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[linear-gradient(145deg,var(--v2-glass-fill,var(--color-surface,#ffffff)),var(--v2-shell-fill,var(--color-surface-muted,#f1f3f5)))] px-3 py-1 text-[0.76rem] font-semibold !text-[var(--v2-ink,var(--color-text,#1f2328))] shadow-[inset_0_1px_0_var(--v2-glass-border,rgb(255_255_255_/_85%)),0_3px_10px_-6px_rgb(16_45_55_/_18%)] backdrop-blur-[12px]"
+              >
+                <RotateCcw size={12} aria-hidden="true" />
+                <span>
+                  {isContextual
+                    ? t("contextualRetryExact")
+                    : t("uiActionRetry")}
+                </span>
+              </button>
+            ))}
+          {!retryDisabled &&
+            uncertainFixedBindings.map((fb) => (
+              <button
+                key={fb.id}
+                type="button"
+                onClick={() => void fixedAction.retry(fb.id)}
+                className="task-proposal-glass-btn relative inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[linear-gradient(145deg,var(--v2-glass-fill,var(--color-surface,#ffffff)),var(--v2-shell-fill,var(--color-surface-muted,#f1f3f5)))] px-3 py-1 text-[0.76rem] font-semibold !text-[var(--v2-ink,var(--color-text,#1f2328))] shadow-[inset_0_1px_0_var(--v2-glass-border,rgb(255_255_255_/_85%)),0_3px_10px_-6px_rgb(16_45_55_/_18%)] backdrop-blur-[12px]"
+              >
+                <RotateCcw size={12} aria-hidden="true" />
+                <span>{t("contextualRetryExact")}</span>
+              </button>
+            ))}
         </div>
       )}
 
@@ -294,7 +458,7 @@ function EditableFormSurfaceMessage({
               type="button"
               data-discard-form={formKey}
               onClick={() => void discardFormChanges(formKey)}
-              className="task-proposal-glass-btn relative inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[linear-gradient(145deg,var(--v2-glass-fill,var(--color-surface,#ffffff)),var(--v2-shell-fill,var(--color-surface-muted,#f1f3f5)))] px-3 py-1 text-[0.76rem] font-semibold !text-[var(--v2-muted,var(--color-text-muted,#667085))] shadow-[inset_0_1px_0_var(--v2-glass-border,rgb(255_255_255_/_85%))] backdrop-blur-[12px] hover:!text-[var(--v2-ink,var(--color-text,#1f2328))]"
+              className="task-proposal-glass-btn relative inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[linear-gradient(145deg,var(--v2-glass-fill,var(--color-surface,#ffffff)),var(--v2-shell-fill,var(--color-surface-muted,#f1f3f5)))] px-3 py-1 text-[0.76rem] font-semibold !text-[var(--v2-muted,var(--color-text-muted,#667085))] shadow-[inset_0_1px_0_var(--v2-glass-border,rgb(255_255_255_/_85%))] backdrop-blur-[12px] hover:!text-[var(--v2-ink,var(--color-text,#1f2328))]"
             >
               {t("uiFormDiscardDraft")}
             </button>
@@ -302,31 +466,164 @@ function EditableFormSurfaceMessage({
         </div>
       )}
 
-      {conflictEntries.map(([formKey, sess]) => (
-        <div
-          key={formKey}
-          className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[color-mix(in_srgb,var(--v2-warning,var(--color-warning,#a46a2a))_45%,transparent)] bg-[var(--color-warning-soft,#faf0df)] px-3 py-2.5 text-[0.78rem] text-[var(--v2-ink,var(--color-text,#1f2328))]"
-          role="alert"
-        >
-          <span>{sess.conflict?.message}</span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => keepEditing(formKey)}
-              className="task-proposal-glass-btn relative inline-flex min-h-[34px] cursor-pointer items-center overflow-hidden rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[linear-gradient(145deg,var(--v2-glass-fill,var(--color-surface,#ffffff)),var(--v2-shell-fill,var(--color-surface-muted,#f1f3f5)))] px-3 py-1 text-[0.76rem] font-semibold !text-[var(--v2-ink,var(--color-text,#1f2328))] shadow-[inset_0_1px_0_var(--v2-glass-border,rgb(255_255_255_/_85%))] backdrop-blur-[12px]"
+      {conflictEntries.map(([formKey, sess]) => {
+        if (isContextual && sess.recoveryRequired) {
+          const isLoadingLatest = Boolean(loadingLatestForms[formKey]);
+          const candidate = sess.recoveryCandidate;
+          const confirmingDiscard = pendingDiscardRecoveryForm === formKey;
+
+          return (
+            <div
+              key={formKey}
+              data-contextual-conflict={formKey}
+              className="flex flex-col gap-2.5 rounded-[12px] border border-[color-mix(in_srgb,var(--v2-warning,var(--color-warning,#a46a2a))_45%,transparent)] bg-[var(--color-warning-soft,#faf0df)] p-3 text-[0.78rem] text-[var(--v2-ink,var(--color-text,#1f2328))]"
+              role="alert"
             >
-              {t("uiFormKeepMine")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void discardFormChanges(formKey)}
-              className="task-proposal-glass-btn relative inline-flex min-h-[34px] cursor-pointer items-center overflow-hidden rounded-full border border-[color-mix(in_srgb,var(--color-danger,#b25547)_35%,transparent)] bg-[var(--color-danger-soft,#f9ecea)] px-3 py-1 text-[0.76rem] font-semibold text-[var(--color-danger,#b25547)] backdrop-blur-[12px] hover:brightness-95"
-            >
-              {t("uiFormDiscardDraft")}
-            </button>
+              <div className="flex flex-col gap-1">
+                <strong className="font-semibold">
+                  {sess.conflict?.message ?? t("contextualConflictTitle")}
+                </strong>
+                <span>{t("contextualConflictLoadHint")}</span>
+              </div>
+
+              {!candidate ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isLoadingLatest}
+                    onClick={() => void loadLatestBaseline(formKey)}
+                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] px-4 py-2 text-[0.76rem] font-semibold !text-[var(--v2-ink,var(--color-text,#1f2328))] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <RefreshCw
+                      size={13}
+                      className={isLoadingLatest ? "animate-spin" : ""}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {isLoadingLatest
+                        ? t("contextualLoadingLatest")
+                        : t("contextualLoadLatest")}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => keepEditing(formKey)}
+                    className="task-proposal-glass-btn relative inline-flex min-h-[44px] cursor-pointer items-center overflow-hidden rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[linear-gradient(145deg,var(--v2-glass-fill,var(--color-surface,#ffffff)),var(--v2-shell-fill,var(--color-surface-muted,#f1f3f5)))] px-3 py-1 text-[0.76rem] font-semibold !text-[var(--v2-ink,var(--color-text,#1f2328))]"
+                  >
+                    {t("uiFormKeepMine")}
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2 rounded-[10px] border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] p-2.5">
+                  <strong className="text-[0.76rem] font-semibold">
+                    {t("contextualLatestLoadedTitle")}
+                  </strong>
+                  <dl className="m-0 grid grid-cols-1 gap-1 text-[0.74rem]">
+                    {Object.entries(candidate.values).map(
+                      ([fieldKey, latestVal]) => (
+                        <div
+                          key={fieldKey}
+                          className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--v2-border,var(--color-line,#e5e7eb))] pb-1 last:border-b-0 last:pb-0"
+                        >
+                          <dt className="font-mono text-[0.7rem] text-[var(--v2-muted,var(--color-text-muted,#57606a))]">
+                            {fieldKey}
+                          </dt>
+                          <dd className="m-0 font-medium">
+                            {formatDisplayValue(latestVal)}
+                          </dd>
+                        </div>
+                      ),
+                    )}
+                  </dl>
+
+                  {confirmingDiscard ? (
+                    <div
+                      role="dialog"
+                      aria-label={t("discardUnsavedChanges")}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[color-mix(in_srgb,var(--color-danger,#b25547)_35%,transparent)] bg-[var(--color-danger-soft,#f9ecea)] p-2"
+                    >
+                      <span className="font-medium text-[var(--color-danger,#b25547)]">
+                        {t("discardUnsavedChanges")}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPendingDiscardRecoveryForm(null)}
+                          className="inline-flex min-h-[44px] cursor-pointer items-center rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] px-3 py-1 text-[0.75rem] font-semibold"
+                        >
+                          {t("contextualCancelAction")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPendingDiscardRecoveryForm(null);
+                            acceptBaselineRecovery(formKey, "discard-draft");
+                          }}
+                          className="inline-flex min-h-[44px] cursor-pointer items-center rounded-full bg-[var(--color-danger,#b25547)] px-3 py-1 text-[0.75rem] font-semibold text-white"
+                        >
+                          {t("contextualDiscardChanges")}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          acceptBaselineRecovery(formKey, "keep-draft")
+                        }
+                        className="inline-flex min-h-[44px] cursor-pointer items-center rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-accent,var(--color-accent,#456b8c))] px-4 py-2 text-[0.76rem] font-semibold text-white hover:brightness-105"
+                      >
+                        {t("contextualKeepDraftOnLatest")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (sess.dirty) {
+                            setPendingDiscardRecoveryForm(formKey);
+                          } else {
+                            acceptBaselineRecovery(formKey, "discard-draft");
+                          }
+                        }}
+                        className="inline-flex min-h-[44px] cursor-pointer items-center rounded-full border border-[color-mix(in_srgb,var(--color-danger,#b25547)_35%,transparent)] bg-[var(--color-danger-soft,#f9ecea)] px-4 py-2 text-[0.76rem] font-semibold text-[var(--color-danger,#b25547)] hover:brightness-95"
+                      >
+                        {t("contextualDiscardEditsUseLatest")}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        // Legacy v2 conflict banner
+        return (
+          <div
+            key={formKey}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[color-mix(in_srgb,var(--v2-warning,var(--color-warning,#a46a2a))_45%,transparent)] bg-[var(--color-warning-soft,#faf0df)] px-3 py-2.5 text-[0.78rem] text-[var(--v2-ink,var(--color-text,#1f2328))]"
+            role="alert"
+          >
+            <span>{sess.conflict?.message}</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => keepEditing(formKey)}
+                className="task-proposal-glass-btn relative inline-flex min-h-[34px] cursor-pointer items-center overflow-hidden rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[linear-gradient(145deg,var(--v2-glass-fill,var(--color-surface,#ffffff)),var(--v2-shell-fill,var(--color-surface-muted,#f1f3f5)))] px-3 py-1 text-[0.76rem] font-semibold !text-[var(--v2-ink,var(--color-text,#1f2328))] shadow-[inset_0_1px_0_var(--v2-glass-border,rgb(255_255_255_/_85%))] backdrop-blur-[12px]"
+              >
+                {t("uiFormKeepMine")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void discardFormChanges(formKey)}
+                className="task-proposal-glass-btn relative inline-flex min-h-[34px] cursor-pointer items-center overflow-hidden rounded-full border border-[color-mix(in_srgb,var(--color-danger,#b25547)_35%,transparent)] bg-[var(--color-danger-soft,#f9ecea)] px-3 py-1 text-[0.76rem] font-semibold text-[var(--color-danger,#b25547)] backdrop-blur-[12px] hover:brightness-95"
+              >
+                {t("uiFormDiscardDraft")}
+              </button>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

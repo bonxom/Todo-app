@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import axiosInstance from "../httpClient";
-import { uiActionService } from "../uiActionService";
+import {
+  ContextualResponseUncertainError,
+  uiActionService,
+} from "../uiActionService";
 
 describe("uiActionService", () => {
   const location = {
@@ -187,5 +190,61 @@ describe("uiActionService", () => {
         baseUpdatedAt: "2026-11-26T01:00:00.000Z",
       }),
     ).rejects.toThrow();
+  });
+
+  it("validates contextual v3 responses and treats malformed or mismatched responses as uncertain", async () => {
+    const validContextual = {
+      requestId: input.requestId,
+      actionId: input.actionId,
+      kind: "task.update" as const,
+      result: {
+        outcome: "succeeded" as const,
+        results: [
+          {
+            key: "action" as const,
+            action: "task.update" as const,
+            resource: validResult.task,
+          },
+        ],
+      },
+    };
+    const postSpy = vi
+      .spyOn(axiosInstance, "post")
+      .mockResolvedValueOnce({ data: validContextual });
+
+    const res = await uiActionService.submitContextual(location, {
+      ...input,
+      values: { deadline: null },
+      baseUpdatedAt: "2026-11-26T01:00:00.000Z",
+    });
+    expect(res).toEqual(validContextual);
+    expect(postSpy).toHaveBeenCalledWith(
+      `/api/ai/conversations/${location.conversationId}/turns/${location.turnId}/surfaces/${location.surfaceId}/actions`,
+      {
+        requestId: input.requestId,
+        actionId: input.actionId,
+        values: { deadline: null },
+        baseUpdatedAt: "2026-11-26T01:00:00.000Z",
+      },
+    );
+
+    // Mismatched requestId throws ContextualResponseUncertainError
+    postSpy.mockResolvedValueOnce({
+      data: {
+        ...validContextual,
+        requestId: "99999999-9999-4999-8999-999999999999",
+      },
+    });
+    await expect(
+      uiActionService.submitContextual(location, input),
+    ).rejects.toBeInstanceOf(ContextualResponseUncertainError);
+
+    // Malformed payload throws ContextualResponseUncertainError
+    postSpy.mockResolvedValueOnce({
+      data: { outcome: "partial", results: [] },
+    });
+    await expect(
+      uiActionService.submitContextual(location, input),
+    ).rejects.toBeInstanceOf(ContextualResponseUncertainError);
   });
 });
