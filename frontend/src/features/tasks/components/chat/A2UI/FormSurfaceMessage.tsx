@@ -213,6 +213,9 @@ function EditableFormSurfaceMessage({
   const [pendingDiscardRecoveryForm, setPendingDiscardRecoveryForm] = useState<
     string | null
   >(null);
+  const [lastActionSource, setLastActionSource] = useState<"form" | "fixed">(
+    "form",
+  );
 
   const containerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -332,8 +335,14 @@ function EditableFormSurfaceMessage({
       ((sess.dirty && !sess.pending) || uncertainSet.has(formKey)),
   );
 
-  const combinedStatus = statusMessage ?? fixedAction.statusMessage;
-  const combinedError = errorMessage ?? fixedAction.errorMessage;
+  const combinedStatus =
+    lastActionSource === "fixed"
+      ? (fixedAction.statusMessage ?? statusMessage)
+      : (statusMessage ?? fixedAction.statusMessage);
+  const combinedError =
+    lastActionSource === "fixed"
+      ? (fixedAction.errorMessage ?? errorMessage)
+      : (errorMessage ?? fixedAction.errorMessage);
   const retryDisabled = Boolean(disabled || serverExecutionDisabled);
 
   return (
@@ -371,6 +380,7 @@ function EditableFormSurfaceMessage({
           if (!actionId) return;
 
           if (formKey) {
+            setLastActionSource("form");
             await submitForm(actionId, formKey);
             return;
           }
@@ -382,6 +392,7 @@ function EditableFormSurfaceMessage({
               setPendingDeleteBinding(fb);
               return;
             }
+            setLastActionSource("fixed");
             await fixedAction.dispatch(actionId);
           }
         }}
@@ -394,6 +405,7 @@ function EditableFormSurfaceMessage({
           onConfirm={() => {
             const target = pendingDeleteBinding;
             setPendingDeleteBinding(null);
+            setLastActionSource("fixed");
             void fixedAction.dispatch(target.id);
           }}
         />
