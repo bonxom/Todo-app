@@ -417,4 +417,106 @@ describe("agentUiCapability", () => {
     expect(skillDoc).toContain("natural text or a Markdown table");
     expect(skillDoc).toContain("Search/filter forms have been removed");
   });
+
+  it("accepts explicitly tagged dueDate-only v3 contextual input only when both forms and contextual opt-ins are true", () => {
+    const v3DueDateSpec = {
+      catalogId: "urn:orbit:a2ui:interactive:v3",
+      fallbackText: "Edit the task deadline and save.",
+      components: [
+        {
+          id: "root",
+          component: "Card",
+          title: "Task deadline",
+          children: ["deadline", "save"],
+        },
+        {
+          id: "deadline",
+          component: "DateTimeInput",
+          label: "Due date",
+          formKey: "schedule",
+          fieldKey: "deadline",
+        },
+        {
+          id: "save",
+          component: "Button",
+          label: "Save deadline",
+          actionKey: "saveDeadline",
+        },
+      ],
+      displayData: {},
+      forms: {
+        schedule: {
+          purpose: "task.edit",
+          fields: { dueDate: "deadline" },
+        },
+      },
+      actions: {
+        saveDeadline: {
+          name: "task.update",
+          id: "0123456789abcdef01234567",
+          formKey: "schedule",
+        },
+      },
+    };
+
+    const parseFn = parseInteractiveOrFormUiToolInput as (
+      input: unknown,
+      includeForms: boolean,
+      includeContextual?: boolean,
+    ) => unknown;
+
+    // Existing two-argument call must reject v3
+    expect(() => parseFn(v3DueDateSpec, true)).toThrow();
+    // Explicit false contextual opt-in must reject v3
+    expect(() => parseFn(v3DueDateSpec, true, false)).toThrow();
+    // Forms disabled must reject v3 even if contextual opt-in is true
+    expect(() => parseFn(v3DueDateSpec, false, true)).toThrow();
+
+    // Incomplete untagged v2 map must still reject
+    const incompleteV2Spec = {
+      fallbackText: "Edit priority",
+      components: [
+        {
+          id: "root",
+          component: "Column",
+          gap: "md",
+          children: ["prioritySel", "saveBtn"],
+        },
+        {
+          id: "prioritySel",
+          component: "Select",
+          label: "Priority",
+          formKey: "edit",
+          fieldKey: "priority",
+        },
+        {
+          id: "saveBtn",
+          component: "Button",
+          label: "Save",
+          actionKey: "save",
+        },
+      ],
+      displayData: {},
+      forms: {
+        edit: {
+          purpose: "task.edit",
+          fields: { priority: "priority" },
+        },
+      },
+      actions: {
+        save: {
+          name: "task.update",
+          taskId: "0123456789abcdef01234567",
+          formKey: "edit",
+        },
+      },
+    };
+    expect(() => parseFn(incompleteV2Spec, true, true)).toThrow();
+
+    // Explicitly tagged v3 with both opt-ins true must succeed
+    const parsed = parseFn(v3DueDateSpec, true, true) as {
+      catalogId?: string;
+    };
+    expect(parsed.catalogId).toBe("urn:orbit:a2ui:interactive:v3");
+  });
 });

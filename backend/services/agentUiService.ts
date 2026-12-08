@@ -13,7 +13,12 @@ import type { RequiredSkillDocument } from "../skills/policy.js";
 import { SkillError, type SkillRegistry } from "../skills/types.js";
 import type { InteractiveSurfaceSpec } from "../types/A2UI/IUiAction.js";
 import type { FormSurfaceSpec } from "../types/A2UI/IUiForm.js";
+import {
+  UI_INTERACTIVE_V3_CATALOG_ID,
+  type ContextualSurfaceSpec,
+} from "../types/A2UI/IContextualUi.js";
 import type { SurfaceSpec, UiSurfaceMode } from "../types/A2UI/IUiSurface.js";
+import { parseContextualSpec } from "../validations/A2UI/contextualUiValidation.js";
 import {
   formSurfaceSpecSchema,
   parseFormSpec,
@@ -506,6 +511,17 @@ export function parseInteractiveUiToolInput(
   return parseInteractiveSpec(input);
 }
 
+export function isContextualSurfaceSpecInput(input: unknown): boolean {
+  return (
+    input !== null &&
+    typeof input === "object" &&
+    !Array.isArray(input) &&
+    "catalogId" in input &&
+    (input as { catalogId?: unknown }).catalogId ===
+      UI_INTERACTIVE_V3_CATALOG_ID
+  );
+}
+
 export function isFormSurfaceSpecInput(input: unknown): boolean {
   return (
     input !== null &&
@@ -518,7 +534,33 @@ export function isFormSurfaceSpecInput(input: unknown): boolean {
 export function parseInteractiveOrFormUiToolInput(
   input: unknown,
   includeForms: boolean,
-): InteractiveSurfaceSpec | FormSurfaceSpec {
+): InteractiveSurfaceSpec | FormSurfaceSpec;
+export function parseInteractiveOrFormUiToolInput(
+  input: unknown,
+  includeForms: boolean,
+  includeContextual: boolean,
+): InteractiveSurfaceSpec | FormSurfaceSpec | ContextualSurfaceSpec;
+export function parseInteractiveOrFormUiToolInput(
+  input: unknown,
+  includeForms: boolean,
+  includeContextual = false,
+): InteractiveSurfaceSpec | FormSurfaceSpec | ContextualSurfaceSpec {
+  if (
+    input !== null &&
+    typeof input === "object" &&
+    !Array.isArray(input) &&
+    "catalogId" in input
+  ) {
+    const catalogId = (input as { catalogId?: unknown }).catalogId;
+    if (catalogId === UI_INTERACTIVE_V3_CATALOG_ID) {
+      if (includeForms && includeContextual) {
+        return parseContextualSpec(input);
+      }
+      throw new Error("Contextual interactive v3 surfaces are disabled");
+    }
+    throw new Error(`Unsupported interactive catalogId: ${String(catalogId)}`);
+  }
+
   if (includeForms && isFormSurfaceSpecInput(input)) {
     const forms = (input as { forms?: Record<string, { purpose?: string }> })
       .forms;
