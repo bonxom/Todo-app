@@ -2096,6 +2096,7 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
       taskProposals: false,
       interactiveUi: true,
       uiForms: false,
+      contextualActions: false,
       blockMessages: false,
       progressiveUi: false,
       surfaceUpdates: false,

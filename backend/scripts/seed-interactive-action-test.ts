@@ -1316,6 +1316,7 @@ async function runServe(): Promise<void> {
         },
       ]);
 
+    const earlierCreatedAt = new Date(Date.now() - 3_600_000);
     const [
       ctxDueDateTask,
       ctxConflictTask,
@@ -1327,79 +1328,81 @@ async function runServe(): Promise<void> {
       ctxProjectMemberTask,
       ctxCategoryMemberTask,
       ctxFlagOffTask,
-    ] = await Task.create([
-      {
-        title: "Submit Q4 report",
-        description: "Deadline-only edit target",
-        status: "in-progress",
-        priority: "Medium",
-        categoryId: primaryCatId,
-        dueDate: new Date("2026-12-20T17:00:00.000Z"),
-      },
-      {
-        title: "Release checklist",
-        description: "Initial release notes",
-        status: "in-progress",
-        priority: "Medium",
-        categoryId: primaryCatId,
-        dueDate: new Date("2026-12-22T12:00:00.000Z"),
-      },
-      {
-        title: "Review architecture",
-        description: "Baseline description",
-        status: "in-progress",
-        priority: "Medium",
-        categoryId: primaryCatId,
-      },
-      {
-        title: "Ship milestone",
-        description: "Task waiting for project assignment",
-        status: "in-progress",
-        priority: "Medium",
-        categoryId: workCategory._id,
-        projectId: null,
-      },
-      {
-        title: "Complete fixed v3 task",
-        description: "Single-row fixed completion target",
-        status: "in-progress",
-        priority: "High",
-        categoryId: primaryCatId,
-      },
-      {
-        title: "Delete fixed v3 task",
-        description: "Fixed delete target",
-        status: "pending",
-        priority: "Low",
-        categoryId: primaryCatId,
-      },
-      {
-        title: "Race fixed v3 task",
-        description: "Two-tab concurrency race target",
-        status: "in-progress",
-        priority: "High",
-        categoryId: primaryCatId,
-      },
-      {
-        title: "Task inside Delete Target Project",
-        status: "pending",
-        priority: "Low",
-        categoryId: primaryCatId,
-        projectId: deleteTargetProject._id,
-      },
-      {
-        title: "Task inside Delete Target Category",
-        status: "pending",
-        priority: "Low",
-        categoryId: deleteTargetCategory._id,
-      },
-      {
-        title: "Flag-off toggle target",
-        status: "in-progress",
-        priority: "Medium",
-        categoryId: primaryCatId,
-      },
-    ]);
+    ] = await Task.create(
+      [
+        {
+          title: "Submit Q4 report",
+          description: "Deadline-only edit target",
+          status: "in-progress",
+          priority: "Medium",
+          categoryId: primaryCatId,
+          dueDate: new Date("2026-12-20T17:00:00.000Z"),
+        },
+        {
+          title: "Release checklist",
+          description: "Initial release notes",
+          status: "in-progress",
+          priority: "Medium",
+          categoryId: primaryCatId,
+          dueDate: new Date("2026-12-22T12:00:00.000Z"),
+        },
+        {
+          title: "Review architecture",
+          description: "Baseline description",
+          status: "in-progress",
+          priority: "Medium",
+          categoryId: primaryCatId,
+        },
+        {
+          title: "Ship milestone",
+          description: "Task waiting for project assignment",
+          status: "in-progress",
+          priority: "Medium",
+          categoryId: workCategory._id,
+          projectId: null,
+        },
+        {
+          title: "Complete fixed v3 task",
+          description: "Single-row fixed completion target",
+          status: "in-progress",
+          priority: "High",
+          categoryId: primaryCatId,
+        },
+        {
+          title: "Delete fixed v3 task",
+          description: "Fixed delete target",
+          status: "pending",
+          priority: "Low",
+          categoryId: primaryCatId,
+        },
+        {
+          title: "Race fixed v3 task",
+          description: "Two-tab concurrency race target",
+          status: "in-progress",
+          priority: "High",
+          categoryId: primaryCatId,
+        },
+        {
+          title: "Task inside Delete Target Project",
+          status: "pending",
+          priority: "Low",
+          categoryId: primaryCatId,
+          projectId: deleteTargetProject._id,
+        },
+        {
+          title: "Task inside Delete Target Category",
+          status: "pending",
+          priority: "Low",
+          categoryId: deleteTargetCategory._id,
+        },
+        {
+          title: "Flag-off toggle target",
+          status: "in-progress",
+          priority: "Medium",
+          categoryId: primaryCatId,
+        },
+      ].map((doc) => ({ ...doc, createdAt: earlierCreatedAt })),
+    );
 
     const saveContextualConv = async (
       title: string,
@@ -1416,6 +1419,10 @@ async function runServe(): Promise<void> {
         sequence: 1,
         mode,
       });
+      await Conversation.collection.updateOne(
+        { _id: convId as unknown as never },
+        { $set: { createdAt: earlierCreatedAt, updatedAt: earlierCreatedAt } },
+      );
       await ChatTurn.create({
         _id: turnId,
         conversationId: convId,
