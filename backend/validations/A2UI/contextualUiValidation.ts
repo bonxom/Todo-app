@@ -692,6 +692,49 @@ export const contextualActionSummarySchema: z.ZodType<ContextualActionSummary> =
       .optional(),
   });
 
+export const publicContextualActionBindingSchema = z.union([
+  z.strictObject({
+    id: z.uuid(),
+    key: safeKeySchema,
+    mode: z.literal("form"),
+    name: z.enum(["task.create", "project.create", "category.create"]),
+    formKey: safeKeySchema,
+    summary: contextualActionSummarySchema,
+  }),
+  z.strictObject({
+    id: z.uuid(),
+    key: safeKeySchema,
+    mode: z.literal("form"),
+    name: z.enum(["task.update", "project.update", "category.update"]),
+    targetId: objectIdSchema,
+    formKey: safeKeySchema,
+    summary: contextualActionSummarySchema,
+  }),
+  z.strictObject({
+    id: z.uuid(),
+    key: safeKeySchema,
+    mode: z.literal("fixed"),
+    name: z.literal("task.update"),
+    targetId: objectIdSchema,
+    expectedUpdatedAt: isoOffsetDatetimeSchema,
+    summary: contextualActionSummarySchema,
+  }),
+  z.strictObject({
+    id: z.uuid(),
+    key: safeKeySchema,
+    mode: z.literal("fixed"),
+    name: z.enum([
+      "project.update",
+      "category.update",
+      "task.delete",
+      "project.delete",
+      "category.delete",
+    ]),
+    targetId: objectIdSchema,
+    summary: contextualActionSummarySchema,
+  }),
+]);
+
 export const contextualActionBindingSchema: z.ZodType<ContextualActionBinding> =
   z.union([
     z.strictObject({

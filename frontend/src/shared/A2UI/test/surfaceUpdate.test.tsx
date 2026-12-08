@@ -298,4 +298,73 @@ describe("surfaceUpdate & persistent MessageProcessor", () => {
       await screen.findByTestId("quarantine-fallback"),
     ).toBeInTheDocument();
   });
+
+  it("rejects surface updates that mutate /actionRecovery on contextual v3 surfaces", () => {
+    const basePayload: SurfacePayload = {
+      protocolVersion: "v0.9",
+      catalogId: "urn:orbit:a2ui:interactive:v3",
+      surfaceId: "11111111-1111-4111-8111-111111111111",
+      messages: [
+        {
+          version: "v0.9",
+          createSurface: {
+            surfaceId: "11111111-1111-4111-8111-111111111111",
+            catalogId: "urn:orbit:a2ui:interactive:v3",
+          },
+        },
+        {
+          version: "v0.9",
+          updateComponents: {
+            surfaceId: "11111111-1111-4111-8111-111111111111",
+            components: [
+              { id: "root", component: "Column", gap: "sm", children: ["t"] },
+              {
+                id: "t",
+                component: "Text",
+                value: { path: "/display/note" },
+                emphasis: "normal",
+              },
+            ],
+          },
+        },
+        {
+          version: "v0.9",
+          updateDataModel: {
+            surfaceId: "11111111-1111-4111-8111-111111111111",
+            path: "/",
+            value: {
+              display: { note: "Initial" },
+              forms: {},
+              formState: {},
+              actionState: {},
+              actionRecovery: {
+                del: {
+                  resolutionHydrated: true,
+                  resolution: { status: "ready" },
+                  summary: {
+                    operation: "project.delete",
+                    resourceKind: "project",
+                    targetLabel: "Alpha",
+                  },
+                },
+              },
+            },
+          },
+        },
+      ],
+    };
+
+    const mutated = structuredClone(basePayload);
+    (
+      mutated.messages[2].updateDataModel as {
+        value: {
+          actionRecovery: Record<string, { summary: { targetLabel: string } }>;
+        };
+      }
+    ).value.actionRecovery.del.summary.targetLabel = "Spoofed";
+
+    expect(() => createSurfaceUpdate(basePayload, mutated)).toThrow(
+      /actionRecovery/,
+    );
+  });
 });

@@ -2,12 +2,12 @@ import type { AgentInteraction } from "../types/IAgent.js";
 import type { ChatTurn } from "../types/IChatTurn.js";
 import type { ProposalView } from "../types/A2UI/ITaskProposal.js";
 import type { UiSurfaceEnvelope } from "../types/A2UI/IUiSurface.js";
+import type { UiActionOutcome } from "../types/A2UI/IUiAction.js";
 import type {
-  UiActionBinding,
-  UiActionOutcome,
-} from "../types/A2UI/IUiAction.js";
-import type { FormActionBinding } from "../types/A2UI/IUiForm.js";
-import type { PublicReply, TerminalResultRef } from "../types/IReplyBlock.js";
+  PublicAnyActionBinding,
+  PublicReply,
+  TerminalResultRef,
+} from "../types/IReplyBlock.js";
 import type { AgentActivity } from "../types/IAgentActivity.js";
 import { interruptedReply } from "./interruptedReply.js";
 import { decodeFilename } from "./attachmentFile.js";
@@ -110,7 +110,7 @@ export function resultFor(
     reply?: PublicReply;
     resultRef?: TerminalResultRef;
     surface?: UiSurfaceEnvelope;
-    actionBindings?: (UiActionBinding | FormActionBinding)[];
+    actionBindings?: PublicAnyActionBinding[];
     uiActionOutcomes?: UiActionOutcome[];
     proposal?: ProposalView;
     a2ui?: unknown;
@@ -185,7 +185,7 @@ export function turnMessages(
   envelope?: {
     reply?: PublicReply;
     surface?: UiSurfaceEnvelope;
-    actionBindings?: (UiActionBinding | FormActionBinding)[];
+    actionBindings?: PublicAnyActionBinding[];
     uiActionOutcomes?: UiActionOutcome[];
     proposal?: ProposalView;
     a2ui?: unknown;

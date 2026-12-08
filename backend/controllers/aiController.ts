@@ -12,6 +12,7 @@ import {
   isProgressiveUiEnabled,
   isSurfaceUpdatesEnabled,
   isUiCompositionEnabled,
+  isUiContextualActionsEnabled,
   isUiFormsEnabled,
   isUiInteractiveEnabled,
 } from "../config/A2UI/composition.js";
@@ -131,10 +132,12 @@ export const getConversationCapabilities = async (
 ): Promise<void> => {
   const interactiveUi = isUiCompositionEnabled() && isUiInteractiveEnabled();
   const uiForms = interactiveUi && isUiFormsEnabled();
+  const contextualActions = uiForms && isUiContextualActionsEnabled();
   res.json({
     taskProposals: isTaskProposalsEnabled(),
     interactiveUi,
     uiForms,
+    contextualActions,
     blockMessages: isBlockMessagesEnabled(),
     progressiveUi: isProgressiveUiEnabled(),
     surfaceUpdates: isSurfaceUpdatesEnabled(),
@@ -142,6 +145,18 @@ export const getConversationCapabilities = async (
     uiActions: [
       ...(interactiveUi ? ["task.complete"] : []),
       ...(uiForms ? ["task.update", "tasks.preview"] : []),
+      ...(contextualActions
+        ? [
+            "task.create",
+            "task.delete",
+            "project.create",
+            "project.update",
+            "project.delete",
+            "category.create",
+            "category.update",
+            "category.delete",
+          ]
+        : []),
     ],
   });
 };

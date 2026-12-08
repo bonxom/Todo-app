@@ -28,6 +28,7 @@ import {
   type ReplyTurnPresentation,
 } from "./replyPresentationService.js";
 import { UI_COMPOSITION_CATALOG_ID } from "../types/A2UI/IUiSurface.js";
+import { UI_INTERACTIVE_V3_CATALOG_ID } from "../types/A2UI/IContextualUi.js";
 import { UI_INTERACTIVE_V2_CATALOG_ID } from "../types/A2UI/IUiForm.js";
 import type { StoredReply } from "../types/IReplyBlock.js";
 import { randomUUID } from "node:crypto";
@@ -388,6 +389,7 @@ export async function runConversationTurn(
         const presented = replyPresentationService.forTurn(
           completedTurn,
           new Map(),
+          new Map(),
         );
         return resultFor(completedTurn, {
           reply: presented.reply,
@@ -431,7 +433,11 @@ export async function runConversationTurn(
       }
       if ("interactiveSurface" in response) {
         const storedSurface = response.interactiveSurface;
-        if (storedSurface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID) {
+        if (
+          storedSurface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID ||
+          (storedSurface.catalogId === UI_INTERACTIVE_V3_CATALOG_ID &&
+            Object.keys(storedSurface.spec.forms).length > 0)
+        ) {
           latestSuggestedReplies = null;
         }
         const storedResponse =
@@ -457,7 +463,11 @@ export async function runConversationTurn(
           uiSurface: storedSurface,
           suggestedReplies: latestSuggestedReplies ?? null,
         };
-        const envelope = uiPresentationService.forTurn(completedTurn);
+        const envelope = uiPresentationService.forTurn(
+          completedTurn,
+          undefined,
+          new Map(),
+        );
         return resultFor(completedTurn, {
           surface: envelope.surface,
           actionBindings: envelope.actionBindings,

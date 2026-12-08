@@ -309,6 +309,7 @@ export interface ConversationSnapshot {
     uiComposition?: boolean;
     interactiveUi?: boolean;
     uiForms?: boolean;
+    contextualActions?: boolean;
     blockMessages?: boolean;
     progressiveUi?: boolean;
     surfaceUpdates?: boolean;

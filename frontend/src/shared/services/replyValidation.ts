@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { contextualActionSummarySchema } from "@/shared/A2UI/contextualSchema";
 import { UI_ACTION_NAMES } from "@/shared/types/A2UI/uiAction";
 import type { PublicReply, PublicReplyBlock } from "@/shared/types/replyBlocks";
 
@@ -64,13 +65,15 @@ const publicSurfaceEnvelopeSchema = z
   })
   .strict();
 
-const actionBindingSchema = z.discriminatedUnion("name", [
+const objectIdSchema = z.string().regex(/^[a-fA-F0-9]{24}$/);
+
+const actionBindingSchema = z.union([
   z
     .object({
       id: z.string().uuid(),
       key: z.string().min(1).max(64),
       name: z.enum(UI_ACTION_NAMES),
-      taskId: z.string().regex(/^[a-fA-F0-9]{24}$/),
+      taskId: objectIdSchema,
     })
     .strict(),
   z
@@ -78,7 +81,7 @@ const actionBindingSchema = z.discriminatedUnion("name", [
       id: z.string().uuid(),
       key: z.string().min(1).max(64),
       name: z.literal("task.update"),
-      taskId: z.string().regex(/^[a-fA-F0-9]{24}$/),
+      taskId: objectIdSchema,
       formKey: z.string().min(1).max(64),
     })
     .strict(),
@@ -89,6 +92,54 @@ const actionBindingSchema = z.discriminatedUnion("name", [
       name: z.literal("tasks.preview"),
       formKey: z.string().min(1).max(64),
       resultKey: z.string().min(1).max(64),
+    })
+    .strict(),
+  z
+    .object({
+      id: z.string().uuid(),
+      key: z.string().min(1).max(64),
+      mode: z.literal("form"),
+      name: z.enum(["task.create", "project.create", "category.create"]),
+      formKey: z.string().min(1).max(64),
+      summary: contextualActionSummarySchema,
+    })
+    .strict(),
+  z
+    .object({
+      id: z.string().uuid(),
+      key: z.string().min(1).max(64),
+      mode: z.literal("form"),
+      name: z.enum(["task.update", "project.update", "category.update"]),
+      targetId: objectIdSchema,
+      formKey: z.string().min(1).max(64),
+      summary: contextualActionSummarySchema,
+    })
+    .strict(),
+  z
+    .object({
+      id: z.string().uuid(),
+      key: z.string().min(1).max(64),
+      mode: z.literal("fixed"),
+      name: z.literal("task.update"),
+      targetId: objectIdSchema,
+      expectedUpdatedAt: z.string().datetime({ offset: true }),
+      summary: contextualActionSummarySchema,
+    })
+    .strict(),
+  z
+    .object({
+      id: z.string().uuid(),
+      key: z.string().min(1).max(64),
+      mode: z.literal("fixed"),
+      name: z.enum([
+        "project.update",
+        "category.update",
+        "task.delete",
+        "project.delete",
+        "category.delete",
+      ]),
+      targetId: objectIdSchema,
+      summary: contextualActionSummarySchema,
     })
     .strict(),
 ]);

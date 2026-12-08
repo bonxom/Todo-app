@@ -9,6 +9,10 @@ import {
   type StoredFormSurface,
 } from "../types/A2UI/IUiForm.js";
 import {
+  UI_INTERACTIVE_V3_CATALOG_ID,
+  type StoredContextualSurface,
+} from "../types/A2UI/IContextualUi.js";
+import {
   UI_COMPOSITION_CATALOG_ID,
   type DisplayDataValue,
   type PresentationUiNode,
@@ -19,6 +23,10 @@ import type {
   StoredReply,
   StoredReplyBlock,
 } from "../types/IReplyBlock.js";
+import {
+  parseContextualSpec,
+  storedContextualSurfaceSchema,
+} from "../validations/A2UI/contextualUiValidation.js";
 import {
   parseFormSpec,
   storedFormSurfaceSchema,
@@ -198,7 +206,10 @@ export const replySurfaceUpdateService = {
     };
 
     let nextSurface:
-      StoredCompositionSurface | StoredInteractiveSurface | StoredFormSurface;
+      | StoredCompositionSurface
+      | StoredInteractiveSurface
+      | StoredFormSurface
+      | StoredContextualSurface;
 
     if (current.surface.catalogId === UI_COMPOSITION_CATALOG_ID) {
       const mode = current.proposalId ? "proposal" : "readonly";
@@ -243,6 +254,26 @@ export const replySurfaceUpdateService = {
         actionBindings: current.surface.actionBindings,
         ...(current.surface.formSeeds
           ? { formSeeds: current.surface.formSeeds }
+          : {}),
+      });
+    } else if (current.surface.catalogId === UI_INTERACTIVE_V3_CATALOG_ID) {
+      const validatedSpec = parseContextualSpec({
+        catalogId: UI_INTERACTIVE_V3_CATALOG_ID,
+        fallbackText: current.surface.spec.fallbackText,
+        components: nextComponents,
+        displayData: nextDisplayData,
+        forms: current.surface.spec.forms,
+        actions: current.surface.spec.actions,
+      });
+      nextSurface = storedContextualSurfaceSchema.parse({
+        catalogId: UI_INTERACTIVE_V3_CATALOG_ID,
+        surfaceId: current.surface.surfaceId,
+        spec: validatedSpec,
+        actionBindings: current.surface.actionBindings,
+        formBaselines: current.surface.formBaselines,
+        formDrafts: current.surface.formDrafts,
+        ...(current.surface.formOptions
+          ? { formOptions: current.surface.formOptions }
           : {}),
       });
     } else {

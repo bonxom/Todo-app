@@ -1,7 +1,52 @@
+import type { ContextualActionBinding } from "./A2UI/IContextualUi.js";
 import type { ProposalView } from "./A2UI/ITaskProposal.js";
 import type { UiActionBinding } from "./A2UI/IUiAction.js";
 import type { FormActionBinding } from "./A2UI/IUiForm.js";
 import type { StoredUiSurface, UiSurfaceEnvelope } from "./A2UI/IUiSurface.js";
+
+export type PublicContextualActionBinding =
+  | {
+      id: string;
+      key: string;
+      mode: "form";
+      name: "task.create" | "project.create" | "category.create";
+      formKey: string;
+      summary: ContextualActionBinding["summary"];
+    }
+  | {
+      id: string;
+      key: string;
+      mode: "form";
+      name: "task.update" | "project.update" | "category.update";
+      targetId: string;
+      formKey: string;
+      summary: ContextualActionBinding["summary"];
+    }
+  | {
+      id: string;
+      key: string;
+      mode: "fixed";
+      name: "task.update";
+      targetId: string;
+      expectedUpdatedAt: string;
+      summary: ContextualActionBinding["summary"];
+    }
+  | {
+      id: string;
+      key: string;
+      mode: "fixed";
+      name:
+        | "project.update"
+        | "category.update"
+        | "task.delete"
+        | "project.delete"
+        | "category.delete";
+      targetId: string;
+      summary: ContextualActionBinding["summary"];
+    };
+
+export type PublicAnyActionBinding =
+  UiActionBinding | FormActionBinding | PublicContextualActionBinding;
 
 export type StoredReplyBlock =
   | {
@@ -37,7 +82,7 @@ export type PublicReplyBlock =
       revision?: number;
       kind: "ui";
       surface: UiSurfaceEnvelope;
-      actionBindings?: (UiActionBinding | FormActionBinding)[];
+      actionBindings?: PublicAnyActionBinding[];
       proposal?: ProposalView;
     };
 

@@ -519,4 +519,95 @@ describe("agentUiCapability", () => {
     };
     expect(parsed.catalogId).toBe("urn:orbit:a2ui:interactive:v3");
   });
+
+  it("gates v3 authoring tool schemas, emit_reply_block parsing, and skill context behind A2UI_CONTEXTUAL_ACTIONS_ENABLED", async () => {
+    const registry = await getSkillRegistry();
+    vi.stubEnv("A2UI_COMPOSITION_ENABLED", "true");
+    vi.stubEnv("A2UI_INTERACTIVE_ENABLED", "true");
+    vi.stubEnv("A2UI_FORMS_ENABLED", "true");
+    vi.stubEnv("A2UI_CONTEXTUAL_ACTIONS_ENABLED", "false");
+
+    const cap = resolveUiCapability(registry);
+    expect(formatDeveloperUiSkillContext(registry, cap)).not.toContain(
+      "urn:orbit:a2ui:interactive:v3",
+    );
+
+    const buildInteractive = buildPresentInteractiveUiTool as (
+      includeForms: boolean,
+      includeContextual?: boolean,
+    ) => unknown;
+    const buildBlock = buildEmitReplyBlockTool as (
+      includeInteractive: boolean,
+      includeForms?: boolean,
+      includeContextual?: boolean,
+    ) => unknown;
+    const parseBlock = parseEmitReplyBlockInput as (
+      input: unknown,
+      includeForms?: boolean,
+      includeContextual?: boolean,
+    ) => unknown;
+
+    expect(JSON.stringify(buildInteractive(true, false))).not.toContain(
+      "urn:orbit:a2ui:interactive:v3",
+    );
+    expect(JSON.stringify(buildBlock(true, true, false))).not.toContain(
+      "urn:orbit:a2ui:interactive:v3",
+    );
+
+    vi.stubEnv("A2UI_CONTEXTUAL_ACTIONS_ENABLED", "true");
+    expect(formatDeveloperUiSkillContext(registry, cap)).toContain(
+      "urn:orbit:a2ui:interactive:v3",
+    );
+    expect(JSON.stringify(buildInteractive(true, true))).toContain(
+      "urn:orbit:a2ui:interactive:v3",
+    );
+    expect(JSON.stringify(buildBlock(true, true, true))).toContain(
+      "urn:orbit:a2ui:interactive:v3",
+    );
+
+    const v3Block = {
+      kind: "interactive",
+      spec: {
+        catalogId: "urn:orbit:a2ui:interactive:v3",
+        fallbackText: "Edit deadline.",
+        components: [
+          {
+            id: "root",
+            component: "Card",
+            title: "Deadline",
+            children: ["due", "save"],
+          },
+          {
+            id: "due",
+            component: "DateTimeInput",
+            label: "Due date",
+            formKey: "schedule",
+            fieldKey: "deadline",
+          },
+          {
+            id: "save",
+            component: "Button",
+            label: "Save",
+            actionKey: "saveDue",
+          },
+        ],
+        displayData: {},
+        forms: {
+          schedule: {
+            purpose: "task.edit",
+            fields: { dueDate: "deadline" },
+          },
+        },
+        actions: {
+          saveDue: {
+            name: "task.update",
+            id: "0123456789abcdef01234567",
+            formKey: "schedule",
+          },
+        },
+      },
+    };
+    expect(() => parseBlock(v3Block, true, false)).toThrow();
+    expect(() => parseBlock(v3Block, true, true)).not.toThrow();
+  });
 });

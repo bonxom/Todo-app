@@ -11,6 +11,7 @@ import {
   isBlockMessagesEnabled,
   isProgressiveUiEnabled,
   isSurfaceUpdatesEnabled,
+  isUiContextualActionsEnabled,
   isUiFormsEnabled,
   isUiCompositionEnabled,
   isUiInteractiveEnabled,
@@ -37,6 +38,7 @@ import {
   buildUpdateReplySurfaceTool,
   formatDeveloperUiSkillContext,
   formatUiValidationIssues,
+  isContextualSurfaceSpecInput,
   isFormSurfaceSpecInput,
   parseEmitReplyBlockInput,
   parseInteractiveOrFormUiToolInput,
@@ -47,6 +49,7 @@ import {
   resolveUiCapability,
   uiCompanionTextParameter,
 } from "./agentUiService.js";
+import { contextualUiService } from "./A2UI/contextualUiService.js";
 import { formUiService } from "./A2UI/formUiService.js";
 import { interactiveUiService } from "./A2UI/interactiveUiService.js";
 import { uiPresentationService } from "./A2UI/uiPresentationService.js";
@@ -66,6 +69,11 @@ import type {
   FormSurfaceSpec,
   StoredFormSurface,
 } from "../types/A2UI/IUiForm.js";
+import {
+  UI_INTERACTIVE_V3_CATALOG_ID,
+  type ContextualSurfaceSpec,
+  type StoredContextualSurface,
+} from "../types/A2UI/IContextualUi.js";
 import { UI_INTERACTIVE_V2_CATALOG_ID } from "../types/A2UI/IUiForm.js";
 import { isSuggestedRepliesEnabled } from "../config/suggestedReplies.js";
 import {
@@ -305,7 +313,10 @@ export const agentService = {
     | { surfaceSpec: SurfaceSpec; companionText?: string }
     | {
         interactiveSurface:
-          StoredInteractiveSurface | StoredFormSurface | StoredWorkspaceSurface;
+          | StoredInteractiveSurface
+          | StoredFormSurface
+          | StoredContextualSurface
+          | StoredWorkspaceSurface;
         companionText?: string;
       }
     | {
@@ -371,6 +382,8 @@ export const agentService = {
       const interactiveUiEnabled =
         uiCapability.enabled && isUiInteractiveEnabled();
       const uiFormsEnabled = interactiveUiEnabled && isUiFormsEnabled();
+      const contextualUiEnabled =
+        uiFormsEnabled && isUiContextualActionsEnabled();
       const blockMessagesEnabled = isBlockMessagesEnabled();
       const progressiveUiEnabled = isProgressiveUiEnabled();
       const surfaceUpdatesEnabled = isSurfaceUpdatesEnabled();
@@ -1101,20 +1114,29 @@ ${webSearchInstruction}`,
             });
             const { companionText: suppliedCompanionText, ...surfaceArgs } =
               args;
-            let interactiveSpec: InteractiveSurfaceSpec | FormSurfaceSpec;
+            let interactiveSpec:
+              InteractiveSurfaceSpec | FormSurfaceSpec | ContextualSurfaceSpec;
             let interactiveSurface:
-              StoredInteractiveSurface | StoredFormSurface;
+              | StoredInteractiveSurface
+              | StoredFormSurface
+              | StoredContextualSurface;
             try {
               interactiveSpec = parseInteractiveOrFormUiToolInput(
                 surfaceArgs,
                 uiFormsEnabled,
+                contextualUiEnabled,
               );
-              interactiveSurface = isFormSurfaceSpecInput(interactiveSpec)
-                ? await formUiService.prepare(interactiveSpec, context.user)
-                : await interactiveUiService.prepare(
-                    interactiveSpec as InteractiveSurfaceSpec,
+              interactiveSurface = isContextualSurfaceSpecInput(interactiveSpec)
+                ? await contextualUiService.prepare(
+                    interactiveSpec,
                     context.user,
-                  );
+                  )
+                : isFormSurfaceSpecInput(interactiveSpec)
+                  ? await formUiService.prepare(interactiveSpec, context.user)
+                  : await interactiveUiService.prepare(
+                      interactiveSpec as InteractiveSurfaceSpec,
+                      context.user,
+                    );
             } catch (error) {
               await memory.stream?.emit({
                 type: "tool.finished",
@@ -1127,7 +1149,7 @@ ${webSearchInstruction}`,
               await rejectCall(
                 toolCall.id,
                 "INVALID_UI_SPEC",
-                "Interactive UI surface failed validation or references an unavailable task. Correct the invalid fields or respond in plain text.",
+                "Interactive UI surface failed validation or references an unavailable resource. Correct the invalid fields or respond in plain text.",
                 { issues: formatUiValidationIssues(error) },
               );
               continue;
@@ -1140,7 +1162,11 @@ ${webSearchInstruction}`,
                 summary: getToolSummary(name, "succeeded"),
               },
             });
-            if (interactiveSurface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID) {
+            if (
+              interactiveSurface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID ||
+              (interactiveSurface.catalogId === UI_INTERACTIVE_V3_CATALOG_ID &&
+                Object.keys(interactiveSurface.spec.forms).length > 0)
+            ) {
               clearSuggestedReplies("editable_ui");
             }
             messages.push({
@@ -1191,6 +1217,10 @@ ${webSearchInstruction}`,
                   !proposal &&
                   !resolution &&
                   uiFormsEnabled,
+                interactiveUiEnabled &&
+                  !proposal &&
+                  !resolution &&
+                  contextualUiEnabled,
               );
             } catch (error) {
               await rejectCall(
@@ -1296,15 +1326,21 @@ ${webSearchInstruction}`,
                 const interactiveSpec = parseInteractiveOrFormUiToolInput(
                   parsedBlock.spec,
                   uiFormsEnabled,
+                  contextualUiEnabled,
                 );
-                const interactiveSurface = isFormSurfaceSpecInput(
+                const interactiveSurface = isContextualSurfaceSpecInput(
                   interactiveSpec,
                 )
-                  ? await formUiService.prepare(interactiveSpec, context.user)
-                  : await interactiveUiService.prepare(
-                      interactiveSpec as InteractiveSurfaceSpec,
+                  ? await contextualUiService.prepare(
+                      interactiveSpec,
                       context.user,
-                    );
+                    )
+                  : isFormSurfaceSpecInput(interactiveSpec)
+                    ? await formUiService.prepare(interactiveSpec, context.user)
+                    : await interactiveUiService.prepare(
+                        interactiveSpec as InteractiveSurfaceSpec,
+                        context.user,
+                      );
                 replyBuilder.appendSurface(interactiveSurface, toolCall.id);
                 emittedSurfaceId = interactiveSurface.surfaceId;
               }
@@ -1332,7 +1368,11 @@ ${webSearchInstruction}`,
             const emittedBlock = replyBuilder.reply.blocks.at(-1);
             if (
               emittedBlock?.kind === "ui" &&
-              emittedBlock.surface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID
+              (emittedBlock.surface.catalogId ===
+                UI_INTERACTIVE_V2_CATALOG_ID ||
+                (emittedBlock.surface.catalogId ===
+                  UI_INTERACTIVE_V3_CATALOG_ID &&
+                  Object.keys(emittedBlock.surface.spec.forms).length > 0))
             ) {
               clearSuggestedReplies("editable_ui");
             }
@@ -2020,7 +2060,12 @@ ${webSearchInstruction}`,
           !proposal &&
           !resolution &&
           session.canExpose("present_interactive_ui", snapshot)
-            ? [buildPresentInteractiveUiTool(uiFormsEnabled)]
+            ? [
+                buildPresentInteractiveUiTool(
+                  uiFormsEnabled,
+                  contextualUiEnabled,
+                ),
+              ]
             : []),
           ...(blockMessagesEnabled && !proposal
             ? [
@@ -2030,6 +2075,10 @@ ${webSearchInstruction}`,
                     !proposal &&
                     !resolution &&
                     uiFormsEnabled,
+                  interactiveUiEnabled &&
+                    !proposal &&
+                    !resolution &&
+                    contextualUiEnabled,
                 ),
               ]
             : []),

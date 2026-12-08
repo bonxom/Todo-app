@@ -6,6 +6,7 @@ import { COMMON_ERROR } from "../../error/definitions/commonErrors.js";
 import { PROJECT_ERROR } from "../../error/definitions/projectErrors.js";
 import { UI_ACTION_ERROR } from "../../error/definitions/A2UI/uiActionErrors.js";
 import type { ICategoryDocument } from "../../types/ICategory.js";
+import type { PublicContextualActionBinding } from "../../types/IReplyBlock.js";
 import type { IUserDocument } from "../../types/IUser.js";
 import type { PresentationUiNode } from "../../types/A2UI/IUiSurface.js";
 import {
@@ -648,6 +649,53 @@ export function mapContextualSubmission(
   return parsed.data;
 }
 
+export function toPublicContextualActionBindings(
+  bindings: readonly ContextualActionBinding[],
+): PublicContextualActionBinding[] {
+  return bindings.map((binding): PublicContextualActionBinding => {
+    if (binding.mode === "form") {
+      if ("targetId" in binding) {
+        return {
+          id: binding.id,
+          key: binding.key,
+          mode: "form",
+          name: binding.name,
+          targetId: binding.targetId,
+          formKey: binding.formKey,
+          summary: binding.summary,
+        };
+      }
+      return {
+        id: binding.id,
+        key: binding.key,
+        mode: "form",
+        name: binding.name,
+        formKey: binding.formKey,
+        summary: binding.summary,
+      };
+    }
+    if (binding.name === "task.update") {
+      return {
+        id: binding.id,
+        key: binding.key,
+        mode: "fixed",
+        name: "task.update",
+        targetId: binding.targetId,
+        expectedUpdatedAt: binding.expectedUpdatedAt,
+        summary: binding.summary,
+      };
+    }
+    return {
+      id: binding.id,
+      key: binding.key,
+      mode: "fixed",
+      name: binding.name,
+      targetId: binding.targetId,
+      summary: binding.summary,
+    };
+  });
+}
+
 export const contextualUiService = {
   async prepare(
     specInput: unknown,
@@ -1184,6 +1232,7 @@ export const contextualUiService = {
   compile(
     storedInput: StoredContextualSurface,
     resolutions?: ReadonlyMap<string, ContextualActionResolution>,
+    options?: { executionDisabled?: boolean },
   ): ContextualSurfaceEnvelope {
     const stored = parseStoredContextualSurface(storedInput);
     const {
@@ -1195,6 +1244,7 @@ export const contextualUiService = {
       formOptions,
     } = stored;
     const resolutionHydrated = resolutions !== undefined;
+    const executionDisabled = Boolean(options?.executionDisabled);
 
     const bindingsByKey = new Map<string, ContextualActionBinding>(
       actionBindings.map((b) => [b.key, b]),
@@ -1348,6 +1398,20 @@ export const contextualUiService = {
         actionState[binding.key] = {
           status: "unavailable",
           disabled: true,
+        };
+        continue;
+      }
+
+      if (executionDisabled && resolution.status !== "committed") {
+        actionState[binding.key] = {
+          status:
+            resolution.status === "uncertain"
+              ? "uncertain"
+              : resolution.status === "applying"
+                ? "pending"
+                : "unavailable",
+          disabled: true,
+          reason: "Contextual actions are currently disabled.",
         };
         continue;
       }
