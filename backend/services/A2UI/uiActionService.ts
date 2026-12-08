@@ -1,5 +1,6 @@
 import {
   isUiCompositionEnabled,
+  isUiContextualActionsEnabled,
   isUiFormsEnabled,
   isUiInteractiveEnabled,
 } from "../../config/A2UI/composition.js";
@@ -22,8 +23,14 @@ import {
   UI_INTERACTIVE_V2_CATALOG_ID,
   type UiFormResult,
 } from "../../types/A2UI/IUiForm.js";
+import {
+  UI_INTERACTIVE_V3_CATALOG_ID,
+  type ContextualActionResult,
+  type ContextualSubmitInput,
+} from "../../types/A2UI/IContextualUi.js";
 import type { TaskCommandOutput } from "../../types/ITaskCommand.js";
 import type { IUserDocument } from "../../types/IUser.js";
+import { storedContextualSurfaceSchema } from "../../validations/A2UI/contextualUiValidation.js";
 import { storedFormSurfaceSchema } from "../../validations/A2UI/formUiValidation.js";
 import { storedInteractiveSurfaceSchema } from "../../validations/A2UI/interactiveUiValidation.js";
 import {
@@ -33,6 +40,7 @@ import {
 import { taskDtoSchema } from "../../validations/taskDtoValidation.js";
 import { findReplySurface } from "../replyPresentationService.js";
 import { TaskCommandError, taskCommandService } from "../taskCommandService.js";
+import { contextualActionService } from "./contextualActionService.js";
 import { formActionService } from "./formActionService.js";
 
 type ActionHandler = (
@@ -80,12 +88,12 @@ async function executeUiAction(
   location: UiActionLocation,
   rawInput: UiActionBody | Record<string, unknown>,
   user: IUserDocument,
-): Promise<UiActionResult | UiFormResult>;
+): Promise<UiActionResult | UiFormResult | ContextualActionResult>;
 async function executeUiAction(
   location: UiActionLocation,
   rawInput: UiActionBody | UiActionInput | Record<string, unknown>,
   user: IUserDocument,
-): Promise<UiActionResult | UiFormResult> {
+): Promise<UiActionResult | UiFormResult | ContextualActionResult> {
   if (user.role !== "USER") {
     throw new AppError(UI_ACTION_ERROR.USER_ACCOUNT_ONLY);
   }
@@ -121,6 +129,36 @@ async function executeUiAction(
   const targetSurface = findReplySurface(turn, location.surfaceId);
   if (!targetSurface) {
     throw new AppError(UI_ACTION_ERROR.NOT_FOUND);
+  }
+
+  if (
+    (targetSurface as { catalogId?: string }).catalogId ===
+    UI_INTERACTIVE_V3_CATALOG_ID
+  ) {
+    if (!isUiContextualActionsEnabled()) {
+      throw new AppError(UI_ACTION_ERROR.DISABLED);
+    }
+
+    const parsedContextual =
+      storedContextualSurfaceSchema.safeParse(targetSurface);
+    if (!parsedContextual.success) {
+      throw new AppError(UI_ACTION_ERROR.NOT_FOUND);
+    }
+
+    const binding = parsedContextual.data.actionBindings.find(
+      (item) => item.id === rawActionId,
+    );
+    if (!binding) {
+      throw new AppError(UI_ACTION_ERROR.NOT_FOUND);
+    }
+
+    return contextualActionService.execute(
+      parsedContextual.data,
+      binding,
+      rawInput as ContextualSubmitInput,
+      location,
+      user,
+    );
   }
 
   if (targetSurface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID) {

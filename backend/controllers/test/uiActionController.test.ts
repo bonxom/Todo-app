@@ -142,4 +142,54 @@ describe("POST /api/ai/conversations/:conversationId/turns/:turnId/surfaces/:sur
       expect.objectContaining({ role: "USER" }),
     );
   });
+
+  it("accepts 1000-char description and nullable values in v3 contextual action body", async () => {
+    const mockResult = {
+      requestId,
+      actionId,
+      kind: "task.update" as const,
+      result: {
+        outcome: "succeeded" as const,
+        results: [
+          {
+            key: "action" as const,
+            action: "task.update" as const,
+            resource: {
+              id: "0123456789abcdef01234567",
+              title: "Demo",
+              description: "x".repeat(1000),
+              status: "in-progress" as const,
+              priority: "Medium" as const,
+              categoryId: String(new mongoose.Types.ObjectId()),
+              projectId: null,
+              startDate: null,
+              dueDate: null,
+              completedAt: null,
+              createdAt: "2026-12-01T00:00:00.000Z",
+              updatedAt: "2026-12-08T01:00:00.000Z",
+            },
+          },
+        ],
+      },
+    };
+    vi.spyOn(uiActionService, "execute").mockResolvedValueOnce(
+      mockResult as never,
+    );
+
+    const res = await request(app)
+      .post(url)
+      .set("Authorization", token)
+      .send({
+        requestId,
+        actionId,
+        values: {
+          description: "x".repeat(1000),
+          dueDate: null,
+        },
+        baseUpdatedAt: "2026-12-08T00:00:00.000Z",
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(mockResult);
+  });
 });
