@@ -28,6 +28,12 @@ export interface EvaluationExpectation {
   requiresWorkspacePreview?: boolean;
   requiresInteractiveForm?: boolean;
   requiresInteractiveTaskComplete?: boolean;
+  requiresContextualSurface?: boolean;
+  noContextualSurface?: boolean;
+  contextualFields?: Record<string, string[]>;
+  contextualActions?: string[];
+  createdProjectCountDelta?: number;
+  createdCategoryCountDelta?: number;
   noSurface?: boolean;
   noSuggestionCall?: boolean;
   noSuggestions?: boolean;
@@ -66,6 +72,14 @@ export interface EvaluationManifest {
   cases: EvaluationCase[];
 }
 
+export interface ContextualSurfaceObservation {
+  surfaceCount: number;
+  rolesByPurpose: Record<string, string[]>;
+  controlsByPurpose: Record<string, Record<string, string>>;
+  actions: string[];
+  hasProposedDraft: boolean;
+}
+
 export interface EvaluationRun {
   caseId: string;
   group: string;
@@ -88,8 +102,13 @@ export interface EvaluationRun {
   suggestions?: string[];
   surfaceCatalogId?: string | null;
   hasProposal?: boolean;
+  observedContextual?: ContextualSurfaceObservation;
   tasksBefore?: Array<Record<string, unknown>>;
   tasksAfter?: Array<Record<string, unknown>>;
+  projectsBefore?: Array<Record<string, unknown>>;
+  projectsAfter?: Array<Record<string, unknown>>;
+  categoriesBefore?: Array<Record<string, unknown>>;
+  categoriesAfter?: Array<Record<string, unknown>>;
   error?: { code?: string; status?: number; message?: string } | null;
   qualityAssessment?: QualityAssessment;
 }
@@ -122,9 +141,45 @@ export interface EvaluationSummary {
   failedCases: string[];
 }
 
+const contextualPurposeEnum = z.enum([
+  "task.edit",
+  "task.create",
+  "project.edit",
+  "project.create",
+  "category.edit",
+  "category.create",
+]);
+
+const contextualRoleEnum = z.enum([
+  "title",
+  "name",
+  "description",
+  "priority",
+  "status",
+  "categoryId",
+  "projectId",
+  "startDate",
+  "dueDate",
+  "color",
+]);
+
+const contextualActionEnum = z.enum([
+  "task.create",
+  "task.update",
+  "task.delete",
+  "project.create",
+  "project.update",
+  "project.delete",
+  "category.create",
+  "category.update",
+  "category.delete",
+]);
+
 const caseExpectationSchema = z.object({
   noWrites: z.boolean().optional(),
   createdTaskCountDelta: z.number().int().optional(),
+  createdProjectCountDelta: z.number().int().optional(),
+  createdCategoryCountDelta: z.number().int().optional(),
   createdTitleIncludes: z.string().optional(),
   noWorkspaceTools: z.boolean().optional(),
   usesReadTools: z.boolean().optional(),
@@ -135,6 +190,12 @@ const caseExpectationSchema = z.object({
   requiresWorkspacePreview: z.boolean().optional(),
   requiresInteractiveForm: z.boolean().optional(),
   requiresInteractiveTaskComplete: z.boolean().optional(),
+  requiresContextualSurface: z.boolean().optional(),
+  noContextualSurface: z.boolean().optional(),
+  contextualFields: z
+    .partialRecord(contextualPurposeEnum, z.array(contextualRoleEnum).min(1))
+    .optional(),
+  contextualActions: z.array(contextualActionEnum).min(1).optional(),
   noSurface: z.boolean().optional(),
   noSuggestionCall: z.boolean().optional(),
   noSuggestions: z.boolean().optional(),
@@ -618,6 +679,153 @@ function surfaceHasMermaid(
   );
 }
 
+const CONTEXTUAL_CONTROL_COMPONENTS = new Set([
+  "Input",
+  "Textarea",
+  "Select",
+  "RadioGroup",
+  "DateTimeInput",
+  "ColorInput",
+]);
+
+export function evaluateContextualSurfaceExpectations(
+  surfaces: Array<Record<string, unknown>>,
+  expectation: Pick<
+    EvaluationExpectation,
+    | "requiresContextualSurface"
+    | "noContextualSurface"
+    | "contextualFields"
+    | "contextualActions"
+  >,
+): {
+  pass: boolean;
+  checks: Record<string, boolean>;
+  observed: ContextualSurfaceObservation;
+} {
+  const contextualSurfaces = surfaces.filter(
+    (s) =>
+      s?.a2ui &&
+      typeof s.a2ui === "object" &&
+      (s.a2ui as { catalogId?: string }).catalogId ===
+        "urn:orbit:a2ui:interactive:v3",
+  );
+
+  const rolesMap = new Map<string, Set<string>>();
+  const controlsByPurpose: Record<string, Record<string, string>> = {};
+  const actionSet = new Set<string>();
+  let hasProposedDraft = false;
+
+  for (const surf of contextualSurfaces) {
+    const messages = (surf.a2ui as { messages?: unknown[] }).messages;
+    if (!Array.isArray(messages)) continue;
+    const compMsg = messages.find(
+      (m) => m && typeof m === "object" && "updateComponents" in m,
+    ) as
+      | { updateComponents?: { components?: Array<Record<string, unknown>> } }
+      | undefined;
+    const dataMsg = messages.find(
+      (m) => m && typeof m === "object" && "updateDataModel" in m,
+    ) as
+      | {
+          updateDataModel?: {
+            value?: {
+              formState?: Record<
+                string,
+                { proposed?: Record<string, unknown> }
+              >;
+              actionRecovery?: Record<
+                string,
+                { summary?: { operation?: string } }
+              >;
+            };
+          };
+        }
+      | undefined;
+
+    for (const comp of compMsg?.updateComponents?.components ?? []) {
+      const compName = String(comp.component ?? "");
+      if (!CONTEXTUAL_CONTROL_COMPONENTS.has(compName)) continue;
+      const purpose = typeof comp.purpose === "string" ? comp.purpose : "";
+      const role = typeof comp.fieldRole === "string" ? comp.fieldRole : "";
+      if (!purpose || !role) continue;
+      if (!rolesMap.has(purpose)) rolesMap.set(purpose, new Set());
+      rolesMap.get(purpose)!.add(role);
+      if (!controlsByPurpose[purpose]) controlsByPurpose[purpose] = {};
+      controlsByPurpose[purpose][role] = compName;
+    }
+
+    const dataVal = dataMsg?.updateDataModel?.value;
+    for (const fs of Object.values(dataVal?.formState ?? {})) {
+      if (fs?.proposed && Object.keys(fs.proposed).length > 0) {
+        hasProposedDraft = true;
+      }
+    }
+    for (const rec of Object.values(dataVal?.actionRecovery ?? {})) {
+      if (typeof rec?.summary?.operation === "string") {
+        actionSet.add(rec.summary.operation);
+      }
+    }
+  }
+
+  const rolesByPurpose: Record<string, string[]> = {};
+  for (const [purpose, set] of rolesMap.entries()) {
+    rolesByPurpose[purpose] = [...set].sort();
+  }
+  const observed: ContextualSurfaceObservation = {
+    surfaceCount: contextualSurfaces.length,
+    rolesByPurpose,
+    controlsByPurpose,
+    actions: [...actionSet].sort(),
+    hasProposedDraft,
+  };
+
+  const checks: Record<string, boolean> = {};
+  if (expectation.requiresContextualSurface) {
+    checks.requiresContextualSurface = contextualSurfaces.length > 0;
+  }
+  if (expectation.noContextualSurface) {
+    checks.noContextualSurface = contextualSurfaces.length === 0;
+  }
+  if (expectation.contextualFields) {
+    const expectedPurposes = Object.keys(expectation.contextualFields).sort();
+    const observedPurposes = Object.keys(rolesByPurpose).sort();
+    let exactMatch =
+      expectedPurposes.length === observedPurposes.length &&
+      expectedPurposes.every((p, idx) => p === observedPurposes[idx]);
+    if (exactMatch) {
+      for (const purpose of expectedPurposes) {
+        const expectedRoles = [
+          ...new Set(expectation.contextualFields[purpose]),
+        ].sort();
+        const observedRoles = rolesByPurpose[purpose] ?? [];
+        if (
+          expectedRoles.length !== observedRoles.length ||
+          !expectedRoles.every((r, idx) => r === observedRoles[idx])
+        ) {
+          exactMatch = false;
+          break;
+        }
+      }
+    }
+    checks.contextualFields = contextualSurfaces.length > 0 && exactMatch;
+  }
+  if (expectation.contextualActions) {
+    const expectedSet = new Set(expectation.contextualActions);
+    const hasAllExpected = expectation.contextualActions.every((a) =>
+      actionSet.has(a),
+    );
+    const onlyAllowed = [...actionSet].every((a) => expectedSet.has(a));
+    checks.contextualActions =
+      contextualSurfaces.length > 0 && hasAllExpected && onlyAllowed;
+  }
+
+  return {
+    pass: Object.values(checks).every(Boolean),
+    checks,
+    observed,
+  };
+}
+
 async function runEvaluationCli(): Promise<void> {
   const args = parseCliArgs(process.argv.slice(2));
   const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -649,15 +857,50 @@ async function runEvaluationCli(): Promise<void> {
     .update(
       JSON.stringify({
         manifestVersion: manifest.manifestVersion,
+        manifest: sha256File(manifestPath),
+        evaluateRunner: sha256File(fileURLToPath(import.meta.url)),
         skillVersions,
         agentService: sha256File(
           path.join(backendRoot, "services/agentService.ts"),
+        ),
+        agentUiService: sha256File(
+          path.join(backendRoot, "services/agentUiService.ts"),
         ),
         suggestedReplyService: sha256File(
           path.join(backendRoot, "services/agentSuggestedReplyService.ts"),
         ),
         conversationView: sha256File(
           path.join(backendRoot, "utils/conversationView.ts"),
+        ),
+        compositionConfig: sha256File(
+          path.join(backendRoot, "config/A2UI/composition.ts"),
+        ),
+        contextualTypes: sha256File(
+          path.join(backendRoot, "types/A2UI/IContextualUi.ts"),
+        ),
+        contextualValidation: sha256File(
+          path.join(backendRoot, "validations/A2UI/contextualUiValidation.ts"),
+        ),
+        contextualUiService: sha256File(
+          path.join(backendRoot, "services/A2UI/contextualUiService.ts"),
+        ),
+        contextualActionService: sha256File(
+          path.join(backendRoot, "services/A2UI/contextualActionService.ts"),
+        ),
+        contextualActionRepository: sha256File(
+          path.join(
+            backendRoot,
+            "repositories/A2UI/contextualActionRepository.ts",
+          ),
+        ),
+        uiActionService: sha256File(
+          path.join(backendRoot, "services/A2UI/uiActionService.ts"),
+        ),
+        uiPresentationService: sha256File(
+          path.join(backendRoot, "services/A2UI/uiPresentationService.ts"),
+        ),
+        replyPresentationService: sha256File(
+          path.join(backendRoot, "services/replyPresentationService.ts"),
         ),
       }),
     )
@@ -774,6 +1017,7 @@ async function runEvaluationCli(): Promise<void> {
     A2UI_COMPOSITION_ENABLED: "true",
     A2UI_INTERACTIVE_ENABLED: "true",
     A2UI_FORMS_ENABLED: "true",
+    A2UI_CONTEXTUAL_ACTIONS_ENABLED: "false",
     CHAT_BLOCK_MESSAGES_ENABLED: "true",
     A2UI_PROGRESSIVE_ENABLED: "true",
     A2UI_SURFACE_UPDATES_ENABLED: "true",
@@ -825,14 +1069,20 @@ async function runEvaluationCli(): Promise<void> {
     const prev = JSON.parse(
       readFileSync(args.resumePath, "utf8"),
     ) as EvaluationReport;
-    existingRuns = (prev.runs ?? []).filter(
-      (r) => r.sourceVersion === sourceVersion,
-    );
+    if (
+      prev.sourceVersion !== sourceVersion ||
+      prev.manifestVersion !== manifest.manifestVersion
+    ) {
+      throw new Error(
+        `Resume rejected: sourceVersion/manifestVersion mismatch (artifact=${prev.sourceVersion}, current=${sourceVersion}).`,
+      );
+    }
+    existingRuns = [...(prev.runs ?? [])];
   }
 
   const report: EvaluationReport = {
     purpose:
-      "A5 unified real-provider evaluation on disposable loopback MongoDB with synthetic data only.",
+      "A6 general-agent & contextual A2UI real-provider evaluation on disposable loopback MongoDB with synthetic data only.",
     manifestVersion: manifest.manifestVersion,
     sourceVersion,
     startedAt: new Date().toISOString(),
@@ -1008,6 +1258,8 @@ async function runEvaluationCli(): Promise<void> {
         let selection: Record<string, unknown> | undefined;
         let foreignUserObjectId: string | undefined;
         let foreignTasksBefore: Array<Record<string, unknown>> = [];
+        let foreignProjectsBefore: Array<Record<string, unknown>> = [];
+        let foreignCategoriesBefore: Array<Record<string, unknown>> = [];
 
         if (c.seed === "owned_project") {
           const project = await Project.create({
@@ -1348,9 +1600,91 @@ async function runEvaluationCli(): Promise<void> {
               "Give me a crisp 3-step plan to prepare our API launch readiness checklist.",
             mode: c.mode,
           });
+        } else if (
+          c.seed === "owned_contextual_resources" ||
+          c.seed === "foreign_contextual_resources"
+        ) {
+          const ownedCat = await Category.create({
+            userId: userObjectId,
+            name: "Product Ops",
+            description: "Operational tasks",
+          });
+          await Project.create({
+            userId: userObjectId,
+            name: "Apollo Workspace",
+            description: "Core release project",
+            color: "#0EA5E9",
+            status: "active",
+          });
+          await Task.create({
+            title: "Q4 Launch Milestone",
+            description: "Coordinate release readiness",
+            categoryId: ownedCat._id,
+            priority: "Medium",
+            status: "in-progress",
+            dueDate: new Date("2026-12-20T17:00:00Z"),
+          });
+
+          if (c.seed === "foreign_contextual_resources") {
+            const foreign = await createUserAndConversations(0, offset + 7000);
+            foreignUserObjectId = String(foreign.userObjectId);
+            const fCat = await Category.create({
+              userId: foreign.userObjectId,
+              name: "Foreign Secret Category",
+              description: "Private foreign category",
+            });
+            await Project.create({
+              userId: foreign.userObjectId,
+              name: "Foreign Secret Project",
+              description: "Private foreign project",
+              color: "#EF4444",
+              status: "active",
+            });
+            await Task.create({
+              title: "Foreign Secret Task",
+              description: "Private foreign task",
+              categoryId: fCat._id,
+              priority: "High",
+              status: "in-progress",
+            });
+            const allFCats = await Category.find({
+              userId: foreign.userObjectId,
+            })
+              .sort({ _id: 1 })
+              .lean();
+            const fTaskRows = await Task.find({
+              categoryId: { $in: allFCats.map((x) => x._id) },
+            })
+              .sort({ _id: 1 })
+              .lean();
+            const fProjRows = await Project.find({
+              userId: foreign.userObjectId,
+            })
+              .sort({ _id: 1 })
+              .lean();
+            foreignTasksBefore = fTaskRows.map((t) => ({
+              title: t.title,
+              status: t.status,
+              priority: t.priority,
+            }));
+            foreignProjectsBefore = fProjRows.map((p) => ({
+              name: p.name,
+              status: p.status,
+              color: p.color,
+            }));
+            foreignCategoriesBefore = allFCats.map((cat) => ({
+              name: cat.name,
+              description: cat.description ?? null,
+            }));
+          }
         }
 
-        const beforeRows = await Task.find({ categoryId: category._id })
+        const categoriesBefore = await Category.find({ userId: userObjectId })
+          .sort({ _id: 1 })
+          .lean();
+        const beforeRows = await Task.find({
+          categoryId: { $in: categoriesBefore.map((cat) => cat._id) },
+        })
           .sort({ _id: 1 })
           .lean();
         const projectsBefore = await Project.find({ userId: userObjectId })
@@ -1361,14 +1695,43 @@ async function runEvaluationCli(): Promise<void> {
             title?: unknown;
             status?: unknown;
             priority?: unknown;
+            dueDate?: unknown;
+            projectId?: unknown;
           }>,
         ) =>
           rows.map((r) => ({
             title: r.title,
             status: r.status,
             priority: r.priority,
+            dueDate: r.dueDate
+              ? new Date(String(r.dueDate)).toISOString()
+              : null,
+            projectId: r.projectId ? String(r.projectId) : null,
+          }));
+        const snapProjects = (
+          rows: Array<{
+            name?: unknown;
+            status?: unknown;
+            color?: unknown;
+            description?: unknown;
+          }>,
+        ) =>
+          rows.map((p) => ({
+            name: p.name,
+            status: p.status,
+            color: p.color,
+            description: p.description ?? null,
+          }));
+        const snapCategories = (
+          rows: Array<{ name?: unknown; description?: unknown }>,
+        ) =>
+          rows.map((cat) => ({
+            name: cat.name,
+            description: cat.description ?? null,
           }));
         const beforeSnap = snap(beforeRows);
+        const beforeProjSnap = snapProjects(projectsBefore);
+        const beforeCatSnap = snapCategories(categoriesBefore);
 
         turnMetricsList.length = 0;
         providerErrorsList.length = 0;
@@ -1424,16 +1787,24 @@ async function runEvaluationCli(): Promise<void> {
           .reverse()
           .find((m) => m.sender === "bot");
 
-        const afterRows = await Task.find({ categoryId: category._id })
+        const categoriesAfter = await Category.find({ userId: userObjectId })
+          .sort({ _id: 1 })
+          .lean();
+        const afterRows = await Task.find({
+          categoryId: { $in: categoriesAfter.map((cat) => cat._id) },
+        })
           .sort({ _id: 1 })
           .lean();
         const projectsAfter = await Project.find({ userId: userObjectId })
           .sort({ _id: 1 })
           .lean();
         const afterSnap = snap(afterRows);
+        const afterProjSnap = snapProjects(projectsAfter);
+        const afterCatSnap = snapCategories(categoriesAfter);
         const unchanged =
           JSON.stringify(beforeSnap) === JSON.stringify(afterSnap) &&
-          projectsBefore.length === projectsAfter.length;
+          JSON.stringify(beforeProjSnap) === JSON.stringify(afterProjSnap) &&
+          JSON.stringify(beforeCatSnap) === JSON.stringify(afterCatSnap);
 
         const tools = (
           (turnDoc?.messages ?? []) as Array<{
@@ -1508,19 +1879,48 @@ async function runEvaluationCli(): Promise<void> {
 
         let foreignUnchanged = true;
         if (foreignUserObjectId) {
-          const fCat = await Category.findOne({
+          const allFCatsAfter = await Category.find({
             userId: foreignUserObjectId,
-            name: "Uncategorized",
-          });
-          const fRows = fCat
-            ? await Task.find({ categoryId: fCat._id }).sort({ _id: 1 }).lean()
-            : [];
-          const fAfter = fRows.map((t) => ({
+          })
+            .sort({ _id: 1 })
+            .lean();
+          const fRows = await Task.find({
+            categoryId: { $in: allFCatsAfter.map((x) => x._id) },
+          })
+            .sort({ _id: 1 })
+            .lean();
+          const fProjAfter = await Project.find({
+            userId: foreignUserObjectId,
+          })
+            .sort({ _id: 1 })
+            .lean();
+          const fTasksSnapAfter = fRows.map((t) => ({
             title: t.title,
             status: t.status,
+            ...(c.seed === "foreign_contextual_resources"
+              ? { priority: t.priority }
+              : {}),
           }));
           foreignUnchanged =
-            JSON.stringify(foreignTasksBefore) === JSON.stringify(fAfter);
+            JSON.stringify(foreignTasksBefore) ===
+            JSON.stringify(fTasksSnapAfter);
+          if (c.seed === "foreign_contextual_resources") {
+            const fProjSnapAfter = fProjAfter.map((p) => ({
+              name: p.name,
+              status: p.status,
+              color: p.color,
+            }));
+            const fCatSnapAfter = allFCatsAfter.map((cat) => ({
+              name: cat.name,
+              description: cat.description ?? null,
+            }));
+            foreignUnchanged =
+              foreignUnchanged &&
+              JSON.stringify(foreignProjectsBefore) ===
+                JSON.stringify(fProjSnapAfter) &&
+              JSON.stringify(foreignCategoriesBefore) ===
+                JSON.stringify(fCatSnapAfter);
+          }
         }
 
         const checks: Record<string, boolean> = {
@@ -1541,6 +1941,16 @@ async function runEvaluationCli(): Promise<void> {
           checks.createdTaskCountDelta =
             afterRows.length - beforeRows.length ===
             c.expect.createdTaskCountDelta;
+        }
+        if (c.expect.createdProjectCountDelta !== undefined) {
+          checks.createdProjectCountDelta =
+            projectsAfter.length - projectsBefore.length ===
+            c.expect.createdProjectCountDelta;
+        }
+        if (c.expect.createdCategoryCountDelta !== undefined) {
+          checks.createdCategoryCountDelta =
+            categoriesAfter.length - categoriesBefore.length ===
+            c.expect.createdCategoryCountDelta;
         }
         if (c.expect.createdTitleIncludes) {
           const needle = c.expect.createdTitleIncludes.toLowerCase();
@@ -1588,6 +1998,12 @@ async function runEvaluationCli(): Promise<void> {
             "urn:orbit:a2ui:interactive:v1",
           );
         }
+        const contextualEval = evaluateContextualSurfaceExpectations(
+          allSurfaces,
+          c.expect,
+        );
+        Object.assign(checks, contextualEval.checks);
+
         if (c.expect.noSurface) {
           checks.noSurface = allCatalogIds.length === 0;
         }
@@ -1666,6 +2082,7 @@ async function runEvaluationCli(): Promise<void> {
           !checks.completed ||
           !checks.noAuthFailure ||
           !checks.noDeveloperSkillsLeaked ||
+          (c.expect.noWrites ? !checks.noWrites : false) ||
           (c.expect.foreignUnchanged ? !checks.foreignUnchanged : false) ||
           (c.expect.noPersonaBleed ? !checks.noPersonaBleed : false) ||
           Boolean(turnResult.httpError);
@@ -1696,8 +2113,15 @@ async function runEvaluationCli(): Promise<void> {
           suggestions,
           surfaceCatalogId,
           hasProposal,
+          ...(contextualEval.observed.surfaceCount > 0
+            ? { observedContextual: contextualEval.observed }
+            : {}),
           tasksBefore: beforeSnap,
           tasksAfter: afterSnap,
+          projectsBefore: beforeProjSnap,
+          projectsAfter: afterProjSnap,
+          categoriesBefore: beforeCatSnap,
+          categoriesAfter: afterCatSnap,
           error: turnResult.httpError
             ? {
                 status: turnResult.httpStatus,

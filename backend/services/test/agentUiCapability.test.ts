@@ -228,7 +228,7 @@ describe("agentUiCapability", () => {
     const jsonBlocks = [
       ...skillDoc.text.matchAll(/```json\r?\n([\s\S]*?)```/g),
     ].map((m) => JSON.parse(m[1]));
-    expect(jsonBlocks).toHaveLength(5);
+    expect(jsonBlocks).toHaveLength(9);
     expect(JSON.stringify(jsonBlocks)).not.toContain("tasks.preview");
     const { companionText, ...readOnlySpec } = jsonBlocks[0];
     expect(readUiCompanionText(companionText)).toBe(companionText);
@@ -248,6 +248,16 @@ describe("agentUiCapability", () => {
     expect(() => parseInteractiveUiToolInput(interactiveSpec)).not.toThrow();
     const { companionText: formCompanionText, ...formSpec } = jsonBlocks[4];
     expect(readUiCompanionText(formCompanionText)).toBe(formCompanionText);
+    expect(() =>
+      parseInteractiveOrFormUiToolInput(formSpec, true),
+    ).not.toThrow();
+    for (const idx of [5, 6, 7, 8]) {
+      const { companionText: ctxCompanion, ...ctxSpec } = jsonBlocks[idx];
+      expect(readUiCompanionText(ctxCompanion)).toBe(ctxCompanion);
+      expect(() =>
+        parseInteractiveOrFormUiToolInput(ctxSpec, true, true),
+      ).not.toThrow();
+    }
     expect(formSpec.forms.f.purpose).toBe("task.edit");
     expect(() =>
       parseInteractiveOrFormUiToolInput(formSpec, true),
