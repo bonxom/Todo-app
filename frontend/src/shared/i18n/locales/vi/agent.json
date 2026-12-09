@@ -639,6 +639,8 @@
   "turnCommittedEffects": "Thao tác đã hoàn tất:",
   "turnUnknownEffects": "Thao tác chưa rõ kết quả (trạng thái chưa xác định):",
   "turnUnknownToolFallback": "Một hoặc nhiều thao tác có thể chưa xác định được kết quả; hãy tải lại hội thoại để kiểm tra dữ liệu.",
+  "retryTurn": "Thử lại",
+  "retryingTurn": "Đang thử lại…",
   "contextualClearDate": "Xóa ngày",
   "contextualTimezoneHint": "Giờ địa phương: {{timezone}}",
   "contextualNoProject": "Không thuộc dự án",

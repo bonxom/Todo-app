@@ -138,4 +138,51 @@ describe("turnMessages", () => {
     expect(timedOutBot?.turnStatus).toBe("timed_out");
     expect(timedOutBot?.terminalReason).toBe("deadline_exceeded");
   });
+
+  it("returns empty text instead of hardcoded Vietnamese INTERRUPTED_REPLY on zero-tool failed turns", () => {
+    const msgs = turnMessages(
+      makeTurn({
+        status: "failed",
+        terminalReason: "provider_error",
+        response: "",
+        partialResponse: "",
+        messages: [{ role: "user", content: "alo" }],
+        toolProgress: [],
+        activities: [],
+      }),
+    );
+    const bot = msgs.find((m) => m.sender === "bot") as
+      | { text?: string; turnStatus?: string; terminalReason?: string }
+      | undefined;
+    expect(bot?.turnStatus).toBe("failed");
+    expect(bot?.terminalReason).toBe("provider_error");
+    expect(bot?.text).toBe("");
+  });
+
+  it("retains interruptedReply summary when a failed turn actually had tool calls", () => {
+    const msgs = turnMessages(
+      makeTurn({
+        status: "failed",
+        terminalReason: "provider_error",
+        response: "",
+        messages: [
+          { role: "user", content: "Create task" },
+          {
+            role: "assistant",
+            content: null,
+            tool_calls: [
+              {
+                id: "call-1",
+                type: "function",
+                function: { name: "orbit_create_task", arguments: "{}" },
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    const bot = msgs.find((m) => m.sender === "bot") as
+      { text?: string } | undefined;
+    expect(bot?.text).toContain("Phần trả lời bị gián đoạn");
+  });
 });

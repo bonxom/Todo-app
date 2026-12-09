@@ -639,6 +639,8 @@
   "turnCommittedEffects": "Completed actions:",
   "turnUnknownEffects": "Unconfirmed effects (status unknown):",
   "turnUnknownToolFallback": "One or more actions may have an unknown outcome; reload to check your data.",
+  "retryTurn": "Retry",
+  "retryingTurn": "Retrying…",
   "contextualClearDate": "Clear date",
   "contextualTimezoneHint": "Local time: {{timezone}}",
   "contextualNoProject": "No project",

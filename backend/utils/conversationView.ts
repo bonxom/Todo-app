@@ -62,6 +62,32 @@ export function terminalReasonFromError(err: unknown): string {
   return "unknown_error";
 }
 
+function hasTurnToolCalls(
+  turn: Pick<ChatTurn, "messages" | "toolProgress" | "activities">,
+): boolean {
+  if (
+    (turn.toolProgress?.length ?? 0) > 0 ||
+    (turn.activities?.length ?? 0) > 0
+  ) {
+    return true;
+  }
+  return (turn.messages ?? []).some(
+    (msg) =>
+      msg.role === "assistant" &&
+      Array.isArray(msg.tool_calls) &&
+      msg.tool_calls.length > 0,
+  );
+}
+
+function fallbackIncompleteText(
+  turn: Pick<ChatTurn, "response" | "messages" | "toolProgress" | "activities">,
+  expired: boolean,
+): string {
+  if (turn.response) return turn.response;
+  if (!expired && !hasTurnToolCalls(turn)) return "";
+  return interruptedReply(turn.messages);
+}
+
 export function publicInteraction(i: AgentInteraction) {
   const {
     id,
@@ -268,9 +294,7 @@ export function turnMessages(
               ? { terminalReason: safeTerminalReason }
               : {}),
             ...(turnActivities ? { activities: turnActivities } : {}),
-            text:
-              envelope?.text ??
-              (turn.response || interruptedReply(turn.messages)),
+            text: envelope?.text ?? fallbackIncompleteText(turn, expired),
             timestamp: turn.updatedAt.toISOString(),
             skillsRead: turn.skillsRead ?? [],
             ...(turn.toolProgress?.length
@@ -319,9 +343,7 @@ export function turnMessages(
               ? { terminalReason: safeTerminalReason }
               : {}),
             ...(turnActivities ? { activities: turnActivities } : {}),
-            text:
-              envelope?.text ??
-              (turn.response || interruptedReply(turn.messages)),
+            text: envelope?.text ?? fallbackIncompleteText(turn, expired),
             timestamp: turn.updatedAt.toISOString(),
             skillsRead: turn.skillsRead ?? [],
             ...(turn.toolProgress?.length

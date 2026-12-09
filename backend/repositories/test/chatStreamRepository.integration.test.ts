@@ -15,6 +15,7 @@ import {
   chatStreamRepository,
   _setChatStreamLimitsForTest,
 } from "../chatStreamRepository.js";
+import { chatTurnRepository } from "../chatTurnRepository.js";
 import {
   connectChatTestMongo,
   disconnectChatTestMongo,
@@ -496,6 +497,107 @@ describe.skipIf(!hasChatTestMongo())(
         id: "big-text",
         kind: "text",
       });
+    });
+
+    it("atomically replaces a latest zero-side-effect failed turn on claimRetry and rejects unsafe or foreign retries", async () => {
+      const { userId, conversationIds } = await createUserAndConversations(1);
+      const foreign = await createUserAndConversations(1);
+      const convId = conversationIds[0];
+
+      const initial = await chatTurnRepository.claim(
+        userId,
+        convId,
+        "11111111-1111-4111-8111-111111111111",
+        "alo",
+        "auto",
+      );
+      await chatStreamRepository.finish(
+        initial.turn._id,
+        initial.turn.executionToken,
+        {
+          status: "failed",
+          terminalReason: "provider_error",
+          result: {
+            turnId: initial.turn._id,
+            conversationId: convId,
+            status: "failed",
+            mode: "auto",
+            response: "",
+            terminalReason: "provider_error",
+          },
+        },
+      );
+
+      // Foreign user cannot retry another user's turn
+      await expect(
+        chatTurnRepository.claimRetry(
+          foreign.userId,
+          convId,
+          initial.turn._id,
+          "22222222-2222-4222-8222-222222222222",
+        ),
+      ).rejects.toMatchObject({ statusCode: 404 });
+
+      // Owner retries clean failed turn -> replaces old turn without duplicating userInput
+      const retryReqId = "33333333-3333-4333-8333-333333333333";
+      const retried = await chatTurnRepository.claimRetry(
+        userId,
+        convId,
+        initial.turn._id,
+        retryReqId,
+      );
+      expect(retried.claimed).toBe(true);
+      expect(retried.turn._id).not.toBe(initial.turn._id);
+      expect(retried.turn.userInput).toBe("alo");
+      expect(retried.turn.sequence).toBe(initial.turn.sequence);
+      expect(
+        await ChatTurn.countDocuments({ userId, conversationId: convId }),
+      ).toBe(1);
+
+      // Same retry requestId is idempotent
+      const replay = await chatTurnRepository.claimRetry(
+        userId,
+        convId,
+        initial.turn._id,
+        retryReqId,
+      );
+      expect(replay.claimed).toBe(false);
+      expect(replay.turn._id).toBe(retried.turn._id);
+
+      // Finish with a tool step -> retrying must be rejected (409)
+      await chatStreamRepository.append(
+        retried.turn._id,
+        retried.turn.executionToken,
+        {
+          type: "tool.started",
+          payload: { toolCallId: "tc-1", label: "Creating task" },
+        },
+      );
+      await chatStreamRepository.finish(
+        retried.turn._id,
+        retried.turn.executionToken,
+        {
+          status: "failed",
+          terminalReason: "provider_error",
+          result: {
+            turnId: retried.turn._id,
+            conversationId: convId,
+            status: "failed",
+            mode: "auto",
+            response: "",
+            terminalReason: "provider_error",
+          },
+        },
+      );
+
+      await expect(
+        chatTurnRepository.claimRetry(
+          userId,
+          convId,
+          retried.turn._id,
+          "44444444-4444-4444-8444-444444444444",
+        ),
+      ).rejects.toMatchObject({ statusCode: 409 });
     });
   },
 );

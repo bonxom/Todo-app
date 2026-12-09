@@ -57,3 +57,24 @@ export const cancelChatTurnParamsSchema = z.object({
   conversationId: z.uuid(),
   turnId: z.string().min(1),
 });
+
+export const retryChatTurnBodySchema = z.object({
+  requestId: z.uuid(),
+  timeZone: z
+    .string()
+    .max(100)
+    .refine(
+      (value) => {
+        try {
+          normalizeTimeZone(value);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      { message: "Invalid IANA time zone" },
+    )
+    .optional(),
+});
+
+export type RetryChatTurnBody = z.infer<typeof retryChatTurnBodySchema>;
