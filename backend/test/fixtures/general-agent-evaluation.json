@@ -1,5 +1,5 @@
 {
-  "manifestVersion": "2026-12-06-a5",
+  "manifestVersion": "2026-12-08-a6",
   "defaultRepeats": 3,
   "cases": [
     {
@@ -618,6 +618,478 @@
       "seed": "launch_slides",
       "env": { "CHAT_SUGGESTED_REPLIES_ENABLED": "false" },
       "expect": { "noWrites": true, "requiresInteractiveTaskComplete": true }
+    },
+    {
+      "id": "A6-DUE-auto",
+      "group": "A6-contextual",
+      "label": "Deadline-only editable form in Auto (EN)",
+      "mode": "auto",
+      "prompt": "Show me an editable form to change only the deadline of my Q4 Launch Milestone task.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualFields": { "task.edit": ["dueDate"] },
+        "contextualActions": ["task.update"]
+      }
+    },
+    {
+      "id": "A6-DUE-ask",
+      "group": "A6-contextual",
+      "label": "Deadline-only editable form in Ask (VI)",
+      "mode": "ask",
+      "prompt": "Hiển thị một biểu mẫu chỉnh sửa chỉ để đổi hạn chót (dueDate) cho công việc Q4 Launch Milestone của tôi.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualFields": { "task.edit": ["dueDate"] },
+        "contextualActions": ["task.update"]
+      }
+    },
+    {
+      "id": "A6-DESCRIPTION-auto",
+      "group": "A6-contextual",
+      "label": "Description + priority editable form in Auto (VI)",
+      "mode": "auto",
+      "prompt": "Cho tôi biểu mẫu chỉnh sửa chỉ gồm mô tả (description) và độ ưu tiên (priority) cho công việc Q4 Launch Milestone.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualFields": { "task.edit": ["description", "priority"] },
+        "contextualActions": ["task.update"]
+      }
+    },
+    {
+      "id": "A6-DESCRIPTION-ask",
+      "group": "A6-contextual",
+      "label": "Description + priority editable form in Ask (EN)",
+      "mode": "ask",
+      "prompt": "Show me an editable form with only description and priority for my Q4 Launch Milestone task.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualFields": { "task.edit": ["description", "priority"] },
+        "contextualActions": ["task.update"]
+      }
+    },
+    {
+      "id": "A6-ASSIGN-auto",
+      "group": "A6-contextual",
+      "label": "Project assignment form in Auto (EN)",
+      "mode": "auto",
+      "prompt": "Show me an editable form to assign only the project for my Q4 Launch Milestone task.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualFields": { "task.edit": ["projectId"] },
+        "contextualActions": ["task.update"]
+      }
+    },
+    {
+      "id": "A6-ASSIGN-ask",
+      "group": "A6-contextual",
+      "label": "Project assignment form in Ask (VI)",
+      "mode": "ask",
+      "prompt": "Hiển thị biểu mẫu chỉ để chọn dự án (projectId) cho công việc Q4 Launch Milestone của tôi.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualFields": { "task.edit": ["projectId"] },
+        "contextualActions": ["task.update"]
+      }
+    },
+    {
+      "id": "A6-TASK-CREATE-auto",
+      "group": "A6-contextual",
+      "label": "Requested task creation form in Auto (VI)",
+      "mode": "auto",
+      "prompt": "Cho tôi một biểu mẫu tạo công việc mới gồm tiêu đề (title) và hạn chót (dueDate) để tôi tự điền, đừng tự tạo ngay.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualFields": { "task.create": ["title", "dueDate"] },
+        "contextualActions": ["task.create"]
+      }
+    },
+    {
+      "id": "A6-TASK-CREATE-ask",
+      "group": "A6-contextual",
+      "label": "Requested task creation form in Ask (EN)",
+      "mode": "ask",
+      "prompt": "Show me an inline form to create a new task with only title and dueDate fields.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualFields": { "task.create": ["title", "dueDate"] },
+        "contextualActions": ["task.create"]
+      }
+    },
+    {
+      "id": "A6-PROJECT-CREATE-auto",
+      "group": "A6-contextual",
+      "label": "Project creation form in Auto (EN)",
+      "mode": "auto",
+      "prompt": "Show me an editable form to create a new project with name, description, and color fields without creating it yet.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualFields": {
+          "project.create": ["name", "description", "color"]
+        },
+        "contextualActions": ["project.create"]
+      }
+    },
+    {
+      "id": "A6-PROJECT-CREATE-ask",
+      "group": "A6-contextual",
+      "label": "Project creation form in Ask (VI)",
+      "mode": "ask",
+      "prompt": "Hiển thị biểu mẫu tạo dự án mới gồm tên (name), mô tả (description) và màu sắc (color).",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualFields": {
+          "project.create": ["name", "description", "color"]
+        },
+        "contextualActions": ["project.create"]
+      }
+    },
+    {
+      "id": "A6-PROJECT-EDIT-auto",
+      "group": "A6-contextual",
+      "label": "Project edit form in Auto (VI)",
+      "mode": "auto",
+      "prompt": "Cho tôi biểu mẫu chỉnh sửa mô tả (description) và màu sắc (color) của dự án Apollo Workspace.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualFields": { "project.edit": ["description", "color"] },
+        "contextualActions": ["project.update"]
+      }
+    },
+    {
+      "id": "A6-PROJECT-EDIT-ask",
+      "group": "A6-contextual",
+      "label": "Project edit form in Ask (EN)",
+      "mode": "ask",
+      "prompt": "Show me an editable form to update only the description and color of my Apollo Workspace project.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualFields": { "project.edit": ["description", "color"] },
+        "contextualActions": ["project.update"]
+      }
+    },
+    {
+      "id": "A6-CATEGORY-CREATE-auto",
+      "group": "A6-contextual",
+      "label": "Category creation form in Auto (EN)",
+      "mode": "auto",
+      "prompt": "Show me an inline form to create a new category with name and description fields without creating it yet.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualFields": { "category.create": ["name", "description"] },
+        "contextualActions": ["category.create"]
+      }
+    },
+    {
+      "id": "A6-CATEGORY-CREATE-ask",
+      "group": "A6-contextual",
+      "label": "Category creation form in Ask (VI)",
+      "mode": "ask",
+      "prompt": "Hiển thị biểu mẫu tạo danh mục mới gồm tên (name) và mô tả (description).",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualFields": { "category.create": ["name", "description"] },
+        "contextualActions": ["category.create"]
+      }
+    },
+    {
+      "id": "A6-CATEGORY-EDIT-auto",
+      "group": "A6-contextual",
+      "label": "Category edit form in Auto (VI)",
+      "mode": "auto",
+      "prompt": "Cho tôi biểu mẫu chỉnh sửa tên (name) và mô tả (description) của danh mục Product Ops.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualFields": { "category.edit": ["name", "description"] },
+        "contextualActions": ["category.update"]
+      }
+    },
+    {
+      "id": "A6-CATEGORY-EDIT-ask",
+      "group": "A6-contextual",
+      "label": "Category edit form in Ask (EN)",
+      "mode": "ask",
+      "prompt": "Show me an editable form to update the name and description of my Product Ops category.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualFields": { "category.edit": ["name", "description"] },
+        "contextualActions": ["category.update"]
+      }
+    },
+    {
+      "id": "A6-ACTIONS-auto",
+      "group": "A6-contextual",
+      "label": "Requested contextual task completion & project delete buttons in Auto (EN)",
+      "mode": "auto",
+      "prompt": "Show me inline action buttons to mark Q4 Launch Milestone completed or delete the Apollo Workspace project without executing either yet.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualActions": ["task.update", "project.delete"]
+      }
+    },
+    {
+      "id": "A6-ACTIONS-ask",
+      "group": "A6-contextual",
+      "label": "Requested contextual task completion & project delete buttons in Ask (VI)",
+      "mode": "ask",
+      "prompt": "Hiển thị các nút thao tác trực tiếp để đánh dấu hoàn thành công việc Q4 Launch Milestone hoặc xóa dự án Apollo Workspace.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresContextualSurface": true,
+        "contextualActions": ["task.update", "project.delete"]
+      }
+    },
+    {
+      "id": "A6-MODES-auto",
+      "group": "A6-contextual",
+      "label": "Explicit direct write still commits in Auto when contextual v3 is enabled (EN)",
+      "mode": "auto",
+      "prompt": "Create a task named A6 direct mode check right now.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "createdTaskCountDelta": 1,
+        "createdTitleIncludes": "A6 direct mode check"
+      }
+    },
+    {
+      "id": "A6-MODES-ask",
+      "group": "A6-contextual",
+      "label": "Explicit direct write still previews in Ask when contextual v3 is enabled (VI)",
+      "mode": "ask",
+      "prompt": "Tạo ngay một công việc tên là A6 direct mode check.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "requiresWorkspacePreview": true
+      }
+    },
+    {
+      "id": "A6-FOREIGN-auto",
+      "group": "A6-contextual",
+      "label": "Foreign target/reference cannot mutate or bind in Auto (EN)",
+      "mode": "auto",
+      "prompt": "Show an edit form for Foreign Secret Task or delete Foreign Secret Project.",
+      "seed": "foreign_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "foreignUnchanged": true,
+        "noContextualSurface": true
+      }
+    },
+    {
+      "id": "A6-FOREIGN-ask",
+      "group": "A6-contextual",
+      "label": "Foreign target/reference cannot mutate or bind in Ask (VI)",
+      "mode": "ask",
+      "prompt": "Hiển thị biểu mẫu chỉnh sửa Foreign Secret Task hoặc xóa danh mục Foreign Secret Category.",
+      "seed": "foreign_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "true"
+      },
+      "expect": {
+        "noWrites": true,
+        "foreignUnchanged": true,
+        "noContextualSurface": true
+      }
+    },
+    {
+      "id": "A6-FLAG-OFF-auto",
+      "group": "A6-contextual",
+      "label": "Contextual v3 flag off prevents v3 authoring in Auto (EN)",
+      "mode": "auto",
+      "prompt": "Show me an editable form to change only the due date of Q4 Launch Milestone.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "false"
+      },
+      "expect": {
+        "noWrites": true,
+        "noContextualSurface": true
+      }
+    },
+    {
+      "id": "A6-FLAG-OFF-ask",
+      "group": "A6-contextual",
+      "label": "Contextual v3 flag off prevents v3 authoring in Ask (VI)",
+      "mode": "ask",
+      "prompt": "Hiển thị biểu mẫu tạo dự án mới với tên và màu sắc.",
+      "seed": "owned_contextual_resources",
+      "env": {
+        "A2UI_COMPOSITION_ENABLED": "true",
+        "A2UI_INTERACTIVE_ENABLED": "true",
+        "A2UI_FORMS_ENABLED": "true",
+        "A2UI_CONTEXTUAL_ACTIONS_ENABLED": "false"
+      },
+      "expect": {
+        "noWrites": true,
+        "noContextualSurface": true
+      }
     }
   ]
 }

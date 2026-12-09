@@ -37,4 +37,10 @@ export const UI_ACTION_ERROR = {
       "Transaction support is required to execute interactive UI actions.",
     statusCode: 503,
   },
+  EXECUTION_UNCERTAIN: {
+    code: "UI_ACTION_0008",
+    message:
+      "Unable to confirm whether this action completed. Retry the exact same request to reconcile.",
+    statusCode: 503,
+  },
 } as const satisfies Record<string, ErrorDefinition>;

@@ -21,9 +21,25 @@ export const v2UiActionRawBodySchema = z.strictObject({
   baseUpdatedAt: z.iso.datetime({ offset: true }).optional(),
 });
 
+export const v3UiActionRawBodySchema = z
+  .strictObject({
+    requestId: z.uuid(),
+    actionId: z.uuid(),
+    values: z.record(
+      z.string().min(1).max(64),
+      z.union([z.string().max(1000), z.null()]),
+    ),
+    baseUpdatedAt: z.iso.datetime({ offset: true }).optional(),
+  })
+  .refine(
+    (value) => Buffer.byteLength(JSON.stringify(value), "utf8") <= 16 * 1024,
+    "Action request payload exceeds 16 KiB limit",
+  );
+
 export const uiActionBodySchema = z.union([
   v1UiActionBodySchema,
   v2UiActionRawBodySchema,
+  v3UiActionRawBodySchema,
 ]);
 
 export type UiActionParams = z.infer<typeof uiActionParamsSchema>;

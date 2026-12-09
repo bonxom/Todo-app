@@ -28,8 +28,14 @@ export class A2uiHost extends Component<
   };
   private processor?: MessageProcessor<ReactCatalogComponent>;
   private baselinePayload?: SurfacePayload;
+  private quarantined = false;
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+  componentDidCatch(error: Error) {
+    if (import.meta.env.DEV && import.meta.env.MODE !== "test") {
+      console.warn("[A2uiHost] surface render error:", error);
+    }
   }
   private getIdentity(props: Props): string {
     return (
@@ -46,10 +52,14 @@ export class A2uiHost extends Component<
       previous.payload.surfaceId !== this.props.payload.surfaceId ||
       previous.payload.catalogId !== this.props.payload.catalogId
     ) {
+      this.quarantined = false;
       this.load();
       return;
     }
     if (this.state.failed) {
+      if (!this.quarantined && previous.payload !== this.props.payload) {
+        this.load();
+      }
       return;
     }
     if (
@@ -113,8 +123,12 @@ export class A2uiHost extends Component<
       if (surface !== this.state.surface) {
         this.setState({ surface });
       }
-    } catch {
+    } catch (error) {
       // Quarantine failed live application rather than rebuilding over corrupt state.
+      if (import.meta.env.DEV && import.meta.env.MODE !== "test") {
+        console.warn("[A2uiHost] incremental update error:", error);
+      }
+      this.quarantined = true;
       this.processor?.dispose();
       this.processor = undefined;
       this.baselinePayload = undefined;
@@ -142,7 +156,10 @@ export class A2uiHost extends Component<
         surface,
         failed: false,
       });
-    } catch {
+    } catch (error) {
+      if (import.meta.env.DEV && import.meta.env.MODE !== "test") {
+        console.warn("[A2uiHost] surface load error:", error);
+      }
       this.baselinePayload = undefined;
       this.setState({ surface: undefined, failed: true });
     }

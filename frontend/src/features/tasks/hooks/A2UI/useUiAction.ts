@@ -12,7 +12,16 @@ import { conversationKeys } from "@/features/agent/useInfiniteConversations";
 import i18n from "@/shared/i18n";
 import { ApiError, getApiErrorMessage } from "@/shared/services/apiError";
 import { taskService } from "@/shared/services/taskService";
-import { uiActionService } from "@/shared/services/uiActionService";
+import {
+  ContextualResponseUncertainError,
+  uiActionService,
+} from "@/shared/services/uiActionService";
+import {
+  UI_INTERACTIVE_V3_CATALOG_ID,
+  type ContextualActionBinding,
+  type ContextualActionRecoveryEntry,
+  type ContextualActionResult,
+} from "@/shared/types/A2UI/contextualUi";
 import type {
   UiActionBinding,
   UiActionInput,
@@ -21,19 +30,38 @@ import type {
   UiActionResult,
   UiActionState,
 } from "@/shared/types/A2UI/uiAction";
+import type { UiSurfaceEnvelope } from "@/shared/types/A2UI/uiSurface";
 import type { Task } from "@/shared/types/domain";
 import { generateUUID } from "@/shared/utils/id";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { invalidateTaskDependents } from "../../api/invalidation";
+import {
+  invalidateTaskDependents,
+  invalidateWorkspaceQueries,
+} from "../../api/invalidation";
 
 const MAX_BOUNDED_TARGETS = 10;
 
+export type ContextualFixedActionBinding = Extract<
+  ContextualActionBinding,
+  { mode: "fixed" }
+>;
+
+export type AnyFixedActionBinding =
+  UiActionBinding | ContextualFixedActionBinding;
+
 export interface UseUiActionOptions {
+  surface?: UiSurfaceEnvelope;
   location: UiActionLocation;
-  bindings: UiActionBinding[];
+  bindings: AnyFixedActionBinding[];
   outcomes?: UiActionOutcome[];
   disabled?: boolean;
-  onCommitted?: (result: UiActionResult) => void;
+  onCommitted?: (result: UiActionResult | ContextualActionResult) => void;
+}
+
+function isContextualFixedBinding(
+  binding: AnyFixedActionBinding,
+): binding is ContextualFixedActionBinding {
+  return "mode" in binding && binding.mode === "fixed";
 }
 
 function mapTaskToActionState(
@@ -104,7 +132,105 @@ function mapTaskToActionState(
   };
 }
 
+function extractContextualHydration(
+  surface: UiSurfaceEnvelope | undefined,
+  bindings: readonly ContextualFixedActionBinding[],
+  disabled?: boolean,
+): {
+  states: Record<string, UiActionState>;
+  frozenRequests: Map<string, UiActionInput>;
+  actionRecovery: Record<string, ContextualActionRecoveryEntry>;
+  serverDisabled: boolean;
+} {
+  const dataMsg = surface?.a2ui.messages[2] as
+    | {
+        updateDataModel?: {
+          value?: {
+            actionState?: Record<string, UiActionState>;
+            actionRecovery?: Record<string, ContextualActionRecoveryEntry>;
+          };
+        };
+      }
+    | undefined;
+  const modelValue = dataMsg?.updateDataModel?.value;
+  const actionRecovery = modelValue?.actionRecovery ?? {};
+  const states: Record<string, UiActionState> = {};
+  const frozenRequests = new Map<string, UiActionInput>();
+  let serverDisabled = false;
+
+  for (const binding of bindings) {
+    const rec = actionRecovery[binding.key];
+    const serverState = modelValue?.actionState?.[binding.key];
+    if (
+      rec?.resolutionHydrated === false ||
+      (serverState?.disabled === true &&
+        serverState.reason === "Contextual actions are currently disabled.")
+    ) {
+      serverDisabled = true;
+    }
+
+    const effectiveDisabled = Boolean(disabled || serverDisabled);
+    const resolution = rec?.resolution ?? { status: "ready" as const };
+    if (resolution.status === "committed") {
+      states[binding.id] = {
+        status: "succeeded",
+        disabled: true,
+        reason: i18n.t("agent:contextualActionCompleted"),
+      };
+    } else if (
+      resolution.status === "applying" ||
+      resolution.status === "uncertain"
+    ) {
+      frozenRequests.set(binding.id, {
+        requestId: resolution.frozen.requestId,
+        actionId: binding.id,
+      });
+      states[binding.id] = effectiveDisabled
+        ? {
+            status: resolution.status === "uncertain" ? "uncertain" : "pending",
+            disabled: true,
+            reason: i18n.t("agent:contextualActionDisabledFlagOff"),
+          }
+        : resolution.status === "applying"
+          ? { status: "pending", disabled: true }
+          : {
+              status: "uncertain",
+              disabled: true,
+              reason:
+                resolution.reason ?? i18n.t("agent:contextualActionUncertain"),
+            };
+    } else if (resolution.status === "rejected") {
+      states[binding.id] = {
+        status: "unavailable",
+        disabled: true,
+        reason: resolution.message,
+      };
+    } else {
+      states[binding.id] = effectiveDisabled
+        ? { status: "unavailable", disabled: true }
+        : { status: "ready", disabled: false };
+    }
+  }
+
+  return { states, frozenRequests, actionRecovery, serverDisabled };
+}
+
+function formatContextualFixedSuccess(result: ContextualActionResult): string {
+  const step = result.result.results[0];
+  const label = step.action.startsWith("task.")
+    ? (step.resource as { title: string }).title
+    : (step.resource as { name: string }).name;
+  if (
+    step.action === "task.update" &&
+    (step.resource as { status: string }).status === "completed"
+  ) {
+    return i18n.t("agent:uiActionCompletedTask", { title: label });
+  }
+  return `${i18n.t("agent:contextualActionCompleted")} (${label})`;
+}
+
 export function useUiAction({
+  surface,
   location,
   bindings,
   outcomes,
@@ -115,6 +241,10 @@ export function useUiAction({
   const agentSession = useContext(AgentSessionContext);
   const sessionRevision = useAuthStore((state) => state.sessionRevision);
 
+  const isContextual =
+    surface?.a2ui.catalogId === UI_INTERACTIVE_V3_CATALOG_ID ||
+    bindings.some(isContextualFixedBinding);
+
   const boundedBindings = useMemo(
     () => bindings.slice(0, MAX_BOUNDED_TARGETS),
     [bindings],
@@ -122,7 +252,11 @@ export function useUiAction({
   const bindingsKey = useMemo(
     () =>
       boundedBindings
-        .map((b) => `${b.id}:${b.key}:${b.name}:${b.taskId}`)
+        .map((b) =>
+          isContextualFixedBinding(b)
+            ? `${b.id}:${b.key}:${b.name}:${b.targetId}`
+            : `${b.id}:${b.key}:${b.name}:${b.taskId}`,
+        )
         .join("|"),
     [boundedBindings],
   );
@@ -132,21 +266,37 @@ export function useUiAction({
   const outcomesRef = useRef(outcomes);
   outcomesRef.current = outcomes;
 
+  const contextualHydration = useMemo(
+    () =>
+      isContextual
+        ? extractContextualHydration(
+            surface,
+            bindingsRef.current.filter(isContextualFixedBinding),
+            disabled,
+          )
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isContextual, surface, bindingsKey, disabled],
+  );
+  const contextualHydrationRef = useRef(contextualHydration);
+  contextualHydrationRef.current = contextualHydration;
+
+  const effectiveDisabled = Boolean(
+    disabled || contextualHydration?.serverDisabled,
+  );
+
   const identity = `${sessionRevision}:${location.conversationId}:${location.turnId}:${location.surfaceId}`;
   const currentIdentity = useRef(identity);
   const active = useRef(true);
   const savedSession = agentSession?.uiActionSessions?.get(identity);
 
-  const [states, setStates] = useState<Record<string, UiActionState>>(() =>
-    savedSession?.states
-      ? savedSession.states
-      : Object.fromEntries(
-          boundedBindings.map((b) => [
-            b.id,
-            { status: "loading", disabled: true },
-          ]),
-        ),
-  );
+  const [states, setStates] = useState<Record<string, UiActionState>>(() => {
+    if (savedSession?.states) return savedSession.states;
+    if (contextualHydration) return contextualHydration.states;
+    return Object.fromEntries(
+      boundedBindings.map((b) => [b.id, { status: "loading", disabled: true }]),
+    );
+  });
   const [statusMessage, setStatusMessage] = useState<string | null>(
     savedSession?.statusMessage ?? null,
   );
@@ -155,7 +305,9 @@ export function useUiAction({
   );
 
   const frozenRequestsRef = useRef<Map<string, UiActionInput>>(
-    savedSession?.frozenRequests ?? new Map(),
+    savedSession?.frozenRequests ??
+      contextualHydration?.frozenRequests ??
+      new Map(),
   );
   const inFlightRef = useRef<Set<string>>(new Set());
   const statesRef = useRef(states);
@@ -202,10 +354,15 @@ export function useUiAction({
     currentIdentity.current = identity;
     active.current = true;
     const restored = agentSession?.uiActionSessions?.get(identity);
+    const hydration = contextualHydrationRef.current;
     if (restored) {
       frozenRequestsRef.current = restored.frozenRequests;
       setStatusMessage(restored.statusMessage);
       setErrorMessage(restored.errorMessage);
+    } else if (hydration) {
+      frozenRequestsRef.current = new Map(hydration.frozenRequests);
+      setStatusMessage(null);
+      setErrorMessage(null);
     } else {
       frozenRequestsRef.current = new Map();
       setStatusMessage(null);
@@ -214,6 +371,30 @@ export function useUiAction({
     inFlightRef.current.clear();
 
     const activeBindings = bindingsRef.current;
+
+    if (isContextual) {
+      if (restored) {
+        setStates(
+          effectiveDisabled
+            ? Object.fromEntries(
+                Object.entries(restored.states).map(([id, st]) => [
+                  id,
+                  st.status === "succeeded" ? st : { ...st, disabled: true },
+                ]),
+              )
+            : restored.states,
+        );
+      } else if (hydration) {
+        setStates(hydration.states);
+      }
+      return () => {
+        active.current = false;
+      };
+    }
+
+    const v1Bindings = activeBindings.filter(
+      (b): b is UiActionBinding => !isContextualFixedBinding(b),
+    );
     const hasUncertainRestored = Boolean(
       restored &&
       Object.values(restored.states).some((s) => s.status === "uncertain"),
@@ -223,22 +404,19 @@ export function useUiAction({
     } else {
       setStates(
         Object.fromEntries(
-          activeBindings.map((b) => [
-            b.id,
-            { status: "loading", disabled: true },
-          ]),
+          v1Bindings.map((b) => [b.id, { status: "loading", disabled: true }]),
         ),
       );
     }
 
-    if (activeBindings.length === 0) {
+    if (v1Bindings.length === 0) {
       return () => {
         active.current = false;
       };
     }
 
     const controller = new AbortController();
-    const uniqueTaskIds = [...new Set(activeBindings.map((b) => b.taskId))];
+    const uniqueTaskIds = [...new Set(v1Bindings.map((b) => b.taskId))];
 
     void Promise.all(
       uniqueTaskIds.map(async (taskId) => {
@@ -257,6 +435,7 @@ export function useUiAction({
       const byTaskId = new Map(results.map((r) => [r.taskId, r]));
       const nextStates: Record<string, UiActionState> = {};
       for (const binding of bindingsRef.current) {
+        if (isContextualFixedBinding(binding)) continue;
         const prevRestored = restored?.states[binding.id];
         if (
           prevRestored?.status === "uncertain" &&
@@ -284,14 +463,16 @@ export function useUiAction({
     identity,
     bindingsKey,
     disabled,
+    effectiveDisabled,
+    isContextual,
     hasAttribution,
     isCurrent,
     agentSession?.uiActionSessions,
   ]);
 
-  // Reflect newly loaded conversation outcomes onto completed targets without clearing pending requests
+  // Reflect newly loaded conversation outcomes onto completed v1 targets
   useEffect(() => {
-    if (!outcomes?.length) return;
+    if (isContextual || !outcomes?.length) return;
     setStates((prev) => {
       let changed = false;
       const next = { ...prev };
@@ -317,7 +498,7 @@ export function useUiAction({
       }
       return changed ? next : prev;
     });
-  }, [outcomes, location.turnId, location.surfaceId]);
+  }, [isContextual, outcomes, location.turnId, location.surfaceId]);
 
   const reloadSingleTask = useCallback(
     async (taskId: string) => {
@@ -327,7 +508,10 @@ export function useUiAction({
         setStates((prev) => {
           const next = { ...prev };
           for (const binding of bindingsRef.current) {
-            if (binding.taskId === taskId) {
+            if (
+              !isContextualFixedBinding(binding) &&
+              binding.taskId === taskId
+            ) {
               next[binding.id] = mapTaskToActionState(
                 task,
                 null,
@@ -343,7 +527,10 @@ export function useUiAction({
         setStates((prev) => {
           const next = { ...prev };
           for (const binding of bindingsRef.current) {
-            if (binding.taskId === taskId) {
+            if (
+              !isContextualFixedBinding(binding) &&
+              binding.taskId === taskId
+            ) {
               next[binding.id] = mapTaskToActionState(
                 null,
                 error,
@@ -366,13 +553,54 @@ export function useUiAction({
 
       inFlightRef.current.add(actionId);
       setErrorMessage(null);
-      setStatusMessage(i18n.t("agent:uiActionPending"));
+      setStatusMessage(
+        isContextualFixedBinding(binding)
+          ? i18n.t("agent:contextualActionApplying")
+          : i18n.t("agent:uiActionPending"),
+      );
       setStates((prev) => ({
         ...prev,
         [actionId]: { status: "pending", disabled: true },
       }));
 
       try {
+        if (isContextualFixedBinding(binding)) {
+          const result = await uiActionService.submitContextual(location, {
+            requestId: input.requestId,
+            actionId: input.actionId,
+          });
+          if (!isCurrent()) return;
+
+          if (result.kind !== binding.name) {
+            throw new ContextualResponseUncertainError(
+              "Mismatched contextual fixed action kind",
+            );
+          }
+
+          frozenRequestsRef.current.delete(actionId);
+          setStates((prev) => ({
+            ...prev,
+            [actionId]: {
+              status: "succeeded",
+              disabled: true,
+              reason: i18n.t("agent:contextualActionCompleted"),
+            },
+          }));
+          setStatusMessage(formatContextualFixedSuccess(result));
+          setErrorMessage(null);
+
+          await Promise.all([
+            invalidateWorkspaceQueries(queryClient).catch(() => undefined),
+            queryClient
+              .invalidateQueries({ queryKey: conversationKeys.all })
+              .catch(() => undefined),
+          ]);
+          if (isCurrent()) {
+            onCommitted?.(result);
+          }
+          return;
+        }
+
         const result = await uiActionService.submit(location, input);
         if (!isCurrent()) return;
 
@@ -387,7 +615,11 @@ export function useUiAction({
             },
           };
           for (const other of bindingsRef.current) {
-            if (other.id !== actionId && other.taskId === binding.taskId) {
+            if (
+              !isContextualFixedBinding(other) &&
+              other.id !== actionId &&
+              other.taskId === binding.taskId
+            ) {
               next[other.id] = {
                 status: "unavailable",
                 disabled: true,
@@ -414,8 +646,73 @@ export function useUiAction({
       } catch (failure) {
         if (!isCurrent()) return;
 
-        const status = failure instanceof ApiError ? failure.status : undefined;
         setStatusMessage(null);
+
+        if (
+          failure instanceof ContextualResponseUncertainError &&
+          isContextualFixedBinding(binding)
+        ) {
+          const uncertainReason = i18n.t("agent:contextualActionUncertain");
+          setErrorMessage(uncertainReason);
+          setStates((prev) => ({
+            ...prev,
+            [actionId]: {
+              status: "uncertain",
+              disabled: true,
+              reason: uncertainReason,
+            },
+          }));
+          return;
+        }
+
+        const status = failure instanceof ApiError ? failure.status : undefined;
+        const serverCode =
+          failure instanceof ApiError ? failure.serverCode : undefined;
+
+        if (isContextualFixedBinding(binding)) {
+          if (status === 409 && serverCode === "UI_ACTION_0002") {
+            const reason = i18n.t("agent:contextualActionDisabledFlagOff");
+            setErrorMessage(reason);
+            setStates((prev) => ({
+              ...prev,
+              [actionId]: { status: "unavailable", disabled: true, reason },
+            }));
+            return;
+          }
+          if (
+            status === 400 ||
+            status === 403 ||
+            status === 404 ||
+            status === 409 ||
+            status === 422
+          ) {
+            frozenRequestsRef.current.delete(actionId);
+            const reason = getApiErrorMessage(
+              failure,
+              status === 403 || status === 404
+                ? i18n.t("agent:uiActionTargetUnavailable")
+                : i18n.t("agent:uiActionConflict"),
+            );
+            setErrorMessage(reason);
+            setStates((prev) => ({
+              ...prev,
+              [actionId]: { status: "unavailable", disabled: true, reason },
+            }));
+            return;
+          }
+
+          const uncertainReason = i18n.t("agent:contextualActionUncertain");
+          setErrorMessage(uncertainReason);
+          setStates((prev) => ({
+            ...prev,
+            [actionId]: {
+              status: "uncertain",
+              disabled: true,
+              reason: uncertainReason,
+            },
+          }));
+          return;
+        }
 
         if (status === 422) {
           frozenRequestsRef.current.delete(actionId);
@@ -455,7 +752,6 @@ export function useUiAction({
           return;
         }
 
-        // Network, timeout, or 5xx: unknown commit outcome; freeze exact requestId for safe retry.
         const uncertainReason = i18n.t("agent:uiActionUncertain");
         setErrorMessage(uncertainReason);
         setStates((prev) => ({
@@ -475,7 +771,7 @@ export function useUiAction({
 
   const dispatch = useCallback(
     async (actionId: string) => {
-      if (disabled) return;
+      if (effectiveDisabled) return;
       const currentState = statesRef.current[actionId];
       if (!currentState || currentState.status !== "ready") return;
       if (
@@ -492,12 +788,12 @@ export function useUiAction({
       frozenRequestsRef.current.set(actionId, input);
       await execute(actionId, input);
     },
-    [disabled, execute],
+    [effectiveDisabled, execute],
   );
 
   const retry = useCallback(
     async (actionId: string) => {
-      if (disabled) return;
+      if (effectiveDisabled) return;
       const currentState = statesRef.current[actionId];
       if (!currentState || currentState.status !== "uncertain") return;
       if (inFlightRef.current.has(actionId)) return;
@@ -506,11 +802,13 @@ export function useUiAction({
       if (!frozen) return;
       await execute(actionId, frozen);
     },
-    [disabled, execute],
+    [effectiveDisabled, execute],
   );
 
   return {
     states,
+    actionRecovery: contextualHydration?.actionRecovery ?? {},
+    serverDisabled: Boolean(contextualHydration?.serverDisabled),
     statusMessage,
     errorMessage,
     dispatch,

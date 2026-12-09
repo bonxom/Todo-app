@@ -17,6 +17,7 @@ import {
   getChatTurn,
   streamChatEvents,
   cancelChatTurn,
+  retryChatTurn,
 } from "../controllers/chatStreamController.js";
 import { handleProposalAction } from "../controllers/A2UI/taskProposalController.js";
 import { handleUiAction } from "../controllers/A2UI/uiActionController.js";
@@ -38,6 +39,7 @@ import {
   chatTurnParamsSchema,
   chatEventsParamsSchema,
   cancelChatTurnParamsSchema,
+  retryChatTurnBodySchema,
 } from "../validations/chatStreamValidation.js";
 import {
   proposalActionSchema,
@@ -139,6 +141,16 @@ router.post(
     params: cancelChatTurnParamsSchema,
   }),
   cancelChatTurn,
+);
+
+router.post(
+  "/conversations/:conversationId/turns/:turnId/retry",
+  protect,
+  validate({
+    params: chatTurnParamsSchema,
+    body: retryChatTurnBodySchema,
+  }),
+  retryChatTurn,
 );
 
 router.post(

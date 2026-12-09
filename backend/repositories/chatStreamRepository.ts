@@ -14,8 +14,10 @@ import { deduplicateActivities } from "../utils/agentActivity.js";
 import { chatStreamBus } from "../services/chatStreamBus.js";
 import { getWebPushConfig } from "../config/webPush.js";
 import { pushDispatchService } from "../services/pushDispatchService.js";
+import { contextualActionService } from "../services/A2UI/contextualActionService.js";
 import { toProposalView } from "../services/A2UI/taskProposalGenerationService.js";
 import {
+  collectContextualLocationsFromTurns,
   replyPresentationService,
   terminalReplyNotification,
   truncateUtf8,
@@ -322,6 +324,13 @@ export const chatStreamRepository = {
     }
 
     const baseSnapshot = toSnapshot(turn as unknown as IChatTurn);
+    const contextualLocations = collectContextualLocationsFromTurns([
+      turn as unknown as IChatTurn,
+    ]);
+    const contextualResolutions =
+      contextualLocations.length > 0
+        ? await contextualActionService.resolutions(userId, contextualLocations)
+        : new Map();
     if (turn.reply != null) {
       const proposals = await TaskProposal.find({
         userId: turn.userId,
@@ -333,6 +342,7 @@ export const chatStreamRepository = {
       const presented = replyPresentationService.forTurn(
         turn as unknown as IChatTurn,
         proposalsById,
+        contextualResolutions,
       );
       if (presented.reply) {
         baseSnapshot.reply = presented.reply;
@@ -370,6 +380,24 @@ export const chatStreamRepository = {
         };
         baseSnapshot.result = cleanResult;
       }
+    } else if (contextualLocations.length > 0 && baseSnapshot.result) {
+      const presented = replyPresentationService.forTurn(
+        turn as unknown as IChatTurn,
+        new Map(),
+        contextualResolutions,
+      );
+      baseSnapshot.result = {
+        ...baseSnapshot.result,
+        data: presented.text,
+        response: presented.text,
+        ...(presented.surface ? { surface: presented.surface } : {}),
+        ...(presented.actionBindings
+          ? { actionBindings: presented.actionBindings }
+          : {}),
+        ...(presented.companionText
+          ? { companionText: presented.companionText }
+          : {}),
+      };
     }
     // Canonical blocks and cursor must come from the same database read.
     // Every live event is already durable; overlaying a later bus cursor can skip a transfer.
@@ -829,6 +857,7 @@ export const chatStreamRepository = {
       presentedReply = replyPresentationService.forTurn(
         turn as unknown as IChatTurn,
         proposalsById,
+        new Map(),
       );
     }
 

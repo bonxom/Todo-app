@@ -12,7 +12,13 @@ export interface UiActionBinding {
 }
 
 export type UiActionStateStatus =
-  "loading" | "ready" | "pending" | "uncertain" | "succeeded" | "unavailable";
+  | "loading"
+  | "ready"
+  | "pending"
+  | "uncertain"
+  | "succeeded"
+  | "unavailable"
+  | "conflict";
 
 export interface UiActionState {
   status: UiActionStateStatus;

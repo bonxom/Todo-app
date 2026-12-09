@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   assertLoopbackMongoUri,
+  evaluateContextualSurfaceExpectations,
   parseCliArgs,
   summarizeEvaluation,
   validateEvaluationManifest,
@@ -238,5 +239,125 @@ describe("evaluate-general-agent", () => {
       assessPath: "/tmp/ev.json",
       repeats: 3,
     });
+  });
+
+  it("includes all 12 A6 contextual manifest families in both auto and ask variants", () => {
+    const raw = JSON.parse(readFileSync(manifestPath, "utf8")) as unknown;
+    const manifest = validateEvaluationManifest(raw);
+    const ids = new Set(manifest.cases.map((c) => c.id));
+    for (const family of [
+      "A6-DUE",
+      "A6-DESCRIPTION",
+      "A6-ASSIGN",
+      "A6-TASK-CREATE",
+      "A6-PROJECT-CREATE",
+      "A6-PROJECT-EDIT",
+      "A6-CATEGORY-CREATE",
+      "A6-CATEGORY-EDIT",
+      "A6-ACTIONS",
+      "A6-MODES",
+      "A6-FOREIGN",
+      "A6-FLAG-OFF",
+    ]) {
+      expect(ids.has(`${family}-auto`), `missing ${family}-auto`).toBe(true);
+      expect(ids.has(`${family}-ask`), `missing ${family}-ask`).toBe(true);
+    }
+  });
+
+  it("rejects empty results, unsupported/extra fields, and missing expected actions on v3 contextual authoring checks", () => {
+    const dueOnlyExpect = {
+      requiresContextualSurface: true,
+      contextualFields: { "task.edit": ["dueDate"] },
+      contextualActions: ["task.update"],
+    };
+
+    // Empty surface cannot pass
+    expect(evaluateContextualSurfaceExpectations([], dueOnlyExpect).pass).toBe(
+      false,
+    );
+
+    // Extra mandatory title/priority on a dueDate-only case cannot pass
+    const extraFieldsSurface = {
+      a2ui: {
+        catalogId: "urn:orbit:a2ui:interactive:v3",
+        messages: [
+          {},
+          {
+            updateComponents: {
+              components: [
+                {
+                  component: "Input",
+                  formKey: "f",
+                  fieldKey: "t",
+                  purpose: "task.edit",
+                  fieldRole: "title",
+                },
+                {
+                  component: "DateTimeInput",
+                  formKey: "f",
+                  fieldKey: "d",
+                  purpose: "task.edit",
+                  fieldRole: "dueDate",
+                },
+              ],
+            },
+          },
+          {
+            updateDataModel: {
+              value: {
+                formState: { f: { baseline: { t: "X", d: null } } },
+                actionRecovery: {
+                  save: { summary: { operation: "task.update" } },
+                },
+              },
+            },
+          },
+        ],
+      },
+    };
+    expect(
+      evaluateContextualSurfaceExpectations([extraFieldsSurface], dueOnlyExpect)
+        .pass,
+    ).toBe(false);
+
+    // Exact dueDate-only surface with task.update passes
+    const exactDueSurface = {
+      a2ui: {
+        catalogId: "urn:orbit:a2ui:interactive:v3",
+        messages: [
+          {},
+          {
+            updateComponents: {
+              components: [
+                {
+                  component: "DateTimeInput",
+                  formKey: "f",
+                  fieldKey: "d",
+                  purpose: "task.edit",
+                  fieldRole: "dueDate",
+                },
+              ],
+            },
+          },
+          {
+            updateDataModel: {
+              value: {
+                formState: { f: { baseline: { d: null } } },
+                actionRecovery: {
+                  save: { summary: { operation: "task.update" } },
+                },
+              },
+            },
+          },
+        ],
+      },
+    };
+    const res = evaluateContextualSurfaceExpectations(
+      [exactDueSurface],
+      dueOnlyExpect,
+    );
+    expect(res.pass).toBe(true);
+    expect(res.observed.rolesByPurpose).toEqual({ "task.edit": ["dueDate"] });
+    expect(res.observed.actions).toEqual(["task.update"]);
   });
 });

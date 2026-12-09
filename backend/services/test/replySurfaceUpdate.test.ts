@@ -494,3 +494,124 @@ it("acknowledges an already committed update using its original revision", async
   expect(result.revision).toBe(2);
   expect(writer.enqueueImmediate).not.toHaveBeenCalled();
 });
+
+it("updates presentation nodes and displayData on contextual v3 surfaces while keeping controls, baselines, and bindings immutable", () => {
+  vi.stubEnv("A2UI_COMPOSITION_ENABLED", "true");
+  vi.stubEnv("A2UI_INTERACTIVE_ENABLED", "true");
+  vi.stubEnv("A2UI_FORMS_ENABLED", "true");
+  vi.stubEnv("A2UI_CONTEXTUAL_ACTIONS_ENABLED", "true");
+
+  const actionId = randomUUID();
+  const surfaceId = randomUUID();
+  const v3Surface = {
+    catalogId: "urn:orbit:a2ui:interactive:v3" as const,
+    surfaceId,
+    spec: {
+      catalogId: "urn:orbit:a2ui:interactive:v3" as const,
+      fallbackText: "Edit deadline.",
+      components: [
+        {
+          id: "root",
+          component: "Column" as const,
+          gap: "md" as const,
+          children: ["banner", "due", "save"],
+        },
+        {
+          id: "banner",
+          component: "Text" as const,
+          value: { path: "/display/banner" },
+          emphasis: "normal" as const,
+        },
+        {
+          id: "due",
+          component: "DateTimeInput" as const,
+          label: "Due date",
+          formKey: "schedule",
+          fieldKey: "deadline",
+        },
+        {
+          id: "save",
+          component: "Button" as const,
+          label: "Save",
+          actionKey: "saveDue",
+        },
+      ],
+      displayData: { banner: "Before" },
+      forms: {
+        schedule: {
+          purpose: "task.edit" as const,
+          fields: { dueDate: "deadline" },
+          initialValues: { deadline: "2026-12-20T10:00:00+07:00" },
+        },
+      },
+      actions: {
+        saveDue: {
+          name: "task.update" as const,
+          id: "65f100000000000000000001",
+          formKey: "schedule",
+        },
+      },
+    },
+    actionBindings: [
+      {
+        id: actionId,
+        key: "saveDue",
+        mode: "form" as const,
+        name: "task.update" as const,
+        targetId: "65f100000000000000000001",
+        formKey: "schedule",
+        summary: {
+          operation: "task.update" as const,
+          resourceKind: "task" as const,
+          targetLabel: "Ship A6",
+          fields: ["dueDate" as const],
+        },
+      },
+    ],
+    formBaselines: {
+      schedule: {
+        values: { deadline: null },
+        baseUpdatedAt: "2026-12-08T01:00:00.000Z",
+      },
+    },
+    formDrafts: {
+      schedule: { deadline: "2026-12-20T10:00:00+07:00" },
+    },
+  };
+  const v3Block: Extract<StoredReplyBlock, { kind: "ui" }> = {
+    id: randomUUID(),
+    revision: 1,
+    kind: "ui",
+    surface: v3Surface,
+  };
+
+  const updated = replySurfaceUpdateService.prepare(v3Block, {
+    surfaceId,
+    baseRevision: 1,
+    displayData: { banner: "After" },
+  });
+  expect(updated.revision).toBe(2);
+  if (updated.surface.catalogId !== "urn:orbit:a2ui:interactive:v3") {
+    throw new Error("Expected v3 surface");
+  }
+  expect(updated.surface.spec.displayData.banner).toBe("After");
+  expect(updated.surface.formBaselines).toEqual(v3Surface.formBaselines);
+  expect(updated.surface.formDrafts).toEqual(v3Surface.formDrafts);
+  expect(updated.surface.actionBindings).toEqual(v3Surface.actionBindings);
+
+  // Attempting to mutate the DateTimeInput control must fail
+  expect(() =>
+    replySurfaceUpdateService.prepare(updated, {
+      surfaceId,
+      baseRevision: 2,
+      components: [
+        {
+          id: "due",
+          component: "Text",
+          value: { literal: "Tampered" },
+          emphasis: "normal",
+        },
+      ],
+    }),
+  ).toThrow(/Cannot mutate non-presentation component/);
+});

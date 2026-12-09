@@ -4,23 +4,23 @@ import { randomUUID } from "node:crypto";
 import { isTaskProposalsEnabled } from "../../config/A2UI/a2ui.js";
 import {
   isUiCompositionEnabled,
+  isUiContextualActionsEnabled,
   isUiFormsEnabled,
   isUiInteractiveEnabled,
 } from "../../config/A2UI/composition.js";
 import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
 import type { ChatTurn } from "../../types/IChatTurn.js";
+import type { PublicAnyActionBinding } from "../../types/IReplyBlock.js";
 import type {
   ProposalEnvelope,
   ProposalView,
 } from "../../types/A2UI/ITaskProposal.js";
+import { UI_INTERACTIVE_CATALOG_ID } from "../../types/A2UI/IUiAction.js";
+import { UI_INTERACTIVE_V2_CATALOG_ID } from "../../types/A2UI/IUiForm.js";
 import {
-  UI_INTERACTIVE_CATALOG_ID,
-  type UiActionBinding,
-} from "../../types/A2UI/IUiAction.js";
-import {
-  UI_INTERACTIVE_V2_CATALOG_ID,
-  type FormActionBinding,
-} from "../../types/A2UI/IUiForm.js";
+  UI_INTERACTIVE_V3_CATALOG_ID,
+  type ContextualActionResolution,
+} from "../../types/A2UI/IContextualUi.js";
 import {
   UI_COMPOSITION_CATALOG_ID,
   type StoredCompositionSurface,
@@ -33,6 +33,10 @@ import {
   parseSurfaceSpec,
   storedUiSurfaceSchema,
 } from "../../validations/A2UI/uiSurfaceValidation.js";
+import {
+  contextualUiService,
+  toPublicContextualActionBindings,
+} from "./contextualUiService.js";
 import { formUiService } from "./formUiService.js";
 import { interactiveUiService } from "./interactiveUiService.js";
 import { taskProposalUiService } from "./taskProposalUiService.js";
@@ -77,7 +81,7 @@ function resolveCompanionText(
 
 export type TurnPresentation = {
   surface?: UiSurfaceEnvelope;
-  actionBindings?: (UiActionBinding | FormActionBinding)[];
+  actionBindings?: PublicAnyActionBinding[];
   proposal?: ProposalView;
   a2ui?: ProposalEnvelope["a2ui"];
   text: string;
@@ -104,6 +108,7 @@ export const uiPresentationService = {
       messages?: ChatTurn["messages"];
     },
     proposal?: ProposalView,
+    contextualResolutions?: ReadonlyMap<string, ContextualActionResolution>,
   ): TurnPresentation {
     if (proposal) {
       const legacy = taskProposalUiService.present(
@@ -175,10 +180,13 @@ export const uiPresentationService = {
       const isInteractive = uiSurface.catalogId === UI_INTERACTIVE_CATALOG_ID;
       const isFormSurface =
         uiSurface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID;
+      const isContextualSurface =
+        uiSurface.catalogId === UI_INTERACTIVE_V3_CATALOG_ID;
       if (
         !isUiCompositionEnabled() ||
-        ((isInteractive || isFormSurface) && !isUiInteractiveEnabled()) ||
-        (isFormSurface && !isUiFormsEnabled())
+        ((isInteractive || isFormSurface || isContextualSurface) &&
+          !isUiInteractiveEnabled()) ||
+        ((isFormSurface || isContextualSurface) && !isUiFormsEnabled())
       ) {
         return {
           text:
@@ -188,7 +196,47 @@ export const uiPresentationService = {
               : ""),
         };
       }
+      if (
+        uiSurface.catalogId === UI_INTERACTIVE_V3_CATALOG_ID &&
+        !isUiContextualActionsEnabled()
+      ) {
+        const hasPersistedResolution =
+          contextualResolutions !== undefined &&
+          uiSurface.actionBindings.some((binding) => {
+            const res = contextualResolutions.get(binding.id);
+            return res !== undefined && res.status !== "ready";
+          });
+        if (!hasPersistedResolution) {
+          return {
+            text:
+              turn.response ||
+              (typeof uiSurface.spec?.fallbackText === "string"
+                ? uiSurface.spec.fallbackText
+                : ""),
+          };
+        }
+      }
       try {
+        if (uiSurface.catalogId === UI_INTERACTIVE_V3_CATALOG_ID) {
+          const compiled = contextualUiService.compile(
+            uiSurface,
+            contextualResolutions,
+            { executionDisabled: !isUiContextualActionsEnabled() },
+          );
+          const companionText = resolveCompanionText(
+            turn.response,
+            [compiled.text],
+            turn.messages,
+          );
+          return {
+            surface: compiled,
+            actionBindings: toPublicContextualActionBindings(
+              uiSurface.actionBindings,
+            ),
+            text: compiled.text,
+            ...(companionText ? { companionText } : {}),
+          };
+        }
         if (uiSurface.catalogId === UI_WORKSPACE_CATALOG_ID) {
           const surface = workspaceUiService.compile(uiSurface);
           return {

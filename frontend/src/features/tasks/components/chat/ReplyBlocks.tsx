@@ -35,6 +35,7 @@ export interface ReplyBlocksProps {
   disabled?: boolean;
   onDirtyChange?: (id: string, dirty: boolean) => void;
   uiActionOutcomes?: UiActionOutcome[];
+  isHistorical?: boolean;
 }
 
 export function ReplyBlocks({
@@ -44,6 +45,7 @@ export function ReplyBlocks({
   disabled,
   onDirtyChange,
   uiActionOutcomes,
+  isHistorical,
 }: ReplyBlocksProps) {
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -85,6 +87,7 @@ export function ReplyBlocks({
                     : undefined
                 }
                 disabled={disabled}
+                isHistorical={isHistorical}
                 onDirtyChange={onDirtyChange}
               />
             </div>

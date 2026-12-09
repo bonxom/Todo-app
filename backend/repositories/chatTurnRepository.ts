@@ -304,6 +304,222 @@ export const chatTurnRepository = {
       throw error;
     }
   },
+  async claimRetry(
+    userId: string,
+    conversationId: string,
+    targetTurnId: string,
+    requestId: string,
+    timeZone?: string,
+  ) {
+    await Promise.all([
+      ChatTurn.init(),
+      ChatRunSlot.init(),
+      ChatTurnEvent.init(),
+    ]);
+    const id = turnId(userId, requestId);
+    const retryInSession = async (session: mongoose.ClientSession) => {
+      const existing = await ChatTurn.findById(id).session(session);
+      if (existing) {
+        if (existing.conversationId !== conversationId) {
+          throw new AppError(AI_ERROR.CHAT_REQUEST_CONFLICT);
+        }
+        return { turn: existing, claimed: false };
+      }
+
+      const target = await ChatTurn.findOne({
+        _id: targetTurnId,
+        userId,
+        conversationId,
+      }).session(session);
+      if (!target) {
+        throw new AppError(AI_ERROR.TURN_NOT_FOUND);
+      }
+
+      const newerExists = await ChatTurn.exists({
+        userId,
+        conversationId,
+        sequence: { $gt: target.sequence },
+      }).session(session);
+      const readonlySkillLoaderTools = new Set([
+        "load_skill",
+        "read_skill_document",
+        "list_skills",
+        "read_skill",
+      ]);
+      const hasToolCalls = (target.messages ?? []).some(
+        (msg) =>
+          msg.role === "assistant" &&
+          Array.isArray(msg.tool_calls) &&
+          msg.tool_calls.some(
+            (call) =>
+              call.type !== "function" ||
+              !readonlySkillLoaderTools.has(call.function.name),
+          ),
+      );
+      const isCleanRetryable =
+        !newerExists &&
+        ["failed", "timed_out", "interrupted"].includes(target.status) &&
+        !target.response?.trim() &&
+        !target.partialResponse?.trim() &&
+        (target.toolProgress?.length ?? 0) === 0 &&
+        (target.activities?.length ?? 0) === 0 &&
+        !target.uiSurface &&
+        !target.reply &&
+        !target.proposalId &&
+        !target.proposalResolution &&
+        !target.selection &&
+        (target.interactions?.length ?? 0) === 0 &&
+        !hasToolCalls;
+      if (!isCleanRetryable) {
+        throw new AppError(AI_ERROR.CHAT_REQUEST_CONFLICT);
+      }
+
+      // Admission control: Maximum 3 active runs per user account
+      const userSlots = await ChatRunSlot.find({ userId }).session(session);
+      if (userSlots.length > 0) {
+        const slotTurnIds = userSlots.map((s) => s.turnId);
+        const activeTurns = await ChatTurn.find({
+          _id: { $in: slotTurnIds },
+          status: { $in: ["processing", "stopping"] },
+          expiresAt: { $gt: new Date() },
+        })
+          .select({ _id: 1 })
+          .session(session);
+        const activeTurnIds = new Set(activeTurns.map((t) => t._id));
+        const staleTurnIds = slotTurnIds.filter(
+          (tid) => !activeTurnIds.has(tid),
+        );
+        if (staleTurnIds.length > 0) {
+          await ChatRunSlot.deleteMany(
+            { userId, turnId: { $in: staleTurnIds } },
+            { session },
+          );
+        }
+      }
+
+      const refreshedSlots = await ChatRunSlot.find({ userId }).session(
+        session,
+      );
+      const occupied = new Set(refreshedSlots.map((s) => s.slot));
+      const availableSlot = [0, 1, 2].find((s) => !occupied.has(s));
+      if (availableSlot === undefined) {
+        throw new AppError(AI_ERROR.CHAT_CONCURRENCY_LIMIT);
+      }
+
+      const deadlineAt = new Date(Date.now() + 5 * 60_000);
+      const expiresAt = new Date(deadlineAt.getTime() + 30_000);
+      const executionToken = randomUUID();
+
+      const conversation = await Conversation.findOneAndUpdate(
+        {
+          _id: conversationId,
+          userId,
+          $or: [
+            { activeTurn: null },
+            { busyUntil: { $type: "date", $lt: new Date() } },
+          ],
+        },
+        {
+          $set: {
+            activeTurn: id,
+            busyUntil: expiresAt,
+          },
+        },
+        { new: true, session },
+      );
+      if (!conversation) {
+        const exists = await Conversation.exists({
+          _id: conversationId,
+          userId,
+        }).session(session);
+        throw new AppError(
+          exists ? AI_ERROR.CONVERSATION_BUSY : AI_ERROR.CONVERSATION_NOT_FOUND,
+        );
+      }
+
+      const preservedAttachments = (target.attachments ?? []).map((file) => ({
+        id: file.id,
+        name: file.name,
+        mimeType: file.mimeType,
+        size: file.size,
+      }));
+      const effectiveTimeZone = timeZone ?? target.timeContext?.timeZone;
+
+      await ChatTurnEvent.deleteMany(
+        { turnId: targetTurnId, userId, conversationId },
+        { session },
+      );
+      await ChatTurn.deleteOne(
+        { _id: targetTurnId, userId, conversationId },
+        { session },
+      );
+
+      await ChatRunSlot.create(
+        [
+          {
+            userId,
+            slot: availableSlot,
+            turnId: id,
+            executionToken,
+          },
+        ],
+        { session },
+      );
+
+      await ChatTurnEvent.create(
+        [
+          {
+            turnId: id,
+            userId,
+            conversationId,
+            seq: 1,
+            type: "turn.started",
+            payload: { deadlineAt: deadlineAt.toISOString() },
+            createdAt: new Date(),
+          },
+        ],
+        { session },
+      );
+
+      const [turn] = await ChatTurn.create(
+        [
+          {
+            _id: id,
+            userId,
+            conversationId,
+            requestId,
+            userInput: target.userInput,
+            attachments: preservedAttachments,
+            sequence: target.sequence,
+            deadlineAt,
+            expiresAt,
+            lastEventSeq: 1,
+            partialResponse: "",
+            toolProgress: [],
+            status: "processing",
+            mode: target.mode ?? "auto",
+            intent: target.intent,
+            requestIntent: target.requestIntent ?? null,
+            executionToken,
+            messages: [{ role: "user", content: target.userInput }],
+            contextProjectId:
+              target.contextProjectId ?? conversation.contextProjectId ?? null,
+            timeContext: createAgentTimeContext(new Date(), effectiveTimeZone),
+          },
+        ],
+        { session },
+      );
+
+      return { turn, claimed: true };
+    };
+    const attempt = () => mongoose.connection.transaction(retryInSession);
+    try {
+      return await attempt();
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) return attempt();
+      throw error;
+    }
+  },
   async checkpoint(
     id: string,
     messages: ChatCompletionMessageParam[],

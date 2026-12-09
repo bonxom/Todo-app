@@ -86,3 +86,15 @@ export const toISOStringLocal = (datetimeLocalValue) => {
 
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:00${sign}${offsetHours}:${offsetMinutes}`;
 };
+
+export const getLocalTimeZoneLabel = (referenceDate = new Date()) => {
+  const tzName =
+    typeof Intl !== "undefined"
+      ? Intl.DateTimeFormat().resolvedOptions().timeZone
+      : "";
+  const tzOffset = -referenceDate.getTimezoneOffset();
+  const sign = tzOffset >= 0 ? "+" : "-";
+  const absOffset = Math.abs(tzOffset);
+  const offsetStr = `UTC${sign}${pad(Math.floor(absOffset / 60))}:${pad(absOffset % 60)}`;
+  return tzName ? `${tzName} (${offsetStr})` : offsetStr;
+};

@@ -18,3 +18,9 @@ export const isProgressiveUiEnabled = (): boolean =>
 export const isSurfaceUpdatesEnabled = (): boolean =>
   isProgressiveUiEnabled() &&
   process.env.A2UI_SURFACE_UPDATES_ENABLED === "true";
+
+export const isUiContextualActionsEnabled = (): boolean =>
+  isUiCompositionEnabled() &&
+  isUiInteractiveEnabled() &&
+  isUiFormsEnabled() &&
+  process.env.A2UI_CONTEXTUAL_ACTIONS_ENABLED === "true";

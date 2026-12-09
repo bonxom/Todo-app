@@ -228,7 +228,7 @@ describe("agentUiCapability", () => {
     const jsonBlocks = [
       ...skillDoc.text.matchAll(/```json\r?\n([\s\S]*?)```/g),
     ].map((m) => JSON.parse(m[1]));
-    expect(jsonBlocks).toHaveLength(5);
+    expect(jsonBlocks).toHaveLength(9);
     expect(JSON.stringify(jsonBlocks)).not.toContain("tasks.preview");
     const { companionText, ...readOnlySpec } = jsonBlocks[0];
     expect(readUiCompanionText(companionText)).toBe(companionText);
@@ -248,6 +248,16 @@ describe("agentUiCapability", () => {
     expect(() => parseInteractiveUiToolInput(interactiveSpec)).not.toThrow();
     const { companionText: formCompanionText, ...formSpec } = jsonBlocks[4];
     expect(readUiCompanionText(formCompanionText)).toBe(formCompanionText);
+    expect(() =>
+      parseInteractiveOrFormUiToolInput(formSpec, true),
+    ).not.toThrow();
+    for (const idx of [5, 6, 7, 8]) {
+      const { companionText: ctxCompanion, ...ctxSpec } = jsonBlocks[idx];
+      expect(readUiCompanionText(ctxCompanion)).toBe(ctxCompanion);
+      expect(() =>
+        parseInteractiveOrFormUiToolInput(ctxSpec, true, true),
+      ).not.toThrow();
+    }
     expect(formSpec.forms.f.purpose).toBe("task.edit");
     expect(() =>
       parseInteractiveOrFormUiToolInput(formSpec, true),
@@ -416,5 +426,198 @@ describe("agentUiCapability", () => {
     expect(skillDoc).not.toContain('"rowsPath": "/results/');
     expect(skillDoc).toContain("natural text or a Markdown table");
     expect(skillDoc).toContain("Search/filter forms have been removed");
+  });
+
+  it("accepts explicitly tagged dueDate-only v3 contextual input only when both forms and contextual opt-ins are true", () => {
+    const v3DueDateSpec = {
+      catalogId: "urn:orbit:a2ui:interactive:v3",
+      fallbackText: "Edit the task deadline and save.",
+      components: [
+        {
+          id: "root",
+          component: "Card",
+          title: "Task deadline",
+          children: ["deadline", "save"],
+        },
+        {
+          id: "deadline",
+          component: "DateTimeInput",
+          label: "Due date",
+          formKey: "schedule",
+          fieldKey: "deadline",
+        },
+        {
+          id: "save",
+          component: "Button",
+          label: "Save deadline",
+          actionKey: "saveDeadline",
+        },
+      ],
+      displayData: {},
+      forms: {
+        schedule: {
+          purpose: "task.edit",
+          fields: { dueDate: "deadline" },
+        },
+      },
+      actions: {
+        saveDeadline: {
+          name: "task.update",
+          id: "0123456789abcdef01234567",
+          formKey: "schedule",
+        },
+      },
+    };
+
+    const parseFn = parseInteractiveOrFormUiToolInput as (
+      input: unknown,
+      includeForms: boolean,
+      includeContextual?: boolean,
+    ) => unknown;
+
+    // Existing two-argument call must reject v3
+    expect(() => parseFn(v3DueDateSpec, true)).toThrow();
+    // Explicit false contextual opt-in must reject v3
+    expect(() => parseFn(v3DueDateSpec, true, false)).toThrow();
+    // Forms disabled must reject v3 even if contextual opt-in is true
+    expect(() => parseFn(v3DueDateSpec, false, true)).toThrow();
+
+    // Incomplete untagged v2 map must still reject
+    const incompleteV2Spec = {
+      fallbackText: "Edit priority",
+      components: [
+        {
+          id: "root",
+          component: "Column",
+          gap: "md",
+          children: ["prioritySel", "saveBtn"],
+        },
+        {
+          id: "prioritySel",
+          component: "Select",
+          label: "Priority",
+          formKey: "edit",
+          fieldKey: "priority",
+        },
+        {
+          id: "saveBtn",
+          component: "Button",
+          label: "Save",
+          actionKey: "save",
+        },
+      ],
+      displayData: {},
+      forms: {
+        edit: {
+          purpose: "task.edit",
+          fields: { priority: "priority" },
+        },
+      },
+      actions: {
+        save: {
+          name: "task.update",
+          taskId: "0123456789abcdef01234567",
+          formKey: "edit",
+        },
+      },
+    };
+    expect(() => parseFn(incompleteV2Spec, true, true)).toThrow();
+
+    // Explicitly tagged v3 with both opt-ins true must succeed
+    const parsed = parseFn(v3DueDateSpec, true, true) as {
+      catalogId?: string;
+    };
+    expect(parsed.catalogId).toBe("urn:orbit:a2ui:interactive:v3");
+  });
+
+  it("gates v3 authoring tool schemas, emit_reply_block parsing, and skill context behind A2UI_CONTEXTUAL_ACTIONS_ENABLED", async () => {
+    const registry = await getSkillRegistry();
+    vi.stubEnv("A2UI_COMPOSITION_ENABLED", "true");
+    vi.stubEnv("A2UI_INTERACTIVE_ENABLED", "true");
+    vi.stubEnv("A2UI_FORMS_ENABLED", "true");
+    vi.stubEnv("A2UI_CONTEXTUAL_ACTIONS_ENABLED", "false");
+
+    const cap = resolveUiCapability(registry);
+    expect(formatDeveloperUiSkillContext(registry, cap)).not.toContain(
+      "urn:orbit:a2ui:interactive:v3",
+    );
+
+    const buildInteractive = buildPresentInteractiveUiTool as (
+      includeForms: boolean,
+      includeContextual?: boolean,
+    ) => unknown;
+    const buildBlock = buildEmitReplyBlockTool as (
+      includeInteractive: boolean,
+      includeForms?: boolean,
+      includeContextual?: boolean,
+    ) => unknown;
+    const parseBlock = parseEmitReplyBlockInput as (
+      input: unknown,
+      includeForms?: boolean,
+      includeContextual?: boolean,
+    ) => unknown;
+
+    expect(JSON.stringify(buildInteractive(true, false))).not.toContain(
+      "urn:orbit:a2ui:interactive:v3",
+    );
+    expect(JSON.stringify(buildBlock(true, true, false))).not.toContain(
+      "urn:orbit:a2ui:interactive:v3",
+    );
+
+    vi.stubEnv("A2UI_CONTEXTUAL_ACTIONS_ENABLED", "true");
+    expect(formatDeveloperUiSkillContext(registry, cap)).toContain(
+      "urn:orbit:a2ui:interactive:v3",
+    );
+    expect(JSON.stringify(buildInteractive(true, true))).toContain(
+      "urn:orbit:a2ui:interactive:v3",
+    );
+    expect(JSON.stringify(buildBlock(true, true, true))).toContain(
+      "urn:orbit:a2ui:interactive:v3",
+    );
+
+    const v3Block = {
+      kind: "interactive",
+      spec: {
+        catalogId: "urn:orbit:a2ui:interactive:v3",
+        fallbackText: "Edit deadline.",
+        components: [
+          {
+            id: "root",
+            component: "Card",
+            title: "Deadline",
+            children: ["due", "save"],
+          },
+          {
+            id: "due",
+            component: "DateTimeInput",
+            label: "Due date",
+            formKey: "schedule",
+            fieldKey: "deadline",
+          },
+          {
+            id: "save",
+            component: "Button",
+            label: "Save",
+            actionKey: "saveDue",
+          },
+        ],
+        displayData: {},
+        forms: {
+          schedule: {
+            purpose: "task.edit",
+            fields: { dueDate: "deadline" },
+          },
+        },
+        actions: {
+          saveDue: {
+            name: "task.update",
+            id: "0123456789abcdef01234567",
+            formKey: "schedule",
+          },
+        },
+      },
+    };
+    expect(() => parseBlock(v3Block, true, false)).toThrow();
+    expect(() => parseBlock(v3Block, true, true)).not.toThrow();
   });
 });

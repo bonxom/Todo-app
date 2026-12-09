@@ -15,7 +15,11 @@ import {
 import { chatTurnRepository } from "../repositories/chatTurnRepository.js";
 import { taskProposalRepository } from "../repositories/A2UI/taskProposalRepository.js";
 import { toProposalView } from "./A2UI/taskProposalGenerationService.js";
-import { replyPresentationService } from "./replyPresentationService.js";
+import {
+  collectContextualLocationsFromTurns,
+  replyPresentationService,
+} from "./replyPresentationService.js";
+import { contextualActionService } from "./A2UI/contextualActionService.js";
 import { uiActionService } from "./A2UI/uiActionService.js";
 import { isTaskProposalsEnabled } from "../config/A2UI/a2ui.js";
 import { isSuggestedRepliesEnabled } from "../config/suggestedReplies.js";
@@ -24,6 +28,7 @@ import {
   isProgressiveUiEnabled,
   isSurfaceUpdatesEnabled,
   isUiCompositionEnabled,
+  isUiContextualActionsEnabled,
   isUiFormsEnabled,
   isUiInteractiveEnabled,
 } from "../config/A2UI/composition.js";
@@ -79,10 +84,15 @@ export const conversationService = {
     const hasMore = rows.length > 50;
     const visible = rows.slice(0, 50).reverse();
     const turnIds = visible.map((t) => t._id);
-    const [proposals, uiActionOutcomes] = await Promise.all([
-      taskProposalRepository.findByTurnIds(userId, turnIds),
-      uiActionService.recentOutcomes(userId, conversation._id),
-    ]);
+    const contextualLocations = collectContextualLocationsFromTurns(visible);
+    const [proposals, uiActionOutcomes, contextualResolutions] =
+      await Promise.all([
+        taskProposalRepository.findByTurnIds(userId, turnIds),
+        uiActionService.recentOutcomes(userId, conversation._id),
+        contextualLocations.length > 0
+          ? contextualActionService.resolutions(userId, contextualLocations)
+          : Promise.resolve(new Map()),
+      ]);
     const proposalsByTurn = new Map(proposals.map((p) => [p.turnId, p]));
     const proposalsById = new Map(
       proposals.map((p) => [p.proposalId, toProposalView(p)]),
@@ -138,11 +148,13 @@ export const conversationService = {
 
     const interactiveUi = isUiCompositionEnabled() && isUiInteractiveEnabled();
     const uiForms = interactiveUi && isUiFormsEnabled();
+    const contextualActions = uiForms && isUiContextualActionsEnabled();
     return {
       capabilities: {
         taskProposals: isTaskProposalsEnabled(),
         interactiveUi,
         uiForms,
+        contextualActions,
         blockMessages: isBlockMessagesEnabled(),
         progressiveUi: isProgressiveUiEnabled(),
         surfaceUpdates: isSurfaceUpdatesEnabled(),
@@ -150,6 +162,18 @@ export const conversationService = {
         uiActions: [
           ...(interactiveUi ? ["task.complete"] : []),
           ...(uiForms ? ["task.update", "tasks.preview"] : []),
+          ...(contextualActions
+            ? [
+                "task.create",
+                "task.delete",
+                "project.create",
+                "project.update",
+                "project.delete",
+                "category.create",
+                "category.update",
+                "category.delete",
+              ]
+            : []),
         ],
       },
       conversationId: conversation._id,
@@ -172,7 +196,11 @@ export const conversationService = {
         const proposal = proposalsByTurn.get(turn._id);
         const envelope =
           proposal || turn.uiSurface || turn.reply != null
-            ? replyPresentationService.forTurn(turn, proposalsById)
+            ? replyPresentationService.forTurn(
+                turn,
+                proposalsById,
+                contextualResolutions,
+              )
             : undefined;
         const turnOutcomes = uiActionOutcomes.filter(
           (o) => o.turnId === turn._id,
@@ -348,6 +376,38 @@ export const conversationService = {
     return { snapshot, isNew: false };
   },
 
+  async retryStreamTurn(
+    input: {
+      conversationId: string;
+      turnId: string;
+      requestId: string;
+      timeZone?: string;
+    },
+    context: McpContext,
+  ): Promise<{ snapshot: TurnSnapshot; isNew: boolean }> {
+    const userId = String(context.user._id);
+    const { turn, claimed } = await chatTurnRepository.claimRetry(
+      userId,
+      input.conversationId,
+      input.turnId,
+      input.requestId,
+      input.timeZone,
+    );
+    const turnObject =
+      turn && typeof turn === "object" && "toObject" in turn
+        ? (turn as { toObject(): ChatTurn }).toObject()
+        : (turn as ChatTurn);
+    if (claimed) {
+      chatRunService.start(turnObject, context);
+    }
+    const snapshot = await chatStreamRepository.getSnapshot(
+      userId,
+      input.conversationId,
+      turnObject._id,
+    );
+    return { snapshot, isNew: claimed };
+  },
+
   async send(
     input: {
       conversationId: string;
@@ -377,9 +437,23 @@ export const conversationService = {
       const proposalsById = new Map(
         proposal ? [[proposal.proposalId, toProposalView(proposal)]] : [],
       );
+      const contextualLocations = collectContextualLocationsFromTurns([
+        turnObject,
+      ]);
+      const contextualResolutions =
+        contextualLocations.length > 0
+          ? await contextualActionService.resolutions(
+              userId,
+              contextualLocations,
+            )
+          : new Map();
       const envelope =
         proposal || turnObject.uiSurface || turnObject.reply != null
-          ? replyPresentationService.forTurn(turnObject, proposalsById)
+          ? replyPresentationService.forTurn(
+              turnObject,
+              proposalsById,
+              contextualResolutions,
+            )
           : undefined;
       return resultFor(
         {

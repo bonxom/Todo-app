@@ -3,6 +3,7 @@ import type { ChatAttachment } from "@/shared/types/domain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/shared/services/apiError";
 import { aiService } from "@/shared/services/aiService";
+import { chatStreamService } from "@/shared/services/chatStreamService";
 import { generateUUID } from "@/shared/utils/id";
 import { useAuthStore } from "@/stores/useAuthStore";
 import type {
@@ -619,6 +620,74 @@ export function useConversationChat(options?: ConversationChatOptions) {
     });
   };
 
+  const retryTurn = useCallback(
+    async (failedTurnId: string): Promise<boolean> => {
+      const current = sessionRef.current;
+      const cid = current.conversationId;
+      if (
+        !cid ||
+        !failedTurnId ||
+        busy.current ||
+        current.loading ||
+        sending ||
+        Boolean(current.pending) ||
+        runStream.isStreaming
+      ) {
+        return false;
+      }
+      busy.current = true;
+      setSending(true);
+      current.setError(null);
+      const startRevision = useAuthStore.getState().sessionRevision;
+      try {
+        const snapshot = await chatStreamService.retryTurn(cid, failedTurnId, {
+          requestId: generateUUID(),
+        });
+        if (
+          useAuthStore.getState().sessionRevision !== startRevision ||
+          sessionRef.current.conversationId !== cid
+        ) {
+          return false;
+        }
+        lastCompletedMessageRef.current = null;
+        sessionRef.current.setMessages((previous) =>
+          previous
+            .filter(
+              (m) =>
+                m.id !== `${failedTurnId}:bot` && m.turnId !== failedTurnId,
+            )
+            .map((m) =>
+              m.id === `${failedTurnId}:user`
+                ? { ...m, id: `${snapshot.turnId}:user` }
+                : m,
+            ),
+        );
+        sessionRef.current.setActiveRun(snapshot);
+        return true;
+      } catch (err) {
+        if (
+          useAuthStore.getState().sessionRevision === startRevision &&
+          sessionRef.current.conversationId === cid
+        ) {
+          if (err instanceof ApiError && err.status === 409) {
+            await sessionRef.current.load(cid).catch(() => {});
+          } else {
+            sessionRef.current.setError(
+              err instanceof Error
+                ? err.message
+                : "Unable to retry this reply. Please try again.",
+            );
+          }
+        }
+        return false;
+      } finally {
+        busy.current = false;
+        setSending(false);
+      }
+    },
+    [busy, setSending, sending, runStream.isStreaming],
+  );
+
   const locked =
     loading ||
     sending ||
@@ -665,6 +734,7 @@ export function useConversationChat(options?: ConversationChatOptions) {
     setActivities: session.setActivities,
     send,
     answer,
+    retryTurn,
     reload: () => {
       setReplyBindingState(null);
       setQuestionChanged(false);

@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_FORM_SURFACE_SESSIONS,
   MAX_CONVERSATION_FORM_DRAFT_BYTES,
+  acceptContextualBaselineRecovery,
+  createContextualFormSession,
   createUiFormSession,
   editUiFormField,
   freezeUiFormSubmit,
+  stageContextualBaselineRecovery,
   storeUiFormSession,
 } from "../uiFormSession";
 
@@ -157,5 +160,65 @@ describe("uiFormSession pure helpers and bounded draft cache", () => {
     );
     expect(refusedActive).toEqual({ ok: false, reason: "surface_limit" });
     expect(surfaceMap.has("surf-0")).toBe(true);
+  });
+
+  it("separates contextual baseline/version from AI-proposed draft and stages explicit baseline recovery", () => {
+    const session = createContextualFormSession(
+      { values: { priority: "Medium" }, baseUpdatedAt: "2026-12-08T01:00:00Z" },
+      { priority: "High" },
+    );
+    expect(session.baseline).toEqual({ priority: "Medium" });
+    expect(session.values).toEqual({ priority: "High" });
+    expect(session.baseUpdatedAt).toBe("2026-12-08T01:00:00Z");
+    expect(session.dirty).toBe(true);
+
+    // Equal proposal is not dirty
+    const unchanged = createContextualFormSession(
+      { values: { priority: "Medium" }, baseUpdatedAt: "2026-12-08T01:00:00Z" },
+      { priority: "Medium" },
+    );
+    expect(unchanged.dirty).toBe(false);
+
+    // Staging recovery candidate does not mutate draft or baseline
+    const conflicted = {
+      ...session,
+      recoveryRequired: true,
+      conflict: {
+        baseUpdatedAt: "2026-12-08T01:00:00Z",
+        message: "Changed externally",
+      },
+    };
+    const staged = stageContextualBaselineRecovery(conflicted, {
+      values: { priority: "Low" },
+      baseUpdatedAt: "2026-12-08T02:00:00Z",
+    });
+    expect(staged.baseline).toEqual({ priority: "Medium" });
+    expect(staged.baseUpdatedAt).toBe("2026-12-08T01:00:00Z");
+    expect(staged.values).toEqual({ priority: "High" });
+    expect(staged.recoveryRequired).toBe(true);
+    expect(staged.recoveryCandidate).toEqual({
+      values: { priority: "Low" },
+      baseUpdatedAt: "2026-12-08T02:00:00Z",
+    });
+
+    // Keep draft accepts latest baseline/version while retaining draft
+    const kept = acceptContextualBaselineRecovery(staged, "keep-draft");
+    expect(kept.baseline).toEqual({ priority: "Low" });
+    expect(kept.baseUpdatedAt).toBe("2026-12-08T02:00:00Z");
+    expect(kept.values).toEqual({ priority: "High" });
+    expect(kept.dirty).toBe(true);
+    expect(kept.recoveryRequired).toBe(false);
+    expect(kept.recoveryCandidate).toBeNull();
+    expect(kept.generation).toBe(staged.generation + 1);
+
+    // Discard draft accepts latest baseline/version and replaces draft
+    const discarded = acceptContextualBaselineRecovery(staged, "discard-draft");
+    expect(discarded.baseline).toEqual({ priority: "Low" });
+    expect(discarded.baseUpdatedAt).toBe("2026-12-08T02:00:00Z");
+    expect(discarded.values).toEqual({ priority: "Low" });
+    expect(discarded.dirty).toBe(false);
+    expect(discarded.recoveryRequired).toBe(false);
+    expect(discarded.recoveryCandidate).toBeNull();
+    expect(discarded.generation).toBe(staged.generation + 1);
   });
 });

@@ -2,12 +2,12 @@ import type { AgentInteraction } from "../types/IAgent.js";
 import type { ChatTurn } from "../types/IChatTurn.js";
 import type { ProposalView } from "../types/A2UI/ITaskProposal.js";
 import type { UiSurfaceEnvelope } from "../types/A2UI/IUiSurface.js";
+import type { UiActionOutcome } from "../types/A2UI/IUiAction.js";
 import type {
-  UiActionBinding,
-  UiActionOutcome,
-} from "../types/A2UI/IUiAction.js";
-import type { FormActionBinding } from "../types/A2UI/IUiForm.js";
-import type { PublicReply, TerminalResultRef } from "../types/IReplyBlock.js";
+  PublicAnyActionBinding,
+  PublicReply,
+  TerminalResultRef,
+} from "../types/IReplyBlock.js";
 import type { AgentActivity } from "../types/IAgentActivity.js";
 import { interruptedReply } from "./interruptedReply.js";
 import { decodeFilename } from "./attachmentFile.js";
@@ -62,6 +62,43 @@ export function terminalReasonFromError(err: unknown): string {
   return "unknown_error";
 }
 
+const READONLY_SKILL_LOADER_TOOLS = new Set([
+  "load_skill",
+  "read_skill_document",
+  "list_skills",
+  "read_skill",
+]);
+
+function hasTurnToolCalls(
+  turn: Pick<ChatTurn, "messages" | "toolProgress" | "activities">,
+): boolean {
+  if (
+    (turn.toolProgress?.length ?? 0) > 0 ||
+    (turn.activities?.length ?? 0) > 0
+  ) {
+    return true;
+  }
+  return (turn.messages ?? []).some(
+    (msg) =>
+      msg.role === "assistant" &&
+      Array.isArray(msg.tool_calls) &&
+      msg.tool_calls.some(
+        (call) =>
+          call.type !== "function" ||
+          !READONLY_SKILL_LOADER_TOOLS.has(call.function.name),
+      ),
+  );
+}
+
+function fallbackIncompleteText(
+  turn: Pick<ChatTurn, "response" | "messages" | "toolProgress" | "activities">,
+  expired: boolean,
+): string {
+  if (turn.response) return turn.response;
+  if (!expired && !hasTurnToolCalls(turn)) return "";
+  return interruptedReply(turn.messages);
+}
+
 export function publicInteraction(i: AgentInteraction) {
   const {
     id,
@@ -110,7 +147,7 @@ export function resultFor(
     reply?: PublicReply;
     resultRef?: TerminalResultRef;
     surface?: UiSurfaceEnvelope;
-    actionBindings?: (UiActionBinding | FormActionBinding)[];
+    actionBindings?: PublicAnyActionBinding[];
     uiActionOutcomes?: UiActionOutcome[];
     proposal?: ProposalView;
     a2ui?: unknown;
@@ -185,7 +222,7 @@ export function turnMessages(
   envelope?: {
     reply?: PublicReply;
     surface?: UiSurfaceEnvelope;
-    actionBindings?: (UiActionBinding | FormActionBinding)[];
+    actionBindings?: PublicAnyActionBinding[];
     uiActionOutcomes?: UiActionOutcome[];
     proposal?: ProposalView;
     a2ui?: unknown;
@@ -268,9 +305,7 @@ export function turnMessages(
               ? { terminalReason: safeTerminalReason }
               : {}),
             ...(turnActivities ? { activities: turnActivities } : {}),
-            text:
-              envelope?.text ??
-              (turn.response || interruptedReply(turn.messages)),
+            text: envelope?.text ?? fallbackIncompleteText(turn, expired),
             timestamp: turn.updatedAt.toISOString(),
             skillsRead: turn.skillsRead ?? [],
             ...(turn.toolProgress?.length
@@ -319,9 +354,7 @@ export function turnMessages(
               ? { terminalReason: safeTerminalReason }
               : {}),
             ...(turnActivities ? { activities: turnActivities } : {}),
-            text:
-              envelope?.text ??
-              (turn.response || interruptedReply(turn.messages)),
+            text: envelope?.text ?? fallbackIncompleteText(turn, expired),
             timestamp: turn.updatedAt.toISOString(),
             skillsRead: turn.skillsRead ?? [],
             ...(turn.toolProgress?.length

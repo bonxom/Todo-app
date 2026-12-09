@@ -1,0 +1,399 @@
+{
+  "surfaceId": "11111111-1111-4111-8111-111111111111",
+  "actionIds": {
+    "saveDeadline": "22222222-2222-4222-8222-222222222222",
+    "savePriority": "33333333-3333-4333-8333-333333333333",
+    "createProject": "44444444-4444-4444-8444-444444444444",
+    "renameCategory": "55555555-5555-4555-8555-555555555555",
+    "deleteProject": "66666666-6666-4666-8666-666666666666"
+  },
+  "syntheticIds": {
+    "taskId": "65f100000000000000000001",
+    "projectId": "65f100000000000000000002",
+    "categoryId": "65f100000000000000000003"
+  },
+  "specs": {
+    "dueDateOnly": {
+      "catalogId": "urn:orbit:a2ui:interactive:v3",
+      "fallbackText": "Edit the task deadline and save.",
+      "components": [
+        {
+          "id": "root",
+          "component": "Card",
+          "title": "Task deadline",
+          "children": ["deadline", "save"]
+        },
+        {
+          "id": "deadline",
+          "component": "DateTimeInput",
+          "label": "Due date",
+          "formKey": "schedule",
+          "fieldKey": "deadline"
+        },
+        {
+          "id": "save",
+          "component": "Button",
+          "label": "Save deadline",
+          "actionKey": "saveDeadline"
+        }
+      ],
+      "displayData": {},
+      "forms": {
+        "schedule": {
+          "purpose": "task.edit",
+          "fields": { "dueDate": "deadline" }
+        }
+      },
+      "actions": {
+        "saveDeadline": {
+          "name": "task.update",
+          "id": "65f100000000000000000001",
+          "formKey": "schedule"
+        }
+      }
+    },
+    "priorityProposal": {
+      "catalogId": "urn:orbit:a2ui:interactive:v3",
+      "fallbackText": "Review the proposed priority update and save.",
+      "components": [
+        {
+          "id": "root",
+          "component": "Card",
+          "title": "Task priority",
+          "children": ["priorityField", "save"]
+        },
+        {
+          "id": "priorityField",
+          "component": "RadioGroup",
+          "label": "Priority",
+          "formKey": "edit",
+          "fieldKey": "priority"
+        },
+        {
+          "id": "save",
+          "component": "Button",
+          "label": "Save priority",
+          "actionKey": "savePriority"
+        }
+      ],
+      "displayData": {},
+      "forms": {
+        "edit": {
+          "purpose": "task.edit",
+          "fields": { "priority": "priority" },
+          "initialValues": { "priority": "High" }
+        }
+      },
+      "actions": {
+        "savePriority": {
+          "name": "task.update",
+          "id": "65f100000000000000000001",
+          "formKey": "edit"
+        }
+      }
+    },
+    "projectCreate": {
+      "catalogId": "urn:orbit:a2ui:interactive:v3",
+      "fallbackText": "Create a new project.",
+      "components": [
+        {
+          "id": "root",
+          "component": "Card",
+          "title": "New project",
+          "children": ["nameInput", "descInput", "colorInput", "createBtn"]
+        },
+        {
+          "id": "nameInput",
+          "component": "Input",
+          "label": "Project name",
+          "formKey": "newProject",
+          "fieldKey": "name"
+        },
+        {
+          "id": "descInput",
+          "component": "Textarea",
+          "label": "Description",
+          "formKey": "newProject",
+          "fieldKey": "description"
+        },
+        {
+          "id": "colorInput",
+          "component": "ColorInput",
+          "label": "Project color",
+          "formKey": "newProject",
+          "fieldKey": "color"
+        },
+        {
+          "id": "createBtn",
+          "component": "Button",
+          "label": "Create project",
+          "actionKey": "createProject"
+        }
+      ],
+      "displayData": {},
+      "forms": {
+        "newProject": {
+          "purpose": "project.create",
+          "fields": {
+            "name": "name",
+            "description": "description",
+            "color": "color"
+          }
+        }
+      },
+      "actions": {
+        "createProject": {
+          "name": "project.create",
+          "formKey": "newProject"
+        }
+      }
+    },
+    "categoryRename": {
+      "catalogId": "urn:orbit:a2ui:interactive:v3",
+      "fallbackText": "Rename the category.",
+      "components": [
+        {
+          "id": "root",
+          "component": "Card",
+          "title": "Rename category",
+          "children": ["catName", "saveBtn"]
+        },
+        {
+          "id": "catName",
+          "component": "Input",
+          "label": "Category name",
+          "formKey": "rename",
+          "fieldKey": "name"
+        },
+        {
+          "id": "saveBtn",
+          "component": "Button",
+          "label": "Save name",
+          "actionKey": "renameCategory"
+        }
+      ],
+      "displayData": {},
+      "forms": {
+        "rename": {
+          "purpose": "category.edit",
+          "fields": { "name": "name" }
+        }
+      },
+      "actions": {
+        "renameCategory": {
+          "name": "category.update",
+          "id": "65f100000000000000000003",
+          "formKey": "rename"
+        }
+      }
+    },
+    "fixedProjectDelete": {
+      "catalogId": "urn:orbit:a2ui:interactive:v3",
+      "fallbackText": "Delete the project.",
+      "components": [
+        {
+          "id": "root",
+          "component": "Card",
+          "title": "Project cleanup",
+          "children": ["delBtn"]
+        },
+        {
+          "id": "delBtn",
+          "component": "Button",
+          "label": "Delete project",
+          "actionKey": "deleteProject"
+        }
+      ],
+      "displayData": {},
+      "forms": {},
+      "actions": {
+        "deleteProject": {
+          "name": "project.delete",
+          "id": "65f100000000000000000002"
+        }
+      }
+    }
+  },
+  "compiledEnvelopes": {
+    "dueDateOnly": {
+      "text": "Edit the task deadline and save.",
+      "a2ui": {
+        "protocolVersion": "v0.9",
+        "catalogId": "urn:orbit:a2ui:interactive:v3",
+        "surfaceId": "11111111-1111-4111-8111-111111111111",
+        "messages": [
+          {
+            "version": "v0.9",
+            "createSurface": {
+              "surfaceId": "11111111-1111-4111-8111-111111111111",
+              "catalogId": "urn:orbit:a2ui:interactive:v3"
+            }
+          },
+          {
+            "version": "v0.9",
+            "updateComponents": {
+              "surfaceId": "11111111-1111-4111-8111-111111111111",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "Card",
+                  "title": "Task deadline",
+                  "children": ["deadline", "save"]
+                },
+                {
+                  "id": "deadline",
+                  "component": "DateTimeInput",
+                  "label": "Due date",
+                  "formKey": "schedule",
+                  "fieldKey": "deadline",
+                  "purpose": "task.edit",
+                  "fieldRole": "dueDate",
+                  "value": { "path": "/forms/schedule/values/deadline" },
+                  "error": { "path": "/formState/schedule/errors/deadline" },
+                  "nullable": true
+                },
+                {
+                  "id": "save",
+                  "component": "Button",
+                  "label": "Save deadline",
+                  "action": {
+                    "event": {
+                      "name": "dispatch",
+                      "context": {
+                        "actionId": "22222222-2222-4222-8222-222222222222",
+                        "formKey": "schedule"
+                      }
+                    }
+                  },
+                  "actionState": { "path": "/actionState/saveDeadline" },
+                  "actionRecovery": { "path": "/actionRecovery/saveDeadline" }
+                }
+              ]
+            }
+          },
+          {
+            "version": "v0.9",
+            "updateDataModel": {
+              "surfaceId": "11111111-1111-4111-8111-111111111111",
+              "path": "/",
+              "value": {
+                "display": {},
+                "forms": {
+                  "schedule": {
+                    "values": {
+                      "deadline": "2026-12-15T10:30:45+07:00"
+                    }
+                  }
+                },
+                "formState": {
+                  "schedule": {
+                    "dirty": false,
+                    "errors": {},
+                    "baseline": {
+                      "deadline": "2026-12-15T10:30:45+07:00"
+                    },
+                    "baseUpdatedAt": "2026-12-08T01:00:00.000Z"
+                  }
+                },
+                "actionState": {
+                  "saveDeadline": {
+                    "status": "ready",
+                    "disabled": true
+                  }
+                },
+                "actionRecovery": {
+                  "saveDeadline": {
+                    "resolutionHydrated": true,
+                    "resolution": { "status": "ready" },
+                    "summary": {
+                      "operation": "task.update",
+                      "resourceKind": "task",
+                      "targetLabel": "Ship A6",
+                      "fields": ["dueDate"]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "fixedProjectDelete": {
+      "text": "Delete the project.",
+      "a2ui": {
+        "protocolVersion": "v0.9",
+        "catalogId": "urn:orbit:a2ui:interactive:v3",
+        "surfaceId": "11111111-1111-4111-8111-111111111111",
+        "messages": [
+          {
+            "version": "v0.9",
+            "createSurface": {
+              "surfaceId": "11111111-1111-4111-8111-111111111111",
+              "catalogId": "urn:orbit:a2ui:interactive:v3"
+            }
+          },
+          {
+            "version": "v0.9",
+            "updateComponents": {
+              "surfaceId": "11111111-1111-4111-8111-111111111111",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "Card",
+                  "title": "Project cleanup",
+                  "children": ["delBtn"]
+                },
+                {
+                  "id": "delBtn",
+                  "component": "Button",
+                  "label": "Delete project",
+                  "action": {
+                    "event": {
+                      "name": "dispatch",
+                      "context": {
+                        "actionId": "66666666-6666-4666-8666-666666666666"
+                      }
+                    }
+                  },
+                  "actionState": { "path": "/actionState/deleteProject" },
+                  "actionRecovery": { "path": "/actionRecovery/deleteProject" }
+                }
+              ]
+            }
+          },
+          {
+            "version": "v0.9",
+            "updateDataModel": {
+              "surfaceId": "11111111-1111-4111-8111-111111111111",
+              "path": "/",
+              "value": {
+                "display": {},
+                "forms": {},
+                "formState": {},
+                "actionState": {
+                  "deleteProject": {
+                    "status": "ready",
+                    "disabled": false
+                  }
+                },
+                "actionRecovery": {
+                  "deleteProject": {
+                    "resolutionHydrated": true,
+                    "resolution": { "status": "ready" },
+                    "summary": {
+                      "operation": "project.delete",
+                      "resourceKind": "project",
+                      "targetLabel": "Legacy Launch",
+                      "consequence": "project.delete"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

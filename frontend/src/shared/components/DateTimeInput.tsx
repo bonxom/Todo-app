@@ -1,12 +1,15 @@
+import { useState, type ChangeEvent, type InputHTMLAttributes } from "react";
 import { useTranslation } from "react-i18next";
-import { useState } from "react";
 
-const pad = (v) => String(v).padStart(2, "0");
+const pad = (v: number): string => String(v).padStart(2, "0");
 
 /**
- * Converts a datetime-local value to the active language’s date order.
+ * Converts a datetime-local value to the active language's date order.
  */
-const toDisplayValue = (datetimeLocalValue, language) => {
+const toDisplayValue = (
+  datetimeLocalValue: string | undefined,
+  language: string | undefined,
+): string => {
   if (!datetimeLocalValue) return "";
 
   const date = new Date(datetimeLocalValue);
@@ -20,9 +23,14 @@ const toDisplayValue = (datetimeLocalValue, language) => {
 
 /**
  * Parses a localized date and 24-hour time string to a datetime-local value (YYYY-MM-DDTHH:mm).
- * Returns null if parsing fails.
+ * In strict mode, also verifies round-trip local Date fields so impossible calendar dates
+ * (e.g. Feb 31) and nonexistent local DST spring-forward gaps are rejected.
  */
-const parseDisplayValue = (displayStr, language) => {
+const parseDisplayDateTimeValue = (
+  displayStr: string,
+  language: string | undefined,
+  strict = false,
+): string | null => {
   if (!displayStr) return null;
 
   const match = displayStr
@@ -51,8 +59,32 @@ const parseDisplayValue = (displayStr, language) => {
     return null;
   }
 
+  if (strict) {
+    const candidate = new Date(year, month - 1, day, hour, minute, 0, 0);
+    if (
+      Number.isNaN(candidate.getTime()) ||
+      candidate.getFullYear() !== year ||
+      candidate.getMonth() !== month - 1 ||
+      candidate.getDate() !== day ||
+      candidate.getHours() !== hour ||
+      candidate.getMinutes() !== minute
+    ) {
+      return null;
+    }
+  }
+
   return `${year}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}`;
 };
+
+export interface DateTimeInputProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  "value" | "onChange"
+> {
+  value?: string;
+  onChange?: (value: string) => void;
+  validationMode?: "legacy" | "strict";
+  onValidityChange?: (valid: boolean) => void;
+}
 
 /**
  * A date-time input with locale date order and a stable format while editing.
@@ -60,44 +92,76 @@ const parseDisplayValue = (displayStr, language) => {
  * Props:
  * - value: datetime-local string (YYYY-MM-DDTHH:mm)
  * - onChange: called with datetime-local string when valid input is provided
- * - All other props are forwarded to the underlying <input>.
+ * - validationMode: "legacy" (default) or "strict" (round-trip calendar/DST check & retain invalid text on blur)
+ * - onValidityChange: notified when strict validity changes
+ * - All other input props are forwarded to the underlying <input>.
  */
-const DateTimeInput = ({ value, onChange, className = "", ...rest }) => {
+const DateTimeInput = ({
+  value = "",
+  onChange,
+  className = "",
+  validationMode = "legacy",
+  onValidityChange,
+  ...rest
+}: DateTimeInputProps) => {
   const { i18n } = useTranslation("common");
   const language = i18n.resolvedLanguage;
+  const isStrict = validationMode === "strict";
   const [editingLanguage, setEditingLanguage] = useState(language);
   const [draftText, setDraftText] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [hasError, setHasError] = useState(false);
-  const externalDisplayText = toDisplayValue(value, language);
-  const displayText = isEditing ? draftText : externalDisplayText;
+  const [syncedValue, setSyncedValue] = useState(value);
 
-  const handleChange = (e) => {
+  if (syncedValue !== value) {
+    setSyncedValue(value);
+    if (!isEditing) {
+      setDraftText("");
+      setHasError(false);
+    }
+  }
+
+  const externalDisplayText = toDisplayValue(value, language);
+  const displayText =
+    isEditing || (isStrict && hasError) ? draftText : externalDisplayText;
+
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value;
     setDraftText(raw);
 
-    const parsed = parseDisplayValue(
+    const parsed = parseDisplayDateTimeValue(
       raw,
       isEditing ? editingLanguage : language,
+      isStrict,
     );
     if (parsed) {
       setHasError(false);
+      onValidityChange?.(true);
       onChange?.(parsed);
     } else if (raw === "") {
       setHasError(false);
+      onValidityChange?.(true);
       onChange?.("");
     } else {
       setHasError(true);
+      onValidityChange?.(false);
     }
   };
 
   const handleFocus = () => {
-    setEditingLanguage(language);
-    setDraftText(displayText);
+    if (!(isStrict && hasError)) {
+      setEditingLanguage(language);
+      setDraftText(displayText);
+    }
     setIsEditing(true);
   };
 
   const handleBlur = () => {
+    if (isStrict && hasError) {
+      setIsEditing(false);
+      onValidityChange?.(false);
+      return;
+    }
     setDraftText("");
     setHasError(false);
     setIsEditing(false);

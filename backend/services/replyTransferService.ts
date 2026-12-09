@@ -130,8 +130,12 @@ export async function commitReplyBlock(input: {
     ? { ...input.currentEmissions, [input.toolCallId]: input.storedBlock.id }
     : { ...input.currentEmissions };
 
-  projectReply(nextReply, input.proposals ?? new Map());
-  const publicBlock = presentReplyBlock(input.storedBlock, input.proposals);
+  projectReply(nextReply, input.proposals ?? new Map(), new Map());
+  const publicBlock = presentReplyBlock(
+    input.storedBlock,
+    input.proposals,
+    new Map(),
+  );
   const encoded = encodeReplyTransfer({
     block: publicBlock,
     revision: input.storedBlock.revision ?? 1,

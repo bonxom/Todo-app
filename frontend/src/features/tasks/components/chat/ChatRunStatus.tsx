@@ -29,10 +29,12 @@ export interface ChatRunStatusProps {
   activities?: AgentActivity[];
   toolProgress?: ToolProgress[];
   replyLoadFailed?: boolean;
+  canRetryTurn?: boolean;
   hideToolProgress?: boolean;
   onStop?: () => Promise<TurnSnapshot | null | void>;
   onReconnect?: () => Promise<void>;
   onRetryReply?: () => Promise<void>;
+  onRetryTurn?: () => Promise<unknown> | void;
   onReload?: () => void;
 }
 
@@ -45,15 +47,18 @@ export const ChatRunStatus: React.FC<ChatRunStatusProps> = ({
   activities,
   toolProgress,
   replyLoadFailed = false,
+  canRetryTurn = false,
   connection = "idle",
   hideToolProgress = false,
   onStop,
   onReconnect,
   onRetryReply,
+  onRetryTurn,
   onReload,
 }) => {
   const { t } = useTranslation("agent");
   const [isStopping, setIsStopping] = useState(false);
+  const [isRetryingTurn, setIsRetryingTurn] = useState(false);
 
   const runStatus = run?.status ?? status;
   const effectiveReason = run?.terminalReason ?? terminalReason;
@@ -67,6 +72,20 @@ export const ChatRunStatus: React.FC<ChatRunStatusProps> = ({
   const hasUnknownToolStep =
     unknownEffects.length === 0 &&
     effectiveToolProgress.some((step) => step.status === "unknown");
+  const showRetryTurn = Boolean(
+    canRetryTurn &&
+    onRetryTurn &&
+    !hasRetainedContent &&
+    !hasRetainedUiLock &&
+    !replyLoadFailed &&
+    committedEffects.length === 0 &&
+    unknownEffects.length === 0 &&
+    !hasUnknownToolStep &&
+    effectiveToolProgress.length === 0 &&
+    (runStatus === "failed" ||
+      runStatus === "timed_out" ||
+      runStatus === "interrupted"),
+  );
   const isProcessing = runStatus === "processing";
   const isStoppingState = isStopping || runStatus === "stopping";
   const hasBanner =
@@ -97,6 +116,16 @@ export const ChatRunStatus: React.FC<ChatRunStatusProps> = ({
       // If stop request fails, do not falsely claim stopped
     } finally {
       setIsStopping(false);
+    }
+  };
+
+  const handleRetryTurn = async () => {
+    if (!onRetryTurn || isRetryingTurn) return;
+    setIsRetryingTurn(true);
+    try {
+      await onRetryTurn();
+    } finally {
+      setIsRetryingTurn(false);
     }
   };
 
@@ -246,22 +275,44 @@ export const ChatRunStatus: React.FC<ChatRunStatusProps> = ({
               {t("turnUnknownToolFallback")}
             </p>
           )}
-          {(replyLoadFailed && onRetryReply) || onReload ? (
-            <div className="mt-0.5 flex flex-wrap gap-2">
+          {(replyLoadFailed && onRetryReply) ||
+          showRetryTurn ||
+          (!showRetryTurn && onReload) ? (
+            <div className="mt-1 flex flex-wrap gap-2">
+              {showRetryTurn && (
+                <button
+                  type="button"
+                  disabled={isRetryingTurn}
+                  onClick={() => void handleRetryTurn()}
+                  className="ui-focus-ring inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] px-3.5 py-1.5 text-xs font-semibold !text-[var(--v2-ink,var(--color-text,#1f2328))] shadow-xs transition-colors hover:bg-[var(--v2-surface-subtle,var(--color-surface-hover,#f3f4f6))] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isRetryingTurn ? (
+                    <Loader2
+                      className="h-3.5 w-3.5 animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>
+                    {isRetryingTurn ? t("retryingTurn") : t("retryTurn")}
+                  </span>
+                </button>
+              )}
               {replyLoadFailed && onRetryReply && (
                 <button
                   type="button"
                   onClick={() => void onRetryReply()}
-                  className="ui-focus-ring inline-flex min-h-[44px] cursor-pointer items-center rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover,#f3f4f6)]"
+                  className="ui-focus-ring inline-flex min-h-[44px] cursor-pointer items-center rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] px-3.5 py-1.5 text-xs font-medium !text-[var(--v2-ink,var(--color-text,#1f2328))] hover:bg-[var(--v2-surface-subtle,var(--color-surface-hover,#f3f4f6))]"
                 >
                   {t("replyLoadRetry")}
                 </button>
               )}
-              {onReload && (
+              {!showRetryTurn && onReload && (
                 <button
                   type="button"
                   onClick={onReload}
-                  className="ui-focus-ring inline-flex min-h-[44px] cursor-pointer items-center rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover,#f3f4f6)]"
+                  className="ui-focus-ring inline-flex min-h-[44px] cursor-pointer items-center rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] px-3.5 py-1.5 text-xs font-medium !text-[var(--v2-ink,var(--color-text,#1f2328))] hover:bg-[var(--v2-surface-subtle,var(--color-surface-hover,#f3f4f6))]"
                 >
                   {t("reloadConversation")}
                 </button>

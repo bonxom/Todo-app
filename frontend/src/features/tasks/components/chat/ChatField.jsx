@@ -59,10 +59,12 @@ const ChatMessageItem = memo(function ChatMessageItem({
   conversationId,
   setProposalDirty,
   onRetryReply,
+  onRetryTurn,
   onReload,
   disabled,
   wideTranscript,
   isStreamingMessage = false,
+  isLatestMessage = false,
   suggestedReplies = undefined,
   suggestedRepliesDisabled = false,
   suggestedRepliesDisabledReason = undefined,
@@ -88,7 +90,7 @@ const ChatMessageItem = memo(function ChatMessageItem({
     message.proposal ||
     message.interaction ||
     companionText ||
-    (message.text && message.text.length > 0),
+    message.text?.trim(),
   );
   const replyRetryBanner = message.replyLoadFailed ? (
     <div className="flex flex-col gap-2">
@@ -217,6 +219,7 @@ const ChatMessageItem = memo(function ChatMessageItem({
                   )}
                   onDirtyChange={setProposalDirty}
                   uiActionOutcomes={message.uiActionOutcomes}
+                  isHistorical={Boolean(message.isHistorical)}
                 />
                 {isStreamingMessage && message.text?.trim() && (
                   <div className="mt-3">
@@ -251,6 +254,7 @@ const ChatMessageItem = memo(function ChatMessageItem({
                     : undefined
                 }
                 onDirtyChange={setProposalDirty}
+                isHistorical={Boolean(message.isHistorical)}
                 disabled={Boolean(
                   disabled || isIncompleteTurnStatus(message.turnStatus),
                 )}
@@ -316,7 +320,20 @@ const ChatMessageItem = memo(function ChatMessageItem({
             activities={message.activities}
             toolProgress={message.toolProgress}
             replyLoadFailed={message.replyLoadFailed}
+            canRetryTurn={Boolean(
+              isLatestMessage &&
+              !isUser &&
+              !disabled &&
+              !isStreamingMessage &&
+              Boolean(message.turnId) &&
+              Boolean(onRetryTurn),
+            )}
             onRetryReply={onRetryReply}
+            onRetryTurn={
+              message.turnId && onRetryTurn
+                ? () => onRetryTurn(message.turnId)
+                : undefined
+            }
             onReload={onReload}
           />
         )}
@@ -1055,7 +1072,7 @@ const ChatField = ({
             </div>
           )
         ) : (
-          transcriptMessages.map((message) => (
+          transcriptMessages.map((message, index) => (
             <ChatMessageItem
               key={message.id}
               message={message}
@@ -1064,12 +1081,14 @@ const ChatField = ({
               conversationId={chat?.conversationId}
               setProposalDirty={chat?.setProposalDirty}
               onRetryReply={chat?.runStream?.retryReplyHydration}
+              onRetryTurn={chat?.retryTurn}
               onReload={chat?.reload}
               disabled={Boolean(chat?.loading || chat?.sending)}
               wideTranscript={wideTranscript}
               isStreamingMessage={Boolean(
                 activeRun && message.id === `${activeRun.turnId}:bot`,
               )}
+              isLatestMessage={index === transcriptMessages.length - 1}
               suggestedReplies={
                 message.id === eligibleTailId ? validTailSuggestions : undefined
               }

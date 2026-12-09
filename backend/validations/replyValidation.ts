@@ -8,8 +8,13 @@ import type {
 } from "../types/IReplyBlock.js";
 import { UI_INTERACTIVE_CATALOG_ID } from "../types/A2UI/IUiAction.js";
 import { UI_INTERACTIVE_V2_CATALOG_ID } from "../types/A2UI/IUiForm.js";
+import { UI_INTERACTIVE_V3_CATALOG_ID } from "../types/A2UI/IContextualUi.js";
 import { UI_COMPOSITION_CATALOG_ID } from "../types/A2UI/IUiSurface.js";
 import { proposalViewSchema } from "./A2UI/a2uiValidation.js";
+import {
+  publicContextualActionBindingSchema,
+  storedContextualSurfaceSchema,
+} from "./A2UI/contextualUiValidation.js";
 import {
   formActionBindingSchema,
   storedFormSurfaceSchema,
@@ -93,6 +98,7 @@ const storedUiSurfaceUnionSchema: z.ZodType<
   storedCompositionSurfaceWithModeSchema,
   storedInteractiveSurfaceSchema,
   storedFormSurfaceSchema,
+  storedContextualSurfaceSchema,
   storedWorkspaceSurfaceSchema,
 ]);
 
@@ -107,7 +113,8 @@ const storedUiBlockSchema = z
   .superRefine((block, ctx) => {
     if (
       block.surface.catalogId === UI_INTERACTIVE_CATALOG_ID ||
-      block.surface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID
+      block.surface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID ||
+      block.surface.catalogId === UI_INTERACTIVE_V3_CATALOG_ID
     ) {
       if (block.proposalId) {
         ctx.addIssue({
@@ -258,7 +265,13 @@ const publicUiBlockSchema = z.strictObject({
   kind: z.literal("ui"),
   surface: publicSurfaceEnvelopeSchema,
   actionBindings: z
-    .array(z.union([uiActionBindingSchema, formActionBindingSchema]))
+    .array(
+      z.union([
+        uiActionBindingSchema,
+        formActionBindingSchema,
+        publicContextualActionBindingSchema,
+      ]),
+    )
     .optional(),
   proposal: proposalViewSchema.optional(),
 });

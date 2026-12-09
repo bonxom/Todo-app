@@ -6,6 +6,7 @@ import {
   isBlockMessagesEnabled,
   isSurfaceUpdatesEnabled,
   isUiCompositionEnabled,
+  isUiContextualActionsEnabled,
   isUiFormsEnabled,
   isUiInteractiveEnabled,
 } from "../config/A2UI/composition.js";
@@ -13,7 +14,15 @@ import type { RequiredSkillDocument } from "../skills/policy.js";
 import { SkillError, type SkillRegistry } from "../skills/types.js";
 import type { InteractiveSurfaceSpec } from "../types/A2UI/IUiAction.js";
 import type { FormSurfaceSpec } from "../types/A2UI/IUiForm.js";
+import {
+  UI_INTERACTIVE_V3_CATALOG_ID,
+  type ContextualSurfaceSpec,
+} from "../types/A2UI/IContextualUi.js";
 import type { SurfaceSpec, UiSurfaceMode } from "../types/A2UI/IUiSurface.js";
+import {
+  contextualSurfaceSpecSchema,
+  parseContextualSpec,
+} from "../validations/A2UI/contextualUiValidation.js";
 import {
   formSurfaceSpecSchema,
   parseFormSpec,
@@ -117,6 +126,10 @@ export function formatDeveloperUiSkillContext(
       ? `\nInteractive v2 form surfaces (catalog "urn:orbit:a2ui:interactive:v2" via present_interactive_ui or emit_reply_block) are enabled: use bounded Input and Select controls with Button action "task.update" (purpose "task.edit" for existing owned tasks). Search/filter forms have been removed; use read tools and natural text or Markdown tables. Never invent options, validators, or endpoints.`
       : "";
 
+  const contextualGuidance = isUiContextualActionsEnabled()
+    ? `\nContextual interactive v3 surfaces (explicit catalogId "urn:orbit:a2ui:interactive:v3" via present_interactive_ui or emit_reply_block) are enabled: compose focused single-resource forms (task/project/category create or edit with only the requested fields) using Input, Textarea, Select, RadioGroup, DateTimeInput, or ColorInput, or finite fixed update/delete Button actions across the nine workspace operations. Read owned target IDs first, treat initialValues as unsaved drafts, never invent options/validators/endpoints, and never use contextual UI to bypass Auto direct writes, Ask previews, or task proposals.`
+    : "";
+
   const blockGuidance = isBlockMessagesEnabled()
     ? `\nMulti-block replies (emit_reply_block) are enabled for ordered text, readonly, and interactive UI blocks. Load ui-composition before emitting readonly or interactive blocks.`
     : "";
@@ -125,7 +138,7 @@ export function formatDeveloperUiSkillContext(
     ? `\nCoherent surface updates (update_reply_surface) are enabled to update presentation nodes or /display values on an emitted surface using surfaceId and baseRevision without mutating forms, controls, or actions.`
     : "";
 
-  return `Developer UI composition capability is enabled (${JSON.stringify(summaries)}). Call load_skill for ui-composition before calling present_ui or passing presentation to propose_tasks. Gather required real data first, never invent numbers, never mutate tasks just to render UI, and write the concise user-facing takeaway in companionText.${interactiveGuidance}${formGuidance}${blockGuidance}${surfaceUpdateGuidance}`;
+  return `Developer UI composition capability is enabled (${JSON.stringify(summaries)}). Call load_skill for ui-composition before calling present_ui or passing presentation to propose_tasks. Gather required real data first, never invent numbers, never mutate tasks just to render UI, and write the concise user-facing takeaway in companionText.${interactiveGuidance}${formGuidance}${contextualGuidance}${blockGuidance}${surfaceUpdateGuidance}`;
 }
 
 const uiCompanionTextSchema = z
@@ -240,8 +253,55 @@ const v2FormSurfaceProperties = {
   },
 } as const;
 
+const v3ContextualSurfaceProperties = {
+  catalogId: {
+    const: UI_INTERACTIVE_V3_CATALOG_ID,
+    description:
+      "Required explicit discriminator 'urn:orbit:a2ui:interactive:v3' for contextual forms and finite workspace actions.",
+  },
+  fallbackText: { type: "string", minLength: 1, maxLength: 8000 },
+  components: {
+    type: "array",
+    description:
+      "Layout nodes (Column, Row, Card, Text, Stat, Table, Chart, Diagram), Button ({ id, component: 'Button', label, actionKey }), and bounded controls ({ id, component: 'Input' | 'Textarea' | 'Select' | 'RadioGroup' | 'DateTimeInput' | 'ColorInput', label, formKey, fieldKey }). Never pass options, values, min/max, or validators on controls—the server injects them.",
+    items: { type: "object" },
+  },
+  displayData: { type: "object" },
+  forms: {
+    type: "object",
+    description:
+      "Map of formKey -> { purpose, fields, initialValues? }. Purposes: task.edit, task.create, project.edit, project.create, category.edit, category.create. Include only relevant roles; create forms require title/name; edit forms require >=1 role; may be {} for fixed-action-only surfaces.",
+    additionalProperties: {
+      type: "object",
+      required: ["purpose", "fields"],
+      properties: {
+        purpose: {
+          type: "string",
+          enum: [
+            "task.edit",
+            "task.create",
+            "project.edit",
+            "project.create",
+            "category.edit",
+            "category.create",
+          ],
+        },
+        fields: { type: "object" },
+        initialValues: { type: "object" },
+      },
+    },
+  },
+  actions: {
+    type: "object",
+    description:
+      "Map of actionKey -> finite workspace action ({ name, formKey } for create; { name, id, formKey } for form edit; { name, id, changes } for fixed update; { name, id } for fixed delete) across task/project/category create/update/delete.",
+    additionalProperties: { type: "object" },
+  },
+} as const;
+
 export function buildPresentInteractiveUiTool(
   includeForms: boolean,
+  includeContextual = false,
 ): ChatCompletionTool {
   if (!includeForms) {
     return presentInteractiveUiTool;
@@ -268,12 +328,34 @@ export function buildPresentInteractiveUiTool(
       ...v2FormSurfaceProperties,
     },
   };
+  const v3Schema = {
+    type: "object",
+    additionalProperties: false,
+    required: [
+      "companionText",
+      "catalogId",
+      "fallbackText",
+      "components",
+      "displayData",
+      "forms",
+      "actions",
+    ],
+    properties: {
+      companionText: uiCompanionTextParameter,
+      ...v3ContextualSurfaceProperties,
+    },
+  };
   return {
     type: "function",
     function: {
       ...presentFormUiTool.function,
+      description: includeContextual
+        ? "Answer in companionText, then present a validated interactive v1/v2 surface or explicitly tagged contextual v3 surface (catalogId 'urn:orbit:a2ui:interactive:v3') with focused task/project/category forms or finite actions. Does not mutate data during generation; ends the turn."
+        : presentFormUiTool.function.description,
       parameters: {
-        anyOf: [v1Schema, v2Schema],
+        anyOf: includeContextual
+          ? [v1Schema, v2Schema, v3Schema]
+          : [v1Schema, v2Schema],
       },
     },
   };
@@ -339,9 +421,33 @@ export const emitReplyBlockWithFormsInputSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 
+export const emitReplyBlockContextualOnlyInputSchema = z.discriminatedUnion(
+  "kind",
+  [
+    z.strictObject({
+      kind: z.literal("text"),
+      text: z
+        .string()
+        .trim()
+        .min(1)
+        .max(16000)
+        .refine((v) => v.trim().length > 0, "Text block must not be blank"),
+    }),
+    z.strictObject({
+      kind: z.literal("readonly"),
+      spec: surfaceSpecBaseSchema,
+    }),
+    z.strictObject({
+      kind: z.literal("interactive"),
+      spec: contextualSurfaceSpecSchema,
+    }),
+  ],
+);
+
 export type EmitReplyBlockInput =
   | z.infer<typeof emitReplyBlockInputSchema>
-  | z.infer<typeof emitReplyBlockWithFormsInputSchema>;
+  | z.infer<typeof emitReplyBlockWithFormsInputSchema>
+  | z.infer<typeof emitReplyBlockContextualOnlyInputSchema>;
 
 const emitReplyBlockReadonlySchema = z.discriminatedUnion("kind", [
   z.strictObject({
@@ -357,6 +463,7 @@ const emitReplyBlockReadonlySchema = z.discriminatedUnion("kind", [
 export function buildEmitReplyBlockTool(
   includeInteractive: boolean,
   includeForms = false,
+  includeContextual = false,
 ): ChatCompletionTool {
   if (!includeInteractive) {
     return {
@@ -408,15 +515,42 @@ export function buildEmitReplyBlockTool(
       },
     },
   };
+  const contextualBlockParams = {
+    type: "object",
+    additionalProperties: false,
+    required: ["kind", "spec"],
+    properties: {
+      kind: { const: "interactive" },
+      spec: {
+        type: "object",
+        additionalProperties: false,
+        description:
+          "Contextual v3 spec (explicit catalogId 'urn:orbit:a2ui:interactive:v3') supporting focused task/project/category forms and finite fixed update/delete actions.",
+        required: [
+          "catalogId",
+          "fallbackText",
+          "components",
+          "displayData",
+          "forms",
+          "actions",
+        ],
+        properties: v3ContextualSurfaceProperties,
+      },
+    },
+  };
+  const extraBranches = includeContextual
+    ? [formBlockParams, contextualBlockParams]
+    : [formBlockParams];
   return {
     type: "function",
     function: {
       name: "emit_reply_block",
-      description:
-        "Emit one validated text, readonly UI, or interactive v1/v2 form UI block into the current reply and continue generating further text or blocks.",
+      description: includeContextual
+        ? "Emit one validated text, readonly UI, or interactive v1/v2/contextual v3 UI block into the current reply and continue generating further text or blocks."
+        : "Emit one validated text, readonly UI, or interactive v1/v2 form UI block into the current reply and continue generating further text or blocks.",
       parameters: baseParams.anyOf
-        ? { anyOf: [...baseParams.anyOf, formBlockParams] }
-        : { anyOf: [baseParams, formBlockParams] },
+        ? { anyOf: [...baseParams.anyOf, ...extraBranches] }
+        : { anyOf: [baseParams, ...extraBranches] },
     },
   };
 }
@@ -424,7 +558,30 @@ export function buildEmitReplyBlockTool(
 export function parseEmitReplyBlockInput(
   input: unknown,
   includeForms = false,
+  includeContextual = false,
 ): EmitReplyBlockInput {
+  if (
+    input !== null &&
+    typeof input === "object" &&
+    !Array.isArray(input) &&
+    "kind" in input &&
+    input.kind === "interactive" &&
+    "spec" in input &&
+    input.spec !== null &&
+    typeof input.spec === "object" &&
+    !Array.isArray(input.spec) &&
+    "catalogId" in input.spec
+  ) {
+    const catalogId = (input.spec as { catalogId?: unknown }).catalogId;
+    if (catalogId === UI_INTERACTIVE_V3_CATALOG_ID) {
+      if (includeForms && includeContextual) {
+        return emitReplyBlockContextualOnlyInputSchema.parse(input);
+      }
+      throw new Error("Contextual interactive v3 surfaces are disabled");
+    }
+    throw new Error(`Unsupported interactive catalogId: ${String(catalogId)}`);
+  }
+
   if (!includeForms) {
     return emitReplyBlockInputSchema.parse(input);
   }
@@ -506,6 +663,17 @@ export function parseInteractiveUiToolInput(
   return parseInteractiveSpec(input);
 }
 
+export function isContextualSurfaceSpecInput(input: unknown): boolean {
+  return (
+    input !== null &&
+    typeof input === "object" &&
+    !Array.isArray(input) &&
+    "catalogId" in input &&
+    (input as { catalogId?: unknown }).catalogId ===
+      UI_INTERACTIVE_V3_CATALOG_ID
+  );
+}
+
 export function isFormSurfaceSpecInput(input: unknown): boolean {
   return (
     input !== null &&
@@ -518,7 +686,33 @@ export function isFormSurfaceSpecInput(input: unknown): boolean {
 export function parseInteractiveOrFormUiToolInput(
   input: unknown,
   includeForms: boolean,
-): InteractiveSurfaceSpec | FormSurfaceSpec {
+): InteractiveSurfaceSpec | FormSurfaceSpec;
+export function parseInteractiveOrFormUiToolInput(
+  input: unknown,
+  includeForms: boolean,
+  includeContextual: boolean,
+): InteractiveSurfaceSpec | FormSurfaceSpec | ContextualSurfaceSpec;
+export function parseInteractiveOrFormUiToolInput(
+  input: unknown,
+  includeForms: boolean,
+  includeContextual = false,
+): InteractiveSurfaceSpec | FormSurfaceSpec | ContextualSurfaceSpec {
+  if (
+    input !== null &&
+    typeof input === "object" &&
+    !Array.isArray(input) &&
+    "catalogId" in input
+  ) {
+    const catalogId = (input as { catalogId?: unknown }).catalogId;
+    if (catalogId === UI_INTERACTIVE_V3_CATALOG_ID) {
+      if (includeForms && includeContextual) {
+        return parseContextualSpec(input);
+      }
+      throw new Error("Contextual interactive v3 surfaces are disabled");
+    }
+    throw new Error(`Unsupported interactive catalogId: ${String(catalogId)}`);
+  }
+
   if (includeForms && isFormSurfaceSpecInput(input)) {
     const forms = (input as { forms?: Record<string, { purpose?: string }> })
       .forms;
