@@ -262,4 +262,181 @@ describe("replyPresentationService", () => {
     expect(Buffer.byteLength(truncated, "utf8")).toBeLessThanOrEqual(64 * 1024);
     expect(truncated.endsWith("ệ")).toBe(true);
   });
+
+  it("projects contextual v3 block and singular turns with hydrated resolutions and parks execution when flag is off", () => {
+    vi.stubEnv("A2UI_FORMS_ENABLED", "true");
+    vi.stubEnv("A2UI_CONTEXTUAL_ACTIONS_ENABLED", "true");
+
+    const actionId = randomUUID();
+    const surfaceId = randomUUID();
+    const storedV3 = {
+      catalogId: "urn:orbit:a2ui:interactive:v3" as const,
+      surfaceId,
+      spec: {
+        catalogId: "urn:orbit:a2ui:interactive:v3" as const,
+        fallbackText: "Edit deadline.",
+        components: [
+          {
+            id: "root",
+            component: "Card" as const,
+            title: "Deadline",
+            children: ["due", "save"],
+          },
+          {
+            id: "due",
+            component: "DateTimeInput" as const,
+            label: "Due date",
+            formKey: "schedule",
+            fieldKey: "deadline",
+          },
+          {
+            id: "save",
+            component: "Button" as const,
+            label: "Save",
+            actionKey: "saveDue",
+          },
+        ],
+        displayData: {},
+        forms: {
+          schedule: {
+            purpose: "task.edit" as const,
+            fields: { dueDate: "deadline" },
+          },
+        },
+        actions: {
+          saveDue: {
+            name: "task.update" as const,
+            id: "65f100000000000000000001",
+            formKey: "schedule",
+          },
+        },
+      },
+      actionBindings: [
+        {
+          id: actionId,
+          key: "saveDue",
+          mode: "form" as const,
+          name: "task.update" as const,
+          targetId: "65f100000000000000000001",
+          formKey: "schedule",
+          summary: {
+            operation: "task.update" as const,
+            resourceKind: "task" as const,
+            targetLabel: "Ship A6",
+            fields: ["dueDate" as const],
+          },
+        },
+      ],
+      formBaselines: {
+        schedule: {
+          values: { deadline: null },
+          baseUpdatedAt: "2026-12-08T01:00:00.000Z",
+        },
+      },
+      formDrafts: {},
+    };
+
+    const blockTurn = makeTurn({
+      reply: {
+        version: 1,
+        blocks: [{ id: "b1", kind: "ui", surface: storedV3 }],
+      },
+    });
+
+    // Unhydrated disables actions
+    const unhydrated = replyPresentationService.forTurn(blockTurn, new Map());
+    expect(unhydrated.reply?.blocks[0].kind).toBe("ui");
+    if (unhydrated.reply?.blocks[0].kind === "ui") {
+      const dm = (
+        unhydrated.reply.blocks[0].surface.a2ui.messages[2].updateDataModel as {
+          value: {
+            actionState: Record<string, { status: string; disabled: boolean }>;
+          };
+        }
+      ).value;
+      expect(dm.actionState.saveDue.disabled).toBe(true);
+    }
+
+    // Uncertain resolution exposes frozen values and parks controls
+    const uncertainMap = new Map([
+      [
+        actionId,
+        {
+          status: "uncertain" as const,
+          frozen: {
+            requestId: randomUUID(),
+            values: { deadline: "2026-12-20T10:00:00+07:00" },
+            baseUpdatedAt: "2026-12-08T01:00:00.000Z",
+          },
+          reason: "Pending reconciliation",
+        },
+      ],
+    ]);
+    const hydratedUncertain = replyPresentationService.forTurn(
+      blockTurn,
+      new Map(),
+      uncertainMap,
+    );
+    expect(hydratedUncertain.reply?.blocks[0].kind).toBe("ui");
+    if (hydratedUncertain.reply?.blocks[0].kind === "ui") {
+      const dm = (
+        hydratedUncertain.reply.blocks[0].surface.a2ui.messages[2]
+          .updateDataModel as {
+          value: {
+            forms: Record<string, { values: Record<string, string | null> }>;
+            formState: Record<string, { frozen?: boolean }>;
+            actionState: Record<string, { status: string; disabled: boolean }>;
+          };
+        }
+      ).value;
+      expect(dm.forms.schedule.values.deadline).toBe(
+        "2026-12-20T10:00:00+07:00",
+      );
+      expect(dm.formState.schedule.frozen).toBe(true);
+      expect(dm.actionState.saveDue).toMatchObject({
+        status: "uncertain",
+        disabled: true,
+      });
+    }
+
+    // Temporary flag off: untouched ready surface falls back to text, while unresolved/committed preserves read-only card
+    vi.stubEnv("A2UI_CONTEXTUAL_ACTIONS_ENABLED", "false");
+    const offReady = replyPresentationService.forTurn(
+      blockTurn,
+      new Map(),
+      new Map(),
+    );
+    expect(offReady.reply?.blocks[0].kind).toBe("text");
+
+    const offUncertain = replyPresentationService.forTurn(
+      blockTurn,
+      new Map(),
+      uncertainMap,
+    );
+    expect(offUncertain.reply?.blocks[0].kind).toBe("ui");
+    if (offUncertain.reply?.blocks[0].kind === "ui") {
+      const dm = (
+        offUncertain.reply.blocks[0].surface.a2ui.messages[2]
+          .updateDataModel as {
+          value: {
+            actionState: Record<string, { status: string; disabled: boolean }>;
+          };
+        }
+      ).value;
+      expect(dm.actionState.saveDue.disabled).toBe(true);
+    }
+
+    // Singular surface matches block hydration behavior
+    vi.stubEnv("A2UI_CONTEXTUAL_ACTIONS_ENABLED", "true");
+    const singularTurn = makeTurn({ uiSurface: storedV3 });
+    const singularPresented = replyPresentationService.forTurn(
+      singularTurn,
+      new Map(),
+      uncertainMap,
+    );
+    expect(singularPresented.surface?.a2ui.catalogId).toBe(
+      "urn:orbit:a2ui:interactive:v3",
+    );
+    expect(singularPresented.actionBindings).toHaveLength(1);
+  });
 });

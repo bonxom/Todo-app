@@ -8,10 +8,17 @@ import {
   type UiFormSessionState,
 } from "@/features/agent/agentSessionContext";
 import { ApiError } from "@/shared/services/apiError";
-import { uiActionService } from "@/shared/services/uiActionService";
+import {
+  ContextualResponseUncertainError,
+  uiActionService,
+} from "@/shared/services/uiActionService";
 import { taskService } from "@/shared/services/taskService";
 import { useAuthStore } from "@/stores/useAuthStore";
 import formFixture from "@/test/fixtures/a2ui-forms-v09.json";
+import {
+  UI_INTERACTIVE_V3_CATALOG_ID,
+  type ContextualActionBinding,
+} from "@/shared/types/A2UI/contextualUi";
 import type { FormActionBinding } from "@/shared/types/A2UI/uiForm";
 import type { UiSurfaceEnvelope } from "@/shared/types/A2UI/uiSurface";
 import { useUiForm } from "../useUiForm";
@@ -1434,4 +1441,479 @@ it("allows local edits but keeps actions unavailable until the source turn compl
     "Original draft",
   );
   hook.unmount();
+});
+
+describe("useUiForm contextual v3 provenance, conflict recovery, and uncertainty", () => {
+  const ctxActionId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const ctxSurfaceId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const ctxTaskId = "0123456789abcdef01234567";
+  const ctxLocation = {
+    conversationId: "conv-ctx-1",
+    turnId: "turn-ctx-1",
+    surfaceId: ctxSurfaceId,
+  };
+
+  function makeContextualTaskSurface(options?: {
+    proposed?: Record<string, string | null>;
+    resolution?: Record<string, unknown>;
+    purpose?: "task.edit" | "task.create" | "project.edit";
+    actionName?: "task.update" | "task.create" | "project.update";
+  }) {
+    const purpose = options?.purpose ?? "task.edit";
+    const actionName = options?.actionName ?? "task.update";
+    const isProject = purpose === "project.edit";
+    const isCreate = purpose === "task.create";
+
+    const envelope: UiSurfaceEnvelope = {
+      text: "Contextual form fallback",
+      a2ui: {
+        protocolVersion: "v0.9",
+        catalogId: UI_INTERACTIVE_V3_CATALOG_ID,
+        surfaceId: ctxSurfaceId,
+        messages: [
+          {
+            version: "v0.9",
+            createSurface: {
+              surfaceId: ctxSurfaceId,
+              catalogId: UI_INTERACTIVE_V3_CATALOG_ID,
+            },
+          },
+          {
+            version: "v0.9",
+            updateComponents: {
+              surfaceId: ctxSurfaceId,
+              components: isProject
+                ? [
+                    {
+                      id: "root",
+                      component: "Card",
+                      title: "Edit project",
+                      children: ["nameIn", "saveBtn"],
+                    },
+                    {
+                      id: "nameIn",
+                      component: "Input",
+                      label: "Project name",
+                      formKey: "edit",
+                      fieldKey: "name",
+                      purpose: "project.edit",
+                      fieldRole: "name",
+                      value: { path: "/forms/edit/values/name" },
+                      error: { path: "/formState/edit/errors/name" },
+                      rules: { required: true, minLength: 1, maxLength: 100 },
+                    },
+                    {
+                      id: "saveBtn",
+                      component: "Button",
+                      label: "Save project",
+                      action: {
+                        event: {
+                          name: "dispatch",
+                          context: { actionId: ctxActionId, formKey: "edit" },
+                        },
+                      },
+                      actionState: { path: "/actionState/save" },
+                      actionRecovery: { path: "/actionRecovery/save" },
+                    },
+                  ]
+                : [
+                    {
+                      id: "root",
+                      component: "Card",
+                      title: isCreate ? "Create task" : "Edit task",
+                      children: ["prioSel", "saveBtn"],
+                    },
+                    ...(isCreate
+                      ? [
+                          {
+                            id: "titleIn",
+                            component: "Input",
+                            label: "Task title",
+                            formKey: "edit",
+                            fieldKey: "title",
+                            purpose: "task.create",
+                            fieldRole: "title",
+                            value: { path: "/forms/edit/values/title" },
+                            error: { path: "/formState/edit/errors/title" },
+                            rules: {
+                              required: true,
+                              minLength: 1,
+                              maxLength: 200,
+                            },
+                          },
+                        ]
+                      : []),
+                    {
+                      id: "prioSel",
+                      component: "Select",
+                      label: "Priority",
+                      formKey: "edit",
+                      fieldKey: "priority",
+                      purpose,
+                      fieldRole: "priority",
+                      value: { path: "/forms/edit/values/priority" },
+                      error: { path: "/formState/edit/errors/priority" },
+                      options: [
+                        { value: "Low", label: "Low" },
+                        { value: "Medium", label: "Medium" },
+                        { value: "High", label: "High" },
+                      ],
+                    },
+                    {
+                      id: "saveBtn",
+                      component: "Button",
+                      label: isCreate ? "Create task" : "Save changes",
+                      action: {
+                        event: {
+                          name: "dispatch",
+                          context: { actionId: ctxActionId, formKey: "edit" },
+                        },
+                      },
+                      actionState: { path: "/actionState/save" },
+                      actionRecovery: { path: "/actionRecovery/save" },
+                    },
+                  ],
+            },
+          },
+          {
+            version: "v0.9",
+            updateDataModel: {
+              surfaceId: ctxSurfaceId,
+              path: "/",
+              value: {
+                display: {},
+                forms: {
+                  edit: {
+                    values: isProject
+                      ? { name: "Alpha" }
+                      : isCreate
+                        ? { title: "Draft task", priority: "Medium" }
+                        : {
+                            priority: options?.proposed?.priority ?? "Medium",
+                          },
+                  },
+                },
+                formState: {
+                  edit: {
+                    dirty: Boolean(options?.proposed),
+                    errors: {},
+                    baseline: isProject
+                      ? { name: "Alpha" }
+                      : isCreate
+                        ? { title: "", priority: "Medium" }
+                        : { priority: "Medium" },
+                    ...(!isProject && !isCreate
+                      ? { baseUpdatedAt: "2026-12-08T01:00:00.000Z" }
+                      : {}),
+                    ...(options?.proposed
+                      ? { proposed: options.proposed }
+                      : {}),
+                  },
+                },
+                actionState: {
+                  save: {
+                    status: "ready",
+                    disabled: !options?.proposed && !isCreate,
+                  },
+                },
+                actionRecovery: {
+                  save: {
+                    resolutionHydrated: true,
+                    resolution: options?.resolution ?? { status: "ready" },
+                    summary: {
+                      operation: actionName,
+                      resourceKind: isProject ? "project" : "task",
+                      targetLabel: isProject ? "Alpha" : "Demo task",
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    };
+
+    const binding: Extract<ContextualActionBinding, { mode: "form" }> = isCreate
+      ? {
+          id: ctxActionId,
+          key: "save",
+          mode: "form",
+          name: "task.create",
+          formKey: "edit",
+          summary: { operation: "task.create", resourceKind: "task" },
+        }
+      : {
+          id: ctxActionId,
+          key: "save",
+          mode: "form",
+          name: isProject ? "project.update" : "task.update",
+          targetId: ctxTaskId,
+          formKey: "edit",
+          summary: {
+            operation: isProject ? "project.update" : "task.update",
+            resourceKind: isProject ? "project" : "task",
+            targetLabel: isProject ? "Alpha" : "Demo task",
+          },
+        };
+
+    return { envelope, bindings: [binding] };
+  }
+
+  beforeEach(() => {
+    useAuthStore.setState({ sessionRevision: 1 });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("handles AI-proposed High over Medium/V1 baseline: discard sends zero requests, failure keeps High, historical reload does not reapply proposal", async () => {
+    const { envelope, bindings } = makeContextualTaskSurface({
+      proposed: { priority: "High" },
+    });
+    const submitSpy = vi.spyOn(uiActionService, "submitContextual");
+    const { Wrapper } = makeWrapper();
+
+    // Newly authored form applies proposed High over baseline Medium/V1
+    const { result, unmount } = renderHook(
+      () =>
+        useUiForm({
+          surface: envelope,
+          location: ctxLocation,
+          bindings,
+          isHistorical: false,
+        }),
+      { wrapper: Wrapper },
+    );
+    expect(result.current.forms.edit.baseline).toEqual({ priority: "Medium" });
+    expect(result.current.forms.edit.values).toEqual({ priority: "High" });
+    expect(result.current.forms.edit.dirty).toBe(true);
+    expect(result.current.actionStates.save.disabled).toBe(false);
+
+    // Failure keeps High as unsaved draft
+    submitSpy.mockRejectedValueOnce(new ApiError("Validation", 422, "http"));
+    await act(async () => {
+      await result.current.submitForm(ctxActionId, "edit");
+    });
+    expect(result.current.forms.edit.values).toEqual({ priority: "High" });
+    expect(result.current.forms.edit.baseline).toEqual({ priority: "Medium" });
+
+    // Discard restores Medium with zero additional requests
+    const callsBeforeDiscard = submitSpy.mock.calls.length;
+    await act(async () => {
+      await result.current.discardFormChanges("edit");
+    });
+    expect(submitSpy.mock.calls.length).toBe(callsBeforeDiscard);
+    expect(result.current.forms.edit.values).toEqual({ priority: "Medium" });
+    expect(result.current.forms.edit.dirty).toBe(false);
+    unmount();
+
+    // Historical form without retained session does NOT auto-reapply stored AI proposal
+    const { Wrapper: FreshWrapper } = makeWrapper();
+    const { result: hist } = renderHook(
+      () =>
+        useUiForm({
+          surface: envelope,
+          location: ctxLocation,
+          bindings,
+          isHistorical: true,
+        }),
+      { wrapper: FreshWrapper },
+    );
+    expect(hist.current.forms.edit.baseline).toEqual({ priority: "Medium" });
+    expect(hist.current.forms.edit.values).toEqual({ priority: "Medium" });
+    expect(hist.current.forms.edit.dirty).toBe(false);
+  });
+
+  it("treats malformed contextual submit response as uncertain with frozen requestId and disables hydrated committed create", async () => {
+    const { envelope, bindings } = makeContextualTaskSurface({
+      purpose: "task.create",
+      actionName: "task.create",
+      proposed: { title: "Unsaved new task", priority: "High" },
+    });
+    const submitSpy = vi
+      .spyOn(uiActionService, "submitContextual")
+      .mockRejectedValueOnce(new ContextualResponseUncertainError("Malformed"));
+
+    const { Wrapper } = makeWrapper();
+    const { result } = renderHook(
+      () => useUiForm({ surface: envelope, location: ctxLocation, bindings }),
+      { wrapper: Wrapper },
+    );
+
+    // Create form is unsaved even without keystroke
+    expect(result.current.forms.edit.committed).toBeFalsy();
+    await act(async () => {
+      await result.current.submitForm(ctxActionId, "edit");
+    });
+
+    expect(result.current.actionStates.save.status).toBe("uncertain");
+    const frozenId = result.current.forms.edit.pending?.requestId;
+    expect(frozenId).toBeTruthy();
+
+    // Exact retry reuses frozen requestId
+    submitSpy.mockResolvedValueOnce({
+      requestId: frozenId!,
+      actionId: ctxActionId,
+      kind: "task.create",
+      result: {
+        outcome: "succeeded",
+        results: [
+          {
+            key: "action",
+            action: "task.create",
+            resource: {
+              id: ctxTaskId,
+              title: "Unsaved new task",
+              description: null,
+              status: "pending",
+              priority: "High",
+              categoryId: null,
+              projectId: null,
+              startDate: null,
+              dueDate: null,
+              completedAt: null,
+              createdAt: "2026-12-08T01:00:00.000Z",
+              updatedAt: "2026-12-08T02:00:00.000Z",
+            },
+          },
+        ],
+      },
+    });
+    await act(async () => {
+      await result.current.retryForm("edit");
+    });
+    expect(submitSpy).toHaveBeenCalledTimes(2);
+    expect(submitSpy.mock.calls[1][1].requestId).toBe(frozenId);
+    expect(result.current.forms.edit.committed).toBe(true);
+    expect(result.current.actionStates.save).toMatchObject({
+      status: "succeeded",
+      disabled: true,
+    });
+  });
+
+  it("enforces v3 conflict recovery latch across Keep editing, edits, failed Load latest, and account switch; omits baseUpdatedAt on project update", async () => {
+    const { envelope, bindings } = makeContextualTaskSurface();
+    const submitSpy = vi
+      .spyOn(uiActionService, "submitContextual")
+      .mockRejectedValueOnce(
+        new ApiError(
+          "Version conflict",
+          409,
+          "http",
+          undefined,
+          undefined,
+          "TASK_VERSION_CONFLICT",
+        ),
+      );
+    const { Wrapper } = makeWrapper();
+    const { result } = renderHook(
+      () => useUiForm({ surface: envelope, location: ctxLocation, bindings }),
+      { wrapper: Wrapper },
+    );
+
+    act(() => {
+      result.current.onFieldChange("edit", "priority", "High");
+    });
+    await act(async () => {
+      await result.current.submitForm(ctxActionId, "edit");
+    });
+    expect(result.current.forms.edit.recoveryRequired).toBe(true);
+    expect(result.current.actionStates.save.disabled).toBe(true);
+
+    // Keep editing & field change must leave Save disabled
+    act(() => {
+      result.current.keepEditing("edit");
+      result.current.onFieldChange("edit", "priority", "Low");
+    });
+    expect(result.current.forms.edit.recoveryRequired).toBe(true);
+    expect(result.current.actionStates.save.disabled).toBe(true);
+
+    // Failed Load latest keeps Save blocked and preserves draft
+    vi.spyOn(taskService, "getTaskById").mockRejectedValueOnce(
+      new ApiError("Server error", 500, "http"),
+    );
+    await act(async () => {
+      await result.current.loadLatestBaseline("edit");
+    });
+    expect(result.current.forms.edit.recoveryRequired).toBe(true);
+    expect(result.current.forms.edit.recoveryCandidate).toBeNull();
+    expect(result.current.forms.edit.values.priority).toBe("Low");
+    expect(result.current.actionStates.save.disabled).toBe(true);
+
+    // Delayed read race aborted by account switch (sessionRevision change)
+    let resolveDelayed!: (
+      t: Awaited<ReturnType<typeof taskService.getTaskById>>,
+    ) => void;
+    vi.spyOn(taskService, "getTaskById").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveDelayed = resolve;
+        }),
+    );
+    let loadPromise!: Promise<void>;
+    act(() => {
+      loadPromise = result.current.loadLatestBaseline("edit");
+    });
+    act(() => {
+      useAuthStore.setState({ sessionRevision: 2 });
+    });
+    await act(async () => {
+      resolveDelayed({
+        _id: ctxTaskId,
+        title: "Stale account task",
+        priority: "Medium",
+        status: "in-progress",
+        updatedAt: "2026-12-08T05:00:00.000Z",
+      } as Awaited<ReturnType<typeof taskService.getTaskById>>);
+      await loadPromise;
+    });
+    expect(result.current.forms.edit.recoveryCandidate).toBeFalsy();
+
+    // Project update does NOT send baseUpdatedAt
+    const proj = makeContextualTaskSurface({
+      purpose: "project.edit",
+      actionName: "project.update",
+    });
+    submitSpy.mockImplementationOnce(async (_loc, input) => ({
+      requestId: input.requestId,
+      actionId: input.actionId,
+      kind: "project.update",
+      result: {
+        outcome: "succeeded",
+        results: [
+          {
+            key: "action",
+            action: "project.update",
+            resource: {
+              id: ctxTaskId,
+              name: "Beta",
+              description: null,
+              color: "#0EA5E9",
+              status: "active",
+            },
+          },
+        ],
+      },
+    }));
+    const { Wrapper: ProjWrapper } = makeWrapper();
+    const { result: projHook } = renderHook(
+      () =>
+        useUiForm({
+          surface: proj.envelope,
+          location: ctxLocation,
+          bindings: proj.bindings,
+        }),
+      { wrapper: ProjWrapper },
+    );
+    act(() => {
+      projHook.current.onFieldChange("edit", "name", "Beta");
+    });
+    await act(async () => {
+      await projHook.current.submitForm(ctxActionId, "edit");
+    });
+    const projCall = submitSpy.mock.calls.at(-1)?.[1];
+    expect(projCall?.baseUpdatedAt).toBeUndefined();
+  });
 });

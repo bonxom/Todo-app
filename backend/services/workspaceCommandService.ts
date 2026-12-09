@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
+import { z } from "zod";
 import { AppError } from "../error/AppError.js";
 import { TaskCommandError, taskCommandService } from "./taskCommandService.js";
 import {
+  isConfirmedPreCommitTxAbort,
   taskCommandRepository,
   type ResourceCommandReceipt,
 } from "../repositories/taskCommandRepository.js";
@@ -28,22 +30,118 @@ export type WorkspaceBatchResult = {
   results: WorkspaceStepResult[];
   failed?: { key: string; code: string; message: string };
 };
-const canonical = (value: unknown): string => {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+export type WorkspaceStepFailureEvidence = {
+  key: string;
+  error: unknown;
+  commitDisposition: "definitive-zero-effect" | "uncertain";
+};
+export type WorkspaceExecuteOptions = {
+  onStepFailure?: (evidence: WorkspaceStepFailureEvidence) => void;
+};
+export const canonicalWorkspaceValue = (value: unknown): string => {
+  if (Array.isArray(value))
+    return `[${value.map(canonicalWorkspaceValue).join(",")}]`;
   if (value && typeof value === "object") {
     const record = value as Record<string, unknown>;
     return `{${Object.keys(record)
       .filter((key) => record[key] !== undefined)
       .sort()
-      .map((key) => `${JSON.stringify(key)}:${canonical(record[key])}`)
+      .map(
+        (key) =>
+          `${JSON.stringify(key)}:${canonicalWorkspaceValue(record[key])}`,
+      )
       .join(",")}}`;
   }
   return JSON.stringify(value);
 };
+const canonical = canonicalWorkspaceValue;
 const hash = (value: string) =>
   createHash("sha256").update(value).digest("hex");
-const stepKey = (batchKey: string, key: string) =>
-  hash(`workspace-step:${batchKey}:${key}`);
+export const deriveWorkspaceStepIdempotencyKey = (
+  batchKey: string,
+  key: string,
+) => hash(`workspace-step:${batchKey}:${key}`);
+const stepKey = deriveWorkspaceStepIdempotencyKey;
+export const deriveWorkspaceTaskReceiptId = (
+  userId: string,
+  batchKey: string,
+  key: string,
+) => hash(`${userId}:${deriveWorkspaceStepIdempotencyKey(batchKey, key)}`);
+export const deriveWorkspaceEntityReceiptId = (
+  userId: string,
+  batchKey: string,
+  key: string,
+) =>
+  hash(
+    `workspace-entity:${userId}:${deriveWorkspaceStepIdempotencyKey(batchKey, key)}`,
+  );
+export const computeWorkspaceTaskStepFingerprint = (
+  command: Extract<
+    WorkspaceCommand,
+    { action: "task.create" | "task.update" | "task.delete" }
+  >,
+  stepIdempotencyKey: string,
+): string => {
+  const operation = command.action.slice(5);
+  const taskInput =
+    command.action === "task.create"
+      ? { ...command.data, idempotencyKey: stepIdempotencyKey }
+      : command.action === "task.update"
+        ? {
+            taskId: command.id,
+            changes: command.changes,
+            expectedUpdatedAt: command.expectedUpdatedAt,
+            idempotencyKey: stepIdempotencyKey,
+          }
+        : { taskId: command.id, idempotencyKey: stepIdempotencyKey };
+  return hash(canonical({ operation, input: taskInput }));
+};
+export const computeWorkspaceEntityStepFingerprint = (
+  command: Extract<
+    WorkspaceCommand,
+    {
+      action:
+        | "project.create"
+        | "project.update"
+        | "project.delete"
+        | "category.create"
+        | "category.update"
+        | "category.delete";
+    }
+  >,
+): string => hash(canonical(command));
+
+const DEFINITIVE_TASK_COMMAND_ERROR_CODES = new Set([
+  "FORBIDDEN",
+  "INVALID_ARGUMENT",
+  "NOT_FOUND",
+  "INVALID_REFERENCE",
+]);
+
+const classifyStepFailure = (
+  error: unknown,
+): "definitive-zero-effect" | "uncertain" => {
+  if (error instanceof z.ZodError) {
+    return "definitive-zero-effect";
+  }
+  if (!isConfirmedPreCommitTxAbort(error)) {
+    return "uncertain";
+  }
+  if (
+    error instanceof AppError &&
+    error.statusCode >= 400 &&
+    error.statusCode < 500
+  ) {
+    return "definitive-zero-effect";
+  }
+  if (
+    error instanceof TaskCommandError &&
+    DEFINITIVE_TASK_COMMAND_ERROR_CODES.has(error.code)
+  ) {
+    return "definitive-zero-effect";
+  }
+  return "uncertain";
+};
 const assertReplay = (
   previous: ResourceCommandReceipt,
   fingerprint: string,
@@ -223,6 +321,7 @@ export const workspaceCommandService = {
   async execute(
     raw: WorkspaceBatch,
     context: TaskCommandContext,
+    options?: WorkspaceExecuteOptions,
   ): Promise<WorkspaceBatchResult> {
     if (context.user.role !== "USER")
       throw new TaskCommandError(
@@ -341,6 +440,11 @@ export const workspaceCommandService = {
         results.push(output);
         byKey.set(command.key, output);
       } catch (error) {
+        options?.onStepFailure?.({
+          key: original.key,
+          error,
+          commitDisposition: classifyStepFailure(error),
+        });
         return {
           outcome: "partial",
           results,

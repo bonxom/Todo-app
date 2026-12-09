@@ -108,7 +108,12 @@ export function useConversationSession(options?: ConversationSessionOptions) {
         ...(result?.capabilities ?? {}),
       });
       setConversationId(result?.conversationId);
-      setMessages(result?.messages ?? []);
+      setMessages(
+        (result?.messages ?? []).map((message) => ({
+          ...message,
+          isHistorical: true,
+        })),
+      );
       setBefore(result?.before ?? null);
       setMode(result?.mode ?? "auto");
       setInteraction(result?.interaction);
@@ -334,6 +339,7 @@ export function useConversationSession(options?: ConversationSessionOptions) {
           ...(result.uiActionOutcomes
             ? { uiActionOutcomes: result.uiActionOutcomes }
             : {}),
+          isHistorical: false,
           timestamp: new Date().toISOString(),
         },
       ]);
@@ -346,7 +352,13 @@ export function useConversationSession(options?: ConversationSessionOptions) {
     try {
       const result = await aiService.getConversation(conversationId, before);
       if (isCurrent() && result) {
-        setMessages((previous) => [...result.messages, ...previous]);
+        setMessages((previous) => [
+          ...result.messages.map((message) => ({
+            ...message,
+            isHistorical: true,
+          })),
+          ...previous,
+        ]);
         setBefore(result.before);
         if (result.activities && result.activities.length > 0) {
           setActivities((previous) => {

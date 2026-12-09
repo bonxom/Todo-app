@@ -110,6 +110,36 @@ export const chatStreamService = {
     return response.data.data;
   },
 
+  async retryTurn(
+    conversationId: string,
+    turnId: string,
+    payload: { requestId: string; timeZone?: string },
+  ): Promise<TurnSnapshot> {
+    let timeZone = payload.timeZone;
+    if (!timeZone) {
+      try {
+        timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      } catch {
+        /* The server supplies its fallback time zone. */
+      }
+    }
+    const response = await axiosInstance.post<{ data: TurnSnapshot }>(
+      `/api/ai/conversations/${conversationId}/turns/${turnId}/retry`,
+      {
+        requestId: payload.requestId,
+        timeZone,
+      },
+    );
+    if (!response.data?.data?.turnId) {
+      throw new ApiError(
+        "Endpoint not found or invalid turn response",
+        404,
+        "http",
+      );
+    }
+    return response.data.data;
+  },
+
   async subscribeTurn(options: {
     conversationId: string;
     turnId: string;

@@ -1,25 +1,45 @@
 import type {
-  FormSubmitInput,
-  FormValue,
-  FormValues,
-} from "@/shared/types/A2UI/uiForm";
+  ContextualBaseline,
+  ContextualValues,
+} from "@/shared/types/A2UI/contextualUi";
+import type { FormValues } from "@/shared/types/A2UI/uiForm";
 
 export const MAX_FORM_SURFACE_SESSIONS = 20;
 export const MAX_CONVERSATION_FORM_DRAFT_BYTES = 64 * 1024;
+
+export type UiFormSessionValue = string | number | null;
+export type UiFormSessionValues = Record<string, UiFormSessionValue>;
 
 export type UiFormConflictState = {
   baseUpdatedAt?: string;
   message: string;
 };
 
-export type UiFormSession = {
-  values: FormValues;
-  baseline: FormValues;
+export type UiFormRecoveryCandidate = {
+  values: ContextualValues;
+  baseUpdatedAt: string;
+};
+
+export type UiFormPendingSubmission = {
+  requestId: string;
+  actionId: string;
+  values: UiFormSessionValues;
   baseUpdatedAt?: string;
+};
+
+export type UiFormSession = {
+  values: UiFormSessionValues;
+  baseline: UiFormSessionValues;
+  baseUpdatedAt?: string;
+  proposed?: ContextualValues;
   dirty: boolean;
   errors: Record<string, string>;
-  pending: FormSubmitInput | null;
+  invalidFields?: Record<string, boolean>;
+  pending: UiFormPendingSubmission | null;
   conflict: UiFormConflictState | null;
+  recoveryRequired?: boolean;
+  recoveryCandidate?: UiFormRecoveryCandidate | null;
+  committed?: boolean;
   generation: number;
 };
 
@@ -119,7 +139,10 @@ export function clearUiFormSessions(map: Map<string, unknown>): void {
   notifySessionListeners(map);
 }
 
-const computeDirty = (values: FormValues, baseline: FormValues): boolean => {
+export const computeDirty = (
+  values: UiFormSessionValues,
+  baseline: UiFormSessionValues,
+): boolean => {
   const keys = new Set([...Object.keys(values), ...Object.keys(baseline)]);
   for (const key of keys) {
     if (values[key] !== baseline[key]) return true;
@@ -131,7 +154,10 @@ const isSessionHeld = (sess: UiFormSession): boolean =>
   sess.dirty ||
   sess.pending !== null ||
   sess.conflict !== null ||
-  Object.keys(sess.errors).length > 0;
+  Boolean(sess.recoveryRequired) ||
+  Boolean(sess.recoveryCandidate) ||
+  Object.keys(sess.errors).length > 0 ||
+  Object.values(sess.invalidFields ?? {}).some(Boolean);
 
 const isEntryDirty = (entry: unknown): boolean => {
   if (!entry || typeof entry !== "object") return false;
@@ -155,11 +181,11 @@ const utf8JsonBytes = (value: unknown): number =>
   new TextEncoder().encode(JSON.stringify(value)).length;
 
 export function createUiFormSession(
-  baseline: FormValues,
+  baseline: FormValues | UiFormSessionValues,
   baseUpdatedAt?: string,
   generation = 0,
 ): UiFormSession {
-  const clonedBaseline = { ...baseline };
+  const clonedBaseline: UiFormSessionValues = { ...baseline };
   return {
     values: { ...clonedBaseline },
     baseline: clonedBaseline,
@@ -172,12 +198,89 @@ export function createUiFormSession(
   };
 }
 
+export function createContextualFormSession(
+  baseline: ContextualBaseline,
+  proposed?: ContextualValues,
+  generation = 0,
+): UiFormSession {
+  const clonedBaseline: ContextualValues = { ...baseline.values };
+  const clonedProposed =
+    proposed && Object.keys(proposed).length > 0 ? { ...proposed } : undefined;
+  const nextValues: ContextualValues = clonedProposed
+    ? { ...clonedBaseline, ...clonedProposed }
+    : { ...clonedBaseline };
+
+  return {
+    values: nextValues,
+    baseline: clonedBaseline,
+    ...(baseline.baseUpdatedAt !== undefined
+      ? { baseUpdatedAt: baseline.baseUpdatedAt }
+      : {}),
+    ...(clonedProposed ? { proposed: clonedProposed } : {}),
+    dirty: computeDirty(nextValues, clonedBaseline),
+    errors: {},
+    invalidFields: {},
+    pending: null,
+    conflict: null,
+    recoveryRequired: false,
+    recoveryCandidate: null,
+    generation,
+  };
+}
+
+export function stageContextualBaselineRecovery(
+  session: UiFormSession,
+  candidate: UiFormRecoveryCandidate,
+): UiFormSession {
+  return {
+    ...session,
+    values: { ...session.values },
+    baseline: { ...session.baseline },
+    recoveryRequired: true,
+    recoveryCandidate: {
+      values: { ...candidate.values },
+      baseUpdatedAt: candidate.baseUpdatedAt,
+    },
+  };
+}
+
+export function acceptContextualBaselineRecovery(
+  session: UiFormSession,
+  choice: "keep-draft" | "discard-draft",
+): UiFormSession {
+  const candidate = session.recoveryCandidate;
+  if (!candidate) return session;
+
+  const nextBaseline: ContextualValues = { ...candidate.values };
+  const nextValues: UiFormSessionValues =
+    choice === "discard-draft" ? { ...nextBaseline } : { ...session.values };
+
+  return {
+    ...session,
+    values: nextValues,
+    baseline: nextBaseline,
+    baseUpdatedAt: candidate.baseUpdatedAt,
+    ...(choice === "discard-draft" ? { proposed: undefined } : {}),
+    dirty:
+      choice === "discard-draft"
+        ? false
+        : computeDirty(nextValues, nextBaseline),
+    errors: choice === "discard-draft" ? {} : { ...session.errors },
+    invalidFields:
+      choice === "discard-draft" ? {} : { ...(session.invalidFields ?? {}) },
+    conflict: null,
+    recoveryRequired: false,
+    recoveryCandidate: null,
+    generation: session.generation + 1,
+  };
+}
+
 export function editUiFormField(
   session: UiFormSession,
   fieldKey: string,
-  value: FormValue,
+  value: UiFormSessionValue,
 ): UiFormSession {
-  const nextValues: FormValues = {
+  const nextValues: UiFormSessionValues = {
     ...session.values,
     [fieldKey]: value,
   };
@@ -188,7 +291,8 @@ export function editUiFormField(
     values: nextValues,
     dirty: computeDirty(nextValues, session.baseline),
     errors: nextErrors,
-    conflict: null,
+    // Preserve v3 conflict/recovery latch across edits; v2 keeps legacy clear-on-edit.
+    conflict: session.recoveryRequired ? session.conflict : null,
   };
 }
 

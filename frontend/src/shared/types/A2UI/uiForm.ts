@@ -1,3 +1,4 @@
+import type { ContextualActionBinding } from "./contextualUi";
 import type { TaskDto } from "./uiAction";
 
 export const UI_INTERACTIVE_V2_CATALOG_ID =
@@ -34,7 +35,8 @@ export type AnyActionBinding =
       name: "task.complete";
       taskId: string;
     }
-  | FormActionBinding;
+  | FormActionBinding
+  | ContextualActionBinding;
 
 export interface FormSubmitInput {
   requestId: string;

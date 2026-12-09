@@ -2887,6 +2887,10 @@ textarea.ui-input {
   @apply gap-[1.25rem];
 }
 
+.a2ui-row > .a2ui-button-group {
+  flex: 0 1 auto;
+}
+
 /* Orbit Card Hierarchy */
 
 .a2ui-card--accent {

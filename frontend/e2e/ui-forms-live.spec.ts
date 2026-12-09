@@ -595,4 +595,502 @@ test.describe("Live Interactive v2 Forms", () => {
       path: `${SCREENSHOT_DIR}/forms-dual-dark-mobile.png`,
     });
   });
+
+  test("A6 due-date-only: renders contextual deadline form without title/priority, validates invalid dates, and persists dueDate", async ({
+    page,
+    request,
+  }) => {
+    expect(seed.conversations.ctxDueDate).toBeTruthy();
+
+    let actionCount = 0;
+    page.on("request", (req) => {
+      if (req.url().includes("/actions") && req.method() === "POST") {
+        actionCount += 1;
+      }
+    });
+
+    await page.goto(
+      `/agent?conversation=${seed.conversations.ctxDueDate.conversationId}`,
+    );
+
+    const dueInput = page.getByLabel("Due date");
+    const saveBtn = page.getByRole("button", { name: "Save deadline" });
+
+    await expect(dueInput).toBeVisible();
+    await expect(page.getByLabel("Task title")).toHaveCount(0);
+    await expect(page.getByLabel("Priority")).toHaveCount(0);
+    await expect(saveBtn).toBeDisabled();
+
+    // Impossible date blocks save and remains visible on blur
+    await dueInput.fill("2026-02-31 10:00");
+    await dueInput.blur();
+    await expect(saveBtn).toBeDisabled();
+    expect(actionCount).toBe(0);
+
+    // Clear date maps to null and enables save, then persists to DB
+    await page.getByRole("button", { name: "Clear date" }).click();
+    await expect(saveBtn).toBeEnabled();
+    expect(actionCount).toBe(0);
+
+    await saveBtn.click();
+    await expect(page.getByRole("status")).toContainText(
+      /Submit Q4 report|completed|updated|saved/i,
+    );
+    expect(actionCount).toBe(1);
+
+    const taskRes = await request.get(
+      `${seed.baseUrl}/api/tasks/${seed.tasks.ctxDueDateTaskId}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    expect(taskRes.ok()).toBeTruthy();
+    const updatedTask = await taskRes.json();
+    expect(updatedTask.dueDate).toBeNull();
+    expect(updatedTask.title).toBe("Submit Q4 report");
+  });
+
+  test("A6 conflict recovery: keeps Save blocked after TASK_VERSION_CONFLICT until explicit Load latest and user choice", async ({
+    page,
+    request,
+  }) => {
+    expect(seed.conversations.ctxConflict).toBeTruthy();
+
+    let actionPosts = 0;
+    const actionRequests: Array<{ requestId: string; baseUpdatedAt?: string }> =
+      [];
+    page.on("request", (req) => {
+      if (req.url().includes("/actions") && req.method() === "POST") {
+        actionPosts += 1;
+        actionRequests.push(
+          req.postDataJSON() as { requestId: string; baseUpdatedAt?: string },
+        );
+      }
+    });
+
+    await page.goto(
+      `/agent?conversation=${seed.conversations.ctxConflict.conversationId}`,
+    );
+
+    const titleInput = page.getByLabel("Task title");
+    const saveBtn = page.getByRole("button", { name: "Save task" });
+    await expect(titleInput).toHaveValue("Release checklist");
+
+    // External owned write advances task version
+    const patchRes = await request.put(
+      `${seed.baseUrl}/api/tasks/${seed.tasks.ctxConflictTaskId}`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        data: {
+          title: "Release checklist v2",
+          description: "Server-side update",
+        },
+      },
+    );
+    expect(patchRes.ok()).toBeTruthy();
+
+    await titleInput.fill("My unsaved release draft");
+    await expect(saveBtn).toBeEnabled();
+    await saveBtn.click();
+
+    await expect(
+      page.getByText(/This task changed since it was loaded/i),
+    ).toBeVisible();
+    await expect(saveBtn).toBeDisabled();
+
+    // Editing another field must NOT re-enable Save while recovery is required
+    await page.getByLabel("Description").fill("Edited during conflict");
+    await expect(saveBtn).toBeDisabled();
+    expect(actionPosts).toBe(1);
+
+    // Explicit Load latest stages candidate without submitting or mutating draft
+    await page.getByRole("button", { name: "Load latest" }).click();
+    await expect(page.getByText(/Latest saved values loaded/i)).toBeVisible();
+    await expect(page.getByText("Release checklist v2")).toBeVisible();
+    await expect(titleInput).toHaveValue("My unsaved release draft");
+    await expect(saveBtn).toBeDisabled();
+    expect(actionPosts).toBe(1);
+
+    // Choosing Keep my edits on latest accepts new baseline/version without writing
+    await page.getByRole("button", { name: "Keep my edits on latest" }).click();
+    await expect(titleInput).toHaveValue("My unsaved release draft");
+    await expect(saveBtn).toBeEnabled();
+    expect(actionPosts).toBe(1);
+
+    // Explicit Save uses a new request UUID and recovered baseUpdatedAt
+    await saveBtn.click();
+    await expect(page.getByRole("status")).toContainText(
+      /My unsaved release draft|completed|updated|saved/i,
+    );
+    expect(actionPosts).toBe(2);
+    expect(actionRequests[1].requestId).not.toBe(actionRequests[0].requestId);
+    expect(actionRequests[1].baseUpdatedAt).not.toBe(
+      actionRequests[0].baseUpdatedAt,
+    );
+
+    const finalRes = await request.get(
+      `${seed.baseUrl}/api/tasks/${seed.tasks.ctxConflictTaskId}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    const finalTask = await finalRes.json();
+    expect(finalTask.title).toBe("My unsaved release draft");
+    expect(finalTask.description).toBe("Edited during conflict");
+  });
+
+  test("A6 CRUD + delete hooks: exercises task.create, project CRUD+unassign hook, category CRUD+Uncategorized hook, and assignment", async ({
+    page,
+    request,
+  }) => {
+    const credential =
+      process.env.ORBIT_UI_ACTION_TEST_SECRET || DEFAULT_TEST_CREDENTIAL;
+
+    // 1) Task project assignment (nullable Select)
+    await page.goto(
+      `/agent?conversation=${seed.conversations.ctxAssign.conversationId}`,
+    );
+    const projSelect = page.getByLabel("Project", { exact: true });
+    await expect(projSelect).toBeVisible();
+    await projSelect.selectOption({ label: "Active Alpha Project" });
+    await page.getByRole("button", { name: "Save assignment" }).click();
+    await expect(page.getByRole("status")).toContainText(/Ship milestone/i);
+
+    const assignedTask = await (
+      await request.get(
+        `${seed.baseUrl}/api/tasks/${seed.tasks.ctxAssignTaskId}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      )
+    ).json();
+    expect(String(assignedTask.projectId?._id ?? assignedTask.projectId)).toBe(
+      (seed as unknown as { projects: Record<string, string> }).projects
+        .activeProjectId,
+    );
+
+    // 2) Task create form (Input, Textarea, RadioGroup, Select, DateTimeInput)
+    await page.goto(
+      `/agent?conversation=${seed.conversations.ctxTaskCreate.conversationId}`,
+    );
+    await page.getByLabel("Task title").fill("Created via A6 form");
+    await page.getByLabel("Description").fill("Multiline\ncontextual notes");
+    await page.getByRole("radio", { name: "High" }).click();
+    await page
+      .getByRole("button", { name: "Create task", exact: true })
+      .click();
+    await expect(page.getByRole("status")).toContainText(
+      /Created via A6 form/i,
+    );
+    // One-shot create disables itself after commit and across reload
+    await expect(
+      page.getByRole("button", { name: "Create task", exact: true }),
+    ).toBeDisabled();
+    await page.reload();
+    await expect(
+      page.getByRole("button", { name: "Create task", exact: true }),
+    ).toBeDisabled();
+
+    // 3) Project create + edit + delete (with delete confirmation & unassign hook)
+    await page.goto(
+      `/agent?conversation=${seed.conversations.ctxProjectCrud.conversationId}`,
+    );
+    await page.getByLabel("New project name").fill("Nova Project");
+    await page.getByLabel("New project description").fill("Created in browser");
+    await page.getByLabel("New project color", { exact: true }).fill("#10B981");
+    await page.getByRole("button", { name: "Create project" }).click();
+    await expect(page.getByRole("status")).toContainText(/Nova Project/i);
+    await expect(
+      page.getByRole("button", { name: "Create project" }),
+    ).toBeDisabled();
+
+    await page.getByLabel("Edit project name").fill("Active Alpha Updated");
+    await page.getByRole("button", { name: "Save project" }).click();
+    await expect(page.getByRole("status")).toContainText(
+      /Active Alpha Updated/i,
+    );
+
+    // Delete project requires confirmation naming resource & consequence; Cancel sends zero writes
+    await page.getByRole("button", { name: "Delete project" }).click();
+    const deleteDialog = page.getByRole("alertdialog", {
+      name: /Confirm deletion/i,
+    });
+    await expect(deleteDialog).toContainText(/Delete Target Project/);
+    await expect(deleteDialog).toContainText(/unassigns its tasks/i);
+    await deleteDialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(deleteDialog).toHaveCount(0);
+
+    // Final confirm executes delete + unassigns member task
+    await page.getByRole("button", { name: "Delete project" }).click();
+    await page
+      .getByRole("alertdialog", { name: /Confirm deletion/i })
+      .getByRole("button", { name: "Delete permanently" })
+      .click();
+    await expect(page.getByRole("status")).toContainText(
+      /Delete Target Project/i,
+    );
+
+    const unassignedTask = await (
+      await request.get(
+        `${seed.baseUrl}/api/tasks/${seed.tasks.ctxProjectMemberTaskId}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      )
+    ).json();
+    expect(unassignedTask.projectId).toBeNull();
+
+    // 4) Category create + edit + delete (moves member task to Uncategorized)
+    await page.goto(
+      `/agent?conversation=${seed.conversations.ctxCategoryCrud.conversationId}`,
+    );
+    await page.getByLabel("New category name").fill("A6 Ops Category");
+    await page.getByRole("button", { name: "Create category" }).click();
+    await expect(page.getByRole("status")).toContainText(/A6 Ops Category/i);
+
+    await page.getByLabel("Edit category name").fill("Work Focus Updated");
+    await page.getByRole("button", { name: "Save category" }).click();
+    await expect(page.getByRole("status")).toContainText(/Work Focus Updated/i);
+
+    await page.getByRole("button", { name: "Delete category" }).click();
+    const catDeleteDialog = page.getByRole("alertdialog", {
+      name: /Confirm deletion/i,
+    });
+    await expect(catDeleteDialog).toContainText(/Delete Target Category/);
+    await expect(catDeleteDialog).toContainText(/Uncategorized/i);
+    await catDeleteDialog
+      .getByRole("button", { name: "Delete permanently" })
+      .click();
+    await expect(page.getByRole("status")).toContainText(
+      /Delete Target Category/i,
+    );
+
+    const movedTask = await (
+      await request.get(
+        `${seed.baseUrl}/api/tasks/${seed.tasks.ctxCategoryMemberTaskId}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      )
+    ).json();
+    const categoriesMeta = (
+      seed as unknown as { categories: Record<string, string> }
+    ).categories;
+    expect(String(movedTask.categoryId?._id ?? movedTask.categoryId)).toBe(
+      categoriesMeta.primaryId,
+    );
+
+    // Snapshot confirms real receipts recorded
+    const snapRes = await request.get(`${seed.baseUrl}/__fixture/snapshot`, {
+      headers: { "x-orbit-fixture-secret": credential },
+    });
+    expect(snapRes.ok()).toBeTruthy();
+    const snap = (await snapRes.json()) as {
+      claimCount: number;
+      receiptCount: number;
+    };
+    expect(snap.claimCount).toBeGreaterThanOrEqual(7);
+    expect(snap.receiptCount).toBeGreaterThanOrEqual(7);
+  });
+
+  test("A6 concurrency race, lost response recovery, and flag-off fallback", async ({
+    browser,
+    page,
+    request,
+  }) => {
+    const credential =
+      process.env.ORBIT_UI_ACTION_TEST_SECRET || DEFAULT_TEST_CREDENTIAL;
+
+    // 1) Two browser contexts race different UUIDs against the same fixed one-shot action
+    const ctx2 = await browser.newContext();
+    const page2 = await ctx2.newPage();
+    await page2.addInitScript(
+      ({ authToken, userObj }) => {
+        localStorage.clear();
+        localStorage.setItem("token", authToken);
+        localStorage.setItem("user", JSON.stringify(userObj));
+        localStorage.setItem("orbit-theme", "light");
+        localStorage.setItem("orbit.language", "en");
+      },
+      { authToken: token, userObj: primaryUser },
+    );
+
+    const fixedUrl = `/agent?conversation=${seed.conversations.ctxFixedActions.conversationId}`;
+    await Promise.all([page.goto(fixedUrl), page2.goto(fixedUrl)]);
+
+    const btn1 = page.getByRole("button", { name: "Complete race task" });
+    const btn2 = page2.getByRole("button", { name: "Complete race task" });
+    await expect(btn1).toBeEnabled();
+    await expect(btn2).toBeEnabled();
+
+    const [res1, res2] = await Promise.all([
+      page.waitForResponse(
+        (r) => r.url().includes("/actions") && r.request().method() === "POST",
+      ),
+      page2.waitForResponse(
+        (r) => r.url().includes("/actions") && r.request().method() === "POST",
+      ),
+      btn1.click(),
+      btn2.click(),
+    ]);
+    // Exactly one succeeds (200) and the competing UUID gets rejected (409)
+    expect([res1.status(), res2.status()].sort()).toEqual([200, 409]);
+    await expect(btn1).toBeDisabled();
+    await expect(btn2).toBeDisabled();
+
+    const raceTask = await (
+      await request.get(
+        `${seed.baseUrl}/api/tasks/${seed.tasks.ctxRaceTaskId}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      )
+    ).json();
+    expect(raceTask.status).toBe("completed");
+    await ctx2.close();
+
+    // 2) Lost response after real commit + exact retry + reload hydration
+    let droppedOnce = false;
+    const reqIds: string[] = [];
+    await page.route("**/actions", async (route) => {
+      const payload = route.request().postDataJSON() as { requestId: string };
+      reqIds.push(payload.requestId);
+      if (!droppedOnce) {
+        droppedOnce = true;
+        await route.fetch();
+        return route.abort("failed");
+      }
+      return route.continue();
+    });
+
+    const completeBtn = page.getByRole("button", { name: "Complete v3 task" });
+    await expect(completeBtn).toBeEnabled();
+    await completeBtn.click();
+    const retryExactBtn = page.getByRole("button", {
+      name: "Retry exact request",
+    });
+    await expect(retryExactBtn).toBeVisible();
+    await retryExactBtn.click();
+    await expect(completeBtn).toBeDisabled();
+    expect(reqIds).toHaveLength(2);
+    expect(reqIds[1]).toBe(reqIds[0]);
+
+    // History reload hydrates committed resolution
+    await page.unroute("**/actions");
+    await page.reload();
+    await expect(
+      page.getByRole("button", { name: "Complete v3 task" }),
+    ).toBeDisabled();
+
+    // 3) Temporary flag-off toggle: untouched ready v3 falls back to text, then restore flag
+    try {
+      const offRes = await request.post(
+        `${seed.baseUrl}/__fixture/contextual-flag`,
+        {
+          headers: {
+            "x-orbit-fixture-secret": credential,
+            "Content-Type": "application/json",
+          },
+          data: { enabled: false },
+        },
+      );
+      expect(offRes.ok()).toBeTruthy();
+
+      await page.goto(
+        `/agent?conversation=${seed.conversations.ctxFlagOff.conversationId}`,
+      );
+      await expect(
+        page.getByText("Edit Flag-off toggle target.", { exact: false }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Save flag task" }),
+      ).toHaveCount(0);
+    } finally {
+      await request.post(`${seed.baseUrl}/__fixture/contextual-flag`, {
+        headers: {
+          "x-orbit-fixture-secret": credential,
+          "Content-Type": "application/json",
+        },
+        data: { enabled: true },
+      });
+    }
+  });
+
+  test("A6 responsive, V1/V2, light/dark, and EN/VI matrix with representative screenshots", async ({
+    page,
+  }) => {
+    const matrixCases: Array<{
+      name: string;
+      uiVersion: "v1" | "v2";
+      theme: "light" | "dark";
+      lang: "en" | "vi";
+      width: number;
+      height: number;
+    }> = [
+      {
+        name: "a6-v1-light-en-1440",
+        uiVersion: "v1",
+        theme: "light",
+        lang: "en",
+        width: 1440,
+        height: 900,
+      },
+      {
+        name: "a6-v2-dark-vi-768",
+        uiVersion: "v2",
+        theme: "dark",
+        lang: "vi",
+        width: 768,
+        height: 1024,
+      },
+      {
+        name: "a6-v2-light-vi-390",
+        uiVersion: "v2",
+        theme: "light",
+        lang: "vi",
+        width: 390,
+        height: 844,
+      },
+      {
+        name: "a6-v1-dark-en-320",
+        uiVersion: "v1",
+        theme: "dark",
+        lang: "en",
+        width: 320,
+        height: 640,
+      },
+    ];
+
+    for (const c of matrixCases) {
+      await page.setViewportSize({ width: c.width, height: c.height });
+      await page.addInitScript(
+        ({ authToken, userObj, uiVersion, theme, lang }) => {
+          localStorage.setItem("token", authToken);
+          localStorage.setItem("user", JSON.stringify(userObj));
+          localStorage.setItem("orbit.ui-version", uiVersion);
+          localStorage.setItem("orbit-theme", theme);
+          localStorage.setItem("orbit.language", lang);
+        },
+        {
+          authToken: token,
+          userObj: primaryUser,
+          uiVersion: c.uiVersion,
+          theme: c.theme,
+          lang: c.lang,
+        },
+      );
+      const routeBase = c.uiVersion === "v2" ? "/v2/agents" : "/agent";
+      await page.goto(
+        `${routeBase}?conversation=${seed.conversations.ctxTaskCreate.conversationId}`,
+      );
+      await expect(page.getByLabel("Task title")).toBeVisible();
+      const createBtn = page.getByRole("button", {
+        name: "Create task",
+        exact: true,
+      });
+      await expect(createBtn).toBeVisible();
+      const box = await createBtn.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      const noHorizontalOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+      );
+      expect(noHorizontalOverflow, `overflow on ${c.name}`).toBe(true);
+      await page.screenshot({
+        path: `${SCREENSHOT_DIR}/${c.name}.png`,
+      });
+    }
+  });
 });

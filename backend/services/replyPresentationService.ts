@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { isTaskProposalsEnabled } from "../config/A2UI/a2ui.js";
 import {
   isUiCompositionEnabled,
+  isUiContextualActionsEnabled,
   isUiFormsEnabled,
   isUiInteractiveEnabled,
 } from "../config/A2UI/composition.js";
@@ -12,14 +13,13 @@ import type {
   ProposalEnvelope,
   ProposalView,
 } from "../types/A2UI/ITaskProposal.js";
+import { UI_INTERACTIVE_CATALOG_ID } from "../types/A2UI/IUiAction.js";
+import { UI_INTERACTIVE_V2_CATALOG_ID } from "../types/A2UI/IUiForm.js";
 import {
-  UI_INTERACTIVE_CATALOG_ID,
-  type UiActionBinding,
-} from "../types/A2UI/IUiAction.js";
-import {
-  UI_INTERACTIVE_V2_CATALOG_ID,
-  type FormActionBinding,
-} from "../types/A2UI/IUiForm.js";
+  UI_INTERACTIVE_V3_CATALOG_ID,
+  type ContextualActionLocation,
+  type ContextualActionResolution,
+} from "../types/A2UI/IContextualUi.js";
 import {
   UI_COMPOSITION_CATALOG_ID,
   type StoredUiSurface,
@@ -28,6 +28,7 @@ import {
 import type { ChatTurn } from "../types/IChatTurn.js";
 import type { PublicChatResult } from "../types/IChatStream.js";
 import type {
+  PublicAnyActionBinding,
   PublicReply,
   PublicReplyBlock,
   StoredReply,
@@ -39,6 +40,10 @@ import {
   parsePublicReply,
   parseStoredReply,
 } from "../validations/replyValidation.js";
+import {
+  contextualUiService,
+  toPublicContextualActionBindings,
+} from "./A2UI/contextualUiService.js";
 import { formUiService } from "./A2UI/formUiService.js";
 import { interactiveUiService } from "./A2UI/interactiveUiService.js";
 import { uiPresentationService } from "./A2UI/uiPresentationService.js";
@@ -194,12 +199,51 @@ export function adaptLegacyReply(
   return parseStoredReply({ version: 1, blocks });
 }
 
+export function collectContextualLocationsFromTurns(
+  turns: readonly Pick<
+    ChatTurn,
+    "_id" | "conversationId" | "reply" | "uiSurface"
+  >[],
+): ContextualActionLocation[] {
+  const locations: ContextualActionLocation[] = [];
+  for (const turn of turns) {
+    if (turn.reply && Array.isArray(turn.reply.blocks)) {
+      for (const block of turn.reply.blocks) {
+        if (
+          block.kind === "ui" &&
+          block.surface?.catalogId === UI_INTERACTIVE_V3_CATALOG_ID &&
+          typeof block.surface.surfaceId === "string"
+        ) {
+          locations.push({
+            conversationId: turn.conversationId,
+            turnId: turn._id,
+            surfaceId: block.surface.surfaceId,
+          });
+        }
+      }
+      continue;
+    }
+    if (
+      turn.uiSurface?.catalogId === UI_INTERACTIVE_V3_CATALOG_ID &&
+      typeof turn.uiSurface.surfaceId === "string"
+    ) {
+      locations.push({
+        conversationId: turn.conversationId,
+        turnId: turn._id,
+        surfaceId: turn.uiSurface.surfaceId,
+      });
+    }
+  }
+  return locations;
+}
+
 export function presentReplyBlock(
   block: StoredReplyBlock,
   proposals: ReadonlyMap<string, ProposalView> = new Map<
     string,
     ProposalView
   >(),
+  contextualResolutions?: ReadonlyMap<string, ContextualActionResolution>,
 ): PublicReplyBlock {
   if (block.kind === "text") {
     return {
@@ -258,10 +302,13 @@ export function presentReplyBlock(
   const isInteractive = block.surface.catalogId === UI_INTERACTIVE_CATALOG_ID;
   const isFormSurface =
     block.surface.catalogId === UI_INTERACTIVE_V2_CATALOG_ID;
+  const isContextualSurface =
+    block.surface.catalogId === UI_INTERACTIVE_V3_CATALOG_ID;
   if (
     !isUiCompositionEnabled() ||
-    ((isInteractive || isFormSurface) && !isUiInteractiveEnabled()) ||
-    (isFormSurface && !isUiFormsEnabled())
+    ((isInteractive || isFormSurface || isContextualSurface) &&
+      !isUiInteractiveEnabled()) ||
+    ((isFormSurface || isContextualSurface) && !isUiFormsEnabled())
   ) {
     return {
       id: block.id,
@@ -271,7 +318,43 @@ export function presentReplyBlock(
     };
   }
 
+  if (
+    block.surface.catalogId === UI_INTERACTIVE_V3_CATALOG_ID &&
+    !isUiContextualActionsEnabled()
+  ) {
+    const hasPersistedResolution =
+      contextualResolutions !== undefined &&
+      block.surface.actionBindings.some((binding) => {
+        const res = contextualResolutions.get(binding.id);
+        return res !== undefined && res.status !== "ready";
+      });
+    if (!hasPersistedResolution) {
+      return {
+        id: block.id,
+        ...(block.revision !== undefined ? { revision: block.revision } : {}),
+        kind: "text",
+        text: block.surface.spec.fallbackText,
+      };
+    }
+  }
+
   try {
+    if (block.surface.catalogId === UI_INTERACTIVE_V3_CATALOG_ID) {
+      const compiled = contextualUiService.compile(
+        block.surface,
+        contextualResolutions,
+        { executionDisabled: !isUiContextualActionsEnabled() },
+      );
+      return {
+        id: block.id,
+        ...(block.revision !== undefined ? { revision: block.revision } : {}),
+        kind: "ui",
+        surface: compiled,
+        actionBindings: toPublicContextualActionBindings(
+          block.surface.actionBindings,
+        ),
+      };
+    }
     if (block.surface.catalogId === UI_WORKSPACE_CATALOG_ID)
       return {
         id: block.id,
@@ -324,10 +407,11 @@ export function presentReplyBlock(
 export function projectReply(
   reply: StoredReply,
   proposals: ReadonlyMap<string, ProposalView>,
+  contextualResolutions?: ReadonlyMap<string, ContextualActionResolution>,
 ): PublicReply {
   const validated = parseStoredReply(reply);
   const publicBlocks = validated.blocks.map((block) =>
-    presentReplyBlock(block, proposals),
+    presentReplyBlock(block, proposals, contextualResolutions),
   );
   return parsePublicReply({ version: 1, blocks: publicBlocks });
 }
@@ -361,7 +445,7 @@ export function findReplySurface(
 export type ReplyTurnPresentation = {
   reply?: PublicReply;
   surface?: UiSurfaceEnvelope;
-  actionBindings?: (UiActionBinding | FormActionBinding)[];
+  actionBindings?: PublicAnyActionBinding[];
   proposal?: ProposalView;
   a2ui?: ProposalEnvelope["a2ui"];
   text: string;
@@ -411,11 +495,16 @@ export const replyPresentationService = {
       "_id" | "response" | "uiSurface" | "proposalId" | "messages" | "reply"
     >,
     proposalsById: ReadonlyMap<string, ProposalView>,
+    contextualResolutions?: ReadonlyMap<string, ContextualActionResolution>,
   ): ReplyTurnPresentation {
     if (turn.reply !== undefined && turn.reply !== null) {
       try {
         const stored = parseStoredReply(turn.reply);
-        const publicReply = projectReply(stored, proposalsById);
+        const publicReply = projectReply(
+          stored,
+          proposalsById,
+          contextualResolutions,
+        );
         return {
           reply: publicReply,
           text: concatenateReplyFallbackText(publicReply),
@@ -439,6 +528,10 @@ export const replyPresentationService = {
     const legacyProposal = turn.proposalId
       ? proposalsById.get(turn.proposalId)
       : undefined;
-    return uiPresentationService.forTurn(turn, legacyProposal);
+    return uiPresentationService.forTurn(
+      turn,
+      legacyProposal,
+      contextualResolutions,
+    );
   },
 };

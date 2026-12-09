@@ -167,3 +167,181 @@ it("rejects a public aggregate exceeding 512 KiB before acknowledging a new bloc
   ).rejects.toThrow();
   expect(writer.enqueueImmediate).not.toHaveBeenCalled();
 });
+
+it("preserves empty A2UI objects in ChatTurnEvent payloads (minimize: false)", async () => {
+  const mongoose = await import("mongoose");
+  const { default: ChatTurnEvent } =
+    await import("../../models/ChatTurnEvent.js");
+  const doc = new ChatTurnEvent({
+    turnId: "turn-1",
+    userId: new mongoose.Types.ObjectId(),
+    conversationId: "conv-1",
+    seq: 1,
+    type: "turn.finished",
+    payload: {
+      status: "completed",
+      result: {
+        surface: {
+          text: "Fallback",
+          a2ui: {
+            messages: [
+              {
+                updateDataModel: {
+                  value: {
+                    display: {},
+                    forms: {},
+                    formState: { edit: { dirty: false, errors: {} } },
+                  },
+                },
+              },
+            ],
+          },
+        },
+      },
+    },
+  });
+  const plain = doc.toObject() as {
+    payload: {
+      result: {
+        surface: {
+          a2ui: {
+            messages: Array<{
+              updateDataModel: {
+                value: {
+                  display?: Record<string, unknown>;
+                  forms?: Record<string, unknown>;
+                  formState: { edit: { errors?: Record<string, unknown> } };
+                };
+              };
+            }>;
+          };
+        };
+      };
+    };
+  };
+  const dataVal =
+    plain.payload.result.surface.a2ui.messages[0].updateDataModel.value;
+  expect(dataVal.display).toEqual({});
+  expect(dataVal.forms).toEqual({});
+  expect(dataVal.formState.edit.errors).toEqual({});
+});
+
+it("hydrates contextual v3 blocks as resolutionHydrated=true during progressive commitReplyBlock", async () => {
+  const prevComp = process.env.A2UI_COMPOSITION_ENABLED;
+  const prevInter = process.env.A2UI_INTERACTIVE_ENABLED;
+  const prevForms = process.env.A2UI_FORMS_ENABLED;
+  const prevCtx = process.env.A2UI_CONTEXTUAL_ACTIONS_ENABLED;
+  process.env.A2UI_COMPOSITION_ENABLED = "true";
+  process.env.A2UI_INTERACTIVE_ENABLED = "true";
+  process.env.A2UI_FORMS_ENABLED = "true";
+  process.env.A2UI_CONTEXTUAL_ACTIONS_ENABLED = "true";
+  try {
+    const { commitReplyBlock } = await import("../replyTransferService.js");
+    const { vi } = await import("vitest");
+    const actionId = "11111111-1111-4111-8111-111111111111";
+    const surfaceId = "22222222-2222-4222-8222-222222222222";
+    const targetId = "507f1f77bcf86cd799439011";
+    const writer = {
+      enqueueDelta: vi.fn(),
+      enqueue: vi.fn(),
+      enqueueImmediate: vi.fn().mockResolvedValue(undefined),
+      flush: vi.fn(),
+    };
+    const res = await commitReplyBlock({
+      writer,
+      storedBlock: {
+        id: "blk-ctx-1",
+        kind: "ui",
+        revision: 1,
+        surface: {
+          catalogId: "urn:orbit:a2ui:interactive:v3",
+          surfaceId,
+          spec: {
+            catalogId: "urn:orbit:a2ui:interactive:v3",
+            fallbackText: "Edit dates",
+            components: [
+              {
+                id: "root",
+                component: "Column",
+                children: ["due", "saveBtn"],
+                gap: "md",
+              },
+              {
+                id: "due",
+                component: "DateTimeInput",
+                label: "Due date",
+                formKey: "edit",
+                fieldKey: "due",
+              },
+              {
+                id: "saveBtn",
+                component: "Button",
+                label: "Save",
+                actionKey: "save",
+              },
+            ],
+            displayData: {},
+            forms: {
+              edit: {
+                purpose: "task.edit",
+                fields: { dueDate: "due" },
+              },
+            },
+            actions: {
+              save: {
+                name: "task.update",
+                id: targetId,
+                formKey: "edit",
+              },
+            },
+          },
+          actionBindings: [
+            {
+              id: actionId,
+              key: "save",
+              mode: "form",
+              name: "task.update",
+              targetId,
+              formKey: "edit",
+              summary: {
+                operation: "task.update",
+                resourceKind: "task",
+                targetLabel: "Demo task",
+                fields: ["dueDate"],
+              },
+            },
+          ],
+          formBaselines: {
+            edit: {
+              values: { due: "2026-12-10T06:00:00.000Z" },
+              baseUpdatedAt: "2026-12-08T00:00:00.000Z",
+            },
+          },
+          formDrafts: {},
+        },
+      },
+      currentReply: { version: 1, blocks: [] },
+      currentEmissions: {},
+      nextRevision: 1,
+    });
+    expect(res.publicBlock.kind).toBe("ui");
+    if (res.publicBlock.kind !== "ui") return;
+    const dataModel = (
+      res.publicBlock.surface.a2ui.messages[2] as {
+        updateDataModel: {
+          value: {
+            actionState: Record<string, { status: string; disabled: boolean }>;
+            actionRecovery: Record<string, { resolutionHydrated: boolean }>;
+          };
+        };
+      }
+    ).updateDataModel.value;
+    expect(dataModel.actionRecovery.save.resolutionHydrated).toBe(true);
+    expect(dataModel.actionState.save.status).toBe("ready");
+  } finally {
+    process.env.A2UI_COMPOSITION_ENABLED = prevComp;
+    process.env.A2UI_INTERACTIVE_ENABLED = prevInter;
+    process.env.A2UI_FORMS_ENABLED = prevForms;
+    process.env.A2UI_CONTEXTUAL_ACTIONS_ENABLED = prevCtx;
+  }
+});

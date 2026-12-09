@@ -908,4 +908,37 @@ describe("A2 internal suggest_replies runtime integration", () => {
     });
     expect(checkpoint.mock.lastCall?.[6]).toBeNull();
   });
+
+  it("guides v3 contextual forms without requiring title/priority when enabled and never advertises v3 when disabled", async () => {
+    vi.stubEnv("A2UI_COMPOSITION_ENABLED", "true");
+    vi.stubEnv("A2UI_INTERACTIVE_ENABLED", "true");
+    vi.stubEnv("A2UI_FORMS_ENABLED", "true");
+    vi.stubEnv("A2UI_CONTEXTUAL_ACTIONS_ENABLED", "false");
+
+    completion.mockImplementationOnce(async (payload) => {
+      const system = payload.messages[0].content as string;
+      expect(system).not.toContain("urn:orbit:a2ui:interactive:v3");
+      return done;
+    });
+    await agentService.chatWithMcp("Show form", context);
+
+    vi.stubEnv("A2UI_CONTEXTUAL_ACTIONS_ENABLED", "true");
+    completion
+      .mockImplementationOnce(async (payload) => {
+        const system = payload.messages[0].content as string;
+        expect(system).toContain("urn:orbit:a2ui:interactive:v3");
+        return load();
+      })
+      .mockImplementationOnce(async (payload) => {
+        const uiSkill = results(payload.messages).find(
+          (r) => r.skillId === "ui-composition",
+        );
+        expect(uiSkill?.text).toContain("urn:orbit:a2ui:interactive:v3");
+        expect(uiSkill?.text).toContain("DateTimeInput");
+        expect(uiSkill?.text).toContain("project.create");
+        expect(uiSkill?.text).toContain("category.create");
+        return done;
+      });
+    await agentService.chatWithMcp("Show deadline form", context);
+  });
 });

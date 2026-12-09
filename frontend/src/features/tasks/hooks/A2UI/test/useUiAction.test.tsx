@@ -4,7 +4,15 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/shared/services/apiError";
 import { taskService } from "@/shared/services/taskService";
-import { uiActionService } from "@/shared/services/uiActionService";
+import {
+  ContextualResponseUncertainError,
+  uiActionService,
+} from "@/shared/services/uiActionService";
+import {
+  UI_INTERACTIVE_V3_CATALOG_ID,
+  type ContextualActionBinding,
+} from "@/shared/types/A2UI/contextualUi";
+import type { UiSurfaceEnvelope } from "@/shared/types/A2UI/uiSurface";
 import type { Task } from "@/shared/types/domain";
 import type {
   UiActionBinding,
@@ -283,5 +291,124 @@ describe("useUiAction", () => {
     });
 
     expect(invalidateTasksSpy).not.toHaveBeenCalled();
+  });
+
+  it("hydrates v3 fixed contextual actions without REST reads, freezes malformed responses as uncertain, and retries with exact requestId", async () => {
+    const fixedBinding: Extract<ContextualActionBinding, { mode: "fixed" }> = {
+      id: actionId,
+      key: "delProj",
+      mode: "fixed",
+      name: "project.delete",
+      targetId: taskId,
+      summary: {
+        operation: "project.delete",
+        resourceKind: "project",
+        targetLabel: "Alpha Project",
+        consequence: "project.delete",
+      },
+    };
+    const v3Surface: UiSurfaceEnvelope = {
+      text: "Delete Alpha Project",
+      a2ui: {
+        protocolVersion: "v0.9",
+        catalogId: UI_INTERACTIVE_V3_CATALOG_ID,
+        surfaceId: location.surfaceId,
+        messages: [
+          {
+            version: "v0.9",
+            createSurface: {
+              surfaceId: location.surfaceId,
+              catalogId: UI_INTERACTIVE_V3_CATALOG_ID,
+            },
+          },
+          {
+            version: "v0.9",
+            updateComponents: { surfaceId: location.surfaceId, components: [] },
+          },
+          {
+            version: "v0.9",
+            updateDataModel: {
+              surfaceId: location.surfaceId,
+              path: "/",
+              value: {
+                display: {},
+                forms: {},
+                formState: {},
+                actionState: {
+                  delProj: { status: "ready", disabled: false },
+                },
+                actionRecovery: {
+                  delProj: {
+                    resolutionHydrated: true,
+                    resolution: { status: "ready" },
+                    summary: fixedBinding.summary,
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    };
+
+    const taskReadSpy = vi.spyOn(taskService, "getTaskById");
+    const submitCtxSpy = vi
+      .spyOn(uiActionService, "submitContextual")
+      .mockRejectedValueOnce(new ContextualResponseUncertainError("Malformed"));
+
+    const { result } = renderHook(
+      () =>
+        useUiAction({
+          surface: v3Surface,
+          location,
+          bindings: [fixedBinding],
+        }),
+      { wrapper },
+    );
+
+    expect(taskReadSpy).not.toHaveBeenCalled();
+    expect(result.current.states[actionId]).toMatchObject({
+      status: "ready",
+      disabled: false,
+    });
+
+    await act(async () => {
+      await result.current.dispatch(actionId);
+    });
+    expect(result.current.states[actionId].status).toBe("uncertain");
+    const firstReqId = submitCtxSpy.mock.calls[0]![1].requestId;
+
+    submitCtxSpy.mockResolvedValueOnce({
+      requestId: firstReqId,
+      actionId,
+      kind: "project.delete",
+      result: {
+        outcome: "succeeded",
+        results: [
+          {
+            key: "action",
+            action: "project.delete",
+            resource: {
+              id: taskId,
+              name: "Alpha Project",
+              description: null,
+              color: "#0EA5E9",
+              status: "active",
+            },
+            deleted: true,
+          },
+        ],
+      },
+    });
+
+    await act(async () => {
+      await result.current.retry(actionId);
+    });
+    expect(submitCtxSpy).toHaveBeenCalledTimes(2);
+    expect(submitCtxSpy.mock.calls[1]![1].requestId).toBe(firstReqId);
+    expect(result.current.states[actionId]).toMatchObject({
+      status: "succeeded",
+      disabled: true,
+    });
   });
 });

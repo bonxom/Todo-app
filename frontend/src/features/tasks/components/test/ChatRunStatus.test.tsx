@@ -129,4 +129,64 @@ describe("ChatRunStatus terminal outcomes and recovery", () => {
     expect(screen.queryByTestId("reconnect-button")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  it("shows Retry instead of Reload conversation on a clean zero-side-effect failed turn", async () => {
+    await i18n.changeLanguage("en");
+    const user = userEvent.setup();
+    const onRetryTurn = vi.fn().mockResolvedValue(undefined);
+    const onReload = vi.fn();
+
+    render(
+      <ChatRunStatus
+        run={null}
+        status="failed"
+        terminalReason="provider_error"
+        hasRetainedContent={false}
+        canRetryTurn
+        onRetryTurn={onRetryTurn}
+        onReload={onReload}
+      />,
+    );
+
+    const banner = screen.getByTestId("run-status-failed");
+    expect(banner).toHaveTextContent(/could not finish/i);
+    expect(banner).not.toHaveTextContent(/visible content above was kept/i);
+    expect(
+      screen.queryByRole("button", { name: /reload conversation/i }),
+    ).not.toBeInTheDocument();
+
+    const retryBtn = screen.getByRole("button", { name: /^retry$/i });
+    await user.click(retryBtn);
+    expect(onRetryTurn).toHaveBeenCalledTimes(1);
+    expect(onReload).not.toHaveBeenCalled();
+  });
+
+  it("never shows Retry when a failed turn has unknown tool effects or retained content", async () => {
+    await i18n.changeLanguage("en");
+    render(
+      <ChatRunStatus
+        run={null}
+        status="failed"
+        terminalReason="provider_error"
+        hasRetainedContent={false}
+        canRetryTurn
+        toolProgress={[
+          {
+            toolCallId: "tc-1",
+            label: "Creating task",
+            status: "unknown",
+          },
+        ]}
+        onRetryTurn={vi.fn()}
+        onReload={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: /^retry$/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /reload conversation/i }),
+    ).toBeInTheDocument();
+  });
 });

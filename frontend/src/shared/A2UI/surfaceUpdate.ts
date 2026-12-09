@@ -139,11 +139,12 @@ export function createSurfaceUpdate(
     }
   }
 
-  // Ensure server-owned forms/formState/actionState/results definitions are untouched.
+  // Ensure server-owned forms/formState/actionState/actionRecovery/results definitions are untouched.
   for (const immutableRootKey of [
     "forms",
     "formState",
     "actionState",
+    "actionRecovery",
     "results",
   ]) {
     if (

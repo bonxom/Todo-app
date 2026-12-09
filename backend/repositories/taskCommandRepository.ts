@@ -99,6 +99,37 @@ const lockSchema = new Schema(
 
 const McpWriteLock = mongoose.model("McpWriteLock", lockSchema);
 
+const confirmedPreCommitTxAborts = new WeakSet<object>();
+
+const hasUncertainMongoLabel = (error: unknown): boolean => {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as {
+    hasErrorLabel?: (label: string) => boolean;
+    errorLabels?: unknown;
+  };
+  if (typeof candidate.hasErrorLabel === "function") {
+    if (
+      candidate.hasErrorLabel("UnknownTransactionCommitResult") ||
+      candidate.hasErrorLabel("TransientTransactionError")
+    ) {
+      return true;
+    }
+  }
+  if (Array.isArray(candidate.errorLabels)) {
+    return (
+      candidate.errorLabels.includes("UnknownTransactionCommitResult") ||
+      candidate.errorLabels.includes("TransientTransactionError")
+    );
+  }
+  return false;
+};
+
+export const isConfirmedPreCommitTxAbort = (error: unknown): boolean =>
+  typeof error === "object" &&
+  error !== null &&
+  !hasUncertainMongoLabel(error) &&
+  confirmedPreCommitTxAborts.has(error);
+
 export const taskCommandRepository = {
   async transaction<T>(
     userId: string,
@@ -114,20 +145,44 @@ export const taskCommandRepository = {
     } catch (error) {
       if ((error as { code?: number }).code !== 11000) throw error;
     }
-    return mongoose.connection.transaction(
-      async (session) => {
-        await McpWriteLock.updateOne(
-          { _id: userId },
-          { $inc: { revision: 1 } },
-        );
-        return operation(session);
-      },
-      {
-        readPreference: "primary",
-        writeConcern: { w: "majority" },
-        maxCommitTimeMS: 10000,
-      },
-    );
+    let callbackCompleted = false;
+    let callbackError: unknown = null;
+    try {
+      return await mongoose.connection.transaction(
+        async (session) => {
+          callbackCompleted = false;
+          callbackError = null;
+          await McpWriteLock.updateOne(
+            { _id: userId },
+            { $inc: { revision: 1 } },
+          );
+          try {
+            const value = await operation(session);
+            callbackCompleted = true;
+            return value;
+          } catch (error) {
+            callbackError = error;
+            throw error;
+          }
+        },
+        {
+          readPreference: "primary",
+          writeConcern: { w: "majority" },
+          maxCommitTimeMS: 10000,
+        },
+      );
+    } catch (error) {
+      if (
+        !callbackCompleted &&
+        error === callbackError &&
+        typeof error === "object" &&
+        error !== null &&
+        !hasUncertainMongoLabel(error)
+      ) {
+        confirmedPreCommitTxAborts.add(error);
+      }
+      throw error;
+    }
   },
 
   findReceipt: (id: string) =>

@@ -1,5 +1,6 @@
 import { readStorageConfig } from "./storage.js";
 import { validateWebSearchConfig } from "./webSearch.js";
+import { getAiReasoningEffort } from "./aiReasoning.js";
 import type { CorsOptions } from "cors";
 import { AppError } from "../error/AppError.js";
 import { COMMON_ERROR } from "../error/definitions/commonErrors.js";
@@ -70,6 +71,7 @@ export const getServerConfig = (): ServerConfig => ({
 export const validateServerEnv = (): void => {
   readStorageConfig();
   validateWebSearchConfig();
+  getAiReasoningEffort();
   const missing: string[] = [];
   if (!process.env.MONGO_URI) missing.push("MONGO_URI");
   if (!process.env.JWT_SECRET) missing.push("JWT_SECRET");
