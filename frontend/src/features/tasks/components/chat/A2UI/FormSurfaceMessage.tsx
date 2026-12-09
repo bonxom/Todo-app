@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertCircle, CheckCircle2, RefreshCw, RotateCcw } from "lucide-react";
 import { A2uiHost } from "@/shared/A2UI/A2uiHost";
+import { formatDateTime } from "@/shared/utils/dateTime";
 import {
   createContextualFormRegistry,
   createFormRegistry,
@@ -157,9 +158,19 @@ export function FormSurfaceMessage(props: FormSurfaceMessageProps) {
   );
 }
 
-const formatDisplayValue = (val: unknown): string => {
+const ISO_TIMESTAMP_REGEX =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+const formatDisplayValue = (
+  val: unknown,
+  t: (key: string, opts?: Record<string, unknown>) => string,
+): string => {
   if (val === null || val === undefined || val === "") return "—";
-  return String(val);
+  const str = String(val);
+  if (ISO_TIMESTAMP_REGEX.test(str)) {
+    return formatDateTime(str, str);
+  }
+  return t(`contextualFieldValues.${str}`, { defaultValue: str });
 };
 
 function EditableFormSurfaceMessage({
@@ -177,6 +188,7 @@ function EditableFormSurfaceMessage({
   const {
     forms,
     actionStates,
+    fieldMeta,
     statusMessage,
     errorMessage,
     loadingLatestForms,
@@ -349,10 +361,8 @@ function EditableFormSurfaceMessage({
     <div
       ref={containerRef}
       data-bounded-card="true"
-      className={`a2ui-form-surface flex min-w-0 flex-col gap-2.5 ${
-        hasCardRoot
-          ? ""
-          : "rounded-[var(--v2-radius-card,var(--radius-xl,12px))] border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] p-3.5 shadow-[var(--v2-shadow-sm,var(--shadow-xs))]"
+      className={`a2ui-form-surface flex min-w-0 flex-col gap-2.5 whitespace-normal ${
+        hasCardRoot ? "" : "a2ui-glass-shell p-4"
       }`.trim()}
     >
       {isContextual && (
@@ -532,19 +542,30 @@ function EditableFormSurfaceMessage({
                   </strong>
                   <dl className="m-0 grid grid-cols-1 gap-1 text-[0.74rem]">
                     {Object.entries(candidate.values).map(
-                      ([fieldKey, latestVal]) => (
-                        <div
-                          key={fieldKey}
-                          className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--v2-border,var(--color-line,#e5e7eb))] pb-1 last:border-b-0 last:pb-0"
-                        >
-                          <dt className="font-mono text-[0.7rem] text-[var(--v2-muted,var(--color-text-muted,#57606a))]">
-                            {fieldKey}
-                          </dt>
-                          <dd className="m-0 font-medium">
-                            {formatDisplayValue(latestVal)}
-                          </dd>
-                        </div>
-                      ),
+                      ([fieldKey, latestVal]) => {
+                        const role = fieldMeta.find(
+                          (m) =>
+                            m.formKey === formKey && m.fieldKey === fieldKey,
+                        )?.fieldRole;
+                        const labelKey = role ?? fieldKey;
+                        const fieldLabel = t(
+                          `contextualFieldLabels.${labelKey}`,
+                          { defaultValue: fieldKey },
+                        );
+                        return (
+                          <div
+                            key={fieldKey}
+                            className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--v2-border,var(--color-line,#e5e7eb))] pb-1 last:border-b-0 last:pb-0"
+                          >
+                            <dt className="text-[0.72rem] font-medium text-[var(--v2-muted,var(--color-text-muted,#57606a))]">
+                              {fieldLabel}
+                            </dt>
+                            <dd className="m-0 font-medium text-[var(--v2-ink,var(--color-text,#1f2328))]">
+                              {formatDisplayValue(latestVal, t)}
+                            </dd>
+                          </div>
+                        );
+                      },
                     )}
                   </dl>
 

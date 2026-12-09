@@ -670,5 +670,27 @@
   "contextualActionCompleted": "Action completed.",
   "contextualActionUncertain": "Action outcome is uncertain. Retry the exact frozen request or reload to check status.",
   "contextualActionApplying": "Submitting action…",
-  "contextualLoadLatestFailed": "Unable to load the latest task values. Submission remains blocked."
+  "contextualLoadLatestFailed": "Unable to load the latest task values. Submission remains blocked.",
+  "contextualFieldLabels": {
+    "title": "Title",
+    "name": "Name",
+    "description": "Description",
+    "priority": "Priority",
+    "status": "Status",
+    "categoryId": "Category",
+    "projectId": "Project",
+    "startDate": "Start date",
+    "dueDate": "Due date",
+    "color": "Color"
+  },
+  "contextualFieldValues": {
+    "pending": "Pending",
+    "in-progress": "In progress",
+    "completed": "Completed",
+    "given-up": "Given up",
+    "active": "Active",
+    "Low": "Low",
+    "Medium": "Medium",
+    "High": "High"
+  }
 }

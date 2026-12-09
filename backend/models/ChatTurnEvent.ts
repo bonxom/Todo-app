@@ -20,7 +20,7 @@ const schema = new Schema<IChatTurnEvent>(
     payload: { type: Schema.Types.Mixed, default: {} },
     createdAt: { type: Date, default: Date.now },
   },
-  { timestamps: false, versionKey: false },
+  { timestamps: false, versionKey: false, minimize: false },
 );
 
 schema.index({ turnId: 1, seq: 1 }, { unique: true });

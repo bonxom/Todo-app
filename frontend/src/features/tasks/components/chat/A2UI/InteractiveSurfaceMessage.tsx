@@ -164,7 +164,7 @@ export function InteractiveSurfaceMessage({
   const identityKey = `${sessionRevision}:${location.turnId ?? "saved"}:${surface.a2ui.surfaceId}:${surface.a2ui.catalogId}`;
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2 whitespace-normal">
       {isContextual && <ContextualSummaryBar summaries={summaries} />}
 
       <div

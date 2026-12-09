@@ -1,4 +1,4 @@
-import { Check, Loader2, X } from "lucide-react";
+import { Check, ChevronDown, Clock, Loader2, Trash2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -13,7 +13,10 @@ import {
   toISOStringLocal,
 } from "@/shared/utils/dateTime";
 import type { UiActionState } from "@/shared/types/A2UI/uiAction";
-import type { ContextualValue } from "@/shared/types/A2UI/contextualUi";
+import type {
+  ContextualActionRecoveryEntry,
+  ContextualValue,
+} from "@/shared/types/A2UI/contextualUi";
 import type { FormValue } from "@/shared/types/A2UI/uiForm";
 import { displayPathSchema } from "./compositionSchema";
 import {
@@ -106,10 +109,26 @@ export function createFormComponents(options?: {
       const buttonReasonId = useId();
       const model = context.dataContext.dataModel;
       const signal = model.getSignal<UiActionState>(props.actionState.path);
+      const recoveryPath =
+        "actionRecovery" in props
+          ? props.actionRecovery.path
+          : props.actionState.path;
+      const recoverySignal = model.getSignal<unknown>(recoveryPath);
       const state = useSignalValue(signal) ?? {
         status: "loading" as const,
         disabled: true,
       };
+      const rawRecovery = useSignalValue(recoverySignal);
+      const isDestructive =
+        isV3 &&
+        Boolean(
+          rawRecovery &&
+          typeof rawRecovery === "object" &&
+          "summary" in rawRecovery &&
+          Boolean(
+            (rawRecovery as ContextualActionRecoveryEntry).summary?.consequence,
+          ),
+        );
 
       const isDisabled = state.disabled || state.status !== "ready";
       const isPending = state.status === "pending";
@@ -137,11 +156,15 @@ export function createFormComponents(options?: {
             className={`a2ui-button task-proposal-glass-btn relative box-border inline-flex min-h-[44px] items-center justify-center gap-2 overflow-hidden rounded-full border px-4 py-1.5 text-[0.8rem] font-semibold backdrop-blur-[12px] backdrop-saturate-150 transition-[filter,transform,opacity,background-color] duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--v2-accent,var(--color-accent,#456b8c))] ${
               isSucceeded
                 ? "border-[color-mix(in_srgb,var(--v2-success,var(--color-success,#2f7d5a))_45%,transparent)] bg-[var(--color-success-soft,#eaf5ef)] text-[var(--v2-success,var(--color-success,#2f7d5a))]"
-                : "border-[color-mix(in_srgb,var(--v2-glass-border,rgb(255_255_255_/_50%))_45%,transparent)] bg-[linear-gradient(155deg,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_86%,#ffffff),var(--v2-accent,var(--color-accent,#456b8c))_58%,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_88%,#000000))] !text-[var(--v2-accent-ink,var(--color-primary-text,#ffffff))] shadow-[inset_0_1px_0_rgb(255_255_255_/_46%),0_6px_16px_-8px_var(--v2-accent,var(--color-accent,#456b8c))]"
+                : isDestructive
+                  ? "border-[color-mix(in_srgb,var(--color-danger,#b25547)_40%,transparent)] bg-[var(--color-danger-soft,#f9ecea)] !text-[var(--color-danger,#b25547)]"
+                  : "border-[color-mix(in_srgb,var(--v2-glass-border,rgb(255_255_255_/_50%))_45%,transparent)] bg-[linear-gradient(155deg,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_86%,#ffffff),var(--v2-accent,var(--color-accent,#456b8c))_58%,color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_88%,#000000))] !text-[var(--v2-accent-ink,var(--color-primary-text,#ffffff))] shadow-[inset_0_1px_0_rgb(255_255_255_/_46%),0_6px_16px_-8px_var(--v2-accent,var(--color-accent,#456b8c))]"
             } ${
               isDisabled
                 ? "cursor-not-allowed opacity-55"
-                : "cursor-pointer hover:brightness-[1.06] active:translate-y-[1px]"
+                : isDestructive
+                  ? "cursor-pointer hover:brightness-95 active:translate-y-[1px]"
+                  : "cursor-pointer hover:brightness-[1.06] active:translate-y-[1px]"
             }`}
           >
             {isPending && (
@@ -152,6 +175,9 @@ export function createFormComponents(options?: {
               />
             )}
             {isSucceeded && <Check size={15} aria-hidden="true" />}
+            {!isPending && !isSucceeded && isDestructive && (
+              <Trash2 size={14} aria-hidden="true" />
+            )}
             <span>{props.label}</span>
           </button>
           {unavailableReason && (
@@ -303,45 +329,52 @@ export function createFormComponents(options?: {
           <label htmlFor={selectId} className={FIELD_LABEL_CLASS}>
             {props.label}
           </label>
-          <select
-            id={selectId}
-            data-form-key={props.formKey}
-            data-field-key={props.fieldKey}
-            value={encodedValue}
-            disabled={isFrozen || isEmpty}
-            aria-invalid={errorText ? true : undefined}
-            aria-describedby={describedBy || undefined}
-            className={`${CONTROL_INPUT_CLASS} ${
-              errorText ? "border-[var(--color-danger,#b25547)]" : ""
-            }`}
-            onChange={(e) => {
-              const raw = e.target.value;
-              if (isV3 && raw === NULL_SELECT_SENTINEL) {
-                onFieldChange?.(props.formKey, props.fieldKey, null);
-                return;
-              }
-              onFieldChange?.(props.formKey, props.fieldKey, raw);
-            }}
-          >
-            {isV3 && encodedValue === "" && (
-              <option value="" disabled>
-                {t("contextualSelectPlaceholder")}
-              </option>
-            )}
-            {props.options.map((opt) => {
-              const optVal =
-                opt.value === null ? NULL_SELECT_SENTINEL : opt.value;
-              const optLabel =
-                opt.value === null ? t("contextualNoProject") : opt.label;
-              const optDisabled =
-                "disabled" in opt ? Boolean(opt.disabled) : false;
-              return (
-                <option key={optVal} value={optVal} disabled={optDisabled}>
-                  {optLabel}
+          <div className="relative">
+            <select
+              id={selectId}
+              data-form-key={props.formKey}
+              data-field-key={props.fieldKey}
+              value={encodedValue}
+              disabled={isFrozen || isEmpty}
+              aria-invalid={errorText ? true : undefined}
+              aria-describedby={describedBy || undefined}
+              className={`${CONTROL_INPUT_CLASS} appearance-none pr-9 ${
+                errorText ? "border-[var(--color-danger,#b25547)]" : ""
+              }`}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (isV3 && raw === NULL_SELECT_SENTINEL) {
+                  onFieldChange?.(props.formKey, props.fieldKey, null);
+                  return;
+                }
+                onFieldChange?.(props.formKey, props.fieldKey, raw);
+              }}
+            >
+              {isV3 && encodedValue === "" && (
+                <option value="" disabled>
+                  {t("contextualSelectPlaceholder")}
                 </option>
-              );
-            })}
-          </select>
+              )}
+              {props.options.map((opt) => {
+                const optVal =
+                  opt.value === null ? NULL_SELECT_SENTINEL : opt.value;
+                const optLabel =
+                  opt.value === null ? t("contextualNoProject") : opt.label;
+                const optDisabled =
+                  "disabled" in opt ? Boolean(opt.disabled) : false;
+                return (
+                  <option key={optVal} value={optVal} disabled={optDisabled}>
+                    {optLabel}
+                  </option>
+                );
+              })}
+            </select>
+            <ChevronDown
+              size={15}
+              aria-hidden="true"
+              className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--v2-muted,var(--color-text-muted,#667085))]"
+            />
+          </div>
           {isEmpty && (
             <p id={hintId} className={ERROR_TEXT_CLASS}>
               {t("contextualNoValidOptions")}
@@ -481,7 +514,13 @@ export function createFormComponents(options?: {
             <label htmlFor={textareaId} className={FIELD_LABEL_CLASS}>
               {props.label}
             </label>
-            <span className="text-[0.68rem] tabular-nums text-[var(--v2-muted,var(--color-text-muted,#667085))]">
+            <span
+              className={`text-[0.68rem] tabular-nums ${
+                localValue.length >= props.rules.maxLength * 0.9
+                  ? "font-medium text-[var(--v2-warning,var(--color-warning,#a46a2a))]"
+                  : "text-[var(--v2-muted,var(--color-text-muted,#667085))]"
+              }`}
+            >
               {localValue.length}/{props.rules.maxLength}
             </span>
           </div>
@@ -565,10 +604,10 @@ export function createFormComponents(options?: {
               return (
                 <label
                   key={optVal}
-                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[9px] border px-3 py-1.5 text-[0.82rem] transition-colors ${
+                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[9px] border px-3 py-1.5 text-[0.82rem] transition-[border-color,background-color,box-shadow] duration-150 ${
                     checked
-                      ? "border-[var(--v2-accent,var(--color-accent,#456b8c))] bg-[color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_10%,transparent)] font-medium text-[var(--v2-ink,var(--color-text,#1f2328))]"
-                      : "border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-input-fill,var(--color-surface,#ffffff))] text-[var(--v2-ink,var(--color-text,#1f2328))]"
+                      ? "border-[var(--v2-accent,var(--color-accent,#456b8c))] bg-[color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_10%,transparent)] font-medium text-[var(--v2-ink,var(--color-text,#1f2328))] shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
+                      : "border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-input-fill,var(--color-surface,#ffffff))] text-[var(--v2-ink,var(--color-text,#1f2328))] hover:border-[color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_50%,var(--v2-border,var(--color-line,#d9dee5)))]"
                   } ${optDisabled ? "cursor-not-allowed opacity-60" : ""}`}
                 >
                   <input
@@ -639,23 +678,25 @@ export function createFormComponents(options?: {
 
       return (
         <div className="a2ui-form-field flex min-w-0 flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex min-h-[28px] items-center justify-between gap-2">
             <label htmlFor={inputId} className={FIELD_LABEL_CLASS}>
               {props.label}
             </label>
-            <button
-              type="button"
-              disabled={isFrozen || (!isoValue && !localInvalid)}
-              onClick={() => {
-                setLocalInvalid(false);
-                onFieldValidityChange?.(props.formKey, props.fieldKey, true);
-                onFieldChange?.(props.formKey, props.fieldKey, null);
-              }}
-              className="inline-flex min-h-[36px] min-w-[44px] cursor-pointer items-center gap-1 rounded-md px-2 text-xs font-medium text-[var(--v2-muted,var(--color-text-muted,#667085))] hover:text-[var(--v2-ink,var(--color-text,#1f2328))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--v2-accent,var(--color-accent,#456b8c))] disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              <X size={13} aria-hidden="true" />
-              <span>{t("contextualClearDate")}</span>
-            </button>
+            {(isoValue || localInvalid) && (
+              <button
+                type="button"
+                disabled={isFrozen}
+                onClick={() => {
+                  setLocalInvalid(false);
+                  onFieldValidityChange?.(props.formKey, props.fieldKey, true);
+                  onFieldChange?.(props.formKey, props.fieldKey, null);
+                }}
+                className="inline-flex min-h-[32px] min-w-[44px] cursor-pointer items-center justify-end gap-1 rounded-md px-1.5 text-xs font-medium text-[var(--v2-muted,var(--color-text-muted,#667085))] transition-colors hover:text-[var(--v2-ink,var(--color-text,#1f2328))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--v2-accent,var(--color-accent,#456b8c))] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <X size={13} aria-hidden="true" />
+                <span>{t("contextualClearDate")}</span>
+              </button>
+            )}
           </div>
           <DateTimeInput
             id={inputId}
@@ -687,8 +728,16 @@ export function createFormComponents(options?: {
               onFieldChange?.(props.formKey, props.fieldKey, nextIso);
             }}
           />
-          <p id={tzId} className={HELPER_TEXT_CLASS}>
-            {t("contextualTimezoneHint", { timezone: tzLabel })}
+          <p
+            id={tzId}
+            className={`${HELPER_TEXT_CLASS} flex items-center gap-1`}
+          >
+            <Clock
+              size={11}
+              className="shrink-0 opacity-75"
+              aria-hidden="true"
+            />
+            <span>{t("contextualTimezoneHint", { timezone: tzLabel })}</span>
           </p>
           {effectiveError && (
             <p id={errorId} className={ERROR_TEXT_CLASS} role="alert">
@@ -773,7 +822,7 @@ export function createFormComponents(options?: {
               maxLength={7}
               aria-invalid={effectiveError ? true : undefined}
               aria-describedby={effectiveError ? errorId : undefined}
-              className={`${CONTROL_INPUT_CLASS} font-mono uppercase ${
+              className={`${CONTROL_INPUT_CLASS} max-w-[9.5rem] font-mono uppercase ${
                 effectiveError ? "border-[var(--color-danger,#b25547)]" : ""
               }`}
               onKeyDown={(e) => {

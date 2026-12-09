@@ -258,4 +258,180 @@ describe("FormSurfaceMessage", () => {
       expect(submitSpy).toHaveBeenCalledTimes(1);
     });
   });
+
+  it("omits redundant raw operation chrome on normal edit forms and recovers A2uiHost when a valid payload arrives", async () => {
+    const surfaceId = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+    const actionId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const binding: Extract<ContextualActionBinding, { mode: "form" }> = {
+      id: actionId,
+      key: "save",
+      mode: "form",
+      name: "task.update",
+      targetId: "0123456789abcdef01234567",
+      formKey: "edit",
+      summary: {
+        operation: "task.update",
+        resourceKind: "task",
+        targetLabel: "Morning review",
+        fields: ["startDate", "dueDate"],
+      },
+    };
+    const brokenSurface: UiSurfaceEnvelope = {
+      text: "Fallback date form",
+      a2ui: {
+        protocolVersion: "v0.9",
+        catalogId: UI_INTERACTIVE_V3_CATALOG_ID,
+        surfaceId,
+        messages: [
+          {
+            version: "v0.9",
+            createSurface: {
+              surfaceId,
+              catalogId: UI_INTERACTIVE_V3_CATALOG_ID,
+            },
+          },
+          {
+            version: "v0.9",
+            updateComponents: {
+              surfaceId,
+              components: [
+                {
+                  id: "root",
+                  component: "Column",
+                  gap: "md",
+                  children: ["due", "saveBtn"],
+                },
+                {
+                  id: "due",
+                  component: "DateTimeInput",
+                  label: "Due date",
+                  formKey: "edit",
+                  fieldKey: "due",
+                  purpose: "task.edit",
+                  fieldRole: "dueDate",
+                  value: { path: "/forms/edit/values/due" },
+                  error: { path: "/formState/edit/errors/due" },
+                  nullable: true,
+                },
+                {
+                  id: "saveBtn",
+                  component: "Button",
+                  label: "Save",
+                  action: {
+                    event: {
+                      name: "dispatch",
+                      context: { actionId, formKey: "edit" },
+                    },
+                  },
+                  actionState: { path: "/actionState/save" },
+                  actionRecovery: { path: "/actionRecovery/save" },
+                },
+              ],
+            },
+          },
+          {
+            version: "v0.9",
+            updateDataModel: {
+              surfaceId,
+              path: "/",
+              value: {
+                // Simulates stripped empty objects before ChatTurnEvent minimize:false fix
+                forms: {
+                  edit: { values: { due: "2026-12-10T06:00:00.000Z" } },
+                },
+                formState: {
+                  edit: {
+                    dirty: false,
+                    baseline: { due: "2026-12-10T06:00:00.000Z" },
+                    baseUpdatedAt: "2026-12-08T00:00:00.000Z",
+                  },
+                },
+                actionState: {
+                  save: { status: "unavailable", disabled: true },
+                },
+                actionRecovery: {
+                  save: {
+                    resolutionHydrated: false,
+                    resolution: { status: "ready" },
+                    summary: binding.summary,
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    };
+    const validSurface: UiSurfaceEnvelope = {
+      ...brokenSurface,
+      a2ui: {
+        ...brokenSurface.a2ui,
+        messages: [
+          brokenSurface.a2ui.messages[0],
+          brokenSurface.a2ui.messages[1],
+          {
+            version: "v0.9",
+            updateDataModel: {
+              surfaceId,
+              path: "/",
+              value: {
+                display: {},
+                forms: {
+                  edit: { values: { due: "2026-12-10T06:00:00.000Z" } },
+                },
+                formState: {
+                  edit: {
+                    dirty: false,
+                    errors: {},
+                    baseline: { due: "2026-12-10T06:00:00.000Z" },
+                    baseUpdatedAt: "2026-12-08T00:00:00.000Z",
+                  },
+                },
+                actionState: { save: { status: "ready", disabled: true } },
+                actionRecovery: {
+                  save: {
+                    resolutionHydrated: true,
+                    resolution: { status: "ready" },
+                    summary: binding.summary,
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    };
+
+    const Wrapper = makeWrapper();
+    const { container, rerender } = render(
+      <Wrapper>
+        <FormSurfaceMessage
+          surface={brokenSurface}
+          location={{ conversationId: "conv-1", turnId: "turn-1", surfaceId }}
+          bindings={[binding]}
+        />
+      </Wrapper>,
+    );
+
+    // No raw task.update / (startDate, dueDate) summary chrome on normal edit forms
+    expect(
+      container.querySelector('[data-contextual-summary="true"]'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("task.update")).not.toBeInTheDocument();
+    // Broken payload renders fallback initially
+    expect(await screen.findByText("Fallback date form")).toBeInTheDocument();
+
+    // Hydrated valid payload recovers cleanly without reload
+    rerender(
+      <Wrapper>
+        <FormSurfaceMessage
+          surface={validSurface}
+          location={{ conversationId: "conv-1", turnId: "turn-1", surfaceId }}
+          bindings={[binding]}
+        />
+      </Wrapper>,
+    );
+    expect(await screen.findByLabelText("Due date")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+  });
 });

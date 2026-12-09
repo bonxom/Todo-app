@@ -96,8 +96,8 @@ export async function runConversationTurn(
     };
     const envelope =
       effectiveReply != null
-        ? replyPresentationService.forTurn(stored, new Map())
-        : uiPresentationService.forTurn(stored);
+        ? replyPresentationService.forTurn(stored, new Map(), new Map())
+        : uiPresentationService.forTurn(stored, undefined, new Map());
     const outcome: TurnOutcome = {
       status,
       result: {

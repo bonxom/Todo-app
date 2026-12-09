@@ -670,5 +670,27 @@
   "contextualActionCompleted": "Đã hoàn tất thao tác.",
   "contextualActionUncertain": "Chưa xác định được kết quả thao tác. Hãy thử lại đúng yêu cầu cũ hoặc tải lại để kiểm tra.",
   "contextualActionApplying": "Đang gửi thao tác…",
-  "contextualLoadLatestFailed": "Không thể tải giá trị mới nhất của công việc. Nút lưu vẫn bị khóa."
+  "contextualLoadLatestFailed": "Không thể tải giá trị mới nhất của công việc. Nút lưu vẫn bị khóa.",
+  "contextualFieldLabels": {
+    "title": "Tiêu đề",
+    "name": "Tên",
+    "description": "Mô tả",
+    "priority": "Mức ưu tiên",
+    "status": "Trạng thái",
+    "categoryId": "Danh mục",
+    "projectId": "Dự án",
+    "startDate": "Ngày bắt đầu",
+    "dueDate": "Hạn chót",
+    "color": "Màu sắc"
+  },
+  "contextualFieldValues": {
+    "pending": "Chờ thực hiện",
+    "in-progress": "Đang làm",
+    "completed": "Hoàn thành",
+    "given-up": "Đã bỏ qua",
+    "active": "Đang hoạt động",
+    "Low": "Thấp",
+    "Medium": "Trung bình",
+    "High": "Cao"
+  }
 }

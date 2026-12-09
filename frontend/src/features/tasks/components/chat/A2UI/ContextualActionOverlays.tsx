@@ -4,6 +4,35 @@ import type {
   ContextualActionBinding,
   ContextualActionSummary,
 } from "@/shared/types/A2UI/contextualUi";
+import { formatDateTime } from "@/shared/utils/dateTime";
+
+const ISO_TIMESTAMP_REGEX =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+function formatContextualValue(
+  value: string | null,
+  t: (key: string, opts?: Record<string, unknown>) => string,
+): string {
+  if (value === null) return t("workspaceNone");
+  if (ISO_TIMESTAMP_REGEX.test(value)) {
+    return formatDateTime(value, value);
+  }
+  return t(`contextualFieldValues.${value}`, { defaultValue: value });
+}
+
+function isSimpleTaskCompleteSummary(
+  summary: ContextualActionSummary,
+): boolean {
+  if (summary.operation !== "task.update" || !summary.fixedChanges) {
+    return false;
+  }
+  const entries = Object.entries(summary.fixedChanges);
+  return (
+    entries.length === 1 &&
+    entries[0][0] === "status" &&
+    entries[0][1] === "completed"
+  );
+}
 
 export function ContextualSummaryBar({
   summaries,
@@ -13,55 +42,57 @@ export function ContextualSummaryBar({
   hasProposedDraft?: boolean;
 }) {
   const { t } = useTranslation("agent");
-  if (summaries.length === 0 && !hasProposedDraft) return null;
+
+  const notes: Array<{ key: string; target?: string; text: string }> = [];
+  for (let idx = 0; idx < summaries.length; idx++) {
+    const summary = summaries[idx];
+    if (
+      summary.fixedChanges &&
+      Object.keys(summary.fixedChanges).length > 0 &&
+      !isSimpleTaskCompleteSummary(summary)
+    ) {
+      const fixedPairs = Object.entries(summary.fixedChanges)
+        .map(([k, v]) => {
+          const label = t(`contextualFieldLabels.${k}`, { defaultValue: k });
+          return `${label}: ${formatContextualValue(v, t)}`;
+        })
+        .join(" · ");
+      notes.push({
+        key: `fixed-${summary.operation}-${idx}`,
+        target: summary.targetLabel,
+        text: t("contextualFixedChangesNote", { changes: fixedPairs }),
+      });
+    }
+    if (summary.defaults && summary.defaults.length > 0) {
+      notes.push({
+        key: `defaults-${summary.operation}-${idx}`,
+        text: t("contextualDefaultsNote", {
+          defaults: summary.defaults.join(", "),
+        }),
+      });
+    }
+  }
+
+  if (notes.length === 0 && !hasProposedDraft) return null;
 
   return (
     <div
       data-contextual-summary="true"
-      className="flex flex-col gap-1.5 rounded-[10px] border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-subtle,var(--color-surface-muted,#f6f8fa))] px-3 py-2 text-[0.75rem] text-[var(--v2-muted,var(--color-text-muted,#57606a))]"
+      className="flex flex-col gap-1 rounded-[10px] border border-[color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_22%,var(--v2-border,var(--color-line,#d9dee5)))] bg-[color-mix(in_srgb,var(--v2-accent,var(--color-accent,#456b8c))_6%,var(--v2-surface-subtle,var(--color-surface-muted,#f6f8fa)))] px-3 py-2 text-[0.75rem] leading-relaxed text-[var(--v2-muted,var(--color-text-muted,#57606a))]"
     >
-      {summaries.map((summary, idx) => {
-        const fixedPairs = summary.fixedChanges
-          ? Object.entries(summary.fixedChanges)
-              .map(([k, v]) => `${k}: ${v === null ? "none" : v}`)
-              .join(", ")
-          : "";
-        const defaultsList = summary.defaults?.length
-          ? summary.defaults.join(", ")
-          : "";
-        const fieldsList = summary.fields?.length
-          ? summary.fields.join(", ")
-          : "";
-
-        return (
-          <div
-            key={`${summary.operation}-${summary.targetLabel ?? idx}-${idx}`}
-            className="flex flex-col gap-0.5"
-          >
-            <div className="flex flex-wrap items-center gap-1.5 font-medium text-[var(--v2-ink,var(--color-text,#1f2328))]">
-              <span className="rounded bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] px-1.5 py-0.5 font-mono text-[0.68rem] text-[var(--v2-muted,var(--color-text-muted,#57606a))]">
-                {summary.operation}
-              </span>
-              {summary.targetLabel && <span>{summary.targetLabel}</span>}
-              {fieldsList && (
-                <span className="font-normal text-[var(--v2-muted,var(--color-text-muted,#57606a))]">
-                  ({fieldsList})
-                </span>
-              )}
-            </div>
-            {fixedPairs && (
-              <span>
-                {t("contextualFixedChangesNote", { changes: fixedPairs })}
-              </span>
-            )}
-            {defaultsList && (
-              <span>
-                {t("contextualDefaultsNote", { defaults: defaultsList })}
-              </span>
-            )}
-          </div>
-        );
-      })}
+      {notes.map((note) => (
+        <div
+          key={note.key}
+          className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"
+        >
+          {note.target && (
+            <span className="font-medium text-[var(--v2-ink,var(--color-text,#1f2328))]">
+              {note.target}:
+            </span>
+          )}
+          <span>{note.text}</span>
+        </div>
+      ))}
       {hasProposedDraft && (
         <div className="flex items-center gap-1.5 font-medium text-[var(--v2-accent,var(--color-accent,#456b8c))]">
           <Info size={13} className="shrink-0" aria-hidden="true" />

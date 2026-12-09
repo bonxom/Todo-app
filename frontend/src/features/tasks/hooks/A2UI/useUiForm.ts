@@ -597,11 +597,53 @@ export function useUiForm({
 
   const mountedRef = useRef(true);
   const inFlightFormsRef = useRef<Set<string>>(new Set());
+  const prevServerDisabledRef = useRef(parsedMeta.serverExecutionDisabled);
   const sessionScopeRef = useRef({
     conversationId: location.conversationId,
     surfaceId: location.surfaceId,
     sessionRevision,
   });
+
+  useEffect(() => {
+    const wasDisabled = prevServerDisabledRef.current;
+    prevServerDisabledRef.current = parsedMeta.serverExecutionDisabled;
+    if (!isContextual || !wasDisabled || parsedMeta.serverExecutionDisabled) {
+      return;
+    }
+    setState((prev) => {
+      const nextActionStates = { ...prev.actionStates };
+      let changed = false;
+      for (const b of bindingsRef.current) {
+        if (!isContextualBinding(b)) continue;
+        const formSession = prev.forms[b.formKey];
+        const prevAct = prev.actionStates[b.key];
+        if (
+          !formSession ||
+          prevAct?.status === "pending" ||
+          prevAct?.status === "succeeded"
+        ) {
+          continue;
+        }
+        const computed = computeContextualActionState(
+          b,
+          formSession,
+          fieldMetaRef.current,
+          Boolean(disabled),
+        );
+        if (
+          prevAct?.status !== computed.status ||
+          prevAct?.disabled !== computed.disabled
+        ) {
+          nextActionStates[b.key] = computed;
+          changed = true;
+        }
+      }
+      if (!changed) return prev;
+      const next = { ...prev, actionStates: nextActionStates };
+      stateRef.current = next;
+      return next;
+    });
+  }, [isContextual, parsedMeta.serverExecutionDisabled, disabled]);
 
   useEffect(() => {
     mountedRef.current = true;
