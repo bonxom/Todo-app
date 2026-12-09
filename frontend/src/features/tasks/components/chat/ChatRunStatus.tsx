@@ -284,7 +284,7 @@ export const ChatRunStatus: React.FC<ChatRunStatusProps> = ({
                   type="button"
                   disabled={isRetryingTurn}
                   onClick={() => void handleRetryTurn()}
-                  className="ui-focus-ring inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] px-3.5 py-1.5 text-xs font-semibold text-[var(--v2-ink,var(--color-text,#1f2328))] shadow-xs transition-colors hover:bg-[var(--v2-surface-subtle,var(--color-surface-hover,#f3f4f6))] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="ui-focus-ring inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] px-3.5 py-1.5 text-xs font-semibold !text-[var(--v2-ink,var(--color-text,#1f2328))] shadow-xs transition-colors hover:bg-[var(--v2-surface-subtle,var(--color-surface-hover,#f3f4f6))] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isRetryingTurn ? (
                     <Loader2
@@ -303,7 +303,7 @@ export const ChatRunStatus: React.FC<ChatRunStatusProps> = ({
                 <button
                   type="button"
                   onClick={() => void onRetryReply()}
-                  className="ui-focus-ring inline-flex min-h-[44px] cursor-pointer items-center rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] px-3.5 py-1.5 text-xs font-medium text-[var(--v2-ink,var(--color-text,#1f2328))] hover:bg-[var(--v2-surface-subtle,var(--color-surface-hover,#f3f4f6))]"
+                  className="ui-focus-ring inline-flex min-h-[44px] cursor-pointer items-center rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] px-3.5 py-1.5 text-xs font-medium !text-[var(--v2-ink,var(--color-text,#1f2328))] hover:bg-[var(--v2-surface-subtle,var(--color-surface-hover,#f3f4f6))]"
                 >
                   {t("replyLoadRetry")}
                 </button>
@@ -312,7 +312,7 @@ export const ChatRunStatus: React.FC<ChatRunStatusProps> = ({
                 <button
                   type="button"
                   onClick={onReload}
-                  className="ui-focus-ring inline-flex min-h-[44px] cursor-pointer items-center rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] px-3.5 py-1.5 text-xs font-medium text-[var(--v2-ink,var(--color-text,#1f2328))] hover:bg-[var(--v2-surface-subtle,var(--color-surface-hover,#f3f4f6))]"
+                  className="ui-focus-ring inline-flex min-h-[44px] cursor-pointer items-center rounded-full border border-[var(--v2-border,var(--color-line,#d9dee5))] bg-[var(--v2-surface-solid,var(--color-surface,#ffffff))] px-3.5 py-1.5 text-xs font-medium !text-[var(--v2-ink,var(--color-text,#1f2328))] hover:bg-[var(--v2-surface-subtle,var(--color-surface-hover,#f3f4f6))]"
                 >
                   {t("reloadConversation")}
                 </button>

@@ -685,7 +685,7 @@ export function useConversationChat(options?: ConversationChatOptions) {
         setSending(false);
       }
     },
-    [sending, runStream.isStreaming],
+    [busy, setSending, sending, runStream.isStreaming],
   );
 
   const locked =

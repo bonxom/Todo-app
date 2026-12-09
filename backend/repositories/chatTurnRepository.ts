@@ -340,11 +340,21 @@ export const chatTurnRepository = {
         conversationId,
         sequence: { $gt: target.sequence },
       }).session(session);
+      const readonlySkillLoaderTools = new Set([
+        "load_skill",
+        "read_skill_document",
+        "list_skills",
+        "read_skill",
+      ]);
       const hasToolCalls = (target.messages ?? []).some(
         (msg) =>
           msg.role === "assistant" &&
           Array.isArray(msg.tool_calls) &&
-          msg.tool_calls.length > 0,
+          msg.tool_calls.some(
+            (call) =>
+              call.type !== "function" ||
+              !readonlySkillLoaderTools.has(call.function.name),
+          ),
       );
       const isCleanRetryable =
         !newerExists &&

@@ -62,6 +62,13 @@ export function terminalReasonFromError(err: unknown): string {
   return "unknown_error";
 }
 
+const READONLY_SKILL_LOADER_TOOLS = new Set([
+  "load_skill",
+  "read_skill_document",
+  "list_skills",
+  "read_skill",
+]);
+
 function hasTurnToolCalls(
   turn: Pick<ChatTurn, "messages" | "toolProgress" | "activities">,
 ): boolean {
@@ -75,7 +82,11 @@ function hasTurnToolCalls(
     (msg) =>
       msg.role === "assistant" &&
       Array.isArray(msg.tool_calls) &&
-      msg.tool_calls.length > 0,
+      msg.tool_calls.some(
+        (call) =>
+          call.type !== "function" ||
+          !READONLY_SKILL_LOADER_TOOLS.has(call.function.name),
+      ),
   );
 }
 

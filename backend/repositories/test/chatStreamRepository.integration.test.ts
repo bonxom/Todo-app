@@ -511,6 +511,41 @@ describe.skipIf(!hasChatTestMongo())(
         "alo",
         "auto",
       );
+      // Simulate real agentService skill bootstrap checkpoint before round-0 provider error
+      await chatTurnRepository.checkpoint(
+        initial.turn._id,
+        [
+          { role: "user", content: "alo" },
+          {
+            role: "assistant",
+            content: null,
+            tool_calls: [
+              {
+                id: "call_seed_1",
+                type: "function",
+                function: {
+                  name: "load_skill",
+                  arguments: '{"skillId":"conversation"}',
+                },
+              },
+            ],
+          },
+          { role: "tool", tool_call_id: "call_seed_1", content: "{}" },
+          {
+            role: "assistant",
+            content: null,
+            tool_calls: [
+              {
+                id: "call_seed_2",
+                type: "function",
+                function: { name: "list_skills", arguments: "{}" },
+              },
+            ],
+          },
+          { role: "tool", tool_call_id: "call_seed_2", content: "[]" },
+        ],
+        initial.turn.executionToken,
+      );
       await chatStreamRepository.finish(
         initial.turn._id,
         initial.turn.executionToken,

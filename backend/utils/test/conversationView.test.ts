@@ -139,14 +139,43 @@ describe("turnMessages", () => {
     expect(timedOutBot?.terminalReason).toBe("deadline_exceeded");
   });
 
-  it("returns empty text instead of hardcoded Vietnamese INTERRUPTED_REPLY on zero-tool failed turns", () => {
+  it("returns empty text instead of hardcoded Vietnamese INTERRUPTED_REPLY on zero-tool failed turns (including seeded skill bootstrap calls)", () => {
     const msgs = turnMessages(
       makeTurn({
         status: "failed",
         terminalReason: "provider_error",
         response: "",
         partialResponse: "",
-        messages: [{ role: "user", content: "alo" }],
+        messages: [
+          { role: "user", content: "ê cu" },
+          {
+            role: "assistant",
+            content: null,
+            tool_calls: [
+              {
+                id: "call_seed_1",
+                type: "function",
+                function: {
+                  name: "load_skill",
+                  arguments: '{"skillId":"conversation"}',
+                },
+              },
+            ],
+          },
+          { role: "tool", tool_call_id: "call_seed_1", content: "{}" },
+          {
+            role: "assistant",
+            content: null,
+            tool_calls: [
+              {
+                id: "call_seed_2",
+                type: "function",
+                function: { name: "list_skills", arguments: "{}" },
+              },
+            ],
+          },
+          { role: "tool", tool_call_id: "call_seed_2", content: "[]" },
+        ],
         toolProgress: [],
         activities: [],
       }),
