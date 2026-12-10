@@ -81,6 +81,7 @@ describe("request-bound skill gate", () => {
           "read_skill_document",
           "grill_user",
           "propose_tasks",
+          "emit_reply_block",
         ]);
         return load();
       })

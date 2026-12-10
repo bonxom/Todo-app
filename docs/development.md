@@ -57,7 +57,7 @@ Use a disposable local MongoDB replica set. For Docker test containers, set `--u
 From `backend/`, start the existing isolated browser harness:
 
 ```bash
-CHAT_TEST_MONGO_URI=mongodb://127.0.0.1:27034/ CHAT_SUGGESTED_REPLIES_ENABLED=true CHAT_BLOCK_MESSAGES_ENABLED=true pnpm exec tsx test/helpers/agentTaskCreationBrowserHarness.ts
+CHAT_TEST_MONGO_URI=mongodb://127.0.0.1:27034/ pnpm exec tsx test/helpers/agentTaskCreationBrowserHarness.ts
 ```
 
 From `frontend/`, run only A2 against that harness:
@@ -82,14 +82,18 @@ The whole E2E collection includes suites with separate live fixtures; an A2 harn
 
 ## Environment variables
 
-| Scope           | Variables and behavior                                                                                                                                                                                                                                                                                                                               |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backend startup | `MONGO_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ACCESS_EXPIRES_IN` (for example, `15m`), `JWT_REFRESH_EXPIRES_IN` (for example, `7d`), and `SALT_ROUNDS` (positive integer).                                                                                                                                                                   |
-| Backend options | `MONGO_NAME` selects the database. `ALLOWED_ORIGINS` accepts a comma-separated list that replaces the default REST CORS allowlist when supplied. `HOST` and `PORT` configure the standalone listener. `VERCEL` disables that listener when set. `CHAT_SUGGESTED_REPLIES_ENABLED` (default `false`) enables optional Suggested Replies when `"true"`. |
-| AI provider     | Set `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL_NAME` for endpoints that invoke the AI provider.                                                                                                                                                                                                                                                      |
-| Frontend        | `VITE_SERVER_URL` sets the base URL. Leave it unset in Docker to use same-origin `/api/` requests. `VITE_API_DEBUG=true` enables verbose Axios logging.                                                                                                                                                                                              |
+| Scope           | Variables and behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend startup | `MONGO_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ACCESS_EXPIRES_IN` (for example, `15m`), `JWT_REFRESH_EXPIRES_IN` (for example, `7d`), and `SALT_ROUNDS` (positive integer).                                                                                                                                                                                                                                                                                                          |
+| Backend options | `MONGO_NAME` selects the database. `ALLOWED_ORIGINS` accepts a comma-separated list that replaces the default REST CORS allowlist when supplied. `HOST` and `PORT` configure the standalone listener. `VERCEL` disables that listener when set. Chat UI capabilities are enabled when their feature flags are unset; explicit `false` disables a capability. Web search enables automatically when `BRAVE_SEARCH_API_KEY` is supplied, with an optional `WEB_SEARCH_ENABLED=false` opt-out. |
+| AI provider     | Set `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL_NAME` for endpoints that invoke the AI provider.                                                                                                                                                                                                                                                                                                                                                                                             |
+| Frontend        | `VITE_SERVER_URL` sets the base URL. Leave it unset in Docker to use same-origin `/api/` requests. `VITE_API_DEBUG=true` enables verbose Axios logging.                                                                                                                                                                                                                                                                                                                                     |
 
 For feature-specific environment variables, follow the linked operational guide in the [documentation index](README.md). Use test credentials for local verification and keep real `.env` files out of Git.
+
+### Web search
+
+Set `BRAVE_SEARCH_API_KEY` to make `orbit_web_search` available automatically. No `WEB_SEARCH_ENABLED=true` entry is needed. With no key and no override, the app starts with web search unavailable. `WEB_SEARCH_ENABLED=false` disables search even when a key is present; explicit `true` requires a nonempty key. The tool allows 20 network calls per turn and up to 5 results per query. Identical normalized queries use the per-turn cache without consuming another network call; the existing agent time budget still applies.
 
 ## Docker Compose
 

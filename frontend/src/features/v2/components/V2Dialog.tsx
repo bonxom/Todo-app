@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 
 export type V2DialogProps = PropsWithChildren<{
   open: boolean;
+  active?: boolean;
   title: string;
   onClose: () => void;
   className?: string;
@@ -11,6 +12,7 @@ export type V2DialogProps = PropsWithChildren<{
 
 export default function V2Dialog({
   open,
+  active = true,
   title,
   onClose,
   className = "",
@@ -18,6 +20,10 @@ export default function V2Dialog({
 }: V2DialogProps) {
   const { t } = useTranslation("v2");
   const titleId = useId();
+  const activeRef = useRef(active);
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
   const closeRef = useRef(onClose);
   useEffect(() => {
     closeRef.current = onClose;
@@ -37,7 +43,11 @@ export default function V2Dialog({
     let current = dialogRef.current?.parentElement;
     while (current && current !== document.body) {
       for (const sibling of Array.from(current.parentElement?.children ?? [])) {
-        if (sibling !== current && sibling instanceof HTMLElement) {
+        if (
+          sibling !== current &&
+          sibling instanceof HTMLElement &&
+          !sibling.inert
+        ) {
           inerted.push({ element: sibling, previous: sibling.inert });
           sibling.inert = true;
         }
@@ -56,6 +66,7 @@ export default function V2Dialog({
     }, 0);
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!activeRef.current) return;
       if (e.key === "Escape") {
         e.stopPropagation();
         closeRef.current();
@@ -98,6 +109,8 @@ export default function V2Dialog({
 
   return (
     <div
+      inert={!active}
+      aria-hidden={!active || undefined}
       className="v2-dialog-backdrop fixed inset-[0] [background:rgb(14_34_39_/_38%)] [backdrop-filter:blur(8px)]
         [-webkit-backdrop-filter:blur(8px)] z-2000 flex items-center justify-center p-[20px]
         [@media(max-width:767px)]:items-end [@media(max-width:767px)]:p-0

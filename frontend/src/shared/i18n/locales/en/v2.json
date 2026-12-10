@@ -1,4 +1,7 @@
 {
+  "addMore": "Add more",
+  "createCategory": "Create category",
+  "createProject": "Create project",
   "dashboard": "Dashboard",
   "signOut": "Sign out",
   "signOutConfirm": "Are you sure you want to sign out?",
@@ -52,6 +55,7 @@
   "title": "Title",
   "description": "Description",
   "startDate": "Start date",
+  "datePicker": "Choose {{field}}",
   "defaultCategory": "Uncategorized",
   "currentCategory": "Current category",
   "currentProject": "Current project",

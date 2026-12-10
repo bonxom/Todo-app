@@ -983,7 +983,7 @@ describe("agentUiRuntime", () => {
         formResult.interactiveSurface.catalogId,
     ).toBe("urn:orbit:a2ui:interactive:v2");
 
-    // Blocked during task_proposal intent
+    // Proposal turns exclude editable form schemas even with block messages enabled.
     completionCreate.mockReset();
     completionCreate
       .mockResolvedValueOnce(
@@ -1002,7 +1002,7 @@ describe("agentUiRuntime", () => {
       .mockImplementationOnce(async (payload) => {
         expect(toolResults(payload.messages).at(-1)).toMatchObject({
           isError: true,
-          code: "TOOL_NOT_ALLOWED",
+          code: "INVALID_TOOL_ARGUMENTS",
           executed: false,
         });
         return response(

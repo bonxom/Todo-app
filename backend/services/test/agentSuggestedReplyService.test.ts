@@ -71,9 +71,9 @@ describe("suggested reply config, validation, tool, and publication policy", () 
     },
   );
 
-  it("defaults CHAT_SUGGESTED_REPLIES_ENABLED to false", () => {
-    delete process.env.CHAT_SUGGESTED_REPLIES_ENABLED;
-    expect(isSuggestedRepliesEnabled()).toBe(false);
+  it("defaults CHAT_SUGGESTED_REPLIES_ENABLED to true with explicit opt-out", () => {
+    vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", undefined);
+    expect(isSuggestedRepliesEnabled()).toBe(true);
     vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "false");
     expect(isSuggestedRepliesEnabled()).toBe(false);
     vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "1");

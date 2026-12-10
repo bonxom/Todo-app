@@ -1,4 +1,5 @@
 {
+  "nameRequired": "Vui lòng nhập tên.",
   "calendarResizeStart": "Chỉnh giờ bắt đầu của {{title}}",
   "calendarResizeEnd": "Chỉnh giờ kết thúc của {{title}}",
   "calendarResizeSaving": "Đang lưu thời gian…",

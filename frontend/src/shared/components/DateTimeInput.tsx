@@ -1,5 +1,11 @@
-import { useState, type ChangeEvent, type InputHTMLAttributes } from "react";
+import {
+  useRef,
+  useState,
+  type ChangeEvent,
+  type InputHTMLAttributes,
+} from "react";
 import { useTranslation } from "react-i18next";
+import { CalendarDays } from "lucide-react";
 
 const pad = (v: number): string => String(v).padStart(2, "0");
 
@@ -84,6 +90,8 @@ export interface DateTimeInputProps extends Omit<
   onChange?: (value: string) => void;
   validationMode?: "legacy" | "strict";
   onValidityChange?: (valid: boolean) => void;
+  dateOrder?: "locale" | "day-first";
+  pickerLabel?: string;
 }
 
 /**
@@ -94,6 +102,8 @@ export interface DateTimeInputProps extends Omit<
  * - onChange: called with datetime-local string when valid input is provided
  * - validationMode: "legacy" (default) or "strict" (round-trip calendar/DST check & retain invalid text on blur)
  * - onValidityChange: notified when strict validity changes
+ * - dateOrder: optionally fixes day-first formatting regardless of the UI language
+ * - pickerLabel: accessible label that enables the native calendar button
  * - All other input props are forwarded to the underlying <input>.
  */
 const DateTimeInput = ({
@@ -102,10 +112,13 @@ const DateTimeInput = ({
   className = "",
   validationMode = "legacy",
   onValidityChange,
+  dateOrder = "locale",
+  pickerLabel,
   ...rest
 }: DateTimeInputProps) => {
   const { i18n } = useTranslation("common");
-  const language = i18n.resolvedLanguage;
+  const language = dateOrder === "day-first" ? "vi" : i18n.resolvedLanguage;
+  const pickerRef = useRef<HTMLInputElement>(null);
   const isStrict = validationMode === "strict";
   const [editingLanguage, setEditingLanguage] = useState(language);
   const [draftText, setDraftText] = useState("");
@@ -167,7 +180,7 @@ const DateTimeInput = ({
     setIsEditing(false);
   };
 
-  return (
+  const textInput = (
     <input
       type="text"
       inputMode="numeric"
@@ -175,14 +188,50 @@ const DateTimeInput = ({
       onFocus={handleFocus}
       onChange={handleChange}
       onBlur={handleBlur}
+      aria-invalid={hasError || undefined}
       placeholder={
-        (isEditing ? editingLanguage : language) === "vi"
-          ? "dd/mm/YYYY HH:mm"
-          : "mm/dd/YYYY HH:mm"
+        dateOrder === "day-first"
+          ? "dd/mm/yyyy HH:mm"
+          : (isEditing ? editingLanguage : language) === "vi"
+            ? "dd/mm/YYYY HH:mm"
+            : "mm/dd/YYYY HH:mm"
       }
-      className={`${className}${hasError ? " ring-2 ring-[var(--color-danger)] ring-offset-1" : ""}`}
+      className={`${className}${pickerLabel ? " w-full min-w-0 pr-[44px]" : ""}${hasError ? " ring-2 ring-[var(--color-danger)] ring-offset-1" : ""}`}
       {...rest}
     />
+  );
+
+  if (!pickerLabel) return textInput;
+
+  return (
+    <div className="relative min-w-0">
+      {textInput}
+      <input
+        ref={pickerRef}
+        type="datetime-local"
+        className="invisible absolute bottom-0 left-0 h-0 w-0"
+        tabIndex={-1}
+        aria-hidden="true"
+        disabled={rest.disabled || rest.readOnly}
+        value={value}
+        onChange={(event) => {
+          setDraftText("");
+          setHasError(false);
+          setIsEditing(false);
+          onValidityChange?.(true);
+          onChange?.(event.target.value);
+        }}
+      />
+      <button
+        type="button"
+        aria-label={pickerLabel}
+        disabled={rest.disabled || rest.readOnly}
+        className="absolute right-0 top-0 flex h-full min-h-[44px] w-[44px] items-center justify-center rounded-[12px] text-inherit hover:text-[var(--v2-accent)] focus-visible:outline-2 focus-visible:outline-[var(--v2-accent)] disabled:opacity-50"
+        onClick={() => pickerRef.current?.showPicker()}
+      >
+        <CalendarDays size={18} aria-hidden="true" />
+      </button>
+    </div>
   );
 };
 

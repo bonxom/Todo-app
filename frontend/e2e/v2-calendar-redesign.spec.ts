@@ -384,10 +384,10 @@ test.describe("V2 Calendar Redesign", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog.getByLabel("Start date", { exact: true })).toHaveValue(
-      "2026-11-26T13:00",
+      "26/11/2026 13:00",
     );
     await expect(dialog.getByLabel("Due date", { exact: true })).toHaveValue(
-      "2026-11-26T14:00",
+      "26/11/2026 14:00",
     );
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
