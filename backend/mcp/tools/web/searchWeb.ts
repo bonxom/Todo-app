@@ -11,6 +11,8 @@ import {
 } from "../../models/WebSearch.js";
 import type { AgentBudget } from "../../../utils/agentBudget.js";
 
+const MAX_NETWORK_CALLS_PER_TURN = 20;
+
 const annotations = {
   readOnlyHint: true,
   destructiveHint: false,
@@ -73,7 +75,7 @@ export function registerWebSearchTool(
         };
       }
 
-      if (networkCallsConsumed >= 2) {
+      if (networkCallsConsumed >= MAX_NETWORK_CALLS_PER_TURN) {
         return {
           isError: true,
           content: [
@@ -82,8 +84,7 @@ export function registerWebSearchTool(
               text: JSON.stringify({
                 error: {
                   code: "WEB_SEARCH_LIMIT_REACHED",
-                  message:
-                    "Web search limit reached (maximum 2 network calls per turn)",
+                  message: `Web search limit reached (maximum ${MAX_NETWORK_CALLS_PER_TURN} network calls per turn)`,
                   retryable: false,
                 },
               }),

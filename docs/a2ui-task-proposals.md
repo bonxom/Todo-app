@@ -12,11 +12,23 @@ The A2UI Task Proposal feature enables AI assistants to propose structured task 
 
 ### Backend Environment Variables
 
-The feature is gated behind the environment variable:
+Chat UI is enabled by default. No `=true` environment entries are required. Existing explicit `false` values still disable their feature; remove those entries to use the defaults. The optional overrides are:
 
-```env
-A2UI_TASK_PROPOSALS_ENABLED=true
-```
+| Override                          | Default | Effective dependencies            |
+| --------------------------------- | ------- | --------------------------------- |
+| `A2UI_TASK_PROPOSALS_ENABLED`     | `true`  | None                              |
+| `A2UI_COMPOSITION_ENABLED`        | `true`  | None                              |
+| `A2UI_INTERACTIVE_ENABLED`        | `true`  | Composition                       |
+| `A2UI_FORMS_ENABLED`              | `true`  | Composition + interactive         |
+| `A2UI_CONTEXTUAL_ACTIONS_ENABLED` | `true`  | Composition + interactive + forms |
+| `CHAT_BLOCK_MESSAGES_ENABLED`     | `true`  | None                              |
+| `A2UI_PROGRESSIVE_ENABLED`        | `true`  | Block messages                    |
+| `A2UI_SURFACE_UPDATES_ENABLED`    | `true`  | Progressive delivery              |
+| `CHAT_SUGGESTED_REPLIES_ENABLED`  | `true`  | None                              |
+
+Set only the feature you want to disable to `false` and restart the backend. Dependency checks, ownership checks, explicit user actions, and receipt recovery remain in force. These defaults supersede the default-off rollout settings in historical milestone specs/reviews; the gates remain available for rollback.
+
+For task proposals specifically:
 
 - **Default value**: enabled when unset. Set `false` explicitly to disable.
 - **When disabled (`false`)**:
@@ -109,15 +121,15 @@ The shared fixture lives inside the frontend package so its tests can be type-ch
 ## Multi-Block Replies, v2 Forms & Progressive Rendering (Milestones 2–4)
 
 - **Environment Flags & Defaults**:
-  - `CHAT_BLOCK_MESSAGES_ENABLED` (default `false`): enables versioned `blocks` assistant replies, `emit_reply_block`, and multi-surface persistence/hydration across snapshots and history (`playwright.blocks.config.ts`).
-  - `A2UI_FORMS_ENABLED` (default `false`, requires `A2UI_COMPOSITION_ENABLED=true` and `A2UI_INTERACTIVE_ENABLED=true`): enables `urn:orbit:a2ui:interactive:v2` accessible controls (`Input`, `Select`, `Slider`) with complete purpose field maps (`task.edit`: `title`, `priority`; `tasks.preview`: `search`, `status`, `limit`), `{ requestId, actionId, values, baseUpdatedAt }` submission mapped server-side to `expectedUpdatedAt` (`409 TASK_VERSION_CONFLICT`), discriminated `kind: "task.update" | "tasks.preview"` responses, and read-only `tasks.preview` queries. Manual live verification uses `ORBIT_MCP_TEST_MONGO_URI=mongodb://127.0.0.1:27034/ A2UI_FORMS_ENABLED=true CHAT_BLOCK_MESSAGES_ENABLED=true pnpm exec tsx scripts/seed-interactive-action-test.ts serve` paired with `ORBIT_LIVE_FRONTEND_PORT=5011 pnpm exec playwright test --config playwright.forms.config.ts`.
-  - `A2UI_PROGRESSIVE_ENABLED` (default `false`, requires `CHAT_BLOCK_MESSAGES_ENABLED=true`): enables Stage P-A single-sequence durable SSE commits, `<= 16 KiB` SHA-256 verified `reply.part` / `reply.block.committed` block transfers, and pre-completion block visibility (`reply-provider-fixture.ts`).
-  - `A2UI_SURFACE_UPDATES_ENABLED` (default `false`, requires `A2UI_PROGRESSIVE_ENABLED=true`): enables Stage P-B `update_reply_surface` / `surface.updated` presentation updates over a persistent `A2uiHost` `MessageProcessor` with shadow validation, baseline retention on invalid patches, apply-error quarantine, and dirty form value/focus preservation (`playwright.progressive.config.ts`).
+  - `CHAT_BLOCK_MESSAGES_ENABLED` (default `true`): enables versioned `blocks` assistant replies, `emit_reply_block`, and multi-surface persistence/hydration across snapshots and history (`playwright.blocks.config.ts`).
+  - `A2UI_FORMS_ENABLED` (default `true`, requires `A2UI_COMPOSITION_ENABLED=true` and `A2UI_INTERACTIVE_ENABLED=true`): enables `urn:orbit:a2ui:interactive:v2` accessible controls (`Input`, `Select`, `Slider`) with complete purpose field maps (`task.edit`: `title`, `priority`; `tasks.preview`: `search`, `status`, `limit`), `{ requestId, actionId, values, baseUpdatedAt }` submission mapped server-side to `expectedUpdatedAt` (`409 TASK_VERSION_CONFLICT`), discriminated `kind: "task.update" | "tasks.preview"` responses, and read-only `tasks.preview` queries. Manual live verification uses `ORBIT_MCP_TEST_MONGO_URI=mongodb://127.0.0.1:27034/ A2UI_FORMS_ENABLED=true CHAT_BLOCK_MESSAGES_ENABLED=true pnpm exec tsx scripts/seed-interactive-action-test.ts serve` paired with `ORBIT_LIVE_FRONTEND_PORT=5011 pnpm exec playwright test --config playwright.forms.config.ts`.
+  - `A2UI_PROGRESSIVE_ENABLED` (default `true`, requires `CHAT_BLOCK_MESSAGES_ENABLED=true`): enables Stage P-A single-sequence durable SSE commits, `<= 16 KiB` SHA-256 verified `reply.part` / `reply.block.committed` block transfers, and pre-completion block visibility (`reply-provider-fixture.ts`).
+  - `A2UI_SURFACE_UPDATES_ENABLED` (default `true`, requires `A2UI_PROGRESSIVE_ENABLED=true`): enables Stage P-B `update_reply_surface` / `surface.updated` presentation updates over a persistent `A2uiHost` `MessageProcessor` with shadow validation, baseline retention on invalid patches, apply-error quarantine, and dirty form value/focus preservation (`playwright.progressive.config.ts`).
 
 ## Contextual Editable Forms & Workspace Actions (`urn:orbit:a2ui:interactive:v3`, A6)
 
 - **Specification & Plan**: [`2026-12-07-general-agent-a6-contextual-actions-design.md`](superpowers/specs/2026-12-07-general-agent-a6-contextual-actions-design.md), [`2026-12-08-general-agent-a6-implementation.md`](superpowers/plans/2026-12-08-general-agent-a6-implementation.md).
-- **Temporary Rollout Switch**: `A2UI_CONTEXTUAL_ACTIONS_ENABLED` (default `false`; requires `A2UI_COMPOSITION_ENABLED=true`, `A2UI_INTERACTIVE_ENABLED=true`, and `A2UI_FORMS_ENABLED=true`). Advertised as `capabilities.contextualActions`.
+- **Optional Opt-Out**: `A2UI_CONTEXTUAL_ACTIONS_ENABLED` (default `true`; requires `A2UI_COMPOSITION_ENABLED=true`, `A2UI_INTERACTIVE_ENABLED=true`, and `A2UI_FORMS_ENABLED=true`). Advertised as `capabilities.contextualActions`.
 - **Disabled / Rollback Behavior**: When `A2UI_CONTEXTUAL_ACTIONS_ENABLED=false`, v3 tool schemas and discovery are hidden, untouched `ready` v3 surfaces fall back to text, surfaces with persisted `committed`/`uncertain`/`applying`/`rejected` resolutions render read-only with disabled buttons, and `POST .../actions` rejects v3 execution/retries with `409 UI_ACTION_0002` while preserving unresolved claims without releasing them. Deploy v3-aware readers before enabling authoring and keep a v3-aware rollback build.
 - **Bounded Controls & Finite Operations**: Supports focused `Input`, `Textarea`, `Select`, `RadioGroup`, `DateTimeInput`, and `ColorInput` controls across six purposes (`task|project|category` × `create|edit`) and nine finite operations (`task|project|category` × `create|update|delete`). Model-authored controls carry only `{ id, component, label, formKey, fieldKey }`; the server owns baselines, option lists (bounded to 1,000), rules, and validation.
 - **Authoritative Baseline vs Unsaved AI Proposals**: `formState.<formKey>.baseline` + `baseUpdatedAt` are stored separately from AI `proposed` (`initialValues`). Newly authored sessions overlay `proposed` onto `values` as an unsaved dirty draft; Discard restores baseline with zero writes; historical reloads without retained sessions reconcile server resolutions first and never auto-reapply old AI proposals.
@@ -125,7 +137,7 @@ The shared fixture lives inside the frontend package so its tests can be type-ch
   - Create forms, fixed updates, and fixed deletes are one-shot per bound action using atomic claim/attempt documents (`ctx-claim:*`, `ctx-attempt:*`) in the existing `WorkspaceAction` collection and execute through `workspaceCommandService` + `McpWriteReceipt`.
   - Task updates check `baseUpdatedAt` -> `expectedUpdatedAt`. On `409 TASK_VERSION_CONFLICT`, `Keep editing`, field edits, and background refetches leave Save disabled until explicit **Load latest** + user choice (**Keep my edits on latest** or **Discard edits and use latest**).
   - Project and category updates retain existing last-write-wins semantics and delete hooks (project delete unassigns tasks; category delete moves tasks to Uncategorized) without introducing version fields or CRUD refactoring.
-- **Temporary Flag Retirement Checklist (Spec Section 11)**: Retire `A2UI_CONTEXTUAL_ACTIONS_ENABLED` in a scoped follow-up only after (1) all A6 launch acceptance criteria and off-path/rollback checks pass on final hashes, (2) one observed production release cycle completes with recorded observation window dates and deployment versions and zero unresolved auth/duplicate-write/reconciliation/recovery defects, (3) all deployments run v3-aware readers with a tested v3-aware rollback build, and (4) the follow-up removes v3-specific gate branches together while preserving parent gates, legacy readers, and receipt recovery.
+- **Historical Rollout Checklist (Spec Section 11)**: The original rollout required the checks below before removing the gate. Since 2026-12-10 the feature is enabled by default with the gate retained as an explicit opt-out. Retire `A2UI_CONTEXTUAL_ACTIONS_ENABLED` in a scoped follow-up only after (1) all A6 launch acceptance criteria and off-path/rollback checks pass on final hashes, (2) one observed production release cycle completes with recorded observation window dates and deployment versions and zero unresolved auth/duplicate-write/reconciliation/recovery defects, (3) all deployments run v3-aware readers with a tested v3-aware rollback build, and (4) the follow-up removes v3-specific gate branches together while preserving parent gates, legacy readers, and receipt recovery.
 
 ## Workspace previews and removed search form
 

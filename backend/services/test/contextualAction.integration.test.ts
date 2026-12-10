@@ -85,15 +85,17 @@ describe("isUiContextualActionsEnabled flag gate", () => {
     vi.unstubAllEnvs();
   });
 
-  it("defaults off and requires all three parent gates plus A2UI_CONTEXTUAL_ACTIONS_ENABLED=true", () => {
+  it("defaults on and honors explicit contextual and parent opt-outs", () => {
     vi.stubEnv("A2UI_COMPOSITION_ENABLED", undefined);
     vi.stubEnv("A2UI_INTERACTIVE_ENABLED", undefined);
     vi.stubEnv("A2UI_FORMS_ENABLED", undefined);
     vi.stubEnv("A2UI_CONTEXTUAL_ACTIONS_ENABLED", undefined);
-    expect(isUiContextualActionsEnabled()).toBe(false);
+    expect(isUiContextualActionsEnabled()).toBe(true);
 
-    vi.stubEnv("A2UI_CONTEXTUAL_ACTIONS_ENABLED", "true");
+    vi.stubEnv("A2UI_CONTEXTUAL_ACTIONS_ENABLED", "false");
     expect(isUiContextualActionsEnabled()).toBe(false);
+    vi.stubEnv("A2UI_CONTEXTUAL_ACTIONS_ENABLED", "true");
+    expect(isUiContextualActionsEnabled()).toBe(true);
 
     vi.stubEnv("A2UI_COMPOSITION_ENABLED", "true");
     vi.stubEnv("A2UI_INTERACTIVE_ENABLED", "true");

@@ -106,14 +106,14 @@ describe("agentService streaming integration", () => {
       {
         type: "assistant.delta",
         payload: {
-          messageId: "turn-stream-1:bot",
+          messageId: "turn-stream-1:m0",
           text: "Xin ",
         },
       },
       {
         type: "assistant.delta",
         payload: {
-          messageId: "turn-stream-1:bot",
+          messageId: "turn-stream-1:m0",
           text: "chào bạn!",
         },
       },

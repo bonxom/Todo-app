@@ -4,8 +4,11 @@ export interface WebSearchConfig {
 }
 
 export function readWebSearchConfig(): WebSearchConfig {
-  const enabled = process.env.WEB_SEARCH_ENABLED === "true";
   const apiKey = process.env.BRAVE_SEARCH_API_KEY?.trim() || undefined;
+  const enabled =
+    process.env.WEB_SEARCH_ENABLED === undefined
+      ? Boolean(apiKey)
+      : process.env.WEB_SEARCH_ENABLED === "true";
 
   if (enabled && !apiKey) {
     throw new Error(

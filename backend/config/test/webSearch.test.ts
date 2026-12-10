@@ -22,6 +22,21 @@ describe("Web Search Configuration", () => {
     expect(config.apiKey).toBeUndefined();
   });
 
+  it("automatically enables search when only the provider key is configured", () => {
+    vi.stubEnv("WEB_SEARCH_ENABLED", undefined);
+    vi.stubEnv("BRAVE_SEARCH_API_KEY", "  test-brave-key  ");
+    expect(readWebSearchConfig()).toEqual({
+      enabled: true,
+      apiKey: "test-brave-key",
+    });
+  });
+
+  it("keeps an explicit opt-out even when the provider key is configured", () => {
+    vi.stubEnv("WEB_SEARCH_ENABLED", "false");
+    vi.stubEnv("BRAVE_SEARCH_API_KEY", "test-brave-key");
+    expect(readWebSearchConfig().enabled).toBe(false);
+  });
+
   it("is disabled when WEB_SEARCH_ENABLED is false", () => {
     process.env.WEB_SEARCH_ENABLED = "false";
     delete process.env.BRAVE_SEARCH_API_KEY;

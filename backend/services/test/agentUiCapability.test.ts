@@ -38,13 +38,13 @@ describe("agentUiCapability", () => {
     vi.unstubAllEnvs();
   });
 
-  it("defaults A2UI_COMPOSITION_ENABLED and A2UI_TASK_PROPOSALS_ENABLED to true and A2UI_INTERACTIVE_ENABLED to false", () => {
+  it("defaults A2UI_COMPOSITION_ENABLED and A2UI_TASK_PROPOSALS_ENABLED to true and A2UI_INTERACTIVE_ENABLED to true", () => {
     vi.stubEnv("A2UI_COMPOSITION_ENABLED", undefined);
     vi.stubEnv("A2UI_TASK_PROPOSALS_ENABLED", undefined);
     vi.stubEnv("A2UI_INTERACTIVE_ENABLED", undefined);
     expect(isUiCompositionEnabled()).toBe(true);
     expect(isTaskProposalsEnabled()).toBe(true);
-    expect(isUiInteractiveEnabled()).toBe(false);
+    expect(isUiInteractiveEnabled()).toBe(true);
     expect(UI_SKILL_IDS).toEqual(["ui-composition"]);
   });
 
@@ -264,9 +264,9 @@ describe("agentUiCapability", () => {
     ).not.toThrow();
   });
 
-  it("defaults CHAT_BLOCK_MESSAGES_ENABLED to false and gates emit_reply_block skill requirements by emitted kind", async () => {
+  it("defaults CHAT_BLOCK_MESSAGES_ENABLED to true and gates emit_reply_block skill requirements by emitted kind", async () => {
     vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", undefined);
-    expect(isBlockMessagesEnabled()).toBe(false);
+    expect(isBlockMessagesEnabled()).toBe(true);
 
     vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", "true");
     vi.stubEnv("A2UI_COMPOSITION_ENABLED", "true");
@@ -283,9 +283,9 @@ describe("agentUiCapability", () => {
     );
   });
 
-  it("defaults A2UI_FORMS_ENABLED to false and gates v2 form guidance and schemas cleanly", async () => {
+  it("defaults A2UI_FORMS_ENABLED to true and gates v2 form guidance and schemas cleanly", async () => {
     vi.stubEnv("A2UI_FORMS_ENABLED", undefined);
-    expect(isUiFormsEnabled()).toBe(false);
+    expect(isUiFormsEnabled()).toBe(true);
 
     vi.stubEnv("A2UI_COMPOSITION_ENABLED", "true");
     vi.stubEnv("A2UI_INTERACTIVE_ENABLED", "true");
@@ -325,10 +325,10 @@ describe("agentUiCapability", () => {
     expect(JSON.stringify(enabledBlockTool)).not.toContain("tasks.preview");
   });
 
-  it("defaults A2UI_PROGRESSIVE_ENABLED to false and requires CHAT_BLOCK_MESSAGES_ENABLED=true", () => {
+  it("defaults A2UI_PROGRESSIVE_ENABLED to true and requires CHAT_BLOCK_MESSAGES_ENABLED=true", () => {
     vi.stubEnv("A2UI_PROGRESSIVE_ENABLED", undefined);
     vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", undefined);
-    expect(isProgressiveUiEnabled()).toBe(false);
+    expect(isProgressiveUiEnabled()).toBe(true);
 
     vi.stubEnv("A2UI_PROGRESSIVE_ENABLED", "true");
     vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", "false");

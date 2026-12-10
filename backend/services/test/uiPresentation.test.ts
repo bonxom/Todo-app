@@ -321,7 +321,7 @@ describe("uiPresentationService", () => {
       uiSurface: interactiveFixture.stored,
     });
 
-    // Default false -> text fallback
+    vi.stubEnv("A2UI_INTERACTIVE_ENABLED", "false");
     const disabled = uiPresentationService.forTurn(turn);
     expect(disabled.surface).toBeUndefined();
     expect(disabled.actionBindings).toBeUndefined();

@@ -51,6 +51,9 @@ describe("Task Proposal Capability", () => {
     vi.stubEnv("A2UI_TASK_PROPOSALS_ENABLED", "true");
     vi.stubEnv("A2UI_COMPOSITION_ENABLED", "true");
     vi.stubEnv("A2UI_INTERACTIVE_ENABLED", "false");
+    vi.stubEnv("A2UI_FORMS_ENABLED", "false");
+    vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", "false");
+    vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "false");
     const res = await request(app)
       .get("/api/ai/conversations/capabilities")
       .set("Authorization", `Bearer ${token}`);
@@ -100,6 +103,55 @@ describe("Task Proposal Capability", () => {
       surfaceUpdates: false,
       suggestedReplies: false,
       uiActions: [],
+    });
+  });
+
+  it("advertises the complete chat UI without requiring any feature flags", async () => {
+    for (const flag of [
+      "A2UI_TASK_PROPOSALS_ENABLED",
+      "A2UI_COMPOSITION_ENABLED",
+      "A2UI_INTERACTIVE_ENABLED",
+      "A2UI_FORMS_ENABLED",
+      "A2UI_CONTEXTUAL_ACTIONS_ENABLED",
+      "CHAT_BLOCK_MESSAGES_ENABLED",
+      "A2UI_PROGRESSIVE_ENABLED",
+      "A2UI_SURFACE_UPDATES_ENABLED",
+      "CHAT_SUGGESTED_REPLIES_ENABLED",
+    ]) {
+      vi.stubEnv(flag, undefined);
+    }
+    const { default: app } = await import("../../app.js");
+    const jwt = await import("jsonwebtoken");
+    const token = jwt.default.sign(
+      { id: "507f1f77bcf86cd799439011" },
+      process.env.JWT_SECRET!,
+    );
+    const res = await request(app)
+      .get("/api/ai/conversations/capabilities")
+      .set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      taskProposals: true,
+      interactiveUi: true,
+      uiForms: true,
+      contextualActions: true,
+      blockMessages: true,
+      progressiveUi: true,
+      surfaceUpdates: true,
+      suggestedReplies: true,
+      uiActions: [
+        "task.complete",
+        "task.update",
+        "tasks.preview",
+        "task.create",
+        "task.delete",
+        "project.create",
+        "project.update",
+        "project.delete",
+        "category.create",
+        "category.update",
+        "category.delete",
+      ],
     });
   });
 

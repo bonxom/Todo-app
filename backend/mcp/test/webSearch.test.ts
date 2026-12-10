@@ -45,7 +45,8 @@ describe("orbit_web_search MCP tool", () => {
     expect(tools.map((t) => t.name)).not.toContain("orbit_web_search");
   });
 
-  it("registers orbit_web_search when enabled with openWorldHint=true", async () => {
+  it("registers orbit_web_search with only a provider key and openWorldHint=true", async () => {
+    vi.stubEnv("WEB_SEARCH_ENABLED", undefined);
     const { client } = await createClientServer();
     const { tools } = await client.listTools();
     const searchTool = tools.find((t) => t.name === "orbit_web_search");
@@ -103,42 +104,52 @@ describe("orbit_web_search MCP tool", () => {
     expect(data.results[0].title).toBe("React");
   });
 
-  it("enforces maximum 2 network calls per session", async () => {
+  it("allows 20 network searches, rejects the 21st, and still serves cached results", async () => {
     const searchSpy = vi
       .spyOn(webSearchService, "searchWeb")
-      .mockResolvedValue({
-        query: "dummy",
-        searchedAt: "2026-11-12T00:00:00.000Z",
-        results: [],
-      });
-
+      .mockImplementation(async ({ query }) => ({
+        query,
+        searchedAt: "2026-12-10T00:00:00.000Z",
+        results: [
+          {
+            title: query,
+            url: "https://example.test/result",
+            snippet: "Search result",
+          },
+        ],
+      }));
     const { client } = await createClientServer();
-
-    // Call 1 (slot 1)
-    await client.callTool({
+    for (let index = 1; index <= 20; index++) {
+      const result = await client.callTool({
+        name: "orbit_web_search",
+        arguments: { query: `query ${index}` },
+      });
+      expect(result.isError).toBeFalsy();
+      expect(
+        JSON.parse((result.content as Array<{ text: string }>)[0].text)
+          .results[0].title,
+      ).toBe(`query ${index}`);
+    }
+    const rejected = await client.callTool({
       name: "orbit_web_search",
-      arguments: { query: "query 1" },
+      arguments: { query: "query 21" },
     });
-    expect(searchSpy).toHaveBeenCalledTimes(1);
-
-    // Call 2 (slot 2)
-    await client.callTool({
+    expect(rejected.isError).toBe(true);
+    expect(searchSpy).toHaveBeenCalledTimes(20);
+    expect(
+      JSON.parse((rejected.content as Array<{ text: string }>)[0].text).error
+        .code,
+    ).toBe("WEB_SEARCH_LIMIT_REACHED");
+    const cached = await client.callTool({
       name: "orbit_web_search",
-      arguments: { query: "query 2" },
+      arguments: { query: " query 1 " },
     });
-    expect(searchSpy).toHaveBeenCalledTimes(2);
-
-    // Call 3 (exceeds limit)
-    const res3 = await client.callTool({
-      name: "orbit_web_search",
-      arguments: { query: "query 3" },
-    });
-    expect(res3.isError).toBe(true);
-    expect(searchSpy).toHaveBeenCalledTimes(2); // not called again
-    const content = JSON.parse(
-      (res3.content as Array<{ text: string }>)[0].text,
-    );
-    expect(content.error.code).toBe("WEB_SEARCH_LIMIT_REACHED");
+    expect(cached.isError).toBeFalsy();
+    expect(
+      JSON.parse((cached.content as Array<{ text: string }>)[0].text).results[0]
+        .title,
+    ).toBe("query 1");
+    expect(searchSpy).toHaveBeenCalledTimes(20);
   });
 
   it("rejects search when budget is insufficient", async () => {
