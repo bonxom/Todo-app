@@ -162,6 +162,7 @@ export default function AgentsPage() {
         className="max-h-[90dvh] w-full max-w-lg overflow-y-auto p-5"
       >
         <AddProjectForm
+          version="v2"
           onClose={() => setShowCreateProject(false)}
           onProjectCreated={(created: Project) => selectProject(created._id)}
           onProjectSaved={undefined}

@@ -61,6 +61,61 @@ describe("TaskEditor", () => {
       priority: "Medium",
     });
   });
+  it("accepts day-first dates in English without swapping day and month", async () => {
+    renderWithProviders(<TaskEditor onSaved={vi.fn()} onCancel={vi.fn()} />);
+    await ready();
+    const start = screen.getByLabelText("Start date");
+    const due = screen.getByLabelText("Due date");
+    expect(start).toHaveAttribute("placeholder", "dd/mm/yyyy HH:mm");
+    expect(due).toHaveAttribute("placeholder", "dd/mm/yyyy HH:mm");
+    fireEvent.change(screen.getByLabelText("Title"), {
+      target: { value: "Schedule" },
+    });
+    fireEvent.change(start, { target: { value: "07/11/2026 09:30" } });
+    fireEvent.change(due, { target: { value: "08/11/2026 17:00" } });
+    fireEvent.blur(start);
+    expect(start).toHaveValue("07/11/2026 09:30");
+    await userEvent.click(save());
+    await waitFor(() =>
+      expect(taskService.createTask).toHaveBeenCalledWith({
+        title: "Schedule",
+        description: "",
+        priority: "Medium",
+        startDate: expect.stringMatching(
+          /^2026-11-07T09:30:00[+-]\d{2}:\d{2}$/,
+        ),
+        dueDate: expect.stringMatching(/^2026-11-08T17:00:00[+-]\d{2}:\d{2}$/),
+      }),
+    );
+  });
+  it("blocks invalid day-first text and treats it as an unsaved edit", async () => {
+    const onCancel = vi.fn();
+    renderWithProviders(
+      <TaskEditor task={task} onSaved={vi.fn()} onCancel={onCancel} />,
+    );
+    await ready();
+    const start = screen.getByLabelText("Start date");
+    fireEvent.focus(start);
+    fireEvent.change(start, { target: { value: "31/02/2026 09:00" } });
+    fireEvent.blur(start);
+    await userEvent.click(save());
+    expect(taskService.updateTask).not.toHaveBeenCalled();
+    expect(start).toHaveValue("31/02/2026 09:00");
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: "Discard changes" }),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    fireEvent.change(start, { target: { value: "" } });
+    await userEvent.click(save());
+    await waitFor(() =>
+      expect(taskService.updateTask).toHaveBeenCalledWith("task1", {
+        startDate: null,
+      }),
+    );
+  });
   it("rejects whitespace titles and oversized descriptions", async () => {
     renderWithProviders(<TaskEditor onSaved={vi.fn()} onCancel={vi.fn()} />);
     await ready();
@@ -185,7 +240,7 @@ describe("TaskEditor", () => {
       target: { value: "Schedule" },
     });
     fireEvent.change(screen.getByLabelText("Start date"), {
-      target: { value: "2026-11-15T09:30" },
+      target: { value: "15/11/2026 09:30" },
     });
     await userEvent.click(save());
     await waitFor(() =>
@@ -328,8 +383,8 @@ describe("TaskEditor", () => {
     );
     await ready();
 
-    expect(screen.getByLabelText("Start date")).toHaveValue("2026-11-26T00:00");
-    expect(screen.getByLabelText("Due date")).toHaveValue("2026-11-26T23:59");
+    expect(screen.getByLabelText("Start date")).toHaveValue("26/11/2026 00:00");
+    expect(screen.getByLabelText("Due date")).toHaveValue("26/11/2026 23:59");
 
     // Closing immediately without edits does not ask for discard confirmation.
     await userEvent.keyboard("{Escape}");

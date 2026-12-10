@@ -1,4 +1,5 @@
 {
+  "nameRequired": "Enter a name.",
   "calendarResizeStart": "Adjust start time of {{title}}",
   "calendarResizeEnd": "Adjust end time of {{title}}",
   "calendarResizeSaving": "Saving time…",

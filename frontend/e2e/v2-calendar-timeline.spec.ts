@@ -360,7 +360,7 @@ test.describe("Calendar V2 Timeline", () => {
     // Edit task due date to another loaded day -> moves under that date group.
     await row.click();
     await page.getByRole("button", { name: "Edit task", exact: true }).click();
-    await page.getByLabel("Due date", { exact: true }).fill("2026-11-26T16:00");
+    await page.getByLabel("Due date", { exact: true }).fill("26/11/2026 16:00");
     await page
       .getByRole("button", { name: "Save changes", exact: true })
       .click();
@@ -381,7 +381,7 @@ test.describe("Calendar V2 Timeline", () => {
     await page
       .getByLabel("Title", { exact: true })
       .fill("Timeline created task");
-    await page.getByLabel("Due date", { exact: true }).fill("2026-11-27T13:15");
+    await page.getByLabel("Due date", { exact: true }).fill("27/11/2026 13:15");
     await page
       .getByRole("button", { name: "Create task", exact: true })
       .click();
@@ -427,10 +427,10 @@ test.describe("Calendar V2 Timeline", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog.getByLabel("Start date", { exact: true })).toHaveValue(
-      "2026-11-27T00:00",
+      "27/11/2026 00:00",
     );
     await expect(dialog.getByLabel("Due date", { exact: true })).toHaveValue(
-      "2026-11-27T23:59",
+      "27/11/2026 23:59",
     );
 
     await dialog.getByLabel("Title", { exact: true }).fill("Cell default task");

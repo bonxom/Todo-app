@@ -1,4 +1,7 @@
 {
+  "addMore": "Thêm mới",
+  "createCategory": "Tạo danh mục",
+  "createProject": "Tạo dự án",
   "dashboard": "Bảng điều khiển",
   "signOut": "Đăng xuất",
   "signOutConfirm": "Bạn có chắc chắn muốn đăng xuất?",
@@ -52,6 +55,7 @@
   "title": "Tiêu đề",
   "description": "Mô tả",
   "startDate": "Ngày bắt đầu",
+  "datePicker": "Chọn {{field}}",
   "defaultCategory": "Chưa phân loại",
   "currentCategory": "Danh mục hiện tại",
   "currentProject": "Dự án hiện tại",

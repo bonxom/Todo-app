@@ -168,6 +168,12 @@ export default function DashboardPage() {
 
       {isCreating && (
         <TaskEditor
+          initialProjectId={
+            projectsQuery.data?.find(
+              (project) =>
+                project._id === projectId && project.status === "active",
+            )?._id
+          }
           onCancel={() => setIsCreating(false)}
           onSaved={() => setIsCreating(false)}
         />
@@ -180,6 +186,7 @@ export default function DashboardPage() {
         className="max-h-[90dvh] w-full max-w-lg overflow-y-auto p-5"
       >
         <AddProjectForm
+          version="v2"
           onClose={() => setShowCreateProject(false)}
           onProjectCreated={(created: Project) => {
             setProjectId(created._id);
