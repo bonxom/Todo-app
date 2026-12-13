@@ -42,6 +42,10 @@ jobs:
         working-directory: backend
         run: pnpm install --frozen-lockfile
 
+      - name: Lint and check backend formatting
+        working-directory: backend
+        run: pnpm run lint && pnpm run format:check
+
       - name: Type-check backend
         working-directory: backend
         run: pnpm run build
@@ -50,6 +54,17 @@ jobs:
         working-directory: backend
         run: pnpm test
 
+      - name: Test task statistics and command transactions
+        working-directory: backend
+        env:
+          ORBIT_MCP_TEST_MONGO_URI: mongodb://127.0.0.1:27017/
+        run: |
+          docker run -d --name orbit-test -p 127.0.0.1:27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          trap 'docker rm -f orbit-test' EXIT
+          timeout 60 bash -c 'until docker exec orbit-test mongosh --quiet --eval "db.adminCommand({ping:1})"; do sleep 1; done'
+          docker exec orbit-test mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          pnpm exec vitest run --maxWorkers=2 mcp/test/writes.integration services/test/{workspaceCommand,taskCommand,taskProposalActions,statistics,uiAction,formAction}.integration
+
       - name: Install frontend dependencies
         working-directory: frontend
         run: pnpm install --frozen-lockfile
@@ -57,6 +72,16 @@ jobs:
       - name: Lint frontend
         working-directory: frontend
         run: pnpm run lint
+
+      - name: Check frontend formatting and run unit tests
+        working-directory: frontend
+        run: pnpm run format:check && pnpm test --maxWorkers=3
+
+      - name: Test dashboard, calendar and statistics in Chromium
+        working-directory: frontend
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm run test:e2e dashboard-focus.spec.ts v2-calendar-timeline.spec.ts v2-statistics.spec.ts statistics.spec.ts
 
       - name: Build frontend
         working-directory: frontend

@@ -66,7 +66,7 @@ describe("taskCommandService", () => {
     vi.clearAllMocks();
   });
 
-  it("wraps mutation, stats rebuild and receipt save inside transaction", async () => {
+  it("wraps mutation and receipt save inside transaction", async () => {
     const order: string[] = [];
     vi.mocked(taskCommandRepository.transaction).mockImplementation(
       async (_uid, run) => {
@@ -90,10 +90,7 @@ describe("taskCommandService", () => {
       order.push("finish");
       return makeTask("completed");
     });
-    vi.mocked(statService.getStats).mockImplementation(async () => {
-      order.push("getStats");
-      return {} as never;
-    });
+
     vi.mocked(taskCommandRepository.saveReceipt).mockImplementation(
       async () => {
         order.push("saveReceipt");
@@ -116,13 +113,13 @@ describe("taskCommandService", () => {
     );
 
     expect(output.task.status).toBe("completed");
+    expect(statService.getStats).not.toHaveBeenCalled();
     expect(order).toEqual([
       "tx:start",
       "findReceipt",
       "beforeWrite",
       "getById",
       "finish",
-      "getStats",
       "saveReceipt",
       "tx:end",
     ]);

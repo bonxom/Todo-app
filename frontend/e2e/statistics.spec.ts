@@ -92,8 +92,14 @@ test("statistics ranges, calendar details, themes, and mobile layout", async ({
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page.getByRole("link", { name: "View tasks" }).click();
-  await expect(page).toHaveURL(/\/todos/);
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.locator('a[href="/dashboard"]').click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(
+    page
+      .getByText("Explore directions for the homepage", { exact: true })
+      .first(),
+  ).toBeVisible();
 });
 
 test("empty statistics remains useful", async ({ page }) => {
@@ -112,13 +118,15 @@ test("empty statistics remains useful", async ({ page }) => {
 test("statistics and day-detail failures can be retried", async ({ page }) => {
   await fixture(page);
   let failing = true;
-  await page.route("**/api/stats/", (route) =>
-    failing
-      ? route.fulfill({
-          status: 500,
-          json: { message: "Statistics unavailable" },
-        })
-      : route.fallback(),
+  await page.route(
+    (url) => url.pathname === "/api/stats/",
+    (route) =>
+      failing
+        ? route.fulfill({
+            status: 500,
+            json: { message: "Statistics unavailable" },
+          })
+        : route.fallback(),
   );
   await page.goto("/statistics");
   await expect(page.getByText("Unable to load statistics")).toBeVisible();

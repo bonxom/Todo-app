@@ -95,6 +95,8 @@ export interface DailyStat {
 }
 
 export interface Stat {
+  overdueCount?: number;
+  highPriorityCount?: number;
   totalTasks: number;
   completedTasks: number;
   pendingTasks: number;

@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback } from "react";
 import { useTasksQuery } from "@/features/tasks/api/taskQueries";
 import { useProjectsQuery } from "@/features/tasks/api/projectQueries";
 import { useStatsQuery } from "@/features/statistics/api/statQueries";
@@ -46,31 +46,16 @@ export function useDashboardModel() {
     projectId: projectId || undefined,
   });
 
-  const statsQuery = useStatsQuery();
+  const statsQuery = useStatsQuery({
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: "always",
+  });
   const projectsQuery = useProjectsQuery();
 
-  const focusMetrics = useMemo(() => {
-    const tasks = tasksQuery.data?.data ?? [];
-    const now = tasksQuery.dataUpdatedAt;
-    let overdueCount = 0;
-    let highPriorityCount = 0;
-
-    for (const task of tasks) {
-      if (task.status === "completed" || task.status === "given-up") continue;
-      const isOverdue =
-        Boolean(task.isOverDue) ||
-        (now > 0 &&
-          Boolean(task.dueDate) &&
-          new Date(task.dueDate!).getTime() < now);
-      if (isOverdue) overdueCount += 1;
-      if (task.priority === "High") highPriorityCount += 1;
-    }
-
-    return {
-      overdueCount,
-      highPriorityCount,
-    };
-  }, [tasksQuery.data?.data, tasksQuery.dataUpdatedAt]);
+  const focusMetrics = {
+    overdueCount: statsQuery.data?.overdueCount ?? 0,
+    highPriorityCount: statsQuery.data?.highPriorityCount ?? 0,
+  };
 
   return {
     searchDraft,

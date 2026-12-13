@@ -1,103 +1,54 @@
+import { Temporal } from "@js-temporal/polyfill";
+
 export interface DateUpdateResult {
   shouldUpdate: boolean;
   value?: Date | null;
   error?: string;
 }
 
-const DATE_ONLY_PATTERN = /^(\d{4})[-/](\d{2})[-/](\d{2})$/;
-const DATE_TIME_LOCAL_BARE_PATTERN =
-  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(:\d{2})?$/;
-const DATE_TIME_WITH_TZ_PATTERN =
-  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(:\d{2})?(Z|[+-]\d{2}:\d{2})$/;
-const DISPLAY_DATE_TIME_PATTERN =
-  /^(\d{4})\/(\d{2})\/(\d{2})\s+(\d{2}):(\d{2})$/;
+export function dayRange(day: Temporal.PlainDate, timeZone: string) {
+  return {
+    $gte: new Date(day.toZonedDateTime(timeZone).epochMilliseconds),
+    $lt: new Date(
+      day.add({ days: 1 }).toZonedDateTime(timeZone).epochMilliseconds,
+    ),
+  };
+}
 
-export const getStartOfToday = (): Date => {
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  return date;
-};
+export function todayRange(timeZone = "UTC") {
+  const day = Temporal.Instant.fromEpochMilliseconds(Date.now())
+    .toZonedDateTimeISO(timeZone)
+    .toPlainDate();
+  return dayRange(day, timeZone);
+}
 
-export const normalizeTaskDateInput = (value: unknown): DateUpdateResult => {
-  if (value === undefined) {
-    return { shouldUpdate: false };
-  }
+export const getStartOfToday = (): Date => todayRange().$gte;
 
-  if (value === null || value === "") {
+// Legacy date-only and wall-clock strings have no offset. Interpret them
+// consistently in UTC. Browser editors send the selected local offset.
+export function normalizeTaskDateInput(value: unknown): DateUpdateResult {
+  if (value === undefined) return { shouldUpdate: false };
+  if (value === null || value === "")
     return { shouldUpdate: true, value: null };
+  const invalid = { shouldUpdate: false, error: "Invalid date value" };
+  if (value instanceof Date)
+    return Number.isFinite(value.getTime())
+      ? { shouldUpdate: true, value }
+      : invalid;
+  if (typeof value !== "string") return invalid;
+  const input = value.replaceAll("/", "-").replace(" ", "T");
+  if (
+    !/^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/.test(
+      input,
+    )
+  )
+    return invalid;
+  try {
+    const instant = /(?:Z|[+-]\d{2}:\d{2})$/.test(input)
+      ? Temporal.Instant.from(input)
+      : Temporal.PlainDateTime.from(input).toZonedDateTime("UTC").toInstant();
+    return { shouldUpdate: true, value: new Date(instant.epochMilliseconds) };
+  } catch {
+    return invalid;
   }
-
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime())
-      ? { shouldUpdate: false, error: "Invalid date value" }
-      : { shouldUpdate: true, value };
-  }
-
-  if (typeof value === "string") {
-    const dateOnlyMatch = value.match(DATE_ONLY_PATTERN);
-    if (dateOnlyMatch) {
-      const [, year, month, day] = dateOnlyMatch;
-      return {
-        shouldUpdate: true,
-        value: new Date(
-          Number(year),
-          Number(month) - 1,
-          Number(day),
-          0,
-          0,
-          0,
-          0,
-        ),
-      };
-    }
-
-    const dateTimeWithTzMatch = value.match(DATE_TIME_WITH_TZ_PATTERN);
-    if (dateTimeWithTzMatch) {
-      const parsed = new Date(value);
-      return Number.isNaN(parsed.getTime())
-        ? { shouldUpdate: false, error: "Invalid date value" }
-        : { shouldUpdate: true, value: parsed };
-    }
-
-    const dateTimeLocalMatch = value.match(DATE_TIME_LOCAL_BARE_PATTERN);
-    if (dateTimeLocalMatch) {
-      const [, year, month, day, hour, minute] = dateTimeLocalMatch;
-      return {
-        shouldUpdate: true,
-        value: new Date(
-          Number(year),
-          Number(month) - 1,
-          Number(day),
-          Number(hour),
-          Number(minute),
-          0,
-          0,
-        ),
-      };
-    }
-
-    const displayDateTimeMatch = value.match(DISPLAY_DATE_TIME_PATTERN);
-    if (displayDateTimeMatch) {
-      const [, year, month, day, hour, minute] = displayDateTimeMatch;
-      return {
-        shouldUpdate: true,
-        value: new Date(
-          Number(year),
-          Number(month) - 1,
-          Number(day),
-          Number(hour),
-          Number(minute),
-          0,
-          0,
-        ),
-      };
-    }
-  }
-
-  const parsedDate = new Date(value as string | number | Date);
-  if (Number.isNaN(parsedDate.getTime())) {
-    return { shouldUpdate: false, error: "Invalid date value" };
-  }
-
-  return { shouldUpdate: true, value: parsedDate };
-};
+}

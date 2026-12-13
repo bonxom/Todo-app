@@ -4,7 +4,13 @@ import type { Stat, Task } from "../types/domain";
 export const statService = {
   // Get user stats
   getUserStats: async (options?: RequestOptions): Promise<Stat> => {
-    const response = await axiosInstance.get<Stat>("/api/stats/", options);
+    const response = await axiosInstance.get<Stat>("/api/stats/", {
+      ...options,
+      params: {
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ...options?.params,
+      },
+    });
     return response.data;
   },
 
@@ -17,7 +23,11 @@ export const statService = {
       { date: string; tasks: Task[] } | Task[]
     >("/api/stats/completed-tasks", {
       ...options,
-      params: { ...options?.params, date },
+      params: {
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ...options?.params,
+        date,
+      },
     });
     if (Array.isArray(response.data)) {
       return response.data;

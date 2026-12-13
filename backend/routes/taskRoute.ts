@@ -1,3 +1,4 @@
+import { timeZoneSchema } from "../validations/commonValidation.js";
 import express from "express";
 import {
   createTask,
@@ -31,7 +32,7 @@ router.get("/", protect, validate({ query: taskQuerySchema }), getAllTasks);
 router.get(
   "/today-deadlines",
   protect,
-  validate({ query: pagingQuerySchema }),
+  validate({ query: pagingQuerySchema.extend({ timeZone: timeZoneSchema }) }),
   getTodayDeadlines,
 );
 router.get(

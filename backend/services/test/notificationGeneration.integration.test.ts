@@ -111,8 +111,8 @@ describe.skipIf(!uri)("notification generation with real tasks", () => {
       inserted: 201,
     });
   });
-  it("preserves server-midnight date-only semantics", () => {
+  it("uses UTC-midnight date-only semantics", () => {
     const normalized = normalizeTaskDateInput("2026-11-09").value!;
-    expect(normalized).toEqual(new Date(2026, 10, 9, 0, 0, 0, 0));
+    expect(normalized).toEqual(new Date("2026-11-09T00:00:00Z"));
   });
 });

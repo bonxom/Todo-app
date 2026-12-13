@@ -366,13 +366,15 @@ test("review: failed requests retry and rapid day changes keep the correct detai
   await installV2Fixture(page, { authenticated: true, preferredVersion: "v2" });
   await setupStatisticsRoute(page);
   let summaryFailed = true;
-  await page.route("**/api/stats/", (route) =>
-    summaryFailed
-      ? route.fulfill({
-          status: 500,
-          json: { message: "Statistics temporarily unavailable" },
-        })
-      : route.fallback(),
+  await page.route(
+    (url) => url.pathname === "/api/stats/",
+    (route) =>
+      summaryFailed
+        ? route.fulfill({
+            status: 500,
+            json: { message: "Statistics temporarily unavailable" },
+          })
+        : route.fallback(),
   );
   await page.goto("/v2/statistics");
   await expect(page.getByRole("alert")).toContainText(

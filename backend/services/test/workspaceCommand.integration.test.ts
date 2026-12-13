@@ -1,3 +1,4 @@
+import { statService } from "../statService.js";
 import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import {
@@ -80,7 +81,7 @@ describe.skipIf(!uri)("workspace command replica-set execution", () => {
       }),
     ).toBe(5);
     expect(await Project.countDocuments({ name: "Workflow" })).toBe(1);
-    expect((await Stat.findOne({ userId: user._id }))?.totalTasks).toBe(5);
+    expect((await statService.getStats(user))?.totalTasks).toBe(5);
   });
 
   it("stops on failure, replays committed steps, resumes, and binds the original batch", async () => {
@@ -170,7 +171,7 @@ describe.skipIf(!uri)("workspace command replica-set execution", () => {
 
   it("rolls back entity, user membership and stats when its receipt cannot persist", async () => {
     const beforeUser = await User.findById(user._id).lean();
-    const beforeStats = await Stat.findOne({ userId: user._id }).lean();
+    const beforeStats = await statService.getStats(user);
     const save = taskCommandRepository.saveResourceReceipt;
     vi.spyOn(taskCommandRepository, "saveResourceReceipt").mockImplementation(
       async (receipt) => {
@@ -193,9 +194,7 @@ describe.skipIf(!uri)("workspace command replica-set execution", () => {
       0,
     );
     expect(await User.findById(user._id).lean()).toEqual(beforeUser);
-    expect(await Stat.findOne({ userId: user._id }).lean()).toEqual(
-      beforeStats,
-    );
+    expect(await statService.getStats(user)).toEqual(beforeStats);
     vi.restoreAllMocks();
     expect(
       (await workspaceCommandService.execute(input, context())).outcome,
@@ -314,12 +313,12 @@ describe.skipIf(!uri)("workspace command replica-set execution", () => {
       "in-progress",
       "completed",
     ]);
-    const stats = await Stat.findOne({ userId: user._id }).lean();
+    const stats = await statService.getStats(user);
     expect(await workspaceCommandService.execute(input, context())).toEqual(
       result,
     );
     expect(await Task.countDocuments({ title: "Chained reference" })).toBe(1);
-    expect(await Stat.findOne({ userId: user._id }).lean()).toEqual(stats);
+    expect(await statService.getStats(user)).toEqual(stats);
   });
 
   it("chains literal task IDs after a caller-versioned content and start update", async () => {
@@ -348,11 +347,11 @@ describe.skipIf(!uri)("workspace command replica-set execution", () => {
       title: "Edited and started",
       status: "completed",
     });
-    const stats = await Stat.findOne({ userId: user._id }).lean();
+    const stats = await statService.getStats(user);
     expect(await workspaceCommandService.execute(input, context())).toEqual(
       result,
     );
-    expect(await Stat.findOne({ userId: user._id }).lean()).toEqual(stats);
+    expect(await statService.getStats(user)).toEqual(stats);
   });
 
   it.each(["reference", "literal"])(

@@ -37,12 +37,12 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
-it("deletes the owned task, rebuilds stats and saves a verified snapshot", async () => {
+it("deletes the owned task and saves a verified snapshot", async () => {
   const output = await taskWriteService.delete(args, context);
   expect(taskService.getById).toHaveBeenCalledWith(String(id), context.user);
   expect(context.beforeWrite).toHaveBeenCalledOnce();
   expect(taskService.delete).toHaveBeenCalledWith(String(id), context.user);
-  expect(statService.getStats).toHaveBeenCalledWith(context.user);
+  expect(statService.getStats).not.toHaveBeenCalled();
   expect(output).toMatchObject({
     deleted: true,
     task: { id: String(id), title: "Delete me" },
@@ -58,7 +58,7 @@ it("replays the same intent after the task is gone without deleting or rebuildin
   vi.mocked(taskService.getById).mockRejectedValue(new Error("Task gone"));
   expect(await taskWriteService.delete(args, context)).toEqual(receipt.output);
   expect(taskService.delete).toHaveBeenCalledTimes(1);
-  expect(statService.getStats).toHaveBeenCalledTimes(1);
+  expect(statService.getStats).not.toHaveBeenCalled();
   await expect(
     taskWriteService.delete(
       { ...args, taskId: String(new Types.ObjectId()) },

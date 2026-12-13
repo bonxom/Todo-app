@@ -325,20 +325,20 @@ export default function CalendarTimeline({
                       key={day.key}
                       className={`v2-timeline-day-group flex flex-col gap-[14px] ${
                         index === 0 ? "pt-[2px] pb-[20px]" : "py-[20px]"
-                      } [@container_workspace_(min-width:850px)]:grid [@container_workspace_(min-width:850px)]:grid-cols-[192px_minmax(0,1fr)] [@container_workspace_(min-width:850px)]:items-start [@container_workspace_(min-width:850px)]:gap-[24px]`}
+                      } [@container_workspace_(min-width:900px)]:grid [@container_workspace_(min-width:900px)]:grid-cols-[192px_minmax(0,1fr)] [@container_workspace_(min-width:900px)]:items-start [@container_workspace_(min-width:900px)]:gap-[24px]`}
                     >
                       <h3
                         id={headingId}
-                        className="v2-timeline-day-marker m-0 [@container_workspace_(min-width:850px)]:sticky [@container_workspace_(min-width:850px)]:top-[84px]"
+                        className="v2-timeline-day-marker m-0 [@container_workspace_(min-width:900px)]:sticky [@container_workspace_(min-width:900px)]:top-[84px]"
                       >
                         <span className="sr-only">
                           {fullDateFormat.format(day.date)} · {taskCountLabel}
                         </span>
                         <span
                           aria-hidden="true"
-                          className="flex flex-wrap items-baseline justify-between gap-x-[8px] gap-y-[6px] sm:gap-x-[12px] [@container_workspace_(min-width:850px)]:flex-col [@container_workspace_(min-width:850px)]:items-start [@container_workspace_(min-width:850px)]:gap-[6px]"
+                          className="flex flex-wrap items-baseline justify-between gap-x-[8px] gap-y-[6px] sm:gap-x-[12px] [@container_workspace_(min-width:900px)]:flex-col [@container_workspace_(min-width:900px)]:items-start [@container_workspace_(min-width:900px)]:gap-[6px]"
                         >
-                          <span className="flex items-baseline gap-[8px] [@container_workspace_(min-width:850px)]:flex-col [@container_workspace_(min-width:850px)]:gap-[4px]">
+                          <span className="flex items-baseline gap-[8px] [@container_workspace_(min-width:900px)]:flex-col [@container_workspace_(min-width:900px)]:gap-[4px]">
                             <span
                               className={`inline-flex items-center gap-[6px] text-[11px] font-bold tracking-[0.09em] uppercase ${
                                 isToday
@@ -361,7 +361,7 @@ export default function CalendarTimeline({
                               {day.date.getDate()}
                             </span>
                           </span>
-                          <span className="flex flex-wrap items-center gap-x-[8px] gap-y-[4px] [@container_workspace_(min-width:850px)]:flex-col [@container_workspace_(min-width:850px)]:items-start">
+                          <span className="flex flex-wrap items-center gap-x-[8px] gap-y-[4px] [@container_workspace_(min-width:900px)]:flex-col [@container_workspace_(min-width:900px)]:items-start">
                             <span className="text-[12px] sm:text-[13px] font-medium text-[var(--v2-ink)]/85">
                               {monthYearFormat.format(day.date)}
                             </span>

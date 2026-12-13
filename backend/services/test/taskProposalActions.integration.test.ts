@@ -1,3 +1,4 @@
+import { statService } from "../statService.js";
 import express from "express";
 import request from "supertest";
 import jwt from "jsonwebtoken";
@@ -190,7 +191,9 @@ describe.skipIf(!uri)("Task proposal actions real MongoDB integration", () => {
 
     expect(responses.map((r) => r.status).sort()).toEqual([200, 409]);
     expect(await Task.countDocuments()).toBe(2);
-    expect(await Stat.findOne({ userId: users[0] }).lean()).toMatchObject({
+    expect(
+      await statService.getStats((await User.findById(users[0]))!),
+    ).toMatchObject({
       totalTasks: 2,
       inProgressTasks: 2,
     });

@@ -17,7 +17,7 @@ import {
 import {
   formatUtcDateLabel,
   getDateKeysInRange,
-  getUtcTodayKey,
+  getLocalTodayKey,
   shiftUtcDateKey,
 } from "./statsUtils";
 
@@ -68,7 +68,7 @@ const LineChart = ({ dailyStats }) => {
   const givenUpColor = theme === "dark" ? "#f0a99e" : "#b25547";
   const axisText = theme === "dark" ? "#a7b8cd" : "#667085";
   const gridColor = theme === "dark" ? "#344459" : "rgba(31, 35, 40, 0.08)";
-  const todayKey = getUtcTodayKey();
+  const todayKey = getLocalTodayKey();
   const [startDate, setStartDate] = useState(() =>
     shiftUtcDateKey(todayKey, -29),
   );
@@ -229,7 +229,7 @@ const LineChart = ({ dailyStats }) => {
   );
 
   const setQuickRange = (days) => {
-    const nextEndDate = getUtcTodayKey();
+    const nextEndDate = getLocalTodayKey();
     setStartDate(shiftUtcDateKey(nextEndDate, -(days - 1)));
     setEndDate(nextEndDate);
   };

@@ -18,7 +18,6 @@ import {
   deleteTaskInputSchema,
   updateTaskInputSchema,
 } from "../validations/taskCommandValidation.js";
-import { statService } from "./statService.js";
 import { taskService } from "./taskService.js";
 
 export class TaskCommandError extends Error {
@@ -113,8 +112,6 @@ async function executeWrite<T extends { idempotencyKey: string }>(
     await context.beforeWrite?.();
     const task = await mutate(input);
     if (!task) throw new AppError(TASK_ERROR.NOT_FOUND);
-    // Keep category totals accurate after content/category changes, too.
-    await statService.getStats(context.user);
 
     const output: TaskCommandOutput = {
       task: toTaskDto(task),
@@ -208,7 +205,7 @@ export const taskCommandService = {
           if (!updated) throw new AppError(TASK_ERROR.NOT_FOUND);
           task = updated;
         }
-        // Use lifecycle services so guards, timestamps and stats remain correct.
+        // Use lifecycle services so guards and timestamps remain correct.
         // Both metadata and status changes are covered by executeWrite's transaction.
         if (!status || task.status === status) return task;
         switch (status) {

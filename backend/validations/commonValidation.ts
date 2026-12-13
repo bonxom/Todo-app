@@ -1,3 +1,4 @@
+import { normalizeTimeZone } from "../utils/agentTimeContext.js";
 import { z } from "zod";
 import { COMMON_ERROR } from "../error/definitions/commonErrors.js";
 
@@ -10,3 +11,15 @@ export const objectIdSchema = (fieldName: string) =>
   });
 
 export const idParamSchema = z.object({ id: objectIdSchema("id") });
+
+export const timeZoneSchema = z
+  .string()
+  .transform((zone, ctx) => {
+    try {
+      return normalizeTimeZone(zone);
+    } catch {
+      ctx.addIssue({ code: "custom", message: "Invalid IANA time zone" });
+      return z.NEVER;
+    }
+  })
+  .default("UTC");
