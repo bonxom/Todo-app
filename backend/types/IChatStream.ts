@@ -47,6 +47,7 @@ export interface PublicChatResult {
   interaction?: unknown;
   activities?: AgentActivity[];
   skillsRead?: SkillReadMetadata[];
+  skillDraft?: import("../validations/skillValidation.js").SkillDraft;
   uiSurface?: StoredUiSurface | null;
   surface?: unknown;
   actionBindings?: PublicAnyActionBinding[];

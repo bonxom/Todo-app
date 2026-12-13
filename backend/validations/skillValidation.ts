@@ -31,3 +31,13 @@ export const skillImportTemplateSchema = z.strictObject({
   templateId: z.string().regex(/^[a-z0-9-]+$/),
   expectedTemplateVersion: z.string().min(1),
 });
+
+export const skillContextSchema = z.strictObject({
+  revision: z.uuid(),
+  name: z.string().max(80),
+  description: z.string().max(500),
+  instructions: z.string().max(10000),
+});
+export type SkillContext = z.infer<typeof skillContextSchema>;
+export type SkillDraft = Omit<SkillContext, "revision"> & { revision?: string };
+export const proposalSchema = skillCreateSchema.omit({ enabled: true });

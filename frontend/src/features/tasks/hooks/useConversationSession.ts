@@ -319,6 +319,7 @@ export function useConversationSession(options?: ConversationSessionOptions) {
           ...(result.turnId ? { turnId: result.turnId } : {}),
           sender: "bot",
           skillsRead: result.skillsRead ?? [],
+          ...(result.skillDraft ? { skillDraft: result.skillDraft } : {}),
           text: result.interaction?.question ?? result.data,
           ...(result.reply ? { reply: result.reply } : {}),
           ...(suggestedReplies ? { suggestedReplies } : {}),

@@ -50,6 +50,7 @@ export type ChatRunAction =
       type: "HYDRATE_REPLY_SUCCESS";
       turnId: string;
       reply?: PublicReply;
+      skillDraft?: ConversationMessage["skillDraft"];
       suggestedReplies?: SuggestedReplies;
     }
   | { type: "HYDRATE_REPLY_FAILED"; turnId: string }
@@ -82,6 +83,7 @@ interface ResultEnvelope {
   uiActionOutcomes?: ConversationMessage["uiActionOutcomes"];
   reply?: PublicReply;
   resultRef?: TerminalResultRef;
+  skillDraft?: ConversationMessage["skillDraft"];
   suggestedReplies?: SuggestedReplies;
 }
 
@@ -191,6 +193,9 @@ export function projectMessage(
     ...(res?.interaction ? { interaction: res.interaction } : {}),
     ...(effectiveReply ? { reply: effectiveReply } : {}),
     ...(res?.resultRef ? { resultRef: res.resultRef } : {}),
+    ...(snapshot.status === "completed" && res?.skillDraft
+      ? { skillDraft: res.skillDraft }
+      : {}),
     ...(suggestedReplies ? { suggestedReplies } : {}),
     ...(replyLoadFailed ? { replyLoadFailed: true } : {}),
     ...(!effectiveReply && res?.proposal ? { proposal: res.proposal } : {}),
@@ -314,6 +319,7 @@ export function reduceChatRun(
         ...(nextReply ? { reply: nextReply } : {}),
         result: {
           ...restResult,
+          ...(action.skillDraft ? { skillDraft: action.skillDraft } : {}),
           ...(nextReply ? { reply: nextReply } : {}),
           ...(nextReply && existingRef ? { resultRef: existingRef } : {}),
           ...(nextSuggested ? { suggestedReplies: nextSuggested } : {}),

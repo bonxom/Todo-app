@@ -183,7 +183,15 @@ export type SuggestedReplies = {
   replies: SuggestedReplyItem[];
 };
 
+export interface SkillDraft {
+  name: string;
+  description: string;
+  instructions: string;
+  revision?: string;
+}
+export type SkillContext = SkillDraft & { revision: string };
 export interface ChatPayload {
+  skillContext?: SkillContext;
   attachmentIds?: string[];
   selection?: InteractionSelection;
   mode?: AgentMode;
@@ -248,6 +256,7 @@ export interface ChatResponse extends ApiEnvelope<string> {
   turnId?: string;
   companionText?: string;
   skillsRead?: SkillReadRecord[];
+  skillDraft?: SkillDraft;
   status?: "processing" | "completed" | "failed" | "cancelled";
   conversationId?: string;
   requestId?: string;
@@ -275,6 +284,7 @@ export interface ConversationMessage {
   toolProgress?: ToolProgress[];
   reasoningBlocks?: ReasoningBlock[];
   skillsRead?: SkillReadRecord[];
+  skillDraft?: SkillDraft;
   attachments?: ChatAttachment[];
   replyToInteractionId?: string;
   interaction?: AgentInteraction;

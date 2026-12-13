@@ -1,3 +1,4 @@
+import { useSkillAuthoring } from "@/features/agent/skills/skillAuthoring";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -40,6 +41,7 @@ export default function V2AgentChatBubble({
   const navigate = useNavigate();
   const location = useLocation();
   const { chat } = useAgentSession();
+  const { context, detach } = useSkillAuthoring();
   const defaultBubbleMode = useSettingsStore(
     (state) => state.agent.defaultBubbleMode,
   );
@@ -84,18 +86,36 @@ export default function V2AgentChatBubble({
         setHistoryOpen(false);
         return;
       }
+      detach();
       setIsOpen(false);
       setMode("compact");
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, historyOpen]);
+  }, [isOpen, historyOpen, detach]);
 
+  useEffect(
+    () =>
+      useSkillAuthoring.subscribe((current, previous) => {
+        if (current.openRequest === previous.openRequest) return;
+        setHistoryOpen(false);
+        setMode("docked");
+        setIsOpen(true);
+        requestAnimationFrame(focusComposer);
+      }),
+    [],
+  );
+  const latest = chat.messages?.at(-1);
+  const draft = latest?.sender === "bot" ? latest.skillDraft : undefined;
+  useEffect(() => {
+    if (draft?.revision) useSkillAuthoring.getState().onProposal?.(draft);
+  }, [draft]);
   const cycleMode = () => {
     setMode((current) => (current === "compact" ? "docked" : "compact"));
   };
 
   const close = () => {
+    detach();
     setIsOpen(false);
     setHistoryOpen(false);
     setMode("compact");
@@ -104,12 +124,14 @@ export default function V2AgentChatBubble({
   const handleNewChat = async () => {
     const created = await chat.newConversation();
     if (!created) return;
+    detach();
     setHistoryOpen(false);
     requestAnimationFrame(focusComposer);
   };
 
   const handleOpenConversation = async (id: string) => {
     if (!(await chat.openConversation(id))) return;
+    detach();
     setHistoryOpen(false);
     requestAnimationFrame(focusComposer);
   };
@@ -329,6 +351,29 @@ export default function V2AgentChatBubble({
           </div>
         </header>
 
+        {context && (
+          <div className="mx-3 flex items-center gap-2 rounded-xl border border-[var(--v2-border)] bg-[var(--v2-input-fill)] pl-3 text-sm text-[var(--v2-ink)]">
+            <button
+              type="button"
+              onClick={close}
+              className="min-w-0 flex-1 truncate text-left font-semibold"
+              title={t("backToDraft")}
+            >
+              <span>{context.name.trim() || t("newSkillDraft")}</span>
+              <span className="ml-2 text-xs font-normal text-[var(--v2-muted)]">
+                {t("backToDraft")}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={detach}
+              className="grid size-11 place-items-center"
+              aria-label={t("detachSkill")}
+            >
+              <X size={16} />
+            </button>
+          </div>
+        )}
         {historyOpen && (
           <div
             id="v2-assistant-history"

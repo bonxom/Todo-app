@@ -7340,8 +7340,12 @@ body:has(.calendar-timeline-event[data-resizing="true"])
     @apply inset-[0] p-[8px] justify-end items-stretch [background:rgb(14_34_39_/_28%)] [backdrop-filter:blur(6px)] [-webkit-backdrop-filter:blur(6px)];
   }
 
+  .v2-app .v2-assistant[data-open="true"][data-mode="compact"] {
+    @apply p-[12px];
+  }
+
   .v2-app .v2-assistant[data-mode="compact"] .v2-assistant-panel {
-    @apply w-full h-[min(640px,calc(100dvh_-_16px))] max-h-[calc(100dvh_-_16px)];
+    @apply w-full h-[min(640px,calc(100dvh_-_24px))] max-h-[calc(100dvh_-_24px)];
   }
 
   .v2-assistant-panel .chat-welcome {

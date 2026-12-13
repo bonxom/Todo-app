@@ -1,3 +1,4 @@
+import type { SkillContext } from "../validations/skillValidation.js";
 import type { PublicChatResult } from "./IChatStream.js";
 import type { AttachmentView } from "./IAttachment.js";
 import type { AgentTimeContext } from "./IAgentTimeContext.js";
@@ -35,6 +36,7 @@ export interface ChatTurn {
   requestId: string;
   sequence: number;
   userInput: string;
+  skillContext?: SkillContext;
   attachments?: AttachmentView[];
   selection?: InteractionSelection;
   status:

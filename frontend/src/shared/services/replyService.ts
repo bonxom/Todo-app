@@ -6,6 +6,7 @@ import { parsePublicReply } from "./replyValidation";
 import { parseSuggestedReplies } from "./suggestedReplyValidation";
 
 export type HydratedReply = {
+  skillDraft?: import("@/shared/types/domain").SkillDraft;
   reply?: PublicReply;
   suggestedReplies?: SuggestedReplies;
 };
@@ -61,6 +62,9 @@ export async function hydrateReply(
           ? parseSuggestedReplies(snapshot.result?.suggestedReplies)
           : undefined;
       const hydrated: HydratedReply = {
+        ...(snapshot.status === "completed" && snapshot.result?.skillDraft
+          ? { skillDraft: snapshot.result.skillDraft }
+          : {}),
         ...(reply ? { reply } : {}),
         ...(suggestedReplies ? { suggestedReplies } : {}),
       };

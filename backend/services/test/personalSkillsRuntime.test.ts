@@ -363,3 +363,72 @@ describe("Personal Skills runtime integration", () => {
     expect(parsed.code).toBe("SKILL_REQUIRED");
   });
 });
+
+it("proposes a skill without granting the model control of the editor revision", async () => {
+  const draft = {
+    name: "Tutor",
+    description: "For JLPT",
+    instructions: "Give examples",
+  };
+  const onSkillDraft = vi.fn();
+  vi.spyOn(personalSkillService, "getEnabledSnapshot").mockResolvedValue([]);
+  completion
+    .mockImplementationOnce(async (payload) => {
+      expect(toolNames(payload)).toEqual([
+        "propose_skill",
+        "list_skills",
+        "read_skill",
+      ]);
+      expect(JSON.stringify(payload.messages)).toContain("Unsaved text");
+      return response(call("draft", "propose_skill", draft));
+    })
+    .mockResolvedValueOnce(done("Ready for review"));
+  const checkpoint = vi.fn();
+  await agentService.chatWithMcp("Improve this skill", context, {
+    checkpoint,
+    skillContext: { ...draft, instructions: "Unsaved text", revision: "abc" },
+    onSkillDraft,
+  });
+  expect(onSkillDraft).toHaveBeenCalledWith({ ...draft, revision: "abc" });
+  expect(JSON.stringify(checkpoint.mock.calls)).not.toContain("Unsaved text");
+});
+
+it("drafts from chat history without an editor or a save", async () => {
+  const draft = {
+    name: "Coach",
+    description: "For essays",
+    instructions: "Use four criteria",
+  };
+  const onSkillDraft = vi.fn();
+  completion
+    .mockResolvedValueOnce(response(call("draft", "propose_skill", draft)))
+    .mockResolvedValueOnce(done("Review this draft"));
+  await agentService.chatWithMcp("Make that a skill", context, {
+    personalSnapshot: [],
+    history: [{ role: "user", content: "Use four criteria" }],
+    onSkillDraft,
+  });
+  expect(onSkillDraft).toHaveBeenCalledWith(draft);
+});
+
+it("rejects model supplied revision and activation fields", async () => {
+  const onSkillDraft = vi.fn();
+  completion
+    .mockResolvedValueOnce(
+      response(
+        call("invalid", "propose_skill", {
+          name: "Tutor",
+          description: "Practice",
+          instructions: "Explain",
+          enabled: true,
+          revision: "forged",
+        }),
+      ),
+    )
+    .mockResolvedValueOnce(done("Please clarify"));
+  await agentService.chatWithMcp("Draft a tutor", context, {
+    personalSnapshot: [],
+    onSkillDraft,
+  });
+  expect(onSkillDraft).not.toHaveBeenCalled();
+});

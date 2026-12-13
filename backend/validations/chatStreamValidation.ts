@@ -1,3 +1,4 @@
+import { skillContextSchema } from "./skillValidation.js";
 import { z } from "zod";
 import { normalizeTimeZone } from "../utils/agentTimeContext.js";
 import { interactionSelectionSchema } from "./aiValidation.js";
@@ -7,6 +8,7 @@ export const startChatTurnParamsSchema = z.object({
 });
 
 export const startChatTurnBodySchema = z.object({
+  skillContext: skillContextSchema.optional(),
   userInput: z
     .string()
     .min(1)
