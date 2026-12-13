@@ -112,13 +112,15 @@ test("empty statistics remains useful", async ({ page }) => {
 test("statistics and day-detail failures can be retried", async ({ page }) => {
   await fixture(page);
   let failing = true;
-  await page.route("**/api/stats/", (route) =>
-    failing
-      ? route.fulfill({
-          status: 500,
-          json: { message: "Statistics unavailable" },
-        })
-      : route.fallback(),
+  await page.route(
+    (url) => url.pathname === "/api/stats/",
+    (route) =>
+      failing
+        ? route.fulfill({
+            status: 500,
+            json: { message: "Statistics unavailable" },
+          })
+        : route.fallback(),
   );
   await page.goto("/statistics");
   await expect(page.getByText("Unable to load statistics")).toBeVisible();

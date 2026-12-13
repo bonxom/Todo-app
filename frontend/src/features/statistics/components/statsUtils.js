@@ -66,8 +66,6 @@ export const shiftUtcDateKey = (dateKey, amount) => {
   return toUtcDateKey(parsedDate);
 };
 
-export const getUtcTodayKey = () => toUtcDateKey(new Date());
-
 const toLocalDateKey = (value) => {
   if (!value) {
     return null;
@@ -100,7 +98,7 @@ const shiftLocalDateKey = (dateKey, amount) => {
   return toLocalDateKey(parsedDate);
 };
 
-const getLocalTodayKey = () => toLocalDateKey(new Date());
+export const getLocalTodayKey = () => toLocalDateKey(new Date());
 
 const getLocalDateKeysInRange = (startKey, endKey) => {
   if (!startKey || !endKey || startKey > endKey) {

@@ -15,7 +15,6 @@ import {
 } from "../validations/workspaceValidation.js";
 import { projectService } from "./projectService.js";
 import { categoryService } from "./categoryService.js";
-import { statService } from "./statService.js";
 import { toProjectDto } from "../mcp/mapper/projectMapper.js";
 import { toCategoryDto } from "../mcp/mapper/categoryMapper.js";
 
@@ -295,7 +294,6 @@ async function entityStep(
             "Expected entity command.",
           );
       }
-      await statService.getStats(context.user);
       const output: WorkspaceStepResult = {
         key: command.key,
         action: command.action,

@@ -6,7 +6,6 @@ import { callAiProvider, parseAiResponse } from "../libs/aiProvider.js";
 import { getAiModel } from "../config/env.js";
 import { categoryRepository } from "../repositories/categoryRepository.js";
 import { taskRepository } from "../repositories/taskRepository.js";
-import { statService } from "./statService.js";
 import { normalizeTaskDateInput } from "../utils/dateTime.js";
 import { AppError } from "../error/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
@@ -111,7 +110,6 @@ Create 3 practical, actionable tasks with:
       });
 
       savedTasks.push(task);
-      await statService.incrementPending(userId);
     }
 
     return savedTasks;

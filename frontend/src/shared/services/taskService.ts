@@ -42,7 +42,11 @@ export const taskService = {
       "/api/tasks/today-deadlines",
       {
         ...options,
-        params: { ...options?.params, ...params },
+        params: {
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          ...options?.params,
+          ...params,
+        },
       },
     );
     return response.data;

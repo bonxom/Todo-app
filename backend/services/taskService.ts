@@ -2,8 +2,7 @@ import mongoose from "mongoose";
 import { taskRepository } from "../repositories/taskRepository.js";
 import { categoryRepository } from "../repositories/categoryRepository.js";
 import { projectRepository } from "../repositories/projectRepository.js";
-import { statService } from "./statService.js";
-import { normalizeTaskDateInput } from "../utils/dateTime.js";
+import { normalizeTaskDateInput, todayRange } from "../utils/dateTime.js";
 import { AppError } from "../error/AppError.js";
 import { COMMON_ERROR } from "../error/definitions/commonErrors.js";
 import { CATEGORY_ERROR } from "../error/definitions/categoryErrors.js";
@@ -123,16 +122,9 @@ const parseDateRangeQuery = (
     };
   }
 
-  const parsedStart = new Date(startDate as string);
-  const parsedEnd = new Date(endDate as string);
-
-  if (
-    Number.isNaN(parsedStart.getTime()) ||
-    Number.isNaN(parsedEnd.getTime())
-  ) {
-    return { error: "Invalid date range" };
-  }
-
+  const parsedStart = normalizeTaskDateInput(startDate).value;
+  const parsedEnd = normalizeTaskDateInput(endDate).value;
+  if (!parsedStart || !parsedEnd) return { error: "Invalid date range" };
   if (parsedStart > parsedEnd) {
     return { error: "startDate must be before or equal to endDate" };
   }
@@ -140,20 +132,52 @@ const parseDateRangeQuery = (
   return { filter: { dueDate: { $gte: parsedStart, $lte: parsedEnd } } };
 };
 
-const applyCompletionTimestamp = (
-  update: Record<string, unknown>,
-  currentStatus: string,
-): void => {
-  if (update.status === undefined) return;
+// Both the generic editor and guarded actions use the same event timestamps.
+// Capture legacy timestamps before a metadata edit advances updatedAt.
+function lifecycleFields(
+  task: ITaskDocument,
+  status: ITaskDocument["status"],
+  dueDate: Date | null | undefined,
+) {
+  const eventTime =
+    status === task.status ? (task.updatedAt ?? task.createdAt) : new Date();
+  const completedAt =
+    status === "completed"
+      ? (status === task.status && task.completedAt) || eventTime
+      : null;
+  const givenUpAt =
+    status === "given-up"
+      ? (status === task.status && task.givenUpAt) || eventTime
+      : null;
+  return {
+    status,
+    completedAt,
+    givenUpAt,
+    isOverDue: Boolean(completedAt && dueDate && completedAt > dueDate),
+  };
+}
 
-  if (update.status === "completed") {
-    if (currentStatus !== "completed") {
-      update.completedAt = new Date();
-    }
-  } else if (currentStatus === "completed") {
-    update.completedAt = null;
+async function transition(
+  id: mongoose.Types.ObjectId | string,
+  user: IUserDocument,
+  status: "in-progress" | "completed" | "given-up",
+) {
+  const task = await taskRepository.findByIdPopulated(id);
+  if (!task) throw new AppError(TASK_ERROR.NOT_FOUND);
+  verifyOwnership(task, user);
+  if (status === "in-progress") {
+    if (task.status !== "pending") throw new AppError(TASK_ERROR.CANNOT_START);
+  } else if (task.status !== "in-progress") {
+    throw new AppError(
+      status === "completed"
+        ? TASK_ERROR.CANNOT_FINISH
+        : TASK_ERROR.CANNOT_GIVE_UP,
+    );
   }
-};
+  Object.assign(task, lifecycleFields(task, status, task.dueDate));
+  await task.save();
+  return taskRepository.findByIdPopulated(id);
+}
 
 const getOwnerId = (task: ITaskDocument): string | null => {
   const categoryOwner = (
@@ -213,11 +237,6 @@ export const taskService = {
       dueDate: dueDate.shouldUpdate ? dueDate.value : undefined,
     });
 
-    if (initialStatus === "pending") {
-      await statService.incrementPending(userId);
-    } else {
-      await statService.incrementInProgress(userId);
-    }
     return taskRepository.findByIdPopulated(task._id);
   },
 
@@ -371,114 +390,42 @@ export const taskService = {
     if (startDate.shouldUpdate) update.startDate = startDate.value;
     if (dueDate.shouldUpdate) update.dueDate = dueDate.value;
 
-    // Preserve historical event dates when metadata edits change updatedAt.
-    if (Object.keys(update).length > 0) {
-      if (
-        task.status === "completed" &&
-        !task.completedAt &&
-        (update.status === undefined || update.status === "completed")
-      ) {
-        update.completedAt = task.updatedAt || task.createdAt;
-      }
-      if (task.status === "given-up" && !task.givenUpAt) {
-        update.givenUpAt = task.updatedAt || task.createdAt;
-      }
-      if (update.status === "given-up" && task.status !== "given-up") {
-        update.givenUpAt = new Date();
-      }
-    }
-    applyCompletionTimestamp(update, task.status);
-
     if (Object.keys(update).length === 0) {
       throw new AppError(TASK_ERROR.NO_FIELDS_TO_UPDATE);
     }
 
+    if (
+      update.status !== undefined ||
+      dueDate.shouldUpdate ||
+      task.status === "completed" ||
+      task.status === "given-up"
+    ) {
+      const fields = lifecycleFields(
+        task,
+        (update.status as ITaskDocument["status"] | undefined) ?? task.status,
+        dueDate.shouldUpdate ? dueDate.value : task.dueDate,
+      );
+      if (update.status === undefined) {
+        // Do not overwrite a concurrent status transition on metadata-only edits.
+        if (task.status === "completed" && !task.completedAt)
+          update.completedAt = fields.completedAt;
+        if (task.status === "given-up" && !task.givenUpAt)
+          update.givenUpAt = fields.givenUpAt;
+        if (dueDate.shouldUpdate) update.isOverDue = fields.isOverDue;
+      } else Object.assign(update, fields);
+    }
     return taskRepository.updateByIdPopulated(id, update);
   },
 
-  async finish(
-    id: mongoose.Types.ObjectId | string,
-    user: IUserDocument,
-  ): Promise<ITaskDocument | null> {
-    const task = await taskRepository.findByIdPopulated(id);
-    if (!task) throw new AppError(TASK_ERROR.NOT_FOUND);
-    verifyOwnership(task, user);
-
-    if (task.status !== "in-progress")
-      throw new AppError(TASK_ERROR.CANNOT_FINISH);
-
-    const currentDate = new Date();
-    task.status = "completed";
-    task.completedAt = currentDate;
-    task.isOverDue = !!(task.dueDate && currentDate > task.dueDate);
-    await task.save();
-
-    const cat = task.categoryId as unknown as PopulatedCategoryRef | null;
-    const categoryName =
-      cat?.name ||
-      (
-        await categoryRepository.findById(
-          task.categoryId as mongoose.Types.ObjectId,
-        )
-      )?.name;
-
-    const catId = cat?._id || (task.categoryId as mongoose.Types.ObjectId);
-    if (catId && categoryName) {
-      await statService.incrementCompleted(user._id, catId, categoryName);
-    }
-
-    return taskRepository.findByIdPopulated(id);
+  finish(id: mongoose.Types.ObjectId | string, user: IUserDocument) {
+    return transition(id, user, "completed");
   },
-
-  async start(
-    id: mongoose.Types.ObjectId | string,
-    user: IUserDocument,
-  ): Promise<ITaskDocument | null> {
-    const task = await taskRepository.findByIdPopulated(id);
-    if (!task) throw new AppError(TASK_ERROR.NOT_FOUND);
-    verifyOwnership(task, user);
-
-    if (task.status !== "pending") throw new AppError(TASK_ERROR.CANNOT_START);
-
-    task.status = "in-progress";
-    await task.save();
-
-    await statService.incrementStart(user._id);
-    return taskRepository.findByIdPopulated(id);
+  start(id: mongoose.Types.ObjectId | string, user: IUserDocument) {
+    return transition(id, user, "in-progress");
   },
-
-  async giveUp(
-    id: mongoose.Types.ObjectId | string,
-    user: IUserDocument,
-  ): Promise<ITaskDocument | null> {
-    const task = await taskRepository.findByIdPopulated(id);
-    if (!task) throw new AppError(TASK_ERROR.NOT_FOUND);
-    verifyOwnership(task, user);
-
-    if (task.status !== "in-progress")
-      throw new AppError(TASK_ERROR.CANNOT_GIVE_UP);
-
-    task.status = "given-up";
-    task.givenUpAt = new Date();
-    await task.save();
-
-    const cat = task.categoryId as unknown as PopulatedCategoryRef | null;
-    const categoryName =
-      cat?.name ||
-      (
-        await categoryRepository.findById(
-          task.categoryId as mongoose.Types.ObjectId,
-        )
-      )?.name;
-
-    const catId = cat?._id || (task.categoryId as mongoose.Types.ObjectId);
-    if (catId && categoryName) {
-      await statService.incrementGivenUp(user._id, catId, categoryName);
-    }
-
-    return taskRepository.findByIdPopulated(id);
+  giveUp(id: mongoose.Types.ObjectId | string, user: IUserDocument) {
+    return transition(id, user, "given-up");
   },
-
   async delete(
     id: mongoose.Types.ObjectId | string,
     user: IUserDocument,
@@ -494,13 +441,7 @@ export const taskService = {
     user: IUserDocument,
     queryParams: Record<string, unknown> = {},
   ): Promise<ResponsePage<ITaskDocument>> {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-
-    const endOfDay = new Date();
-    endOfDay.setDate(endOfDay.getDate() + 1);
-    endOfDay.setHours(23, 59, 59, 999);
-
+    const dueDate = todayRange(queryParams.timeZone as string | undefined);
     const baseQuery = await buildTaskAccessQuery(user);
 
     const pageNo = Number(queryParams.pageNo) || DEFAULT_PAGE_NO;
@@ -513,7 +454,7 @@ export const taskService = {
 
     const query = {
       ...baseQuery,
-      dueDate: { $gte: startOfDay, $lt: endOfDay },
+      dueDate,
       status: { $nin: ["completed", "given-up"] },
     };
 

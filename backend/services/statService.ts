@@ -1,22 +1,13 @@
 import mongoose from "mongoose";
-import Stat from "../models/Stat.js";
+import { Temporal } from "@js-temporal/polyfill";
+import { dayRange } from "../utils/dateTime.js";
+import type { IDailyStat } from "../types/IStat.js";
 import { statRepository } from "../repositories/statRepository.js";
 import { DATE_KEY_PATTERN } from "../constants/datePatterns.js";
 import { AppError } from "../error/AppError.js";
 import { COMMON_ERROR } from "../error/definitions/commonErrors.js";
-import {
-  IStatDocument,
-  IDailyCategoryStat,
-  IDailyStat,
-} from "../types/IStat.js";
 import { ITaskDocument } from "../types/ITask.js";
 import { IUserDocument } from "../types/IUser.js";
-
-interface CategoryCount {
-  categoryId: mongoose.Types.ObjectId | null;
-  categoryName: string;
-  count: number;
-}
 
 interface EntityPayload {
   _id: mongoose.Types.ObjectId;
@@ -45,91 +36,6 @@ interface PopulatedProject {
   _id: mongoose.Types.ObjectId;
   name: string;
 }
-
-const toDateKey = (value: unknown): string | null => {
-  const date = new Date(value as string);
-  if (Number.isNaN(date.getTime())) return null;
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
-  ].join("-");
-};
-
-const ensureStat = async (
-  userId: mongoose.Types.ObjectId | string,
-): Promise<IStatDocument> => {
-  let stats = await statRepository.findByUser(userId);
-  if (!stats) {
-    stats = new Stat({ userId });
-    await stats.save();
-  }
-  return stats;
-};
-
-const getTodayDailyStat = (stats: IStatDocument): IDailyStat => {
-  const today = new Date();
-  const dateStr = today.toISOString().split("T")[0];
-
-  let dailyStat = stats.dailyStats.find(
-    (ds) => ds.date.toISOString().split("T")[0] === dateStr,
-  );
-
-  if (!dailyStat) {
-    dailyStat = {
-      date: today,
-      completedTasks: 0,
-      completedOfEachCategory: [],
-      givenUpTasks: 0,
-      givenUpOfEachCategory: [],
-    };
-    stats.dailyStats.push(dailyStat);
-  }
-
-  return dailyStat;
-};
-
-const incrementCategoryCount = (
-  collection: IDailyCategoryStat[],
-  categoryId: mongoose.Types.ObjectId | null,
-  categoryName: string,
-): void => {
-  if (!categoryId) return;
-
-  const existing = collection.find(
-    (c) => c.categoryId.toString() === categoryId.toString(),
-  );
-
-  if (existing) {
-    existing.count += 1;
-  } else {
-    collection.push({ categoryId, categoryName, count: 1 });
-  }
-};
-
-const decrementCategoryCount = (
-  collection: IDailyCategoryStat[],
-  categoryId: mongoose.Types.ObjectId,
-): void => {
-  const existing = collection.find(
-    (c) => c.categoryId.toString() === categoryId.toString(),
-  );
-
-  if (existing) {
-    existing.count = Math.max(0, existing.count - 1);
-  }
-};
-
-const getCategoryStatPayload = (
-  task: ITaskDocument,
-): { categoryId: mongoose.Types.ObjectId | null; categoryName: string } => {
-  const cat = task.categoryId as unknown as PopulatedCategory | null;
-  return {
-    categoryId:
-      cat?._id || (task.categoryId as mongoose.Types.ObjectId | null) || null,
-    categoryName: cat?.name || "Uncategorized",
-  };
-};
 
 const getTaskCompletionDate = (task: ITaskDocument): Date =>
   task.completedAt || task.updatedAt || task.createdAt;
@@ -160,252 +66,87 @@ const serializeCompletedTask = (
   ),
 });
 
-async function rebuildStats(user: IUserDocument): Promise<IStatDocument> {
-  const tasks = await statRepository.getTasksByUser(user);
-  let stats = await statRepository.findByUser(user._id);
-
-  if (!stats) {
-    stats = new Stat({ userId: user._id });
-  }
-
-  stats.totalTasks = tasks.length;
-  stats.pendingTasks = tasks.filter((t) => t.status === "pending").length;
-  stats.inProgressTasks = tasks.filter(
-    (t) => t.status === "in-progress",
-  ).length;
-  stats.completedTasks = tasks.filter((t) => t.status === "completed").length;
-  stats.givenUpTasks = tasks.filter((t) => t.status === "given-up").length;
-
-  const dailyStatsMap = new Map<string, IDailyStat>();
-
-  const ensureDaily = (dateKey: string): IDailyStat => {
-    if (!dailyStatsMap.has(dateKey)) {
-      dailyStatsMap.set(dateKey, {
-        date: new Date(`${dateKey}T00:00:00.000Z`),
-        completedTasks: 0,
-        completedOfEachCategory: [],
-        givenUpTasks: 0,
-        givenUpOfEachCategory: [],
-      });
-    }
-    return dailyStatsMap.get(dateKey)!;
-  };
-
-  tasks.forEach((task) => {
-    if (task.status === "completed") {
-      const dateKey = toDateKey(
-        task.completedAt || task.updatedAt || task.createdAt,
-      );
-      if (dateKey) {
-        const ds = ensureDaily(dateKey);
-        ds.completedTasks += 1;
-        const { categoryId, categoryName } = getCategoryStatPayload(task);
-        incrementCategoryCount(
-          ds.completedOfEachCategory,
-          categoryId,
-          categoryName,
-        );
-      }
-    }
-
-    if (task.status === "given-up") {
-      const dateKey = toDateKey(
-        task.givenUpAt || task.updatedAt || task.createdAt,
-      );
-      if (dateKey) {
-        const ds = ensureDaily(dateKey);
-        ds.givenUpTasks += 1;
-        const { categoryId, categoryName } = getCategoryStatPayload(task);
-        incrementCategoryCount(
-          ds.givenUpOfEachCategory,
-          categoryId,
-          categoryName,
-        );
-      }
-    }
-  });
-
-  stats.dailyStats = Array.from(dailyStatsMap.values()).sort(
-    (a, b) => a.date.getTime() - b.date.getTime(),
-  );
-
-  await stats.save();
-  return stats;
-}
-
-const incrementInProgress = async (
-  userId: mongoose.Types.ObjectId | string,
-): Promise<void> => {
-  const stats = await ensureStat(userId);
-  stats.totalTasks += 1;
-  stats.inProgressTasks += 1;
-  await stats.save();
-};
-
-const incrementCompleted = async (
-  userId: mongoose.Types.ObjectId | string,
-  categoryId: mongoose.Types.ObjectId,
-  categoryName: string,
-): Promise<void> => {
-  const stats = await ensureStat(userId);
-  stats.completedTasks += 1;
-  stats.inProgressTasks = Math.max(0, stats.inProgressTasks - 1);
-
-  const dailyStat = getTodayDailyStat(stats);
-  dailyStat.completedTasks += 1;
-  incrementCategoryCount(
-    dailyStat.completedOfEachCategory,
-    categoryId,
-    categoryName,
-  );
-
-  await stats.save();
-};
-
-const incrementGivenUp = async (
-  userId: mongoose.Types.ObjectId | string,
-  categoryId: mongoose.Types.ObjectId,
-  categoryName: string,
-): Promise<void> => {
-  const stats = await ensureStat(userId);
-  stats.givenUpTasks += 1;
-  stats.inProgressTasks = Math.max(0, stats.inProgressTasks - 1);
-
-  const dailyStat = getTodayDailyStat(stats);
-  dailyStat.givenUpTasks += 1;
-  incrementCategoryCount(
-    dailyStat.givenUpOfEachCategory,
-    categoryId,
-    categoryName,
-  );
-
-  await stats.save();
-};
-
-const incrementStart = async (
-  userId: mongoose.Types.ObjectId | string,
-): Promise<void> => {
-  const stats = await ensureStat(userId);
-  stats.inProgressTasks += 1;
-  stats.pendingTasks = Math.max(0, stats.pendingTasks - 1);
-  await stats.save();
-};
-
-const incrementPending = async (
-  userId: mongoose.Types.ObjectId | string,
-): Promise<void> => {
-  const stats = await ensureStat(userId);
-  stats.totalTasks += 1;
-  stats.pendingTasks += 1;
-  await stats.save();
-};
-
-const incrementRawInProgress = async (
-  userId: mongoose.Types.ObjectId | string,
-): Promise<void> => {
-  const stats = await ensureStat(userId);
-  stats.inProgressTasks += 1;
-  await stats.save();
-};
-
-const incrementFinish = async (
-  userId: mongoose.Types.ObjectId | string,
-): Promise<void> => {
-  const stats = await ensureStat(userId);
-  stats.completedTasks += 1;
-  stats.inProgressTasks = Math.max(0, stats.inProgressTasks - 1);
-  await stats.save();
-};
-
-const incrementGiveUp = async (
-  userId: mongoose.Types.ObjectId | string,
-): Promise<void> => {
-  const stats = await ensureStat(userId);
-  stats.givenUpTasks += 1;
-  stats.inProgressTasks = Math.max(0, stats.inProgressTasks - 1);
-  await stats.save();
-};
-
-const decrementCompleted = async (
-  userId: mongoose.Types.ObjectId | string,
-  categoryId: mongoose.Types.ObjectId,
-): Promise<void> => {
-  const stats = await statRepository.findByUser(userId);
-  if (!stats) return;
-
-  stats.completedTasks = Math.max(0, stats.completedTasks - 1);
-
-  const today = new Date();
-  const dateStr = today.toISOString().split("T")[0];
-  const dailyStat = stats.dailyStats.find(
-    (ds) => ds.date.toISOString().split("T")[0] === dateStr,
-  );
-
-  if (dailyStat) {
-    dailyStat.completedTasks = Math.max(0, dailyStat.completedTasks - 1);
-    decrementCategoryCount(dailyStat.completedOfEachCategory, categoryId);
-  }
-
-  await stats.save();
-};
-
-const decrementGivenUp = async (
-  userId: mongoose.Types.ObjectId | string,
-  categoryId: mongoose.Types.ObjectId,
-): Promise<void> => {
-  const stats = await statRepository.findByUser(userId);
-  if (!stats) return;
-
-  stats.givenUpTasks = Math.max(0, stats.givenUpTasks - 1);
-
-  const today = new Date();
-  const dateStr = today.toISOString().split("T")[0];
-  const dailyStat = stats.dailyStats.find(
-    (ds) => ds.date.toISOString().split("T")[0] === dateStr,
-  );
-
-  if (dailyStat) {
-    dailyStat.givenUpTasks = Math.max(0, dailyStat.givenUpTasks - 1);
-    decrementCategoryCount(dailyStat.givenUpOfEachCategory, categoryId);
-  }
-
-  await stats.save();
-};
-
+const counter = {
+  completed: "completedTasks",
+  "given-up": "givenUpTasks",
+  pending: "pendingTasks",
+  "in-progress": "inProgressTasks",
+} as const;
 export const statService = {
-  getStats: (user: IUserDocument): Promise<IStatDocument> => rebuildStats(user),
-
+  async getStats(user: IUserDocument, timeZone = "UTC") {
+    const groups = await statRepository.groups(user, timeZone, new Date());
+    const totals = {
+      totalTasks: 0,
+      completedTasks: 0,
+      givenUpTasks: 0,
+      pendingTasks: 0,
+      inProgressTasks: 0,
+      overdueCount: 0,
+      highPriorityCount: 0,
+    };
+    const days = new Map<string, IDailyStat>();
+    for (const {
+      _id: { status, day, categoryId },
+      count,
+      high,
+      overdue,
+      categoryName,
+    } of groups) {
+      totals.totalTasks += count;
+      totals[counter[status]] += count;
+      totals.overdueCount += overdue;
+      totals.highPriorityCount += high;
+      if (!day || (status !== "completed" && status !== "given-up")) continue;
+      // The date encodes a local calendar key using the existing UTC-midnight wire format.
+      const daily: IDailyStat = days.get(day) ?? {
+        date: new Date(day + "T00:00:00Z"),
+        completedTasks: 0,
+        givenUpTasks: 0,
+        completedOfEachCategory: [],
+        givenUpOfEachCategory: [],
+      };
+      daily[counter[status]] += count;
+      if (categoryId) {
+        const items =
+          status === "completed"
+            ? daily.completedOfEachCategory
+            : daily.givenUpOfEachCategory;
+        items.push({
+          categoryId,
+          categoryName: categoryName ?? "Uncategorized",
+          count,
+        });
+      }
+      days.set(day, daily);
+    }
+    return {
+      userId: user._id,
+      ...totals,
+      dailyStats: [...days.values()].sort(
+        (a, b) => a.date.getTime() - b.date.getTime(),
+      ),
+    };
+  },
   async getCompletedTasksByDate(
     user: IUserDocument,
     date: string,
+    timeZone = "UTC",
   ): Promise<SerializedCompletedTask[]> {
-    if (!DATE_KEY_PATTERN.test(date || "")) {
+    if (!DATE_KEY_PATTERN.test(date))
+      throw new AppError(COMMON_ERROR.INVALID_PAYLOAD);
+    let range;
+    try {
+      range = dayRange(Temporal.PlainDate.from(date), timeZone);
+    } catch {
       throw new AppError(COMMON_ERROR.INVALID_PAYLOAD);
     }
-
-    const tasks = await statRepository.getTasksByUser(user);
+    const tasks = await statRepository.completed(user, range);
     return tasks
-      .filter(
-        (task) =>
-          task.status === "completed" &&
-          toDateKey(getTaskCompletionDate(task)) === date,
-      )
       .sort(
         (a, b) =>
-          new Date(getTaskCompletionDate(a)).getTime() -
-          new Date(getTaskCompletionDate(b)).getTime(),
+          getTaskCompletionDate(a).getTime() -
+          getTaskCompletionDate(b).getTime(),
       )
       .map(serializeCompletedTask);
   },
-
-  incrementInProgress,
-  incrementCompleted,
-  incrementGivenUp,
-  incrementStart,
-  incrementPending,
-  incrementRawInProgress,
-  incrementFinish,
-  incrementGiveUp,
-  decrementCompleted,
-  decrementGivenUp,
 };

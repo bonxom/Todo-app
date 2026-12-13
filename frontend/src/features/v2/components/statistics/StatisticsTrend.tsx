@@ -14,7 +14,7 @@ import {
 } from "chart.js";
 import {
   formatUtcDateLabel,
-  getUtcTodayKey,
+  getLocalTodayKey,
 } from "@/features/statistics/components/statsUtils";
 import { useTheme } from "@/shared/theme/theme";
 import GlassPanel from "../GlassPanel";
@@ -46,7 +46,7 @@ const PRESETS: Array<7 | 14 | 30 | 90> = [7, 14, 30, 90];
 
 export default function StatisticsTrend({ dailyStats }: StatisticsTrendProps) {
   const { t, i18n } = useTranslation("v2");
-  const todayKey = getUtcTodayKey() || new Date().toISOString().slice(0, 10);
+  const todayKey = getLocalTodayKey() || new Date().toISOString().slice(0, 10);
 
   const [activePreset, setActivePreset] = useState<7 | 14 | 30 | 90 | null>(30);
   const [appliedRange, setAppliedRange] = useState<DateRange>(() =>

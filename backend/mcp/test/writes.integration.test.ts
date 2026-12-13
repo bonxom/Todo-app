@@ -1,3 +1,4 @@
+import { taskCommandRepository } from "../../repositories/taskCommandRepository.js";
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
 import {
@@ -250,8 +251,8 @@ describe.skipIf(!uri)("Phase 4 MongoDB replica-set writes", () => {
         ),
       ),
     );
-    expect(await Stat.countDocuments({ userId: user._id })).toBe(1);
-    expect(await Stat.findOne({ userId: user._id })).toMatchObject({
+    expect(await Stat.countDocuments({ userId: user._id })).toBe(0);
+    expect(await statService.getStats(user)).toMatchObject({
       totalTasks: 3,
       pendingTasks: 3,
       inProgressTasks: 0,
@@ -394,7 +395,7 @@ describe.skipIf(!uri)("Phase 4 MongoDB replica-set writes", () => {
     );
     expect(replay).toEqual(completed);
     expect(again.task.completedAt).toBe(completed.task.completedAt);
-    const stats = await Stat.findOne({ userId: userA._id });
+    const stats = await statService.getStats(userA);
     expect(stats?.completedTasks).toBe(1);
     expect(
       stats?.dailyStats.reduce((n, day) => n + day.completedTasks, 0),
@@ -428,7 +429,7 @@ describe.skipIf(!uri)("Phase 4 MongoDB replica-set writes", () => {
       context(),
     );
     expect(givenUp.task.status).toBe("given-up");
-    expect((await Stat.findOne({ userId: userA._id }))?.givenUpTasks).toBe(1);
+    expect((await statService.getStats(userA))?.givenUpTasks).toBe(1);
   });
 
   it("updates metadata and status together and rolls both back on invalid transition", async () => {
@@ -496,7 +497,7 @@ describe.skipIf(!uri)("Phase 4 MongoDB replica-set writes", () => {
         status === "completed" ? changed?.completedAt : changed?.givenUpAt,
       ).toEqual(historical);
     }
-    const stats = await Stat.findOne({ userId: userA._id });
+    const stats = await statService.getStats(userA);
     const day = stats?.dailyStats.find((entry) =>
       entry.date.toISOString().startsWith("2025-01-05"),
     );
@@ -548,7 +549,7 @@ describe.skipIf(!uri)("Phase 4 MongoDB replica-set writes", () => {
       },
       context(),
     );
-    const before = await Stat.findOne({ userId: userA._id }).lean();
+    const before = await statService.getStats(userA);
     const spy = vi
       .spyOn(McpWriteReceipt, "create")
       .mockRejectedValueOnce(new Error("audit unavailable"));
@@ -563,16 +564,16 @@ describe.skipIf(!uri)("Phase 4 MongoDB replica-set writes", () => {
     ).rejects.toThrow("audit unavailable");
     spy.mockRestore();
     expect((await Task.findById(created.task.id))?.status).toBe("in-progress");
-    expect(await Stat.findOne({ userId: userA._id }).lean()).toEqual(before);
+    expect(await statService.getStats(userA)).toEqual(before);
   });
 
   it("rolls back task, stats and audit on failure and can safely retry", async () => {
     const input = { idempotencyKey: randomUUID(), title: "rollback" };
     const beforeTasks = await Task.countDocuments();
     const beforeReceipts = await McpWriteReceipt.countDocuments();
-    const beforeStats = await Stat.findOne({ userId: userA._id }).lean();
+    const beforeStats = await statService.getStats(userA);
     const spy = vi
-      .spyOn(statService, "getStats")
+      .spyOn(taskCommandRepository, "saveReceipt")
       .mockRejectedValueOnce(new Error("injected failure"));
     await expect(taskWriteService.create(input, context())).rejects.toThrow(
       "injected failure",
@@ -580,9 +581,7 @@ describe.skipIf(!uri)("Phase 4 MongoDB replica-set writes", () => {
     spy.mockRestore();
     expect(await Task.countDocuments()).toBe(beforeTasks);
     expect(await McpWriteReceipt.countDocuments()).toBe(beforeReceipts);
-    expect(await Stat.findOne({ userId: userA._id }).lean()).toEqual(
-      beforeStats,
-    );
+    expect(await statService.getStats(userA)).toEqual(beforeStats);
     await taskWriteService.create(input, context());
     expect(await Task.countDocuments({ title: "rollback" })).toBe(1);
   });

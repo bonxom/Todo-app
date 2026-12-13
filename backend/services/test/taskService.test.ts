@@ -5,7 +5,6 @@ import { TASK_ERROR } from "../../error/definitions/taskErrors.js";
 import { taskRepository } from "../../repositories/taskRepository.js";
 import { categoryRepository } from "../../repositories/categoryRepository.js";
 import { projectRepository } from "../../repositories/projectRepository.js";
-import { statService } from "../statService.js";
 import { taskService } from "../taskService.js";
 import type { IUserDocument } from "../../types/IUser.js";
 
@@ -87,19 +86,15 @@ describe("taskService.finish", () => {
     vi.spyOn(taskRepository, "findByIdPopulated").mockResolvedValue(
       mockTask as never,
     );
-    vi.spyOn(statService, "incrementCompleted").mockResolvedValue(
-      undefined as never,
-    );
 
     await taskService.finish(taskId, mockUser);
 
     expect(mockTask.status).toBe("completed");
     expect(mockTask.save).toHaveBeenCalled();
-    expect(statService.incrementCompleted).toHaveBeenCalledWith(
-      userId,
-      categoryId,
-      "Work",
-    );
+    expect(mockTask).toMatchObject({
+      completedAt: expect.any(Date),
+      isOverDue: false,
+    });
   });
 });
 

@@ -1,3 +1,4 @@
+import { statService } from "../statService.js";
 import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import {
@@ -143,7 +144,7 @@ describe.skipIf(!uri)(
         { user: userA, requestId: randomUUID() },
       );
 
-      const statsBefore = await Stat.findOne({ userId: userA._id }).lean();
+      const statsBefore = await statService.getStats(userA);
       vi.spyOn(McpWriteReceipt, "create").mockRejectedValueOnce(
         new Error("receipt write failed"),
       );
@@ -162,9 +163,7 @@ describe.skipIf(!uri)(
       expect((await Task.findById(rollbackTask.task.id))?.status).toBe(
         "in-progress",
       );
-      expect(await Stat.findOne({ userId: userA._id }).lean()).toEqual(
-        statsBefore,
-      );
+      expect(await statService.getStats(userA)).toEqual(statsBefore);
     });
 
     it("enforces expectedUpdatedAt preconditions, replays original receipt after timestamp advances, and rejects stale updates", async () => {
