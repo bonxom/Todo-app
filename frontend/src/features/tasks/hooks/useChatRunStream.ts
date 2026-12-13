@@ -178,6 +178,7 @@ export function useChatRunStream(
           turnId: ref.turnId,
           reply: hydrated.reply,
           suggestedReplies: hydrated.suggestedReplies,
+          skillDraft: hydrated.skillDraft,
         });
         if (onSnapshotChange && stateRef.current.snapshot) {
           onSnapshotChange(stateRef.current.snapshot);

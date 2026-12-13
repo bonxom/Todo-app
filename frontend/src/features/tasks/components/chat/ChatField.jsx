@@ -1,3 +1,4 @@
+import SkillDraftCard from "@/features/agent/skills/SkillDraftCard";
 import { getLocale } from "@/shared/i18n";
 import { useTranslation } from "react-i18next";
 import ChatAvatar from "./ChatAvatar";
@@ -305,6 +306,9 @@ const ChatMessageItem = memo(function ChatMessageItem({
               </>
             )}
           </div>
+        )}
+        {!isUser && message.skillDraft && (
+          <SkillDraftCard draft={message.skillDraft} />
         )}
         {skillsRead}
         {isIncompleteTurnStatus(message.turnStatus) && (

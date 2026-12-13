@@ -183,7 +183,19 @@ export type SuggestedReplies = {
   replies: SuggestedReplyItem[];
 };
 
+export interface SkillDraft {
+  name: string;
+  description: string;
+  instructions: string;
+  revision?: string;
+}
+export type PageData =
+  | ({ kind: "skill" } & Omit<SkillDraft, "revision">)
+  | { kind: "task" | "project"; id: string }
+  | { kind: "calendar"; start: string; end: string };
+export type PageContext = PageData & { revision: string };
 export interface ChatPayload {
+  pageContext?: PageContext;
   attachmentIds?: string[];
   selection?: InteractionSelection;
   mode?: AgentMode;
@@ -248,6 +260,7 @@ export interface ChatResponse extends ApiEnvelope<string> {
   turnId?: string;
   companionText?: string;
   skillsRead?: SkillReadRecord[];
+  skillDraft?: SkillDraft;
   status?: "processing" | "completed" | "failed" | "cancelled";
   conversationId?: string;
   requestId?: string;
@@ -275,6 +288,7 @@ export interface ConversationMessage {
   toolProgress?: ToolProgress[];
   reasoningBlocks?: ReasoningBlock[];
   skillsRead?: SkillReadRecord[];
+  skillDraft?: SkillDraft;
   attachments?: ChatAttachment[];
   replyToInteractionId?: string;
   interaction?: AgentInteraction;

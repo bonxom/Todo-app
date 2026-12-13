@@ -1,3 +1,4 @@
+import { usePageBinding } from "@/features/agent/pageContext";
 import { useContext, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -43,6 +44,17 @@ export default function DashboardPage() {
     focusMetrics,
   } = useDashboardModel();
 
+  const project = projectsQuery.data?.find((item) => item._id === projectId);
+  usePageBinding(
+    !selectedTaskId && project && /^[a-f0-9]{24}$/i.test(project._id)
+      ? {
+          key: "project:" + project._id,
+          label: project.name,
+          offer: t("attachProject", { name: project.name }),
+          data: { kind: "project", id: project._id },
+        }
+      : null,
+  );
   const handleOpenTask = (taskId: string) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);

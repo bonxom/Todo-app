@@ -1,0 +1,138 @@
+import { useContext, useId, useLayoutEffect, useRef } from "react";
+import { create } from "zustand";
+import { shallow } from "zustand/shallow";
+import { useAuthStore } from "@/stores/useAuthStore";
+import { useSettingsStore } from "@/stores/useSettingsStore";
+import { generateUUID } from "@/shared/utils/id";
+import type {
+  ConversationMessage,
+  PageData,
+  PageContext,
+} from "@/shared/types/domain";
+import { AgentSessionContext } from "./agentSessionContext";
+
+type Binding = {
+  key: string;
+  label: string;
+  offer?: string;
+  removeLabel?: string;
+  returnLabel?: string;
+  data: PageData;
+  busy?: boolean;
+  // Page code owns parsing and local effects. The model cannot name a callback.
+  proposal?: (
+    message: ConversationMessage,
+  ) => { revision: string; apply: () => void } | undefined;
+};
+interface Registry {
+  source?: Binding;
+  context?: PageContext;
+  sentRevision?: string;
+  applied?: string;
+  openRequest: number;
+  attach: () => void;
+  detach: () => void;
+  capture: () => PageContext | undefined;
+  deliver: (message: ConversationMessage) => void;
+}
+const detached = {
+  context: undefined,
+  sentRevision: undefined,
+  applied: undefined,
+};
+export const usePageContext = create<Registry>((set, get) => ({
+  openRequest: 0,
+  attach: () => {
+    const { source, openRequest } = get();
+    if (!source || source.busy) return;
+    set({
+      ...detached,
+      context: { ...source.data, revision: generateUUID() },
+      openRequest: openRequest + 1,
+    });
+  },
+  detach: () => set(detached),
+  capture: () => {
+    const { source, context } = get();
+    if (!context || source?.busy) return;
+    set({ sentRevision: context.revision });
+    return context;
+  },
+  deliver: (message) => {
+    const { source, context, sentRevision, applied } = get();
+    if (
+      message.sender !== "bot" ||
+      !context ||
+      source?.busy ||
+      sentRevision !== context.revision ||
+      applied === sentRevision
+    )
+      return;
+    const action = source?.proposal?.(message);
+    if (!action || action.revision !== context.revision) return;
+    set({
+      applied: action.revision,
+      context: { ...context, revision: generateUUID() },
+    });
+    action.apply();
+  },
+}));
+
+// Exactly one mounted surface owns the bubble. A modal takes precedence
+// over its parent page, which registers again when the modal closes.
+export function usePageBinding(binding: Binding | null) {
+  const owner = useId();
+  const session = useAuthStore((s) => s.sessionRevision);
+  const visible = useSettingsStore((s) => s.agent.showFloatingBubble);
+  const agent = useContext(AgentSessionContext);
+  const key =
+    visible && agent && binding
+      ? JSON.stringify([owner, session, binding.key])
+      : undefined;
+  const handler = useRef(binding?.proposal);
+  useLayoutEffect(
+    () => () => {
+      if (key && usePageContext.getState().source?.key === key)
+        usePageContext.setState({ ...detached, source: undefined });
+    },
+    [key],
+  );
+  useLayoutEffect(() => {
+    handler.current = binding?.proposal;
+    if (!binding || !key) return;
+    const { source, context } = usePageContext.getState();
+    const next = {
+      ...binding,
+      key,
+      proposal: (message: ConversationMessage) => handler.current?.(message),
+    };
+    if (source?.key !== key) {
+      usePageContext.setState({ ...detached, source: next });
+      return;
+    }
+    const changed =
+      !shallow(source.data, binding.data) || source.busy !== binding.busy;
+    if (
+      changed ||
+      source.label !== binding.label ||
+      source.offer !== binding.offer ||
+      source.removeLabel !== binding.removeLabel ||
+      source.returnLabel !== binding.returnLabel
+    ) {
+      usePageContext.setState({
+        source: next,
+        ...(changed && context
+          ? { context: { ...binding.data, revision: generateUUID() } }
+          : {}),
+      });
+    }
+  });
+  const attached = usePageContext((s) =>
+    Boolean(key && s.source?.key === key && s.context),
+  );
+  return {
+    available: Boolean(key),
+    attached,
+    attach: usePageContext.getState().attach,
+  };
+}

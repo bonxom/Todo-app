@@ -1,3 +1,4 @@
+import { pageContextOf } from "../validations/pageContext.js";
 import { attachmentVisionService } from "./attachmentVisionService.js";
 import { attachmentRepository } from "../repositories/attachmentRepository.js";
 import { createAgentTimeContext } from "../utils/agentTimeContext.js";
@@ -53,6 +54,8 @@ export async function runConversationTurn(
     ? Math.max(0, execution.deadlineAt.getTime() - Date.now())
     : 50_000;
   const budget = createAgentBudget(() => performance.now(), totalBudgetMs);
+  let skillDraft:
+    import("../validations/skillValidation.js").SkillDraft | undefined;
   let latestMessages = turn.messages;
   let latestActivities: AgentActivity[] = turn.activities ?? [];
   let latestSkillsRead: SkillReadMetadata[] = turn.skillsRead ?? [];
@@ -119,6 +122,9 @@ export async function runConversationTurn(
           : {}),
         activities: latestActivities,
         skillsRead,
+        ...(status === "completed" && !interaction && skillDraft
+          ? { skillDraft }
+          : {}),
       },
       interaction,
       uiSurface,
@@ -261,6 +267,12 @@ export async function runConversationTurn(
         replyUpdateReceipts: turn.replyUpdateReceipts ?? {},
         mode: turn.mode ?? "auto",
         intent: turn.intent,
+        pageContext: pageContextOf(turn),
+        onSkillDraft: execution
+          ? (draft) => {
+              skillDraft = draft;
+            }
+          : undefined,
         projectContext,
         timeContext:
           turn.timeContext ??

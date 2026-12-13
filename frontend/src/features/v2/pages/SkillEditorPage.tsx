@@ -1,8 +1,11 @@
+import SkillAuthoringControls from "@/features/agent/skills/SkillAuthoringControls";
+import { draftSchema } from "@/features/agent/skills/skillAuthoring";
 import { useRef, useState } from "react";
 import {
   useBeforeUnload,
   useBlocker,
   useNavigate,
+  useLocation,
   useParams,
 } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -141,6 +144,7 @@ function SkillEditorShell({
   const bypass = useRef(false);
 
   const [baseline, setBaseline] = useState<SkillDetail | null>(initialSkill);
+  const { state } = useLocation();
   const [form, setForm] = useState<SkillFormState>(
     initialSkill
       ? {
@@ -149,7 +153,20 @@ function SkillEditorShell({
           instructions: initialSkill.instructions,
           enabled: initialSkill.enabled,
         }
-      : EMPTY_FORM,
+      : () => {
+          const draft =
+            state?.session === sessionKey
+              ? draftSchema.safeParse(state.skillDraft).data
+              : undefined;
+          return draft
+            ? {
+                name: draft.name,
+                description: draft.description,
+                instructions: draft.instructions,
+                enabled: true,
+              }
+            : EMPTY_FORM;
+        },
   );
   const [preview, setPreview] = useState(false);
   const [conflictError, setConflictError] = useState<string | null>(null);
@@ -373,6 +390,11 @@ function SkillEditorShell({
             )}
           </div>
 
+          <SkillAuthoringControls
+            form={form}
+            onChange={setForm}
+            busy={isSaving || deleteMutation.isPending}
+          />
           {/* Skill Name */}
           <div className="space-y-1.5">
             <div className="flex items-baseline justify-between gap-2">

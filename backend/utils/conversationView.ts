@@ -300,6 +300,9 @@ export function turnMessages(
             id: `${turn._id}:bot`,
             turnId: turn._id,
             sender: "bot",
+            ...(turn.status === "completed" && turn.finalResult?.skillDraft
+              ? { skillDraft: turn.finalResult.skillDraft }
+              : {}),
             ...(projectedTurnStatus ? { turnStatus: projectedTurnStatus } : {}),
             ...(safeTerminalReason
               ? { terminalReason: safeTerminalReason }
@@ -349,6 +352,9 @@ export function turnMessages(
             id: `${turn._id}:bot`,
             turnId: turn._id,
             sender: "bot",
+            ...(turn.status === "completed" && turn.finalResult?.skillDraft
+              ? { skillDraft: turn.finalResult.skillDraft }
+              : {}),
             ...(projectedTurnStatus ? { turnStatus: projectedTurnStatus } : {}),
             ...(safeTerminalReason
               ? { terminalReason: safeTerminalReason }

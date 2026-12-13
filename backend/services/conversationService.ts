@@ -1,3 +1,4 @@
+import type { PageContext } from "../validations/pageContext.js";
 import { TASK_PROPOSAL_ERROR } from "../error/definitions/A2UI/taskProposalErrors.js";
 import { attachmentService } from "./attachmentService.js";
 import type { McpContext } from "../mcp/context.js";
@@ -256,6 +257,7 @@ export const conversationService = {
       conversationId: string;
       requestId: string;
       userInput: string;
+      pageContext?: PageContext;
       mode?: AgentMode;
       intent?: ProposalIntent;
       selection?: InteractionSelection;
@@ -291,6 +293,8 @@ export const conversationService = {
           session,
         ),
       input.timeZone,
+      undefined,
+      input.pageContext,
     );
   },
 
@@ -339,6 +343,7 @@ export const conversationService = {
       conversationId: string;
       requestId: string;
       userInput: string;
+      pageContext?: PageContext;
       mode?: AgentMode;
       intent?: ProposalIntent;
       selection?: InteractionSelection;

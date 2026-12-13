@@ -365,6 +365,9 @@ export const chatStreamRepository = {
             ? { interaction: baseSnapshot.result.interaction }
             : {}),
           activities: baseSnapshot.result.activities ?? turn.activities ?? [],
+          ...(baseSnapshot.result.skillDraft
+            ? { skillDraft: baseSnapshot.result.skillDraft }
+            : {}),
           skillsRead: baseSnapshot.result.skillsRead ?? turn.skillsRead ?? [],
           ...(baseSnapshot.result.terminalReason
             ? {
@@ -915,6 +918,9 @@ export const chatStreamRepository = {
             ? { interaction: outcome.result.interaction }
             : {}),
           activities: outcome.result.activities ?? turn.activities ?? [],
+          ...(outcome.result.skillDraft
+            ? { skillDraft: outcome.result.skillDraft }
+            : {}),
           skillsRead: outcome.result.skillsRead ?? turn.skillsRead ?? [],
           ...(publishedSuggestions
             ? { suggestedReplies: publishedSuggestions }
@@ -980,6 +986,8 @@ export const chatStreamRepository = {
     if (presentedReply?.reply) {
       finishPayload.result.activities = canonicalResult.activities;
       finishPayload.result.skillsRead = canonicalResult.skillsRead;
+      if (canonicalResult.skillDraft)
+        finishPayload.result.skillDraft = canonicalResult.skillDraft;
       if (canonicalResult.interaction) {
         finishPayload.result.interaction = canonicalResult.interaction;
       }

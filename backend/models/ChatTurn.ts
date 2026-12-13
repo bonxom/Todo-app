@@ -10,6 +10,8 @@ const schema = new Schema<ChatTurn>(
     userId: { type: Schema.Types.ObjectId, required: true },
     requestId: { type: String, required: true },
     sequence: { type: Number, required: true },
+    pageContext: { type: Schema.Types.Mixed },
+    skillContext: { type: Schema.Types.Mixed },
     userInput: { type: String, required: true, maxlength: 2000 },
     attachments: {
       type: [
