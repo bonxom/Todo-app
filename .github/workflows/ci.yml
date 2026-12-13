@@ -81,7 +81,7 @@ jobs:
         working-directory: frontend
         run: |
           pnpm exec playwright install --with-deps chromium
-          pnpm run test:e2e dashboard-focus.spec.ts v2-calendar-timeline.spec.ts v2-statistics.spec.ts
+          pnpm run test:e2e dashboard-focus.spec.ts v2-calendar-timeline.spec.ts v2-statistics.spec.ts statistics.spec.ts
 
       - name: Build frontend
         working-directory: frontend

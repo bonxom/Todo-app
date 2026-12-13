@@ -92,8 +92,14 @@ test("statistics ranges, calendar details, themes, and mobile layout", async ({
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page.getByRole("link", { name: "View tasks" }).click();
-  await expect(page).toHaveURL(/\/todos/);
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.locator('a[href="/dashboard"]').click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(
+    page
+      .getByText("Explore directions for the homepage", { exact: true })
+      .first(),
+  ).toBeVisible();
 });
 
 test("empty statistics remains useful", async ({ page }) => {
