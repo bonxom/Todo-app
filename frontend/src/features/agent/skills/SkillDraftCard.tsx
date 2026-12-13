@@ -1,13 +1,14 @@
 import { useLocation, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useSkillAuthoring, draftSchema } from "./skillAuthoring";
+import { usePageContext } from "../pageContext";
+import { draftSchema } from "./skillAuthoring";
 import { useSessionKey } from "./useSkillQueries";
 
 export default function SkillDraftCard({ draft }: { draft: unknown }) {
   const { t } = useTranslation("v2");
   const session = useSessionKey();
   const { pathname } = useLocation();
-  const applied = useSkillAuthoring((state) => state.applied);
+  const applied = usePageContext((state) => state.applied);
   const skill = draftSchema.safeParse(draft).data;
   if (!skill) return null;
   if (skill.revision && applied === skill.revision)

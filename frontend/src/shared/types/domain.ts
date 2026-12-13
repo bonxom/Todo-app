@@ -189,9 +189,13 @@ export interface SkillDraft {
   instructions: string;
   revision?: string;
 }
-export type SkillContext = SkillDraft & { revision: string };
+export type PageData =
+  | ({ kind: "skill" } & Omit<SkillDraft, "revision">)
+  | { kind: "task" | "project"; id: string }
+  | { kind: "calendar"; start: string; end: string };
+export type PageContext = PageData & { revision: string };
 export interface ChatPayload {
-  skillContext?: SkillContext;
+  pageContext?: PageContext;
   attachmentIds?: string[];
   selection?: InteractionSelection;
   mode?: AgentMode;

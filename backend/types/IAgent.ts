@@ -1,4 +1,4 @@
-import type { SkillContext } from "../validations/skillValidation.js";
+import type { PageContext } from "../validations/pageContext.js";
 import type { AgentBudget } from "../utils/agentBudget.js";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.js";
 import type {
@@ -67,7 +67,7 @@ export interface AgentMemory {
   budget?: AgentBudget;
   mode?: AgentMode;
   intent?: ProposalIntent;
-  skillContext?: SkillContext;
+  pageContext?: PageContext;
   onSkillDraft?: (
     draft: import("../validations/skillValidation.js").SkillDraft,
   ) => void;

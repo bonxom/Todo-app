@@ -386,7 +386,12 @@ it("proposes a skill without granting the model control of the editor revision",
   const checkpoint = vi.fn();
   await agentService.chatWithMcp("Improve this skill", context, {
     checkpoint,
-    skillContext: { ...draft, instructions: "Unsaved text", revision: "abc" },
+    pageContext: {
+      kind: "skill",
+      ...draft,
+      instructions: "Unsaved text",
+      revision: "abc",
+    },
     onSkillDraft,
   });
   expect(onSkillDraft).toHaveBeenCalledWith({ ...draft, revision: "abc" });
@@ -431,4 +436,24 @@ it("rejects model supplied revision and activation fields", async () => {
     onSkillDraft,
   });
   expect(onSkillDraft).not.toHaveBeenCalled();
+});
+
+it("supplies a task reference only to the current provider request", async () => {
+  const pageContext = {
+    kind: "task" as const,
+    id: "507f1f77bcf86cd799439012",
+    revision: "12345678-1234-4234-9234-123456789abc",
+  };
+  const checkpoint = vi.fn();
+  completion.mockImplementationOnce(async (payload) => {
+    expect(JSON.stringify(payload.messages)).toContain(pageContext.id);
+    expect(toolNames(payload)).toContain("orbit_get_task");
+    return done("Reviewed");
+  });
+  await agentService.chatWithMcp("Review this", context, {
+    pageContext,
+    personalSnapshot: [],
+    checkpoint,
+  });
+  expect(JSON.stringify(checkpoint.mock.calls)).not.toContain(pageContext.id);
 });

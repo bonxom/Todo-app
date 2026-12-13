@@ -1,3 +1,4 @@
+import { usePageBinding } from "@/features/agent/pageContext";
 import { useState } from "react";
 import TaskEditor from "./TaskEditor";
 import { useTranslation } from "react-i18next";
@@ -84,6 +85,17 @@ export default function TaskDetailsDialog({
 
   const isUnavailable = !isValidId || statusCode === 403 || statusCode === 404;
 
+  const page = usePageBinding(
+    task && isValidId && !isError && !editing && task._id === taskId
+      ? {
+          key: "task:" + taskId,
+          label: task.title,
+          data: { kind: "task", id: taskId },
+        }
+      : null,
+  );
+  // A modal makes the shared bubble inert. Suspend it while the task is attached.
+  if (page.attached) return null;
   if (editing && task)
     return (
       <TaskEditor
@@ -138,6 +150,11 @@ export default function TaskDetailsDialog({
         </div>
       ) : task ? (
         <div className="space-y-5 py-2">
+          {page.available && (
+            <button type="button" className="v2-btn" onClick={page.attach}>
+              {t("askAboutTask")}
+            </button>
+          )}
           {/* Status & Priority header */}
           <div className="flex items-center gap-2 flex-wrap">
             <span

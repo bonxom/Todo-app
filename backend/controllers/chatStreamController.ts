@@ -25,7 +25,7 @@ export const startChatTurn = async (
         conversationId,
         requestId: body.requestId,
         userInput: body.userInput,
-        skillContext: body.skillContext,
+        pageContext: body.pageContext,
         mode: body.mode,
         intent: body.intent,
         selection: body.selection,

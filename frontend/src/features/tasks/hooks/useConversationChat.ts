@@ -1,4 +1,4 @@
-import { useSkillAuthoring } from "@/features/agent/skills/skillAuthoring";
+import { usePageContext } from "@/features/agent/pageContext";
 import { attachmentService } from "@/shared/services/attachmentService";
 import type { ChatAttachment } from "@/shared/types/domain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -394,9 +394,9 @@ export function useConversationChat(options?: ConversationChatOptions) {
     setSending(true);
     setError(null);
     setUploadError(null);
-    const skillContext = useSkillAuthoring.getState().context;
-    if (skillContext && !pending)
-      useSkillAuthoring.setState({ sentRevision: skillContext.revision });
+    const pageContext = pending
+      ? undefined
+      : usePageContext.getState().capture();
     let payload = pending;
     let optimisticRequestId: string | undefined;
     try {
@@ -451,7 +451,7 @@ export function useConversationChat(options?: ConversationChatOptions) {
           conversationId: id,
           requestId,
           userInput: text!,
-          ...(skillContext ? { skillContext } : {}),
+          ...(pageContext ? { pageContext } : {}),
           ...(attachments.length
             ? { attachmentIds: attachments.map((file) => file.id) }
             : {}),

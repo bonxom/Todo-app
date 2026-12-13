@@ -74,7 +74,7 @@ export const chatStreamService = {
       `/api/ai/conversations/${payload.conversationId}/turns`,
       {
         userInput: payload.userInput,
-        skillContext: payload.skillContext,
+        pageContext: payload.pageContext,
         requestId: payload.requestId,
         mode: payload.mode,
         intent: payload.intent,

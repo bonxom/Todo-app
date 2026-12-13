@@ -1,4 +1,4 @@
-import type { SkillContext } from "../validations/skillValidation.js";
+import { pageContextOf, type PageContext } from "../validations/pageContext.js";
 import { isTaskProposalsEnabled } from "../config/A2UI/a2ui.js";
 import { TASK_PROPOSAL_ERROR } from "../error/definitions/A2UI/taskProposalErrors.js";
 import { createAgentTimeContext } from "../utils/agentTimeContext.js";
@@ -101,7 +101,7 @@ export const chatTurnRepository = {
       session: mongoose.ClientSession;
       resolution: ProposalResolution;
     },
-    skillContext?: SkillContext,
+    pageContext?: PageContext,
   ) {
     await Promise.all([
       ChatTurn.init(),
@@ -116,8 +116,8 @@ export const chatTurnRepository = {
         if (
           previous.conversationId !== conversationId ||
           previous.userInput !== userInput ||
-          JSON.stringify(previous.skillContext) !==
-            JSON.stringify(skillContext) ||
+          JSON.stringify(pageContextOf(previous)) !==
+            JSON.stringify(pageContext) ||
           (previous.mode ?? "auto") !== mode ||
           (previous.requestIntent === undefined
             ? previous.intent
@@ -272,7 +272,7 @@ export const chatTurnRepository = {
             conversationId,
             requestId,
             userInput,
-            skillContext,
+            pageContext,
             ...(continuation
               ? { proposalResolution: continuation.resolution }
               : {}),
@@ -494,7 +494,7 @@ export const chatTurnRepository = {
             conversationId,
             requestId,
             userInput: target.userInput,
-            skillContext: target.skillContext,
+            pageContext: pageContextOf(target),
             attachments: preservedAttachments,
             sequence: target.sequence,
             deadlineAt,

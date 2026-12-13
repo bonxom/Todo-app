@@ -1,4 +1,4 @@
-import { useSkillAuthoring } from "@/features/agent/skills/skillAuthoring";
+import { usePageContext } from "@/features/agent/pageContext";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -41,7 +41,7 @@ export default function V2AgentChatBubble({
   const navigate = useNavigate();
   const location = useLocation();
   const { chat } = useAgentSession();
-  const { context, detach } = useSkillAuthoring();
+  const { context, source, attach, detach, deliver } = usePageContext();
   const defaultBubbleMode = useSettingsStore(
     (state) => state.agent.defaultBubbleMode,
   );
@@ -96,7 +96,7 @@ export default function V2AgentChatBubble({
 
   useEffect(
     () =>
-      useSkillAuthoring.subscribe((current, previous) => {
+      usePageContext.subscribe((current, previous) => {
         if (current.openRequest === previous.openRequest) return;
         setHistoryOpen(false);
         setMode("docked");
@@ -106,10 +106,9 @@ export default function V2AgentChatBubble({
     [],
   );
   const latest = chat.messages?.at(-1);
-  const draft = latest?.sender === "bot" ? latest.skillDraft : undefined;
   useEffect(() => {
-    if (draft?.revision) useSkillAuthoring.getState().onProposal?.(draft);
-  }, [draft]);
+    if (latest) deliver(latest);
+  }, [latest, deliver]);
   const cycleMode = () => {
     setMode((current) => (current === "compact" ? "docked" : "compact"));
   };
@@ -351,24 +350,33 @@ export default function V2AgentChatBubble({
           </div>
         </header>
 
-        {context && (
+        {!context && source?.offer && (
+          <button
+            type="button"
+            className="mx-3 min-h-11 truncate rounded-xl border border-[var(--v2-border)] px-3 text-left text-sm text-[var(--v2-ink)]"
+            onClick={attach}
+          >
+            + {source.offer}
+          </button>
+        )}
+        {context && source && (
           <div className="mx-3 flex items-center gap-2 rounded-xl border border-[var(--v2-border)] bg-[var(--v2-input-fill)] pl-3 text-sm text-[var(--v2-ink)]">
             <button
               type="button"
               onClick={close}
               className="min-w-0 flex-1 truncate text-left font-semibold"
-              title={t("backToDraft")}
+              title={source.returnLabel ?? t("backToPage")}
             >
-              <span>{context.name.trim() || t("newSkillDraft")}</span>
+              <span>{source.label}</span>
               <span className="ml-2 text-xs font-normal text-[var(--v2-muted)]">
-                {t("backToDraft")}
+                {source.returnLabel ?? t("backToPage")}
               </span>
             </button>
             <button
               type="button"
               onClick={detach}
               className="grid size-11 place-items-center"
-              aria-label={t("detachSkill")}
+              aria-label={source.removeLabel ?? t("detachPage")}
             >
               <X size={16} />
             </button>

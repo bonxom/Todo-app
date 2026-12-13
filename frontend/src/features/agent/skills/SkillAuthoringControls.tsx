@@ -1,18 +1,13 @@
-import { useContext, useLayoutEffect, useState } from "react";
+import { useContext, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { generateUUID } from "@/shared/utils/id";
-import { useSettingsStore } from "@/stores/useSettingsStore";
+import { usePageBinding, usePageContext } from "../pageContext";
+
 import { AgentSessionContext } from "../agentSessionContext";
-import { draftSchema, useSkillAuthoring } from "./skillAuthoring";
+import { draftSchema } from "./skillAuthoring";
 import type { SkillDraft } from "@/shared/types/domain";
-import { useSessionKey } from "./useSkillQueries";
 
 type Form = Omit<SkillDraft, "revision"> & { enabled: boolean };
-function snapshot({ name, description, instructions }: Form) {
-  return { name, description, instructions, revision: generateUUID() };
-}
-
 export default function SkillAuthoringControls({
   form,
   onChange,
@@ -23,50 +18,43 @@ export default function SkillAuthoringControls({
   busy: boolean;
 }) {
   const { t } = useTranslation("v2");
-  const session = useSessionKey();
   const agent = useContext(AgentSessionContext);
-  const enabled = useSettingsStore((state) => state.agent.showFloatingBubble);
-  const { attach, detach, context, sentRevision, applied } =
-    useSkillAuthoring();
+  const { context, sentRevision, applied } = usePageContext();
   const [change, setChange] = useState<{ before: Form; after: Form }>();
-  const messages = agent?.chat.messages;
-  const proposal = messages?.at(-1);
-  const draft = proposal?.sender === "bot" ? proposal.skillDraft : undefined;
-  useLayoutEffect(() => () => detach(), [session, enabled, detach]);
-  useLayoutEffect(() => {
-    if (useSkillAuthoring.getState().context)
-      useSkillAuthoring.setState({ context: snapshot(form) });
-  }, [form, busy]);
-  useLayoutEffect(() => {
-    useSkillAuthoring.setState({
-      onProposal: (draft) => {
-        if (
-          busy ||
-          !draft?.revision ||
-          draft.revision !== useSkillAuthoring.getState().context?.revision
-        )
-          return;
-        const parsed = draftSchema.safeParse(draft).data;
-        if (!parsed) return;
-        const { name, description, instructions } = parsed;
-        const after = { ...form, name, description, instructions };
-        useSkillAuthoring.setState({
-          context: snapshot(after),
-          applied: draft.revision,
-        });
-        setChange({ before: form, after });
-        onChange(after);
-      },
-    });
-    return () => useSkillAuthoring.setState({ onProposal: undefined });
-  }, [form, onChange, busy]);
-  if (!enabled || !agent) return null;
+  const draft = agent?.chat.messages?.at(-1)?.skillDraft;
+  const { available, attach } = usePageBinding({
+    key: "skill",
+    label: form.name.trim() || t("newSkillDraft"),
+    removeLabel: t("detachSkill"),
+    returnLabel: t("backToDraft"),
+    busy,
+    data: {
+      kind: "skill",
+      name: form.name,
+      description: form.description,
+      instructions: form.instructions,
+    },
+    proposal(message) {
+      const parsed = draftSchema.safeParse(message.skillDraft).data;
+      if (!parsed?.revision) return;
+      const { name, description, instructions, revision } = parsed;
+      return {
+        revision,
+        apply: () => {
+          const after = { ...form, name, description, instructions };
+          setChange({ before: form, after });
+          onChange(after);
+        },
+      };
+    },
+  });
+  if (!available) return null;
   return (
     <div className="flex flex-col gap-2 text-sm">
       <button
         type="button"
         disabled={busy}
-        onClick={() => attach(snapshot(form))}
+        onClick={attach}
         className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--v2-border)] bg-[var(--v2-input-fill)] font-semibold text-[var(--v2-accent)] hover:underline"
       >
         <Sparkles size={16} />
@@ -122,7 +110,7 @@ export default function SkillAuthoringControls({
             disabled={busy}
             onClick={() => {
               setChange(undefined);
-              useSkillAuthoring.setState({
+              usePageContext.setState({
                 applied: undefined,
                 sentRevision: undefined,
               });

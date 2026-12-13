@@ -36,6 +36,7 @@ export interface ChatTurn {
   requestId: string;
   sequence: number;
   userInput: string;
+  pageContext?: import("../validations/pageContext.js").PageContext;
   skillContext?: SkillContext;
   attachments?: AttachmentView[];
   selection?: InteractionSelection;

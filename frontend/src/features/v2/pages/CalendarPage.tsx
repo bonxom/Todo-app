@@ -1,3 +1,4 @@
+import { usePageBinding } from "@/features/agent/pageContext";
 import { useMemo, useRef, useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -164,6 +165,20 @@ export default function CalendarPage() {
     const last = weekDays[weekDays.length - 1]?.date ?? currentDate;
     return `${short.format(first)} – ${short.format(last)}`;
   }, [currentDate, locale, viewMode, weekDays]);
+  usePageBinding(
+    !selectedTaskId && viewMode !== "timeline"
+      ? {
+          key: "calendar:" + visibleRange.startIso + ":" + visibleRange.endIso,
+          label: periodLabel,
+          offer: t("attachCalendar", { name: periodLabel }),
+          data: {
+            kind: "calendar",
+            start: visibleRange.startIso,
+            end: visibleRange.endIso,
+          },
+        }
+      : null,
+  );
 
   const errorMessage = tasksQuery.isError
     ? getApiErrorMessage(tasksQuery.error, t("errorLoadingTasks"))

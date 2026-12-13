@@ -62,9 +62,10 @@ for (const scenario of ["manual", "undo", "save"]) {
       });
       await page.route("**/api/ai/conversations/*/turns", async (route) => {
         const payload = route.request().postDataJSON();
-        expect(payload.skillContext.name).toBe("Tutor");
+        expect(payload.pageContext.kind).toBe("skill");
+        expect(payload.pageContext.name).toBe("Tutor");
         expect(payload.userInput).toBe("Improve this skill");
-        reply = { ...draft, revision: payload.skillContext.revision };
+        reply = { ...draft, revision: payload.pageContext.revision };
         if (manual) await page.getByLabel("Skill name").fill("My own edit");
         await route.fulfill({
           json: {
