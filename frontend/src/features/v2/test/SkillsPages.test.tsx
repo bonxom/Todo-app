@@ -35,9 +35,9 @@ const mocks = vi.hoisted(() => {
     skills,
     detail: { ...skills[0], instructions: "Write clearly and briefly." },
     toggle: vi.fn(),
-    update: vi.fn(),
+    post: vi.fn(),
     remove: vi.fn(),
-    create: vi.fn(),
+
     refetch: vi.fn(),
   };
 });
@@ -67,14 +67,6 @@ vi.mock("@/features/agent/skills/useSkillQueries", () => ({
     mutateAsync: vi.fn(),
     isPending: false,
   }),
-  useCreateSkillMutation: () => ({
-    mutateAsync: mocks.create,
-    isPending: false,
-  }),
-  useUpdateSkillMutation: () => ({
-    mutateAsync: mocks.update,
-    isPending: false,
-  }),
   useToggleSkillMutation: () => ({
     mutateAsync: mocks.toggle,
     isPending: false,
@@ -83,6 +75,15 @@ vi.mock("@/features/agent/skills/useSkillQueries", () => ({
     mutateAsync: mocks.remove,
     isPending: false,
   }),
+}));
+
+vi.mock("@/shared/services/httpClient", () => ({
+  default: {
+    post: mocks.post,
+    get: vi
+      .fn()
+      .mockResolvedValue({ data: { data: { items: [], next: null } } }),
+  },
 }));
 
 function renderEditor(initialEntry: string) {
@@ -153,11 +154,12 @@ describe("V2 skills library", () => {
 describe("V2 skill editor", () => {
   beforeEach(() => {
     resetTestSession();
-    mocks.update.mockReset().mockResolvedValue({
-      ...mocks.detail,
-      version: 4,
-    });
-    mocks.create.mockReset().mockResolvedValue({ id: "new-skill" });
+    mocks.post
+      .mockReset()
+      .mockResolvedValueOnce({
+        data: { data: { draftId: "draft-1", draftRevision: 1 } },
+      })
+      .mockResolvedValueOnce({ data: { data: { skillId: "s1", version: 4 } } });
     mocks.remove.mockReset().mockResolvedValue({ id: "s1" });
   });
 
@@ -182,11 +184,19 @@ describe("V2 skill editor", () => {
     expect(save).toBeEnabled();
 
     await user.click(save);
-    expect(mocks.create).toHaveBeenCalledWith({
-      name: "Interview prep",
-      description: "Questions to rehearse",
-      instructions: "Ask one question at a time.",
-      enabled: true,
+    expect(mocks.post).toHaveBeenNthCalledWith(
+      2,
+      "/api/ai/drafts/draft-1/save",
+      { requestId: expect.any(String), expectedHeadRevision: 1 },
+    );
+    expect(mocks.post).toHaveBeenNthCalledWith(1, "/api/ai/drafts", {
+      requestId: expect.any(String),
+      form: {
+        name: "Interview prep",
+        description: "Questions to rehearse",
+        instructions: "Ask one question at a time.",
+        enabled: true,
+      },
     });
   });
 
@@ -200,10 +210,11 @@ describe("V2 skill editor", () => {
     await user.type(name, " v2");
     await user.click(screen.getByRole("button", { name: "Save skill" }));
 
-    expect(mocks.update).toHaveBeenCalledWith({
-      id: "s1",
-      input: {
-        expectedVersion: 3,
+    expect(mocks.post).toHaveBeenNthCalledWith(1, "/api/ai/drafts", {
+      requestId: expect.any(String),
+      targetSkillId: "s1",
+      baseVersion: 3,
+      form: {
         name: "Writing Guide v2",
         description: "Style tactics",
         instructions: "Write clearly and briefly.",

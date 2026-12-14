@@ -1,8 +1,4 @@
-import {
-  draftWriter,
-  finishDraft,
-  presentDrafts,
-} from "../services/agentDraftService.js";
+import { finishDraft, presentDrafts } from "../services/agentDraftService.js";
 import mongoose from "mongoose";
 import {
   publicInteraction,
@@ -973,10 +969,7 @@ export const chatStreamRepository = {
             : {}),
           ...(sanitizedReason ? { terminalReason: sanitizedReason } : {}),
         };
-    if (
-      canonicalResult.skillDraft &&
-      (draftWriter() || (turn.pageContext && "draftId" in turn.pageContext))
-    ) {
+    if (canonicalResult.skillDraft) {
       const proposal = canonicalResult.skillDraft;
       delete canonicalResult.skillDraft;
       if (

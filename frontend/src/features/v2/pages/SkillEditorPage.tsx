@@ -1,12 +1,8 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  draftP2,
-  readDraft,
-  type Snapshot,
-} from "@/shared/services/agentDraftService";
+import { readDraft, type Snapshot } from "@/shared/services/agentDraftService";
 import { stageCopy } from "@/features/agent/skills/draftCopy";
-import { EditorDraft, draftWriter } from "@/shared/services/agentDraftService";
+import { EditorDraft } from "@/shared/services/agentDraftService";
 import { getCopy } from "@/features/agent/skills/draftCopy";
 import { useQueryClient } from "@tanstack/react-query";
 import { skillKeys } from "@/features/agent/skills/skillKeys";
@@ -32,11 +28,9 @@ import {
 } from "lucide-react";
 import {
   currentSessionKey,
-  useCreateSkillMutation,
   useDeleteSkillMutation,
   useSessionKey,
   useSkill,
-  useUpdateSkillMutation,
 } from "@/features/agent/skills/useSkillQueries";
 import type { SkillDetail } from "@/shared/types/skill";
 import { ApiError } from "@/shared/services/apiError";
@@ -72,7 +66,7 @@ export default function SkillEditorPage() {
   const session = useSessionKey();
   const location = useLocation();
   const params = new URLSearchParams(location.search);
-  const draftId = draftP2 && isNew ? params.get("draft") : null;
+  const draftId = isNew ? params.get("draft") : null;
   const rev = Number(params.get("rev"));
   const resume = useQuery({
     queryKey: ["draft", session, draftId, rev],
@@ -226,7 +220,7 @@ function SkillEditorShell({
   const [editor, setEditor] = useState(
     () => new EditorDraft(initialSkill, initialDraft),
   );
-  const [publishing, setPublishing] = useState(false);
+  const [isSaving, setPublishing] = useState(false);
   const client = useQueryClient();
   const [preview, setPreview] = useState(false);
   const [conflictError, setConflictError] = useState<string | null>(null);
@@ -247,9 +241,7 @@ function SkillEditorShell({
 
   const [sync, setSync] = useState<{ form: SkillFormState; state: string }>();
   const [retry, setRetry] = useState(0);
-  const unsynced =
-    (isDirty || (draftP2 && editor.started)) &&
-    !(draftP2 && editor.matches(form));
+  const unsynced = (isDirty || editor.started) && !editor.matches(form);
   const blocker = useBlocker(() => isCurrent() && unsynced && !bypass.current);
   useBeforeUnload((event) => {
     if (unsynced && !bypass.current) {
@@ -266,19 +258,9 @@ function SkillEditorShell({
     form.instructions.trim().length >= 1 &&
     form.instructions.trim().length <= LIMITS.instructions;
 
-  const createMutation = useCreateSkillMutation();
-  const updateMutation = useUpdateSkillMutation();
   const deleteMutation = useDeleteSkillMutation();
-  const isSaving =
-    publishing || createMutation.isPending || updateMutation.isPending;
-
   useEffect(() => {
-    if (
-      !draftP2 ||
-      isSaving ||
-      (!isDirty && !editor.started) ||
-      editor.matches(form)
-    )
+    if (isSaving || (!isDirty && !editor.started) || editor.matches(form))
       return;
     let active = true;
     const timeout = setTimeout(async () => {
@@ -318,73 +300,35 @@ function SkillEditorShell({
     setConflictError(null);
     setGeneralError(null);
     try {
-      if (draftWriter && (editor.started || draftP2)) {
-        setPublishing(true);
-        const saved = await editor.save(form);
-        if (!isCurrent()) return;
-        const detail = {
-          ...baseline,
-          id: saved.skillId,
-          version: saved.version,
-          name: form.name.trim(),
-          description: form.description.trim(),
-          instructions: form.instructions.trim(),
-          enabled: form.enabled,
-          updatedAt: new Date().toISOString(),
-        };
-        client.setQueryData(
-          skillKeys.detail(sessionKey, saved.skillId),
-          detail,
-        );
-        void client.invalidateQueries({ queryKey: skillKeys.all(sessionKey) });
-        void client.invalidateQueries({ queryKey: ["drafts", sessionKey] });
-        if (isNew) {
-          bypass.current = true;
-          navigate("/v2/agents/skills/" + saved.skillId, { replace: true });
-          return;
-        }
-        setForm({
-          name: detail.name,
-          description: detail.description,
-          instructions: detail.instructions,
-          enabled: detail.enabled,
-        });
-        setBaseline(detail);
-        setEditor(new EditorDraft(detail));
-        return;
-      }
-      if (isNew) {
-        const created = await createMutation.mutateAsync({
-          name: form.name.trim(),
-          description: form.description.trim(),
-          instructions: form.instructions.trim(),
-          enabled: form.enabled,
-        });
-        if (!isCurrent()) return;
-        bypass.current = true;
-        navigate(`/v2/agents/skills/${created.id}`, { replace: true });
-        return;
-      }
-      if (!baseline) return;
-      const updated = await updateMutation.mutateAsync({
-        id: baseline.id,
-        input: {
-          expectedVersion: baseline.version,
-          name: form.name.trim(),
-          description: form.description.trim(),
-          instructions: form.instructions.trim(),
-          enabled: form.enabled,
-        },
-      });
+      setPublishing(true);
+      const saved = await editor.save(form);
       if (!isCurrent()) return;
-      setEditor(new EditorDraft(updated));
-      setBaseline(updated);
+      const detail = {
+        ...baseline,
+        id: saved.skillId,
+        version: saved.version,
+        name: form.name.trim(),
+        description: form.description.trim(),
+        instructions: form.instructions.trim(),
+        enabled: form.enabled,
+        updatedAt: new Date().toISOString(),
+      };
+      client.setQueryData(skillKeys.detail(sessionKey, saved.skillId), detail);
+      void client.invalidateQueries({ queryKey: skillKeys.all(sessionKey) });
+      void client.invalidateQueries({ queryKey: ["drafts", sessionKey] });
+      if (isNew) {
+        bypass.current = true;
+        navigate("/v2/agents/skills/" + saved.skillId, { replace: true });
+        return;
+      }
       setForm({
-        name: updated.name,
-        description: updated.description,
-        instructions: updated.instructions,
-        enabled: updated.enabled,
+        name: detail.name,
+        description: detail.description,
+        instructions: detail.instructions,
+        enabled: detail.enabled,
       });
+      setBaseline(detail);
+      setEditor(new EditorDraft(detail));
     } catch (err) {
       if (!isCurrent()) return;
       if (err instanceof ApiError && err.status === 409) {
@@ -527,7 +471,7 @@ function SkillEditorShell({
             )}
           </div>
 
-          {draftP2 && (isDirty || editor.started) && (
+          {(isDirty || editor.started) && (
             <div
               role="status"
               className="flex flex-wrap items-center gap-2 text-sm"

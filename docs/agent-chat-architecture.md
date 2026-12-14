@@ -196,7 +196,7 @@ Specification: `docs/superpowers/specs/2026-12-07-general-agent-a6-contextual-ac
 
 ## Versioned skill drafts
 
-With the writer enabled, admission pins a user-owned revision in the claim transaction. Legacy inline submissions get an input revision per independent turn. Replay compares the original request fingerprint before checking the latest head. Provider requests resolve the pinned input in memory. Checkpoints retain tool IDs and replace propose_skill arguments with an empty object, even for malformed arguments.
+For attached skills, admission pins a user-owned revision in the claim transaction by default. Legacy inline submissions get an input revision per independent turn. Replay compares the original request fingerprint before checking the latest head. Provider requests resolve the pinned input in memory. Checkpoints retain tool IDs and replace propose_skill arguments with an empty object, even for malformed arguments.
 
 The terminal transaction checks execution ownership, publishes only a completed proposal without a pending interaction, and commits the revision, final result and event together. The stored skillDraftRef identifies an immutable revision. History batches lookups per page. Snapshot and SSE readers hydrate a response copy for compatibility and retain the existing resultRef size fallback. Missing revisions leave the transcript readable. Task, project and calendar references retain their existing formats.
 

@@ -6,7 +6,7 @@
 
 ## Thứ tự và ranh giới
 
-P1 gồm bước 1–7. Bước 8 thuộc P2 và có thể phát hành sau. Chỉ bật ghi ref khi mọi instance backend đọc được cả dữ liệu cũ lẫn ref. Mỗi bước bắt đầu bằng test thất bại đúng lý do, sau đó mới sửa production code, chạy lại test tập trung và rà soát diff. Tên file chưa có trên main là vị trí đề xuất.
+P1 gồm bước 1–7. Bước 8 thuộc P2. Cả hai giai đoạn hoạt động mặc định. Mọi instance backend phục vụ lưu lượng phải đọc được cả dữ liệu cũ lẫn ref. Mỗi bước bắt đầu bằng test thất bại đúng lý do, sau đó mới sửa production code, chạy lại test tập trung và rà soát diff. Tên file chưa có trên main là vị trí đề xuất.
 
 ### 1. Khóa hợp đồng và dựng ca hồi quy — A1, A2, A5
 
@@ -56,14 +56,14 @@ P1 gồm bước 1–7. Bước 8 thuộc P2 và có thể phát hành sau. Ch�
 ### 7. Dọn dữ liệu và rollout P1 — A4, A5
 
 - [ ] Thêm lệnh cleanup theo lô có dry run, tham khảo `backend/services/attachmentService.ts`. Không dùng TTL của turn để xóa draft. Kiểm tra lại hạn, trạng thái và lượt đang chạy trong transaction. Test clock giả, chạy lặp, hai worker, crash giữa lô, xóa tài khoản và bản đã publish.
-- [ ] Cập nhật `docs/ai/personal-skills.md` và `docs/agent-chat-architecture.md` khi triển khai. Ghi rõ thời hạn, dữ liệu còn trong transcript, cách tắt writer, dừng cleanup và đọc cả hai định dạng khi rollback.
-- [ ] Triển khai reader trước, kiểm chứng mixed-version, bật writer theo nhóm nhỏ rồi client. Theo dõi lỗi resolve, xung đột và dung lượng so baseline. Nếu mất ref hoặc có sai quyền, ngừng ghi, dừng dọn, giữ reader và điều tra. Không xóa dữ liệu cũ trong đợt này.
+- [ ] Cập nhật `docs/ai/personal-skills.md` và `docs/agent-chat-architecture.md` khi triển khai. Ghi rõ thời hạn, dữ liệu còn trong transcript, dừng cleanup và đọc cả hai định dạng khi rollback.
+- [ ] Triển khai backend hỗ trợ cả hai định dạng trước client. Theo dõi lỗi resolve, xung đột và dung lượng so baseline. Nếu mất ref hoặc có sai quyền, ngừng ghi, dừng dọn, giữ reader và điều tra. Không xóa dữ liệu cũ trong đợt này.
 
-### 8. P2 riêng — A6
+### 8. P2 — A6
 
-- [ ] Sau khi P1 được nghiệm thu, bổ sung listing có cursor, UI trong `SkillsPage.tsx`, mở lại draft theo ID và lịch sử theo revision. Kiểm tra phân trang ổn định, đổi tài khoản và cảnh báo sắp hết hạn.
+- [ ] Bổ sung listing có cursor, UI trong `SkillsPage.tsx`, mở lại draft theo ID và lịch sử theo revision. Kiểm tra phân trang ổn định, đổi tài khoản và cảnh báo sắp hết hạn.
 - [ ] Thêm autosave khoảng 2 giây với fake timer, coalescing, một request mỗi editor, flush trước send/save, trạng thái offline và guard rời trang. Không tự lưu form trắng lúc mount hoặc tạo thêm request khi chỉ hydrate.
-- [ ] Kiểm tra hai thiết bị, 409, restore bằng append và thao tác gõ trong lúc lưu. Chỉ bật sau khi xác định giới hạn dung lượng và chính sách giữ các mốc autosave có tham chiếu.
+- [ ] Kiểm tra hai thiết bị, 409, restore bằng append và thao tác gõ trong lúc lưu. Theo dõi dung lượng các mốc autosave có tham chiếu.
 
 ## Lệnh xác minh dành cho giai đoạn triển khai
 

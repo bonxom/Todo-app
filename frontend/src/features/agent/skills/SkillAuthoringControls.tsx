@@ -1,7 +1,4 @@
-import {
-  draftWriter,
-  type EditorDraft,
-} from "@/shared/services/agentDraftService";
+import { type EditorDraft } from "@/shared/services/agentDraftService";
 import { useContext, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -46,10 +43,9 @@ export default function SkillAuthoringControls({
       const parsed = draftSchema.safeParse(message.skillDraft).data;
       if (!parsed?.revision) return;
       if (
-        draftWriter &&
-        (!parsed.draftId ||
-          parsed.draftId !== editor.ref?.draftId ||
-          !parsed.draftRevision)
+        !parsed.draftId ||
+        parsed.draftId !== editor.ref?.draftId ||
+        !parsed.draftRevision
       )
         return;
       const { name, description, instructions, revision } = parsed;
@@ -57,7 +53,7 @@ export default function SkillAuthoringControls({
         revision,
         apply: () => {
           const after = { ...form, name, description, instructions };
-          if (draftWriter && parsed.draftId && parsed.draftRevision)
+          if (parsed.draftId && parsed.draftRevision)
             editor.adopt(
               { draftId: parsed.draftId, draftRevision: parsed.draftRevision },
               after,
@@ -90,52 +86,50 @@ export default function SkillAuthoringControls({
         draft.revision !== applied && (
           <div className="text-xs">
             <span>{t("staleSkillDraft")}</span>
-            {draftWriter &&
-              draft.draftId === editor.ref?.draftId &&
-              draft.draftRevision && (
-                <details className="my-2">
-                  <summary>{t("reviewSkillChanges")}</summary>
-                  <div className="whitespace-pre-wrap break-words">
-                    <del>
-                      {form.name} · {form.description} · {form.instructions}
-                    </del>
-                    <br />
-                    <ins>
-                      {draft.name} · {draft.description} · {draft.instructions}
-                    </ins>
-                  </div>
-                  {["keepLocal", "replaceLocal"].map((choice) => (
-                    <button
-                      type="button"
-                      className="v2-btn"
-                      key={choice}
-                      disabled={busy}
-                      onClick={() => {
-                        const after = {
-                          name: draft.name,
-                          description: draft.description,
-                          instructions: draft.instructions,
-                          enabled: draft.enabled ?? form.enabled,
-                        };
-                        editor.adopt(
-                          {
-                            draftId: draft.draftId!,
-                            draftRevision: draft.draftRevision!,
-                          },
-                          after,
-                        );
-                        usePageContext.setState({ sentRevision: undefined });
-                        if (choice === "replaceLocal") {
-                          setChange({ before: form, after });
-                          onChange(after);
-                        }
-                      }}
-                    >
-                      {t(choice)}
-                    </button>
-                  ))}
-                </details>
-              )}
+            {draft.draftId === editor.ref?.draftId && draft.draftRevision && (
+              <details className="my-2">
+                <summary>{t("reviewSkillChanges")}</summary>
+                <div className="whitespace-pre-wrap break-words">
+                  <del>
+                    {form.name} · {form.description} · {form.instructions}
+                  </del>
+                  <br />
+                  <ins>
+                    {draft.name} · {draft.description} · {draft.instructions}
+                  </ins>
+                </div>
+                {["keepLocal", "replaceLocal"].map((choice) => (
+                  <button
+                    type="button"
+                    className="v2-btn"
+                    key={choice}
+                    disabled={busy}
+                    onClick={() => {
+                      const after = {
+                        name: draft.name,
+                        description: draft.description,
+                        instructions: draft.instructions,
+                        enabled: draft.enabled ?? form.enabled,
+                      };
+                      editor.adopt(
+                        {
+                          draftId: draft.draftId!,
+                          draftRevision: draft.draftRevision!,
+                        },
+                        after,
+                      );
+                      usePageContext.setState({ sentRevision: undefined });
+                      if (choice === "replaceLocal") {
+                        setChange({ before: form, after });
+                        onChange(after);
+                      }
+                    }}
+                  >
+                    {t(choice)}
+                  </button>
+                ))}
+              </details>
+            )}
           </div>
         )}
       {change?.after === form && (

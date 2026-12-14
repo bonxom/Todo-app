@@ -66,11 +66,12 @@ Các route dưới `/api/ai/drafts` yêu cầu đăng nhập và trả `Cache-Co
 
 Bản chưa lưu hết hạn sau 30 ngày từ lần ghi cuối. Lịch sử đã lưu hết hạn 30 ngày sau khi lưu. Hủy chặn đọc ngay và đưa vào diện dọn sau 24 giờ. Đề xuất đến muộn khi head đã đổi được lưu thành draft độc lập có `detached=true`, ẩn khỏi danh sách, hết hạn sau 30 ngày và chỉ mở để sao chép. Hủy không xóa văn bản người dùng hoặc agent đã đưa trực tiếp vào transcript. Xóa hội thoại giữ lại draft.
 
-### Bật theo giai đoạn
+### Triển khai mặc định
 
-1. Deploy backend với các cờ tắt. Xác minh replica set và các unique index của AgentDraftRevision, AgentDraftReceipt và UserSkillQuota. Mọi instance phải đọc được ref trước khi ghi.
-2. Bật `AGENT_DRAFT_WRITER=true` trên backend rồi build frontend với `VITE_AGENT_DRAFT_WRITER=true`. Kiểm tra lưu mới, sửa skill đang tắt, quyền sở hữu, lịch sử và reconnect SSE.
-3. Chỉ bật `AGENT_DRAFT_P2=true` và `VITE_AGENT_DRAFT_P2=true` sau khi duyệt P1, hạn mức dung lượng và thời hạn giữ các mốc autosave. P2 dùng chung vòng đời của draft. Chưa có quota riêng cho dung lượng. Autosave sau khoảng 2 giây và khôi phục bằng cách tạo mốc mới.
-4. Chạy từ backend với MONGO_URI và MONGO_NAME. Lệnh `node --import tsx scripts/cleanupAgentDrafts.ts` mặc định chỉ báo số draft đủ điều kiện trong lô tối đa 100. Sau khi duyệt thời hạn lưu, thêm `--apply` để dọn thật từng lô. Không có cron tự bật. Theo dõi số byte, lỗi đọc ref, 409 và độ trễ. Không ghi nội dung nháp vào log.
+Lưu phiên bản, tự lưu sau khoảng 2 giây, danh sách bản nháp và khôi phục lịch sử hoạt động mặc định. Không cần biến môi trường cho AgentDraft. Các mốc tự lưu dùng chung vòng đời của draft và chưa có quota dung lượng riêng.
 
-Khi rollback, tắt cờ client và writer, dừng cleanup, duy trì reader trên tất cả instance. Không chạy backfill. Kiểm thử browser với API và provider giả bằng `node --import tsx scripts/testAgentDraftBrowser.ts` từ backend sau khi cài cả hai package, Chromium và cấu hình CHAT_TEST_MONGO_URI cho replica set thử nghiệm riêng.
+1. Xác minh replica set và các unique index của AgentDraftRevision, AgentDraftReceipt và UserSkillQuota. Khi nâng cấp từ bản chưa đọc được ref, chuyển toàn bộ lưu lượng backend sang phiên bản tương thích trước khi phát hành frontend mới.
+2. Kiểm tra lưu mới, sửa skill đang tắt, quyền sở hữu, lịch sử và reconnect SSE.
+3. Chạy từ backend với MONGO_URI và MONGO_NAME. Lệnh `node --import tsx scripts/cleanupAgentDrafts.ts` mặc định chỉ báo số draft đủ điều kiện trong lô tối đa 100. Sau khi duyệt thời hạn lưu, thêm `--apply` để dọn thật từng lô. Không có cron tự bật. Theo dõi số byte, lỗi đọc ref, 409 và độ trễ. Không ghi nội dung nháp vào log.
+
+Khi rollback, dừng cleanup và chỉ quay về bản backend đọc được cả ref lẫn dữ liệu cũ. Không chạy backfill. Kiểm thử browser với API và provider giả bằng `node --import tsx scripts/testAgentDraftBrowser.ts` từ backend sau khi cài cả hai package, Chromium và cấu hình CHAT_TEST_MONGO_URI cho replica set thử nghiệm riêng.

@@ -1,5 +1,4 @@
 import type { ChatPayload } from "@/shared/types/domain";
-import { draftWriter } from "@/shared/services/agentDraftService";
 import { usePageContext } from "@/features/agent/pageContext";
 import { attachmentService } from "@/shared/services/attachmentService";
 import type { ChatAttachment } from "@/shared/types/domain";
@@ -451,7 +450,7 @@ export function useConversationChat(options?: ConversationChatOptions) {
         setUploadProgress(null);
         const requestId = optimisticRequestId ?? generateUUID();
         let wire: ChatPayload["pageContext"] = pageContext;
-        if (draftWriter && pageContext?.kind === "skill" && binding?.draft) {
+        if (pageContext?.kind === "skill" && binding?.draft) {
           const { name, description, instructions, revision } = pageContext;
           const ref = await binding.draft.flush({
             name,

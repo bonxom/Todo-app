@@ -22,7 +22,6 @@ import {
 import type { PageContext } from "../validations/pageContext.js";
 const day = 86400000;
 const expiry = () => new Date(Date.now() + 30 * day);
-export const draftWriter = () => process.env.AGENT_DRAFT_WRITER === "true";
 const hash = (value: unknown) =>
   createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const fields = (f: DraftForm) => [
@@ -273,7 +272,6 @@ export async function pinDraft(
 ): Promise<PageContext | undefined> {
   if (context?.kind !== "skill") return context;
   if (!("draftId" in context)) {
-    if (!draftWriter()) return context;
     const { revision, name, description, instructions } = context;
     const ref = await snapshot(
       userId,
@@ -286,12 +284,6 @@ export async function pinDraft(
     );
     return { kind: "skill", ...ref, revision };
   }
-  if (!retry && !draftWriter())
-    throw new AppError({
-      code: "DRAFT_DISABLED",
-      message: "Draft writing is unavailable",
-      statusCode: 503,
-    });
   const row = await readDraft(
     userId,
     context.draftId,

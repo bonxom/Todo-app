@@ -3,9 +3,6 @@ import { generateUUID } from "../utils/id";
 import type { SkillDetail, SkillCreateInput } from "../types/skill";
 import { useAuthStore } from "@/stores/useAuthStore";
 
-export const draftWriter = import.meta.env.VITE_AGENT_DRAFT_WRITER === "true";
-export const draftP2 =
-  draftWriter && import.meta.env.VITE_AGENT_DRAFT_P2 === "true";
 export type DraftForm = Required<SkillCreateInput>;
 export interface DraftRef {
   draftId: string;

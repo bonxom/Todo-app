@@ -4,7 +4,7 @@ import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
 import { chatStreamRepository } from "../../repositories/chatStreamRepository.js";
 import { resolveContext } from "../agentDraftService.js";
 
-import { beforeAll, afterAll, describe, it, expect, vi } from "vitest";
+import { beforeAll, afterAll, describe, it, expect } from "vitest";
 import { randomUUID } from "node:crypto";
 import {
   connectChatTestMongo,
@@ -196,10 +196,8 @@ describe.runIf(hasChatTestMongo())("agent drafts", () => {
 
 describe.runIf(hasChatTestMongo())("stored turns", () => {
   beforeAll(async () => {
-    vi.stubEnv("AGENT_DRAFT_WRITER", "true");
     await connectChatTestMongo();
   });
-  afterAll(() => vi.unstubAllEnvs());
   afterAll(disconnectChatTestMongo);
   it("persists a single large input across ten turns with no structured duplicates", async () => {
     const {

@@ -4,7 +4,6 @@ import { protect } from "../middlewares/auth.js";
 import { validate } from "../middlewares/validate.js";
 import { draftActions } from "../validations/agentDraftValidation.js";
 import {
-  draftWriter,
   readDraft,
   writeDraft,
   listDrafts,
@@ -28,13 +27,6 @@ router.get(
     });
   },
 );
-router.use((_req, res, next) => {
-  if (!draftWriter()) {
-    res.sendStatus(503);
-    return;
-  }
-  next();
-});
 for (const [action, path] of [
   ["create", "/"],
   ["append", "/:id/revisions"],
@@ -49,10 +41,6 @@ for (const [action, path] of [
       ...(action === "create" ? {} : { params }),
     }),
     async (req, res) => {
-      if (action === "restore" && process.env.AGENT_DRAFT_P2 !== "true") {
-        res.sendStatus(404);
-        return;
-      }
       res.json({
         data: await writeDraft(
           String(req.user!._id),
@@ -65,10 +53,6 @@ for (const [action, path] of [
   );
 }
 router.get(["/", "/:id/revisions"], async (req, res) => {
-  if (process.env.AGENT_DRAFT_P2 !== "true") {
-    res.sendStatus(404);
-    return;
-  }
   res.json({
     data: await listDrafts(
       String(req.user!._id),

@@ -80,7 +80,6 @@ await connectChatTestMongo("orbit_browser_draft");
 try {
   const { userId, conversationIds } = await createUserAndConversations(1);
   process.env.JWT_SECRET = randomUUID();
-  process.env.AGENT_DRAFT_WRITER = "true";
   process.env.AI_API_KEY = "fixture";
   process.env.AI_BASE_URL = (await listen(provider)) + "/v1";
   process.env.AI_MODEL_NAME = "fixture";
@@ -92,7 +91,6 @@ try {
       stdio: "inherit",
       env: {
         ...process.env,
-        VITE_AGENT_DRAFT_WRITER: "true",
         DRAFT_TEST_URL: await listen(server),
         DRAFT_TEST_CONVERSATION: conversationIds[0],
         DRAFT_TEST_TOKEN: jwt.sign({ id: userId }, process.env.JWT_SECRET, {

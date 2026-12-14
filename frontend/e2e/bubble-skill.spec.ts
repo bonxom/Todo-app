@@ -30,11 +30,14 @@ for (const scenario of ["manual", "undo", "save"]) {
         : "apply, compare and undo without saving",
     async ({ page }) => {
       await agentWorkspaceFixture(page);
-      test.skip(
-        process.env.VITE_AGENT_DRAFT_WRITER === "true",
-        "legacy inline writer",
-      );
-      let reply: (typeof draft & { revision: string }) | undefined;
+      let reply:
+        | (typeof draft & {
+            revision: string;
+            draftId: string;
+            draftRevision: number;
+            enabled: boolean;
+          })
+        | undefined;
       let writes = 0;
       const id = "727c065f-c633-42ee-86d0-4aeca9633f74";
       const original = {
@@ -45,21 +48,33 @@ for (const scenario of ["manual", "undo", "save"]) {
         name: "Original",
         updatedAt: new Date().toISOString(),
       };
+      const draftId = "12345678-1234-4234-9234-123456789abc";
       if (existing)
-        await page.route("**/api/ai/skills/" + id, async (route) => {
-          const update = route.request().method() === "PUT";
-          if (update)
-            expect(route.request().postDataJSON()).toEqual({
-              ...draft,
-              expectedVersion: 7,
-              enabled: false,
-            });
-          await route.fulfill({
+        await page.route("**/api/ai/skills/" + id, (route) =>
+          route.fulfill({
             json: {
-              data: update ? { ...original, ...draft, version: 8 } : original,
+              data: writes ? { ...original, ...draft, version: 8 } : original,
             },
+          }),
+        );
+      await page.route("**/api/ai/drafts", async (route) => {
+        const body = route.request().postDataJSON();
+        expect(body.form).toMatchObject({ name: "Tutor", enabled: !existing });
+        if (existing)
+          expect(body).toMatchObject({ targetSkillId: id, baseVersion: 7 });
+        await route.fulfill({ json: { data: { draftId, draftRevision: 1 } } });
+      });
+      await page.route(
+        "**/api/ai/drafts/" + draftId + "/save",
+        async (route) => {
+          expect(route.request().postDataJSON()).toEqual({
+            requestId: expect.any(String),
+            expectedHeadRevision: 2,
           });
-        });
+          writes++;
+          await route.fulfill({ json: { data: { skillId: id, version: 8 } } });
+        },
+      );
       page.on("request", (r) => {
         if (r.url().includes("/api/ai/skills") && r.method() !== "GET")
           writes++;
@@ -67,9 +82,20 @@ for (const scenario of ["manual", "undo", "save"]) {
       await page.route("**/api/ai/conversations/*/turns", async (route) => {
         const payload = route.request().postDataJSON();
         expect(payload.pageContext.kind).toBe("skill");
-        expect(payload.pageContext.name).toBe("Tutor");
+        expect(payload.pageContext).toEqual({
+          kind: "skill",
+          draftId,
+          draftRevision: 1,
+          revision: expect.any(String),
+        });
         expect(payload.userInput).toBe("Improve this skill");
-        reply = { ...draft, revision: payload.pageContext.revision };
+        reply = {
+          ...draft,
+          draftId,
+          draftRevision: 2,
+          enabled: !existing,
+          revision: payload.pageContext.revision,
+        };
         if (manual) await page.getByLabel("Skill name").fill("My own edit");
         await route.fulfill({
           json: {
@@ -178,10 +204,6 @@ for (const delayed of [false, true])
       ? "compare a delayed proposal, keep C and retry a lost save response"
       : "send only a pinned revision and publish the displayed proposal once",
     async ({ page }) => {
-      test.skip(
-        process.env.VITE_AGENT_DRAFT_WRITER !== "true",
-        "requires ref writer",
-      );
       await agentWorkspaceFixture(page);
       const draftId = "727c065f-c633-42ee-86d0-4aeca9633f74";
       let saves = 0;
@@ -293,10 +315,6 @@ for (const delayed of [false, true])
 test("autosave after editing and resume from the drafts list", async ({
   page,
 }) => {
-  test.skip(
-    process.env.VITE_AGENT_DRAFT_P2 !== "true",
-    "requires draft history",
-  );
   await agentWorkspaceFixture(page);
   const ref = {
     draftId: "12345678-1234-4234-9234-123456789abc",

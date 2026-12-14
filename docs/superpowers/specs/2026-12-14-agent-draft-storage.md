@@ -13,7 +13,7 @@ Ví dụ với một skill đang tắt ở phiên bản 7, người dùng gửi 
 | Giai đoạn | Phần người dùng nhận được | Giới hạn |
 | --- | --- | --- |
 | P1 — lưu trữ và replay | Snapshot khi gửi, đề xuất AI, mở lại từ chat, chống ghi đè, lưu chính thức, dọn dữ liệu | Chưa tự lưu thao tác gõ. Giữ cảnh báo rời trang và Undo hiện có. |
-| P2 — tiếp tục soạn | Autosave, danh sách draft, lịch sử và khôi phục trên thiết bị khác | Triển khai sau khi P1 ổn định. Không đồng bộ gõ phím thời gian thực. |
+| P2 — tiếp tục soạn | Autosave, danh sách draft, lịch sử và khôi phục trên thiết bị khác | Hoạt động mặc định cùng P1. Không đồng bộ gõ phím thời gian thực. |
 
 Chỉ hỗ trợ `kind: "skill"`. Giữ nguyên ID task, ID project và khoảng ngày calendar trong [Page Context](2026-12-13-agent-page-context.md). Không thêm chat, agent hoặc bộ lưu trữ mới cho các trang này. Không tự chuyển đổi dữ liệu cũ khi deploy.
 
@@ -73,7 +73,7 @@ Dưới `/api/ai`, dùng auth và `Cache-Control: no-store`. Tên endpoint mới
 | POST `/drafts/:id/discard` | Hủy có điều kiện trên head, chặn lần đọc mới ngay sau commit. Không xóa skill đã lưu. |
 | GET `/drafts`, GET `/drafts/:id/revisions` | P2. Danh sách có cursor, metadata gọn, không trả Markdown cho cả danh sách. |
 
-Lưu editor có draft phải flush nội dung hiện tại trước khi save. Trong một transaction, kiểm tra trạng thái, quota khi tạo mới và version khi sửa, ghi `UserSkill`, đổi draft sang saved và ghi biên nhận. Tái sử dụng logic hiện có với cùng session. Retry sau mất phản hồi trả cùng biên nhận và không tăng quota lần hai. Draft cũ đã lưu chỉ mở đọc hoặc sao chép. Editor thủ công chưa gắn draft ở P1 vẫn dùng CRUD hiện có.
+Lưu editor có draft phải flush nội dung hiện tại trước khi save. Trong một transaction, kiểm tra trạng thái, quota khi tạo mới và version khi sửa, ghi `UserSkill`, đổi draft sang saved và ghi biên nhận. Tái sử dụng logic hiện có với cùng session. Retry sau mất phản hồi trả cùng biên nhận và không tăng quota lần hai. Draft cũ đã lưu chỉ mở đọc hoặc sao chép. Editor V2 tạo draft khi lưu lần đầu nếu chưa có snapshot. API CRUD vẫn hỗ trợ client cũ.
 
 Lỗi 400 cho sai cấu trúc, 404 cho thiếu hoặc sai chủ, 409 cho xung đột head/baseVersion/khóa, lỗi quota theo hợp đồng hiện có. Nếu tạo revision thành công nhưng save thất bại, giữ ref đó để thử lại. Chỉ trả 410 khi có thể kiểm chứng draft của chủ đã hết hạn. Không xóa form khi offline hoặc lỗi. Không fallback sang ghi ngoài transaction.
 
@@ -82,7 +82,7 @@ Lỗi 400 cho sai cấu trúc, 404 cho thiếu hoặc sai chủ, 409 cho xung đ
 - Đề xuất để duyệt trước triển khai: draft chưa lưu hết hạn sau 30 ngày không ghi, draft saved giữ lịch sử 30 ngày sau lưu, discarded ngừng đọc ngay và dọn trong 24 giờ. Hiển thị ngày hết hạn trước khi người dùng dựa vào lịch sử. Không tự áp dụng chính sách này lên dữ liệu trước PR.
 - Job dọn theo lô có dry run, kiểm tra lại trạng thái và hạn trong transaction. Không xóa snapshot đang được lượt hoạt động dùng. Claim và cleanup phải cùng ghi có điều kiện trên draft để tránh race. Không TTL riêng từng revision gây mất lịch sử trước hạn. Dọn revision, biên nhận hết hạn và metadata, hỗ trợ retry sau crash. Dọn theo chủ khi xóa tài khoản. Xóa hội thoại không được xóa draft còn dùng nơi khác. Không dùng `ChatTurn.expiresAt` làm hạn draft.
 - P2 tự lưu sau khoảng 2 giây không gõ. Chỉ tạo draft sau thay đổi có ý nghĩa. Một request đang chạy mỗi editor, gộp thay đổi mới, bỏ phản hồi cũ, flush trước gửi hoặc lưu. Khi rời trang lúc chưa đồng bộ, giữ cảnh báo. Hiện “Đang lưu nháp”, “Đã lưu nháp”, “Chưa đồng bộ” tách biệt với lưu skill.
-- P2 thêm mục Bản nháp ở Skills, mở head trên thiết bị khác, xem trước từng mốc và khôi phục bằng cách tạo revision mới. Khi có 409, giữ bản local để so sánh hoặc tách bản sao. Không dùng last-write-wins. Cần chốt quota dung lượng và chính sách giữ các lần autosave trước khi bật P2.
+- P2 thêm mục Bản nháp ở Skills, mở head trên thiết bị khác, xem trước từng mốc và khôi phục bằng cách tạo revision mới. Khi có 409, giữ bản local để so sánh hoặc tách bản sao. Không dùng last-write-wins. Các lần tự lưu dùng chung thời hạn của draft. Chưa có quota riêng cho dung lượng.
 
 ## 7. Nghiệm thu và phát hành
 
@@ -97,6 +97,6 @@ Lỗi 400 cho sai cấu trúc, 404 cho thiếu hoặc sai chủ, 409 cho xung đ
 
 A1 áp dụng cho dữ liệu có cấu trúc do hệ thống ghi. Văn bản do người dùng tự dán hoặc agent trích trong câu trả lời có thể vẫn tồn tại trong transcript. Không hứa xóa toàn bộ nội dung chat khi hủy draft.
 
-Với request inline từ client cũ, khi writer mới đã bật, chuẩn hóa thành snapshot tại admission và dùng requestId để chống ghi trùng. Không suy đoán hai lượt độc lập dùng chung một draft khi thiếu ID ổn định. Chỉ cam kết A1 cho luồng có draftId.
+Với request inline từ client cũ, chuẩn hóa thành snapshot tại admission và dùng requestId để chống ghi trùng. Không suy đoán hai lượt độc lập dùng chung một draft khi thiếu ID ổn định. Chỉ cam kết A1 cho luồng có draftId.
 
-Phát hành theo thứ tự reader tương thích → writer theo cờ → client → cleanup. Giữ đọc `skillContext`, `pageContext` inline và `finalResult.skillDraft` cũ. Không backfill tự động. Khi rollback, tắt writer mới, giữ reader và ngừng cleanup đến khi xác minh dữ liệu. Theo dõi tỷ lệ tái sử dụng head, byte theo loại bản ghi, lỗi resolve, xung đột, độ trễ và số draft dọn được. Không log nội dung.
+Phát hành theo thứ tự backend tương thích cả hai định dạng, ghi ref mặc định → client → cleanup. Giữ đọc `skillContext`, `pageContext` inline và `finalResult.skillDraft` cũ. Không backfill tự động. Khi rollback, chọn bản đọc được ref và ngừng cleanup đến khi xác minh dữ liệu. Theo dõi tỷ lệ tái sử dụng head, byte theo loại bản ghi, lỗi resolve, xung đột, độ trễ và số draft dọn được. Không log nội dung.
