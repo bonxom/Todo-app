@@ -9,9 +9,32 @@ import {
   listDrafts,
 } from "../services/agentDraftService.js";
 
+import { conversationService } from "../services/conversationService.js";
+import { createMcpContext } from "../mcp/context.js";
 const router = express.Router();
 const params = z.object({ id: z.uuid() });
 router.use(protect);
+const openingSchema = z.strictObject({
+  expectedHeadRevision: z.int().positive(),
+  locale: z.enum(["vi", "en"]),
+});
+router.post(
+  "/:id/conversation",
+  validate({ params, body: openingSchema }),
+  async (req, res) => {
+    const { expectedHeadRevision, locale } = req.validatedBody as z.infer<
+      typeof openingSchema
+    >;
+    res.json({
+      data: await conversationService.openSkillDraft(
+        String(req.params.id),
+        expectedHeadRevision,
+        locale,
+        createMcpContext(req),
+      ),
+    });
+  },
+);
 router.get(
   "/:id/revisions/:revision",
   validate({

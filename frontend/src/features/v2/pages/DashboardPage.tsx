@@ -49,11 +49,14 @@ export default function DashboardPage() {
     !selectedTaskId && project && /^[a-f0-9]{24}$/i.test(project._id)
       ? {
           key: "project:" + project._id,
-          label: project.name,
-          offer: t("attachProject", { name: project.name }),
           data: { kind: "project", id: project._id },
         }
-      : null,
+      : !selectedTaskId && !projectId
+        ? {
+            key: "dashboard",
+            data: { kind: "dashboard" },
+          }
+        : null,
   );
   const handleOpenTask = (taskId: string) => {
     setSearchParams((prev) => {

@@ -273,7 +273,7 @@ export function turnMessages(
       : undefined;
 
   return [
-    ...(!turn.proposalResolution
+    ...(!turn.skillOpening && !turn.proposalResolution
       ? [
           {
             id: `${turn._id}:user`,

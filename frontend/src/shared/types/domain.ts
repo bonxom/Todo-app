@@ -194,6 +194,7 @@ export interface SkillDraft {
   revision?: string;
 }
 export type PageData =
+  | { kind: "dashboard" }
   | ({ kind: "skill" } & Omit<SkillDraft, "revision">)
   | { kind: "task" | "project"; id: string }
   | { kind: "calendar"; start: string; end: string };

@@ -4,14 +4,42 @@ test("attach the editor to the existing assistant", async ({ page }) => {
   await agentWorkspaceFixture(page);
   await page.goto("/v2/agents/skills/new");
   await page.getByLabel("Skill name").fill("Tutor");
-  await page.getByRole("button", { name: "Draft with AI" }).click();
-  await expect(page.locator(".v2-assistant")).toHaveAttribute(
-    "data-mode",
-    "docked",
-  );
+  await page.getByTestId("v2-assistant-trigger").click();
+  const panel = page.getByTestId("v2-assistant-panel");
+  await expect(panel).toBeVisible();
+  await expect(panel.getByText("Tutor")).toHaveCount(0);
   await expect(
-    page.getByTestId("v2-assistant-panel").getByText("Tutor"),
+    panel.getByRole("button", {
+      name: /Remove skill context|Attach skill|Back to draft/,
+    }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText(
+      "Orbit can read your unsaved draft when you send a message here or select Draft with AI.",
+    ),
   ).toBeVisible();
+});
+
+test("cancel switching to Draft with AI without losing unsent chat text", async ({
+  page,
+}) => {
+  await agentWorkspaceFixture(page);
+  await page.goto("/v2/agents/skills/new");
+  await page.getByTestId("v2-assistant-trigger").click();
+  const composer = page
+    .getByTestId("v2-assistant-panel")
+    .getByRole("textbox", { name: "Message", exact: true });
+  await composer.fill("Keep this message");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Draft with AI" }).click();
+  await page
+    .getByTestId("discard-dialog")
+    .getByRole("button", { name: "Keep editing" })
+    .click({ timeout: 4000 });
+  await expect(composer).toHaveValue("Keep this message");
+  await expect(
+    page.getByRole("button", { name: "Draft with AI" }),
+  ).toBeEnabled();
 });
 
 const draft = {
@@ -136,7 +164,7 @@ for (const scenario of ["manual", "undo", "save"]) {
       await page.goto("/v2/agents/skills/" + (existing ? id : "new"));
       const name = page.getByLabel("Skill name");
       await name.fill("Tutor");
-      await page.getByRole("button", { name: "Draft with AI" }).click();
+      await page.getByTestId("v2-assistant-trigger").click();
       const composer = page
         .getByTestId("v2-assistant-panel")
         .getByRole("textbox", { name: "Message", exact: true });
@@ -165,7 +193,6 @@ for (const scenario of ["manual", "undo", "save"]) {
         await expect(name).toHaveValue("Tutor");
       }
       expect(writes).toBe(0);
-      await page.getByRole("button", { name: "Remove skill context" }).click();
       await expect(
         page.getByRole("button", { name: "Remove skill context" }),
       ).toHaveCount(0);
@@ -191,9 +218,9 @@ test("open a proposal from chat as an unsaved skill on mobile", async ({
   await page.goto("/v2/agents?conversation=conv-e2e-1");
   await page.getByText("Open as new skill").first().click({ timeout: 8000 });
   await expect(page.getByLabel("Skill name")).toHaveValue(draft.name);
-  await page.getByRole("button", { name: "Draft with AI" }).click();
+  await page.getByTestId("v2-assistant-trigger").click();
   const panel = page.getByTestId("v2-assistant-panel");
-  await panel.getByText(draft.name, { exact: true }).first().click();
+  await panel.getByRole("button", { name: "Close assistant" }).click();
   await expect(panel).toBeHidden();
   await expect(page.getByLabel("Instructions")).toHaveValue(draft.instructions);
 });
@@ -290,7 +317,7 @@ for (const delayed of [false, true])
       });
       await page.goto("/v2/agents/skills/new");
       await page.getByLabel("Skill name").fill("Tutor");
-      await page.getByRole("button", { name: "Draft with AI" }).click();
+      await page.getByTestId("v2-assistant-trigger").click();
       const composer = page
         .getByTestId("v2-assistant-panel")
         .getByRole("textbox", { name: "Message", exact: true });

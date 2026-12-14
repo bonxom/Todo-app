@@ -6,6 +6,7 @@ const reference = {
   id: z.string().regex(/^[a-f0-9]{24}$/i),
 };
 const inline = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("dashboard"), revision: z.uuid() }),
   skillContextSchema.extend({ kind: z.literal("skill") }),
   z.strictObject({ kind: z.literal("project"), ...reference }),
   z.strictObject({ kind: z.literal("task"), ...reference }),

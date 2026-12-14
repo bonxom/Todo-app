@@ -11,6 +11,7 @@ const schema = new Schema<ChatTurn>(
     requestId: { type: String, required: true },
     sequence: { type: Number, required: true },
     contextFingerprint: String,
+    skillOpening: { type: String, enum: ["vi", "en"] },
     pageContext: { type: Schema.Types.Mixed },
     skillContext: { type: Schema.Types.Mixed },
     userInput: { type: String, required: true, maxlength: 2000 },

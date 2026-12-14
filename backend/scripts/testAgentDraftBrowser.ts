@@ -32,25 +32,45 @@ const provider = http.createServer(async (req, res) => {
   const answered = JSON.parse(body).messages.some(
     (m: { tool_call_id?: string }) => m.tool_call_id === "draft-call",
   );
-  const delta = answered
-    ? { content: "Ready" }
-    : {
-        tool_calls: [
-          {
-            index: 0,
-            id: "draft-call",
-            type: "function",
-            function: {
-              name: "propose_skill",
-              arguments: JSON.stringify({
-                name: "JLPT tutor",
-                description: "Practice",
-                instructions: "Draft marker 漢字",
-              }),
+  const opening = JSON.parse(body).messages[0].content.includes(
+    "SKILL_AUTHORING_START",
+  );
+  if (opening) {
+    // Allow the client to subscribe to an active turn for the blank editor.
+    if (!body.includes("Tutor"))
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    assert(
+      JSON.parse(body).tools.every(
+        (tool: { function: { name: string } }) =>
+          tool.function.name === "suggest_replies",
+      ),
+    );
+  }
+  const delta = opening
+    ? {
+        content: body.includes("Tutor")
+          ? "What would you like to improve?"
+          : "What should this skill help you do?",
+      }
+    : answered
+      ? { content: "Ready" }
+      : {
+          tool_calls: [
+            {
+              index: 0,
+              id: "draft-call",
+              type: "function",
+              function: {
+                name: "propose_skill",
+                arguments: JSON.stringify({
+                  name: "JLPT tutor",
+                  description: "Practice",
+                  instructions: "Draft marker 漢字",
+                }),
+              },
             },
-          },
-        ],
-      };
+          ],
+        };
   res.writeHead(200, { "Content-Type": "text/event-stream" });
   res.end(
     "data: " +
@@ -63,7 +83,7 @@ const provider = http.createServer(async (req, res) => {
           {
             index: 0,
             delta,
-            finish_reason: answered ? "stop" : "tool_calls",
+            finish_reason: opening || answered ? "stop" : "tool_calls",
             logprobs: null,
           },
         ],
@@ -101,11 +121,18 @@ try {
   );
   const [exitCode] = await once(child, "exit");
   assert.equal(exitCode, 0);
-  const turn = await ChatTurn.findOne({ userId }).lean();
+  assert.equal(
+    await ChatTurn.countDocuments({ userId, skillOpening: "en" }),
+    2,
+  );
+  const turn = await ChatTurn.findOne({
+    userId,
+    skillOpening: { $exists: false },
+  }).lean();
   assert.equal(turn?.finalResult?.skillDraftRef?.draftRevision, 2);
   const events = await ChatTurnEvent.find({ turnId: turn?._id }).lean();
   assert(!JSON.stringify([turn, events]).includes("Draft marker"));
-  assert.equal(await AgentDraftRevision.countDocuments({ userId }), 2);
+  assert.equal(await AgentDraftRevision.countDocuments({ userId }), 3);
 } finally {
   await chatRunService.shutdown();
   for (const s of [server, provider]) {

@@ -1,10 +1,15 @@
+import { conversationService } from "../conversationService.js";
+import { chatRunService } from "../chatRunService.js";
+import User from "../../models/User.js";
+import Conversation from "../../models/Conversation.js";
+
 import ChatTurn from "../../models/ChatTurn.js";
 import ChatTurnEvent from "../../models/ChatTurnEvent.js";
 import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
 import { chatStreamRepository } from "../../repositories/chatStreamRepository.js";
 import { resolveContext } from "../agentDraftService.js";
 
-import { beforeAll, afterAll, describe, it, expect } from "vitest";
+import { beforeAll, afterAll, describe, it, expect, vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import {
   connectChatTestMongo,
@@ -393,5 +398,68 @@ describe.runIf(hasChatTestMongo())("stored turns", () => {
         .result?.skillDraft,
     ).toMatchObject({ name: "B", enabled: false });
     expect(await AgentDraftRevision.countDocuments({ draftId })).toBe(3);
+  });
+});
+
+describe.runIf(hasChatTestMongo())("skill authoring conversation", () => {
+  beforeAll(async () => {
+    await connectChatTestMongo();
+  });
+  afterAll(disconnectChatTestMongo);
+  it("opens one assistant-first conversation per owned draft under concurrent clicks", async () => {
+    const { userId } = await createUserAndConversations(1);
+    const user = (await User.findById(userId))!;
+    const { draftId } = await create(userId);
+    const start = vi
+      .spyOn(chatRunService, "start")
+      .mockImplementation(() => undefined);
+    try {
+      const open = (expectedHeadRevision: number) =>
+        conversationService.openSkillDraft(
+          draftId,
+          expectedHeadRevision,
+          "vi",
+          { user, requestId: randomUUID() },
+        );
+      const [first, second] = await Promise.all([open(1), open(1)]);
+      expect(first).toEqual(second);
+      expect(start).toHaveBeenCalledTimes(1);
+      const turn = start.mock.calls[0][0];
+      expect(turn.skillOpening).toBe("vi");
+      const view = await conversationService.get(userId, first.conversationId);
+      expect(view?.pending).toEqual([]);
+      expect(view?.messages.some((m) => m.sender === "user")).toBe(false);
+      await chatStreamRepository.finish(turn._id, turn.executionToken, {
+        status: "completed",
+        result: {
+          conversationId: first.conversationId,
+          status: "completed",
+          response: "Bạn muốn soạn kỹ năng gì?",
+        },
+      });
+      const history = await conversationService.get(
+        userId,
+        first.conversationId,
+      );
+      expect(history?.messages.map((m) => m.sender)).toEqual(["bot"]);
+      await writeDraft(userId, "append", draftId, {
+        requestId: randomUUID(),
+        expectedHeadRevision: 1,
+        form: { ...form, name: "B" },
+      });
+      expect(await open(2)).toEqual(first);
+      expect(start).toHaveBeenCalledTimes(1);
+      await expect(open(1)).rejects.toMatchObject({ statusCode: 409 });
+      const other = await createUserAndConversations(1, 2);
+      await expect(
+        conversationService.openSkillDraft(draftId, 2, "en", {
+          user: (await User.findById(other.userId))!,
+          requestId: randomUUID(),
+        }),
+      ).rejects.toMatchObject({ statusCode: 404 });
+      expect(await Conversation.countDocuments({ userId })).toBe(2);
+    } finally {
+      start.mockRestore();
+    }
   });
 });

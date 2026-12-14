@@ -12,6 +12,7 @@ const draft = new Schema(
       default: "draft",
     },
     headRevision: { type: Number, required: true },
+    authoringConversationId: String,
     targetSkillId: String,
     baseVersion: Number,
     detached: { type: Boolean, default: false },

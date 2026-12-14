@@ -1,5 +1,8 @@
-import { type EditorDraft } from "@/shared/services/agentDraftService";
-import { useContext, useState } from "react";
+import {
+  openDraftConversation,
+  type EditorDraft,
+} from "@/shared/services/agentDraftService";
+import { useContext, useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { usePageBinding, usePageContext } from "../pageContext";
@@ -20,18 +23,18 @@ export default function SkillAuthoringControls({
   onChange: (form: Form) => void;
   busy: boolean;
 }) {
-  const { t } = useTranslation("v2");
+  const inFlight = useRef(false);
+  const [starting, setStarting] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const { t, i18n } = useTranslation("v2");
   const agent = useContext(AgentSessionContext);
   const { context, sentRevision, applied } = usePageContext();
   const [change, setChange] = useState<{ before: Form; after: Form }>();
   const draft = agent?.chat.messages?.at(-1)?.skillDraft;
-  const { available, attach } = usePageBinding({
+  const { available, openChat } = usePageBinding({
     key: "skill",
     draft: editor,
     enabled: form.enabled,
-    label: form.name.trim() || t("newSkillDraft"),
-    removeLabel: t("detachSkill"),
-    returnLabel: t("backToDraft"),
     busy,
     data: {
       kind: "skill",
@@ -65,19 +68,54 @@ export default function SkillAuthoringControls({
     },
   });
   if (!available) return null;
+  const startDraft = async () => {
+    if (!agent || busy || agent.chat.locked || inFlight.current) return;
+    inFlight.current = true;
+    setStarting(true);
+    setFailed(false);
+    openChat();
+    const key = usePageContext.getState().source?.key;
+    const current = () => {
+      const { source, context } = usePageContext.getState();
+      return (
+        source?.key === key &&
+        source?.draft === editor &&
+        !source.busy &&
+        context?.kind === "skill"
+      );
+    };
+    try {
+      await agent.chat.openConversation(async () => {
+        if (!current()) return;
+        const ref = await editor.flush(form);
+        if (!current()) return;
+        const id = await openDraftConversation(
+          ref,
+          i18n.language.startsWith("vi") ? "vi" : "en",
+        );
+        return current() ? id : undefined;
+      });
+    } catch {
+      if (current()) setFailed(true);
+    } finally {
+      inFlight.current = false;
+      setStarting(false);
+    }
+  };
   return (
     <div className="flex flex-col gap-2 text-sm">
       <button
         type="button"
-        disabled={busy}
-        onClick={attach}
+        disabled={busy || starting || agent?.chat.locked}
+        onClick={startDraft}
         className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--v2-border)] bg-[var(--v2-input-fill)] font-semibold text-[var(--v2-accent)] hover:underline"
       >
         <Sparkles size={16} />
         {t("draftWithAI")}
       </button>
+      {failed && <span role="alert">{t("openDraftError")}</span>}
       <span className="text-xs text-[var(--v2-muted)]">
-        {t("attachSkillHint")}
+        {t("skillContextHint")}
       </span>
       {context &&
         draft?.revision &&
