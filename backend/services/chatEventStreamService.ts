@@ -1,3 +1,6 @@
+import { presentDrafts } from "./agentDraftService.js";
+import { boundedTerminalPayload } from "../repositories/chatStreamRepository.js";
+import type { ChatEventInput } from "../types/IChatStream.js";
 import { chatStreamRepository } from "../repositories/chatStreamRepository.js";
 import { chatStreamBus } from "./chatStreamBus.js";
 import { AppError } from "../error/AppError.js";
@@ -82,7 +85,22 @@ export const chatEventStreamService = {
             return;
           }
 
-          const frame = `id: ${event.id}\nevent: ${event.event}\ndata: ${JSON.stringify(event.data)}\n\n`;
+          let data = event.data;
+          if (event.event === "turn.finished") {
+            const payload = event.data.payload as Extract<
+              ChatEventInput,
+              { type: "turn.finished" }
+            >["payload"];
+            if (payload.result?.skillDraftRef) {
+              const result = { ...payload.result };
+              await presentDrafts(userId, [result]);
+              data = {
+                ...data,
+                payload: boundedTerminalPayload({ ...payload, result }, turnId),
+              };
+            }
+          }
+          const frame = `id: ${event.id}\nevent: ${event.event}\ndata: ${JSON.stringify(data)}\n\n`;
           if (Buffer.byteLength(frame, "utf8") > maxBufferBytes) {
             return;
           }

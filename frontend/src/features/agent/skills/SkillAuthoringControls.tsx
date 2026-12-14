@@ -1,3 +1,4 @@
+import { type EditorDraft } from "@/shared/services/agentDraftService";
 import { useContext, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -10,9 +11,11 @@ import type { SkillDraft } from "@/shared/types/domain";
 type Form = Omit<SkillDraft, "revision"> & { enabled: boolean };
 export default function SkillAuthoringControls({
   form,
+  editor,
   onChange,
   busy,
 }: {
+  editor: EditorDraft;
   form: Form;
   onChange: (form: Form) => void;
   busy: boolean;
@@ -24,6 +27,8 @@ export default function SkillAuthoringControls({
   const draft = agent?.chat.messages?.at(-1)?.skillDraft;
   const { available, attach } = usePageBinding({
     key: "skill",
+    draft: editor,
+    enabled: form.enabled,
     label: form.name.trim() || t("newSkillDraft"),
     removeLabel: t("detachSkill"),
     returnLabel: t("backToDraft"),
@@ -37,11 +42,22 @@ export default function SkillAuthoringControls({
     proposal(message) {
       const parsed = draftSchema.safeParse(message.skillDraft).data;
       if (!parsed?.revision) return;
+      if (
+        !parsed.draftId ||
+        parsed.draftId !== editor.ref?.draftId ||
+        !parsed.draftRevision
+      )
+        return;
       const { name, description, instructions, revision } = parsed;
       return {
         revision,
         apply: () => {
           const after = { ...form, name, description, instructions };
+          if (parsed.draftId && parsed.draftRevision)
+            editor.adopt(
+              { draftId: parsed.draftId, draftRevision: parsed.draftRevision },
+              after,
+            );
           setChange({ before: form, after });
           onChange(after);
         },
@@ -68,7 +84,53 @@ export default function SkillAuthoringControls({
         draft.revision === sentRevision &&
         draft.revision !== context.revision &&
         draft.revision !== applied && (
-          <span className="text-xs">{t("staleSkillDraft")}</span>
+          <div className="text-xs">
+            <span>{t("staleSkillDraft")}</span>
+            {draft.draftId === editor.ref?.draftId && draft.draftRevision && (
+              <details className="my-2">
+                <summary>{t("reviewSkillChanges")}</summary>
+                <div className="whitespace-pre-wrap break-words">
+                  <del>
+                    {form.name} · {form.description} · {form.instructions}
+                  </del>
+                  <br />
+                  <ins>
+                    {draft.name} · {draft.description} · {draft.instructions}
+                  </ins>
+                </div>
+                {["keepLocal", "replaceLocal"].map((choice) => (
+                  <button
+                    type="button"
+                    className="v2-btn"
+                    key={choice}
+                    disabled={busy}
+                    onClick={() => {
+                      const after = {
+                        name: draft.name,
+                        description: draft.description,
+                        instructions: draft.instructions,
+                        enabled: draft.enabled ?? form.enabled,
+                      };
+                      editor.adopt(
+                        {
+                          draftId: draft.draftId!,
+                          draftRevision: draft.draftRevision!,
+                        },
+                        after,
+                      );
+                      usePageContext.setState({ sentRevision: undefined });
+                      if (choice === "replaceLocal") {
+                        setChange({ before: form, after });
+                        onChange(after);
+                      }
+                    }}
+                  >
+                    {t(choice)}
+                  </button>
+                ))}
+              </details>
+            )}
+          </div>
         )}
       {change?.after === form && (
         <div className="rounded-xl border border-[var(--v2-border)] p-3">

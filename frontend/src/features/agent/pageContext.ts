@@ -18,6 +18,8 @@ type Binding = {
   removeLabel?: string;
   returnLabel?: string;
   data: PageData;
+  draft?: import("@/shared/services/agentDraftService").EditorDraft;
+  enabled?: boolean;
   busy?: boolean;
   // Page code owns parsing and local effects. The model cannot name a callback.
   proposal?: (
@@ -55,8 +57,12 @@ export const usePageContext = create<Registry>((set, get) => ({
   capture: () => {
     const { source, context } = get();
     if (!context || source?.busy) return;
-    set({ sentRevision: context.revision });
-    return context;
+    const captured =
+      context.kind === "skill"
+        ? { ...context, revision: generateUUID() }
+        : context;
+    set({ sentRevision: captured.revision, context: captured });
+    return captured;
   },
   deliver: (message) => {
     const { source, context, sentRevision, applied } = get();
@@ -111,7 +117,10 @@ export function usePageBinding(binding: Binding | null) {
       return;
     }
     const changed =
-      !shallow(source.data, binding.data) || source.busy !== binding.busy;
+      source.enabled !== binding.enabled ||
+      source.draft !== binding.draft ||
+      !shallow(source.data, binding.data) ||
+      source.busy !== binding.busy;
     if (
       changed ||
       source.label !== binding.label ||

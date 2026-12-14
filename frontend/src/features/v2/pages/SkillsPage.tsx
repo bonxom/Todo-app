@@ -1,3 +1,4 @@
+import DraftLibrary from "@/features/agent/skills/DraftLibrary";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -95,6 +96,7 @@ function SkillsLibrary() {
           </Link>
         </div>
       </header>
+      <DraftLibrary />
 
       {(toggleError || notice) && (
         <div

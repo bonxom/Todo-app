@@ -1,3 +1,4 @@
+import { pinDraft } from "../services/agentDraftService.js";
 import { pageContextOf, type PageContext } from "../validations/pageContext.js";
 import { isTaskProposalsEnabled } from "../config/A2UI/a2ui.js";
 import { TASK_PROPOSAL_ERROR } from "../error/definitions/A2UI/taskProposalErrors.js";
@@ -111,13 +112,18 @@ export const chatTurnRepository = {
     const id = turnId(userId, requestId);
     // Retry a duplicate-key race after the winning transaction commits.
     const claimInSession = async (session: mongoose.ClientSession) => {
+      const fingerprint = createHash("sha256")
+        .update(JSON.stringify(pageContext ?? null))
+        .digest("hex");
       const previous = await ChatTurn.findById(id).session(session);
       if (previous) {
         if (
           previous.conversationId !== conversationId ||
           previous.userInput !== userInput ||
-          JSON.stringify(pageContextOf(previous)) !==
-            JSON.stringify(pageContext) ||
+          (previous.contextFingerprint
+            ? previous.contextFingerprint !== fingerprint
+            : JSON.stringify(pageContextOf(previous)) !==
+              JSON.stringify(pageContext)) ||
           (previous.mode ?? "auto") !== mode ||
           (previous.requestIntent === undefined
             ? previous.intent
@@ -272,7 +278,8 @@ export const chatTurnRepository = {
             conversationId,
             requestId,
             userInput,
-            pageContext,
+            contextFingerprint: fingerprint,
+            pageContext: await pinDraft(userId, pageContext, id, session),
             ...(continuation
               ? { proposalResolution: continuation.resolution }
               : {}),
@@ -494,7 +501,13 @@ export const chatTurnRepository = {
             conversationId,
             requestId,
             userInput: target.userInput,
-            pageContext: pageContextOf(target),
+            pageContext: await pinDraft(
+              userId,
+              pageContextOf(target),
+              id,
+              session,
+              true,
+            ),
             attachments: preservedAttachments,
             sequence: target.sequence,
             deadlineAt,
@@ -546,7 +559,22 @@ export const chatTurnRepository = {
       },
       {
         $set: {
-          messages,
+          messages: messages.map((m) =>
+            m.role === "assistant" && m.tool_calls
+              ? {
+                  ...m,
+                  tool_calls: m.tool_calls.map((call) =>
+                    call.type === "function" &&
+                    call.function.name === "propose_skill"
+                      ? {
+                          ...call,
+                          function: { ...call.function, arguments: "{}" },
+                        }
+                      : call,
+                  ),
+                }
+              : m,
+          ),
           ...(activities !== undefined
             ? { activities: deduplicateActivities(activities) }
             : {}),

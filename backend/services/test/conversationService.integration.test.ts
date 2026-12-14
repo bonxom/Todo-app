@@ -119,6 +119,8 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
     await McpWriteReceipt.init();
   });
   afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.stubEnv("JWT_SECRET", secret);
     vi.stubEnv("A2UI_TASK_PROPOSALS_ENABLED", "false");
     vi.stubEnv("A2UI_INTERACTIVE_ENABLED", "false");
     completion.mockReset();
@@ -1905,6 +1907,10 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
   it("persists interactive surfaces, injects up to 3 scoped action receipts into later turns, and handles runtime flag-off fallback", async () => {
     vi.stubEnv("A2UI_COMPOSITION_ENABLED", "true");
     vi.stubEnv("A2UI_INTERACTIVE_ENABLED", "true");
+    // Exercise the legacy task.complete-only reader independently of deployment defaults.
+    vi.stubEnv("A2UI_FORMS_ENABLED", "false");
+    vi.stubEnv("CHAT_BLOCK_MESSAGES_ENABLED", "false");
+    vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "false");
     const conversationId = await create();
     const otherConversationId = await create();
     const foreignConversationId = randomUUID();

@@ -307,8 +307,11 @@ const ChatMessageItem = memo(function ChatMessageItem({
             )}
           </div>
         )}
-        {!isUser && message.skillDraft && (
-          <SkillDraftCard draft={message.skillDraft} />
+        {!isUser && (message.skillDraft || message.skillDraftRef) && (
+          <SkillDraftCard
+            reference={message.skillDraftRef}
+            draft={message.skillDraft}
+          />
         )}
         {skillsRead}
         {isIncompleteTurnStatus(message.turnStatus) && (

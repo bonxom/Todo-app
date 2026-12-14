@@ -1,3 +1,4 @@
+import type { ChatPayload } from "@/shared/types/domain";
 import { usePageContext } from "@/features/agent/pageContext";
 import { attachmentService } from "@/shared/services/attachmentService";
 import type { ChatAttachment } from "@/shared/types/domain";
@@ -397,6 +398,7 @@ export function useConversationChat(options?: ConversationChatOptions) {
     const pageContext = pending
       ? undefined
       : usePageContext.getState().capture();
+    const binding = usePageContext.getState().source;
     let payload = pending;
     let optimisticRequestId: string | undefined;
     try {
@@ -447,11 +449,35 @@ export function useConversationChat(options?: ConversationChatOptions) {
         }
         setUploadProgress(null);
         const requestId = optimisticRequestId ?? generateUUID();
+        let wire: ChatPayload["pageContext"] = pageContext;
+        if (pageContext?.kind === "skill" && binding?.draft) {
+          const { name, description, instructions, revision } = pageContext;
+          const ref = await binding.draft.flush({
+            name,
+            description,
+            instructions,
+            enabled: binding.enabled ?? true,
+          });
+          const current = usePageContext.getState();
+          if (!isCurrent()) return false;
+          if (
+            current.source?.key !== binding.key ||
+            current.source.draft !== binding.draft ||
+            current.sentRevision !== revision
+          ) {
+            if (optimisticRequestId)
+              setMessages((previous) =>
+                previous.filter((m) => m.id !== optimisticRequestId),
+              );
+            return false;
+          }
+          wire = { kind: "skill", revision, ...ref };
+        }
         payload = {
           conversationId: id,
           requestId,
           userInput: text!,
-          ...(pageContext ? { pageContext } : {}),
+          ...(wire ? { pageContext: wire } : {}),
           ...(attachments.length
             ? { attachmentIds: attachments.map((file) => file.id) }
             : {}),
@@ -522,7 +548,10 @@ export function useConversationChat(options?: ConversationChatOptions) {
           (err instanceof ApiError && err.status === 404) ||
           (err as { status?: number })?.status === 404;
 
-        if (isLegacyFallback) {
+        if (
+          isLegacyFallback &&
+          !(payload.pageContext && "draftId" in payload.pageContext)
+        ) {
           const result = await mutation.mutateAsync(payload);
           if (!isCurrent()) return false;
           applyAdmissionAcknowledgement();
@@ -567,7 +596,10 @@ export function useConversationChat(options?: ConversationChatOptions) {
       if (
         isCurrent() &&
         err instanceof ApiError &&
-        [400, 404, 422, 429].includes(err.status ?? 0)
+        ([400, 404, 422, 429].includes(err.status ?? 0) ||
+          (err.status === 409 &&
+            !!payload?.pageContext &&
+            "draftId" in payload.pageContext))
       ) {
         setPending(null);
         if (payload?.requestId) {

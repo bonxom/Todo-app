@@ -48,3 +48,30 @@ Tham chiếu: `docs/superpowers/specs/2026-11-06-personal-skills.md`, `docs/supe
 - Rollback frontend và runtime personal skills đồng bộ, giữ nguyên UserSkill/UserSkillQuota. Runtime cũ có thể phục hồi advisory catalog hệ thống; cần ghi rõ thay đổi này trong release note.
 
 Kết quả review và kiểm thử: [Personal Skills review](2026-11-06-personal-skills-review.vi.md).
+
+## Bản nháp có phiên bản
+
+Mỗi lần gửi từ editor ghim một snapshot bất biến. Gửi lại cùng nội dung dùng lại head. Chỉ **Lưu kỹ năng** mới ghi UserSkill. Lưu skill mới dùng chung bộ đếm giới hạn 50 với đường CRUD. Khi phiên bản gốc hoặc head đã đổi, giữ nguyên nội dung cục bộ để so sánh hoặc tách bản sao.
+
+Các route dưới `/api/ai/drafts` yêu cầu đăng nhập và trả `Cache-Control: no-store`. Mỗi lệnh ghi dùng một UUID `requestId`. Khi thử lại sau lỗi mạng, gửi lại đúng UUID và payload cũ.
+
+| Thao tác | Đường dẫn | Dữ liệu ngoài requestId |
+| --- | --- | --- |
+| POST | / | form, có thể kèm cả targetSkillId và baseVersion |
+| POST | /:id/revisions | expectedHeadRevision, form |
+| GET | /:id/revisions/:revision | Đọc đúng mốc theo chủ |
+| POST | /:id/save hoặc /:id/discard | expectedHeadRevision |
+| GET | / hoặc /:id/revisions | P2, dùng cursor từ trường next |
+| POST | /:id/restore | P2, expectedHeadRevision và draftRevision |
+
+Bản chưa lưu hết hạn sau 30 ngày từ lần ghi cuối. Lịch sử đã lưu hết hạn 30 ngày sau khi lưu. Hủy chặn đọc ngay và đưa vào diện dọn sau 24 giờ. Đề xuất đến muộn khi head đã đổi được lưu thành draft độc lập có `detached=true`, ẩn khỏi danh sách, hết hạn sau 30 ngày và chỉ mở để sao chép. Hủy không xóa văn bản người dùng hoặc agent đã đưa trực tiếp vào transcript. Xóa hội thoại giữ lại draft.
+
+### Triển khai mặc định
+
+Lưu phiên bản, tự lưu sau khoảng 2 giây, danh sách bản nháp và khôi phục lịch sử hoạt động mặc định. Không cần biến môi trường cho AgentDraft. Các mốc tự lưu dùng chung vòng đời của draft và chưa có quota dung lượng riêng.
+
+1. Xác minh replica set và các unique index của AgentDraftRevision, AgentDraftReceipt và UserSkillQuota. Khi nâng cấp từ bản chưa đọc được ref, chuyển toàn bộ lưu lượng backend sang phiên bản tương thích trước khi phát hành frontend mới.
+2. Kiểm tra lưu mới, sửa skill đang tắt, quyền sở hữu, lịch sử và reconnect SSE.
+3. Chạy từ backend với MONGO_URI và MONGO_NAME. Lệnh `node --import tsx scripts/cleanupAgentDrafts.ts` mặc định chỉ báo số draft đủ điều kiện trong lô tối đa 100. Sau khi duyệt thời hạn lưu, thêm `--apply` để dọn thật từng lô. Không có cron tự bật. Theo dõi số byte, lỗi đọc ref, 409 và độ trễ. Không ghi nội dung nháp vào log.
+
+Khi rollback, dừng cleanup và chỉ quay về bản backend đọc được cả ref lẫn dữ liệu cũ. Không chạy backfill. Kiểm thử browser với API và provider giả bằng `node --import tsx scripts/testAgentDraftBrowser.ts` từ backend sau khi cài cả hai package, Chromium và cấu hình CHAT_TEST_MONGO_URI cho replica set thử nghiệm riêng.

@@ -1,3 +1,4 @@
+import agentDraftRoutes from "./agentDraftRoutes.js";
 import express from "express";
 import { protect } from "../middlewares/auth.js";
 import { validate } from "../middlewares/validate.js";
@@ -27,6 +28,7 @@ router.use((_req, res, next) => {
   next();
 });
 
+router.use("/drafts", agentDraftRoutes);
 router.get("/skills", protect, listSkills);
 router.post(
   "/skills",

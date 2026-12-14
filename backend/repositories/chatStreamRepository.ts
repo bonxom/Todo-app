@@ -1,3 +1,4 @@
+import { finishDraft, presentDrafts } from "../services/agentDraftService.js";
 import mongoose from "mongoose";
 import {
   publicInteraction,
@@ -248,7 +249,7 @@ function applyEventToTurn(
   }
 }
 
-function boundedTerminalPayload(
+export function boundedTerminalPayload(
   payload: Extract<ChatEventInput, { type: "turn.finished" }>["payload"],
   turnId: string,
 ): Extract<ChatEventInput, { type: "turn.finished" }>["payload"] {
@@ -352,6 +353,11 @@ export const chatStreamRepository = {
           turn as unknown as IChatTurn,
           presented,
         );
+        const text =
+          turn.status === "cancelled" &&
+          turn.partialResponse?.trim() === presented.text
+            ? turn.partialResponse
+            : presented.text;
         const cleanResult: PublicChatResult = {
           turnId: baseSnapshot.result.turnId ?? turn._id,
           conversationId:
@@ -359,12 +365,13 @@ export const chatStreamRepository = {
           requestId: baseSnapshot.result.requestId ?? turn.requestId,
           status: baseSnapshot.result.status,
           mode: baseSnapshot.result.mode ?? turn.mode ?? "auto",
-          data: presented.text,
-          response: presented.text,
+          data: text,
+          response: text,
           ...(baseSnapshot.result.interaction
             ? { interaction: baseSnapshot.result.interaction }
             : {}),
           activities: baseSnapshot.result.activities ?? turn.activities ?? [],
+          skillDraftRef: baseSnapshot.result.skillDraftRef,
           ...(baseSnapshot.result.skillDraft
             ? { skillDraft: baseSnapshot.result.skillDraft }
             : {}),
@@ -404,6 +411,7 @@ export const chatStreamRepository = {
     }
     // Canonical blocks and cursor must come from the same database read.
     // Every live event is already durable; overlaying a later bus cursor can skip a transfer.
+    await presentDrafts(userId, [baseSnapshot.result]);
     return baseSnapshot;
   },
 
@@ -425,12 +433,15 @@ export const chatStreamRepository = {
     }
 
     const liveEvents = chatStreamBus.getLiveEvents(turnId, after, limit);
-    if (liveEvents !== null) {
+    // A transaction can commit before its notification reaches the bus.
+    // Read the durable events when the in-memory cursor is behind MongoDB.
+    if (liveEvents !== null && after >= 0) {
       const live = chatStreamBus.getLiveSnapshot(turnId);
-      if (live && after > live.lastEventSeq) {
-        throw new AppError(AI_ERROR.CHAT_CURSOR_INVALID);
+      if (live && live.lastEventSeq >= (turn.lastEventSeq ?? 0)) {
+        if (after > live.lastEventSeq)
+          throw new AppError(AI_ERROR.CHAT_CURSOR_INVALID);
+        return liveEvents;
       }
-      return liveEvents;
     }
 
     if (
@@ -864,12 +875,26 @@ export const chatStreamRepository = {
       );
     }
 
-    const persistedResponse = presentedReply
-      ? presentedReply.text || finalPartial
-      : outcome.result.companionText || outcome.result.response || finalPartial;
-    const publicResponse = presentedReply
-      ? presentedReply.text || persistedResponse
-      : outcome.result.response || persistedResponse;
+    // A cancelled text stream can end in significant whitespace. Keep the
+    // acknowledged prefix if presentation only stripped its outer spaces.
+    const cancelledPrefix =
+      outcome.status === "cancelled" &&
+      finalPartial &&
+      presentedReply?.text === finalPartial.trim()
+        ? finalPartial
+        : undefined;
+    const persistedResponse =
+      cancelledPrefix ??
+      (presentedReply
+        ? presentedReply.text || finalPartial
+        : outcome.result.companionText ||
+          outcome.result.response ||
+          finalPartial);
+    const publicResponse =
+      cancelledPrefix ??
+      (presentedReply
+        ? presentedReply.text || persistedResponse
+        : outcome.result.response || persistedResponse);
 
     const sanitizedReason = sanitizeTerminalReason(outcome.terminalReason);
     turn.status = outcome.status;
@@ -944,6 +969,23 @@ export const chatStreamRepository = {
             : {}),
           ...(sanitizedReason ? { terminalReason: sanitizedReason } : {}),
         };
+    if (canonicalResult.skillDraft) {
+      const proposal = canonicalResult.skillDraft;
+      delete canonicalResult.skillDraft;
+      if (
+        outcome.status === "completed" &&
+        !outcome.interaction &&
+        !outcome.result.interaction
+      ) {
+        canonicalResult.skillDraftRef = await finishDraft(
+          String(turn.userId),
+          turn.pageContext,
+          proposal,
+          turnId,
+          session,
+        );
+      }
+    }
     turn.finalResult = canonicalResult;
 
     if (!presentedReply && outcome.result.uiSurface !== undefined) {
@@ -986,6 +1028,8 @@ export const chatStreamRepository = {
     if (presentedReply?.reply) {
       finishPayload.result.activities = canonicalResult.activities;
       finishPayload.result.skillsRead = canonicalResult.skillsRead;
+      if (canonicalResult.skillDraftRef)
+        finishPayload.result.skillDraftRef = canonicalResult.skillDraftRef;
       if (canonicalResult.skillDraft)
         finishPayload.result.skillDraft = canonicalResult.skillDraft;
       if (canonicalResult.interaction) {

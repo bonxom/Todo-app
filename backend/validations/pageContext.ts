@@ -5,7 +5,7 @@ const reference = {
   revision: z.uuid(),
   id: z.string().regex(/^[a-f0-9]{24}$/i),
 };
-export const pageContextSchema = z.discriminatedUnion("kind", [
+const inline = z.discriminatedUnion("kind", [
   skillContextSchema.extend({ kind: z.literal("skill") }),
   z.strictObject({ kind: z.literal("project"), ...reference }),
   z.strictObject({ kind: z.literal("task"), ...reference }),
@@ -20,6 +20,15 @@ export const pageContextSchema = z.discriminatedUnion("kind", [
       const span = Date.parse(end) - Date.parse(start);
       return span > 0 && span <= 43 * 86400000;
     }),
+]);
+export const pageContextSchema = z.union([
+  inline,
+  z.strictObject({
+    kind: z.literal("skill"),
+    revision: z.uuid(),
+    draftId: z.uuid(),
+    draftRevision: z.int().positive(),
+  }),
 ]);
 export type PageContext = z.infer<typeof pageContextSchema>;
 
