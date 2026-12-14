@@ -265,9 +265,72 @@
   "chatNowSubtitle": "Gửi tin nhắn để chuyển mượt sang không gian hội thoại Trợ lý AI.",
   "chatNowPlaceholder": "Hỏi Orbit Agent bất cứ điều gì, hoặc mô tả công việc cần tạo…",
   "chatNowSend": "Chat ngay",
-  "chatNowStarterPlan": "Lên lịch hôm nay",
-  "chatNowStarterOverdue": "Rà soát việc ưu tiên",
-  "chatNowStarterBreakdown": "Chia nhỏ công việc",
+  "chatSuggestions": {
+    "progress": {
+      "label": "Đánh giá {{name}}",
+      "prompt": "Đánh giá tiến độ dự án đang chọn, nêu các mốc đã đạt và những phần còn lại."
+    },
+    "projectNext": {
+      "label": "Lên các bước tiếp theo",
+      "prompt": "Dựa vào mục tiêu và công việc của dự án đang chọn, đề xuất ba bước tiếp theo theo thứ tự. Nếu chưa có việc, hỏi về cột mốc đầu tiên."
+    },
+    "projectRisk": {
+      "label": "Tìm rủi ro dự án",
+      "prompt": "Kiểm tra hạn và việc chưa xong trong dự án đang chọn, tìm rủi ro và đề xuất cách xử lý theo thứ tự."
+    },
+    "goals": {
+      "label": "Thiết lập mục tiêu",
+      "prompt": "Hỏi tôi muốn đạt điều gì tuần này và giúp tôi đặt mục tiêu khả thi."
+    },
+    "firstStep": {
+      "label": "Chọn bước đầu tiên",
+      "prompt": "Giúp tôi chọn một bước nhỏ có thể làm ngay. Nếu chưa có công việc, hỏi tôi muốn bắt đầu việc gì."
+    },
+    "explore": {
+      "label": "Orbit giúp gì được cho tôi?",
+      "prompt": "Gợi ý ba cách cụ thể để tổ chức công việc với Orbit và hỏi tôi muốn thử cách nào."
+    },
+    "overdue": {
+      "label": "Xử lý {{count}} việc quá hạn",
+      "prompt": "Kiểm tra việc quá hạn còn mở, xếp theo độ khẩn cấp và ảnh hưởng, rồi đề xuất lịch xử lý khả thi."
+    },
+    "tomorrow": {
+      "label": "Chuẩn bị cho {{count}} việc đến hạn mai",
+      "prompt": "Kiểm tra việc chưa xong đến hạn ngày mai theo múi giờ của tôi. Đề xuất việc nên chuẩn bị hôm nay và chỉ ra lịch trùng."
+    },
+    "stale": {
+      "label": "Rà soát {{count}} việc đình trệ",
+      "prompt": "Kiểm tra việc đang làm chưa cập nhật ít nhất bảy ngày. Hỏi về trở ngại và gợi ý bước tiếp theo."
+    },
+    "unscheduled": {
+      "label": "Sắp lịch cho {{count}} việc chưa có hạn",
+      "prompt": "Rà soát việc đang mở chưa có hạn, đề xuất khung giờ phù hợp với lịch hiện tại."
+    },
+    "weekStart": {
+      "label": "Lên kế hoạch tuần này",
+      "prompt": "Rà soát công việc đang mở và hạn sắp tới để đề xuất kế hoạch cân bằng cho tuần này."
+    },
+    "weekEnd": {
+      "label": "Tổng kết tuần này",
+      "prompt": "Tổng hợp kết quả và công việc còn dang dở trong tuần. Đề xuất việc chuyển sang tuần tới."
+    },
+    "priority": {
+      "label": "Ưu tiên {{count}} việc quan trọng",
+      "prompt": "Xem các việc ưu tiên cao chưa hoàn thành và đề xuất thứ tự theo hạn và phụ thuộc."
+    },
+    "capacity": {
+      "label": "Tuần này tôi có quá tải không?",
+      "prompt": "So sánh khối lượng việc với hạn và thời gian trống tuần này. Nêu rõ điều chưa chắc chắn và gợi ý việc có thể dời."
+    },
+    "blindSpots": {
+      "label": "Tôi đang bỏ sót điều gì?",
+      "prompt": "Kiểm tra công việc và hạn để tìm điều tôi có thể bỏ sót. Giải thích điểm quan trọng nhất."
+    }
+  },
+  "chatSuggestionSafety": "Chờ tôi xác nhận trước khi thay đổi dữ liệu.",
+  "openTaskError": "Không mở được cuộc trò chuyện về công việc. Vui lòng thử lại.",
+  "chatBusy": "Hãy hoàn tất lượt chat đang chờ rồi thử lại.",
+  "openingChat": "Đang mở cuộc trò chuyện mới…",
   "projectsRailTitle": "Dự án",
   "allProjects": "Tất cả dự án",
   "allProjectsTaskCount": "{{count}} việc",

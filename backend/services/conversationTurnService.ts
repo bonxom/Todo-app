@@ -1,3 +1,4 @@
+import { taskService } from "./taskService.js";
 import { resolveContext } from "./agentDraftService.js";
 import { pageContextOf } from "../validations/pageContext.js";
 import { attachmentVisionService } from "./attachmentVisionService.js";
@@ -236,6 +237,11 @@ export async function runConversationTurn(
         uiActionService.recentOutcomes(userId, turn.conversationId),
       ]);
     execution?.signal.throwIfAborted();
+    const pageContext = await resolveContext(userId, pageContextOf(turn));
+    const task =
+      turn.taskOpening && pageContext?.kind === "task"
+        ? await taskService.getById(pageContext.id, context.user)
+        : undefined;
     const response = await agentService.chatWithMcp(
       turn.userInput,
       {
@@ -269,7 +275,17 @@ export async function runConversationTurn(
         mode: turn.mode ?? "auto",
         intent: turn.intent,
         skillOpening: turn.skillOpening,
-        pageContext: await resolveContext(userId, pageContextOf(turn)),
+        pageContext,
+        taskOpening:
+          task && turn.taskOpening
+            ? {
+                locale: turn.taskOpening,
+                title: task.title,
+                status: task.status,
+                priority: task.priority,
+                dueDate: task.dueDate,
+              }
+            : undefined,
         onSkillDraft: execution
           ? (draft) => {
               skillDraft = draft;

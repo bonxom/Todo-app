@@ -265,9 +265,77 @@
   "chatNowSubtitle": "Send a message to jump straight into the full Agent workspace.",
   "chatNowPlaceholder": "Ask Orbit Agent anything, or describe tasks to create…",
   "chatNowSend": "Chat now",
-  "chatNowStarterPlan": "Plan today's schedule",
-  "chatNowStarterOverdue": "Review priority tasks",
-  "chatNowStarterBreakdown": "Break down tasks",
+  "chatSuggestions": {
+    "progress": {
+      "label": "Review {{name}}",
+      "prompt": "Review progress in the selected project, identify completed milestones and summarize what remains."
+    },
+    "projectNext": {
+      "label": "Plan the next steps",
+      "prompt": "Use the selected project's current tasks and goals to suggest three next steps in order. If empty, ask about the first milestone."
+    },
+    "projectRisk": {
+      "label": "Find project risks",
+      "prompt": "Check the selected project's deadlines and unfinished work for risks. Explain what to address first."
+    },
+    "goals": {
+      "label": "Set my goals",
+      "prompt": "Ask me what I want to achieve this week and help turn it into a realistic goal."
+    },
+    "firstStep": {
+      "label": "Choose a first step",
+      "prompt": "Help me choose one manageable next step based on my current work. If there are no tasks, ask what I want to start."
+    },
+    "explore": {
+      "label": "What can Orbit help with?",
+      "prompt": "Show me three practical ways to organize my work with Orbit and ask which one to try."
+    },
+    "overdue": {
+      "label": "Tackle {{count}} overdue tasks",
+      "prompt": "Check my open overdue tasks, rank them by urgency and impact, and propose a realistic catch-up schedule.",
+      "label_one": "Tackle {{count}} overdue task"
+    },
+    "tomorrow": {
+      "label": "Prepare for {{count}} deadlines tomorrow",
+      "prompt": "Find unfinished tasks due tomorrow in my time zone. Suggest what to prepare today and flag conflicts.",
+      "label_one": "Prepare for {{count}} deadline tomorrow"
+    },
+    "stale": {
+      "label": "Review {{count}} stalled tasks",
+      "prompt": "Check tasks in progress with no updates for at least seven days. Ask about blockers and suggest a next step.",
+      "label_one": "Review {{count}} stalled task"
+    },
+    "unscheduled": {
+      "label": "Schedule {{count}} tasks without deadlines",
+      "prompt": "Review my open tasks without a due date and suggest realistic time slots around existing commitments.",
+      "label_one": "Schedule {{count}} task without deadline"
+    },
+    "weekStart": {
+      "label": "Plan this week",
+      "prompt": "Review my active tasks and upcoming deadlines and propose a balanced plan for this week."
+    },
+    "weekEnd": {
+      "label": "Review this week",
+      "prompt": "Summarize this week's accomplishments and unfinished work. Suggest what to carry into next week."
+    },
+    "priority": {
+      "label": "Prioritize {{count}} important tasks",
+      "prompt": "Review my open high-priority tasks and recommend a sequence based on deadlines and dependencies.",
+      "label_one": "Prioritize {{count}} important task"
+    },
+    "capacity": {
+      "label": "Am I overloaded this week?",
+      "prompt": "Compare my workload with this week's deadlines and available time. Explain uncertainties and suggest what to defer."
+    },
+    "blindSpots": {
+      "label": "What am I missing?",
+      "prompt": "Review my tasks and deadlines for anything I may have overlooked. Explain the most important gap."
+    }
+  },
+  "chatSuggestionSafety": "Wait for my confirmation before making changes.",
+  "openTaskError": "Could not open this task conversation. Please try again.",
+  "chatBusy": "Finish the pending chat and try again.",
+  "openingChat": "Opening a new conversation…",
   "projectsRailTitle": "Projects",
   "allProjects": "All projects",
   "allProjectsTaskCount": "{{count}} tasks",

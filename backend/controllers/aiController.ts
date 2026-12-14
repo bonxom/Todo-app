@@ -17,6 +17,16 @@ import {
   isUiInteractiveEnabled,
 } from "../config/A2UI/composition.js";
 
+export const openTaskConversation = async (req: Request, res: Response) => {
+  const locale = req.validatedBody!.locale as "vi" | "en";
+  res.json({
+    data: await conversationService.openTask(
+      String(req.params.id),
+      locale,
+      createMcpContext(req),
+    ),
+  });
+};
 export const generateTasksWithRequirement = async (
   req: Request,
   res: Response,

@@ -62,7 +62,79 @@ import { AgentDraft } from "../models/AgentDraft.js";
 import Conversation from "../models/Conversation.js";
 import { SKILL_ERROR } from "../error/definitions/skillErrors.js";
 
+import { taskService } from "./taskService.js";
+
+async function claimOpening(
+  session: ClientSession,
+  userId: string,
+  conversationId: string,
+  locale: "vi" | "en",
+  page: Extract<PageContext, { kind: "task" | "skill" }>,
+) {
+  const task = page.kind === "task";
+  const title = task
+    ? locale === "vi"
+      ? "Hỏi về công việc"
+      : "Ask about a task"
+    : locale === "vi"
+      ? "Soạn kỹ năng với AI"
+      : "Draft a skill with AI";
+  await Conversation.create(
+    [
+      {
+        _id: conversationId,
+        userId,
+        ...(task ? { topicTaskId: page.id } : {}),
+      },
+    ],
+    { session },
+  );
+  const { turn } = await chatTurnRepository.claim(
+    userId,
+    conversationId,
+    randomUUID(),
+    title,
+    "auto",
+    undefined,
+    undefined,
+    undefined,
+    [],
+    undefined,
+    undefined,
+    undefined,
+    page,
+    { session, locale },
+  );
+  return { conversationId, turn: turn.toObject() };
+}
+
 export const conversationService = {
+  async openTask(taskId: string, locale: "vi" | "en", context: McpContext) {
+    const task = await taskService.getById(taskId, context.user);
+    const userId = String(context.user._id);
+    const filter = { userId, topicTaskId: task._id };
+    await Conversation.init();
+    const existing = await Conversation.findOne(filter).select("_id").lean();
+    if (existing) return { conversationId: existing._id };
+    try {
+      const result = await mongoose.connection.transaction((session) =>
+        claimOpening(session, userId, randomUUID(), locale, {
+          kind: "task",
+          id: String(task._id),
+          revision: randomUUID(),
+        }),
+      );
+      chatRunService.start(result.turn, context);
+      return { conversationId: result.conversationId };
+    } catch (error) {
+      // Concurrent requests race on the unique owner/task index. Only the winner starts the run.
+      if ((error as { code?: number }).code === 11000) {
+        const winner = await Conversation.findOne(filter).select("_id").lean();
+        if (winner) return { conversationId: winner._id };
+      }
+      throw error;
+    }
+  },
   async openSkillDraft(
     draftId: string,
     expectedHeadRevision: number,
@@ -96,29 +168,12 @@ export const conversationService = {
       const conversationId = randomUUID();
       draft.authoringConversationId = conversationId;
       await draft.save({ session });
-      await Conversation.create([{ _id: conversationId, userId }], { session });
-      const { turn } = await chatTurnRepository.claim(
-        userId,
-        conversationId,
-        randomUUID(),
-        locale === "vi" ? "Soạn kỹ năng với AI" : "Draft a skill with AI",
-        "auto",
-        undefined,
-        undefined,
-        undefined,
-        [],
-        undefined,
-        undefined,
-        undefined,
-        {
-          kind: "skill",
-          draftId,
-          draftRevision: expectedHeadRevision,
-          revision: randomUUID(),
-        },
-        { session, locale },
-      );
-      return { conversationId, turn: turn.toObject() };
+      return claimOpening(session, userId, conversationId, locale, {
+        kind: "skill",
+        draftId,
+        draftRevision: expectedHeadRevision,
+        revision: randomUUID(),
+      });
     });
     if (result.turn) chatRunService.start(result.turn, context);
     return { conversationId: result.conversationId };
@@ -301,6 +356,7 @@ export const conversationService = {
       }),
       pending:
         activeTurn?.status === "processing" &&
+        !activeTurn.taskOpening &&
         !activeTurn.skillOpening &&
         !activeTurn.proposalResolution &&
         activeTurn.expiresAt.getTime() > Date.now()

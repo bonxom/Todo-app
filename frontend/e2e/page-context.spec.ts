@@ -74,9 +74,17 @@ for (const kind of ["project", "task", "calendar", "dashboard"]) {
     );
     const panel = page.getByTestId("v2-assistant-panel");
     if (kind === "task") {
+      await page.route("**/api/ai/tasks/" + id + "/conversation", (r) =>
+        r.fulfill({ json: { data: { conversationId: "conv-other-2" } } }),
+      );
+      const opened = page.waitForRequest(
+        "**/api/ai/tasks/" + id + "/conversation",
+        { timeout: 5000 },
+      );
       await page
         .getByRole("button", { name: "Ask Orbit about this task" })
         .click({ timeout: 7000 });
+      expect((await opened).postDataJSON()).toEqual({ locale: "en" });
       await expect(page.getByRole("dialog", { name: "Open work" })).toHaveCount(
         0,
       );

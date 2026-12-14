@@ -5,6 +5,7 @@ import type { Stat, TaskStatus } from "@/shared/types/domain";
 
 export interface DashboardFocusStripProps {
   stats?: Stat;
+  busy?: boolean;
   overdueCount: number;
   highPriorityCount: number;
   activeStatus: TaskStatus | "";
@@ -14,6 +15,7 @@ export interface DashboardFocusStripProps {
 
 export default function DashboardFocusStrip({
   stats,
+  busy,
   overdueCount,
   highPriorityCount,
   activeStatus,
@@ -42,6 +44,7 @@ export default function DashboardFocusStrip({
         </div>
         <button
           type="button"
+          disabled={busy}
           onClick={() => onQuickChatSend(t("askAiPlanTodayPrompt"))}
           className="v2-btn v2-glass-pill text-xs font-semibold"
         >
@@ -77,6 +80,7 @@ export default function DashboardFocusStrip({
           <div className="flex justify-end pt-1">
             <button
               type="button"
+              disabled={busy}
               onClick={() => onQuickChatSend(t("focusBucketOverduePrompt"))}
               className="v2-btn min-h-[32px] px-3 py-1 text-xs font-semibold"
             >

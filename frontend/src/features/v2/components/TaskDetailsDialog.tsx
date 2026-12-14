@@ -1,5 +1,8 @@
-import { usePageBinding } from "@/features/agent/pageContext";
-import { useState } from "react";
+import { AgentSessionContext } from "@/features/agent/agentSessionContext";
+import { aiService } from "@/shared/services/aiService";
+import { useContext, useRef, useState } from "react";
+import { usePageBinding, usePageContext } from "@/features/agent/pageContext";
+
 import TaskEditor from "./TaskEditor";
 import { useTranslation } from "react-i18next";
 import {
@@ -32,7 +35,10 @@ export default function TaskDetailsDialog({
   onClose,
 }: TaskDetailsDialogProps) {
   const [editing, setEditing] = useState(false);
-  const { t } = useTranslation("v2");
+  const { t, i18n } = useTranslation("v2");
+  const agent = useContext(AgentSessionContext);
+  const opening = useRef(false);
+  const [openError, setOpenError] = useState(false);
   const isValidId = OBJECT_ID_REGEX.test(taskId);
 
   const {
@@ -93,6 +99,40 @@ export default function TaskDetailsDialog({
         }
       : null,
   );
+  const askAboutTask = async () => {
+    if (!agent || opening.current || agent.chat.locked) return;
+    opening.current = true;
+    setOpenError(false);
+    page.openChat();
+    const key = usePageContext.getState().source?.key;
+    const current = () => {
+      const state = usePageContext.getState();
+      return (
+        state.taskChat &&
+        state.source?.key === key &&
+        state.context?.kind === "task" &&
+        state.context.id === taskId
+      );
+    };
+    try {
+      const opened = await agent.chat.openConversation(async () => {
+        if (!current()) return;
+        const id = await aiService.openTaskConversation(
+          taskId,
+          i18n.language.startsWith("vi") ? "vi" : "en",
+        );
+        return current() ? id : undefined;
+      });
+      if (!opened && current()) usePageContext.setState({ taskChat: false });
+    } catch {
+      if (current()) {
+        setOpenError(true);
+        usePageContext.setState({ taskChat: false });
+      }
+    } finally {
+      opening.current = false;
+    }
+  };
   // A modal makes the shared bubble inert. Suspend it only after the user asks Orbit.
   if (page.taskChat) return null;
   if (editing && task)
@@ -150,10 +190,16 @@ export default function TaskDetailsDialog({
       ) : task ? (
         <div className="space-y-5 py-2">
           {page.available && (
-            <button type="button" className="v2-btn" onClick={page.openChat}>
+            <button
+              type="button"
+              className="v2-btn"
+              disabled={agent?.chat.locked}
+              onClick={askAboutTask}
+            >
               {t("askAboutTask")}
             </button>
           )}
+          {openError && <p role="alert">{t("openTaskError")}</p>}
           {/* Status & Priority header */}
           <div className="flex items-center gap-2 flex-wrap">
             <span

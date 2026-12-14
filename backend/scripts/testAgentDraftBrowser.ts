@@ -13,6 +13,8 @@ import {
 import aiRoutes from "../routes/aiRoutes.js";
 import { requestContext, errorHandler } from "../error/index.js";
 import { chatRunService } from "../services/chatRunService.js";
+import Category from "../models/Category.js";
+import Task from "../models/Task.js";
 import ChatTurn from "../models/ChatTurn.js";
 import ChatTurnEvent from "../models/ChatTurnEvent.js";
 import { AgentDraftRevision } from "../models/AgentDraft.js";
@@ -32,9 +34,13 @@ const provider = http.createServer(async (req, res) => {
   const answered = JSON.parse(body).messages.some(
     (m: { tool_call_id?: string }) => m.tool_call_id === "draft-call",
   );
-  const opening = JSON.parse(body).messages[0].content.includes(
-    "SKILL_AUTHORING_START",
+  const taskOpening = JSON.parse(body).messages[0].content.includes(
+    "TASK_DISCUSSION_START",
   );
+  if (taskOpening) assert(body.includes("Orbit report"));
+  const opening =
+    taskOpening ||
+    JSON.parse(body).messages[0].content.includes("SKILL_AUTHORING_START");
   if (opening) {
     // Allow the client to subscribe to an active turn for the blank editor.
     if (!body.includes("Tutor"))
@@ -46,31 +52,33 @@ const provider = http.createServer(async (req, res) => {
       ),
     );
   }
-  const delta = opening
-    ? {
-        content: body.includes("Tutor")
-          ? "What would you like to improve?"
-          : "What should this skill help you do?",
-      }
-    : answered
-      ? { content: "Ready" }
-      : {
-          tool_calls: [
-            {
-              index: 0,
-              id: "draft-call",
-              type: "function",
-              function: {
-                name: "propose_skill",
-                arguments: JSON.stringify({
-                  name: "JLPT tutor",
-                  description: "Practice",
-                  instructions: "Draft marker 漢字",
-                }),
+  const delta = taskOpening
+    ? { content: "What is left on the Orbit report?" }
+    : opening
+      ? {
+          content: body.includes("Tutor")
+            ? "What would you like to improve?"
+            : "What should this skill help you do?",
+        }
+      : answered
+        ? { content: "Ready" }
+        : {
+            tool_calls: [
+              {
+                index: 0,
+                id: "draft-call",
+                type: "function",
+                function: {
+                  name: "propose_skill",
+                  arguments: JSON.stringify({
+                    name: "JLPT tutor",
+                    description: "Practice",
+                    instructions: "Draft marker 漢字",
+                  }),
+                },
               },
-            },
-          ],
-        };
+            ],
+          };
   res.writeHead(200, { "Content-Type": "text/event-stream" });
   res.end(
     "data: " +
@@ -99,6 +107,11 @@ const server = http.createServer(app);
 await connectChatTestMongo("orbit_browser_draft");
 try {
   const { userId, conversationIds } = await createUserAndConversations(1);
+  const category = await Category.create({ name: "Test", userId });
+  const task = await Task.create({
+    title: "Orbit report",
+    categoryId: category._id,
+  });
   process.env.JWT_SECRET = randomUUID();
   process.env.AI_API_KEY = "fixture";
   process.env.AI_BASE_URL = (await listen(provider)) + "/v1";
@@ -111,6 +124,7 @@ try {
       stdio: "inherit",
       env: {
         ...process.env,
+        TASK_TEST_ID: String(task._id),
         DRAFT_TEST_URL: await listen(server),
         DRAFT_TEST_CONVERSATION: conversationIds[0],
         DRAFT_TEST_TOKEN: jwt.sign({ id: userId }, process.env.JWT_SECRET, {
@@ -125,7 +139,9 @@ try {
     await ChatTurn.countDocuments({ userId, skillOpening: "en" }),
     2,
   );
+  assert.equal(await ChatTurn.countDocuments({ userId, taskOpening: "en" }), 1);
   const turn = await ChatTurn.findOne({
+    taskOpening: { $exists: false },
     userId,
     skillOpening: { $exists: false },
   }).lean();

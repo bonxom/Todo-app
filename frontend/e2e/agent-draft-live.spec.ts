@@ -12,6 +12,7 @@ test("draft, stream, publish and reopen against the test API", async ({
     const { pathname, search } = new URL(req.url());
     if (
       !/^\/api\/ai\/conversations\/[a-f0-9-]{36}/.test(pathname) &&
+      !pathname.startsWith("/api/ai/tasks/") &&
       !pathname.startsWith("/api/ai/drafts") &&
       !pathname.startsWith("/api/ai/skills")
     )
@@ -25,6 +26,35 @@ test("draft, stream, publish and reopen against the test API", async ({
     });
     await route.fulfill({ response });
   });
+  const taskId = process.env.TASK_TEST_ID!;
+  await page.route("**/api/tasks/" + taskId, (r) =>
+    r.fulfill({
+      json: {
+        _id: taskId,
+        title: "Orbit report",
+        status: "pending",
+        priority: "Medium",
+      },
+    }),
+  );
+  await page.goto("/v2/dashboard?taskId=" + taskId);
+  for (let i = 0; i < 2; i++) {
+    const request = page.waitForResponse(
+      "**/api/ai/tasks/" + taskId + "/conversation",
+    );
+    await page
+      .getByRole("button", { name: "Ask Orbit about this task" })
+      .click();
+    expect((await request).status()).toBe(200);
+    const panel = page.getByTestId("v2-assistant-panel");
+    await expect(
+      panel.getByText("What is left on the Orbit report?", { exact: true }),
+    ).toBeVisible({ timeout: 12000 });
+    await expect(
+      panel.getByText("Ask about a task", { exact: true }),
+    ).toHaveCount(0);
+    await panel.getByRole("button", { name: "Close assistant" }).click();
+  }
   await page.goto("/v2/agents/skills/new");
   await page.getByLabel("Skill name").fill("Tutor");
   await page.getByRole("button", { name: "Draft with AI" }).click();
