@@ -33,6 +33,12 @@ export type ListConversationsParams = {
 };
 
 export const aiService = {
+  async openTaskConversation(taskId: string, locale: "vi" | "en") {
+    const response = await axiosInstance.post<{
+      data: { conversationId: string };
+    }>("/api/ai/tasks/" + taskId + "/conversation", { locale });
+    return response.data.data.conversationId;
+  },
   getConversationCapabilities: async (): Promise<{
     taskProposals: boolean;
     uiComposition?: boolean;

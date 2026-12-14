@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { normalizeTimeZone } from "../utils/agentTimeContext.js";
+export const taskOpeningSchema = {
+  params: z.object({ id: z.string().regex(/^[a-f0-9]{24}$/i) }),
+  body: z.strictObject({ locale: z.enum(["en", "vi"]) }),
+};
 export const generateTasksSchema = z.object({
   userRequirement: z.string().min(1, "userRequirement is required").max(2000),
 });

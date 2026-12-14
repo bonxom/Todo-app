@@ -1,3 +1,5 @@
+import Task from "../../models/Task.js";
+import Category from "../../models/Category.js";
 import { conversationService } from "../conversationService.js";
 import { chatRunService } from "../chatRunService.js";
 import User from "../../models/User.js";
@@ -406,6 +408,57 @@ describe.runIf(hasChatTestMongo())("skill authoring conversation", () => {
     await connectChatTestMongo();
   });
   afterAll(disconnectChatTestMongo);
+  it("authorizes and opens one assistant-first thread per task", async () => {
+    const { userId } = await createUserAndConversations(1);
+    const user = (await User.findById(userId))!;
+    const category = await Category.create({ name: "Tasks", userId });
+    const task = await Task.create({
+      title: "Report",
+      categoryId: category._id,
+    });
+    const start = vi
+      .spyOn(chatRunService, "start")
+      .mockImplementation(() => undefined);
+    const open = (actor = user) =>
+      conversationService.openTask(String(task._id), "vi", {
+        user: actor,
+        requestId: randomUUID(),
+      });
+    try {
+      const [a, b] = await Promise.all([open(), open()]);
+      expect(a).toEqual(b);
+      expect(start).toHaveBeenCalledTimes(1);
+      const turn = start.mock.calls[0][0];
+      expect(turn.taskOpening).toBe("vi");
+      expect(turn.pageContext).toMatchObject({
+        kind: "task",
+        id: String(task._id),
+      });
+      const view = await conversationService.get(userId, a.conversationId);
+      expect(view?.pending).toEqual([]);
+      await chatStreamRepository.finish(turn._id, turn.executionToken, {
+        status: "completed",
+        result: {
+          conversationId: a.conversationId,
+          status: "completed",
+          response: "Cần giúp gì?",
+        },
+      });
+      expect(
+        (await conversationService.get(userId, a.conversationId))?.messages.map(
+          (m) => m.sender,
+        ),
+      ).toEqual(["bot"]);
+      const other = await createUserAndConversations(1, 2);
+      await expect(
+        open((await User.findById(other.userId))!),
+      ).rejects.toMatchObject({ statusCode: 403 });
+      await Task.deleteOne({ _id: task._id });
+      await expect(open()).rejects.toMatchObject({ statusCode: 404 });
+    } finally {
+      start.mockRestore();
+    }
+  });
   it("opens one assistant-first conversation per owned draft under concurrent clicks", async () => {
     const { userId } = await createUserAndConversations(1);
     const user = (await User.findById(userId))!;

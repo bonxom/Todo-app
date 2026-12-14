@@ -1,5 +1,6 @@
+import { useAuthStore } from "@/stores/useAuthStore";
 import { usePageBinding } from "@/features/agent/pageContext";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AgentSessionContext } from "@/features/agent/agentSessionContext";
@@ -77,25 +78,68 @@ export default function DashboardPage() {
     );
   };
 
+  const chat = agentSession?.chat;
+  const session = useAuthStore((s) => s.sessionRevision);
+  const [entry, setEntry] = useState<{
+    text: string;
+    projectId: string;
+    session: typeof session;
+    ready: boolean;
+  }>();
+  const sent = useRef<typeof entry>(undefined);
+  const [sendFailed, setSendFailed] = useState(false);
+  const busy = Boolean(
+    entry || chat?.pending || chat?.sending || chat?.isStreaming,
+  );
   const handleQuickChatSend = (prompt: string) => {
-    const trimmed = prompt.trim();
-    if (!trimmed) return;
-    if (agentSession?.chat) {
-      agentSession.chat.resetConversation?.(projectId || undefined);
-      void agentSession.chat.send(trimmed);
-    }
-    navigate(
-      projectId
-        ? `/v2/agents?project=${encodeURIComponent(projectId)}`
-        : "/v2/agents",
-      {
-        state: {
-          assistantHandoff: true,
-          entryTransition: "zoom-out",
-        },
-      },
-    );
+    const text = prompt.trim();
+    if (!text || busy || !chat) return;
+    setSendFailed(false);
+    setEntry({ text, projectId, session, ready: false });
   };
+
+  // Cancel queued prompts if the user changes scope before history finishes loading.
+  if (
+    entry &&
+    (entry.projectId !== projectId ||
+      selectedTaskId ||
+      entry.session !== session)
+  )
+    setEntry(undefined);
+
+  // Reset and send in separate renders so the sender sees the new project,
+  // empty conversation and cleared interaction.
+  useEffect(() => {
+    if (
+      !entry ||
+      sent.current === entry ||
+      !chat ||
+      chat.loading ||
+      chat.sending ||
+      chat.isStreaming
+    )
+      return;
+    const frame = requestAnimationFrame(() => {
+      if (!entry.ready) {
+        if (chat.pending || !chat.resetConversation(projectId || undefined)) {
+          setSendFailed(true);
+          setEntry(undefined);
+          return;
+        }
+        setEntry({ ...entry, ready: true });
+        return;
+      }
+      sent.current = entry;
+      void chat.send(entry.text);
+      navigate(
+        projectId
+          ? `/v2/agents?project=${encodeURIComponent(projectId)}`
+          : "/v2/agents",
+        { state: { assistantHandoff: true, entryTransition: "zoom-out" } },
+      );
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [entry, chat, projectId, navigate]);
 
   const hasActiveFilters = Boolean(searchDraft || status || projectId);
   const tasksData = tasksQuery.data?.data;
@@ -127,11 +171,19 @@ export default function DashboardPage() {
         highPriorityCount={focusMetrics.highPriorityCount}
         activeStatus={status}
         onSelectStatus={setStatus}
+        busy={busy}
         onQuickChatSend={handleQuickChatSend}
       />
 
       {/* Row 3: Chat Now Launchpad */}
-      <DashboardChatNow selectedProjectId={projectId || undefined} />
+      <DashboardChatNow
+        project={project}
+        stats={statsQuery.data}
+        onSend={handleQuickChatSend}
+        busy={busy}
+      />
+      {sendFailed && <p role="alert">{t("chatBusy")}</p>}
+      {entry && <p role="status">{t("openingChat")}</p>}
 
       {/* Row 4: Projects Progress Rail + Task Collection Workspace */}
       <div className="v2-dashboard-main-grid grid grid-cols-[256px_minmax(0,1fr)] items-start gap-[18px] [@container_workspace_(max-width:940px)]:grid-cols-1">

@@ -37,6 +37,7 @@ export interface ChatTurn {
   sequence: number;
   userInput: string;
   contextFingerprint?: string;
+  taskOpening?: "vi" | "en";
   skillOpening?: "vi" | "en";
   pageContext?: import("../validations/pageContext.js").PageContext;
   skillContext?: SkillContext;

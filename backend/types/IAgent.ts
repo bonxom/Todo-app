@@ -67,6 +67,13 @@ export interface AgentMemory {
   budget?: AgentBudget;
   mode?: AgentMode;
   intent?: ProposalIntent;
+  taskOpening?: {
+    locale: "vi" | "en";
+    title: string;
+    status: string;
+    priority: string;
+    dueDate?: Date | null;
+  };
   skillOpening?: "vi" | "en";
   pageContext?: PageContext;
   onSkillDraft?: (

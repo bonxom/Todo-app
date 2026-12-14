@@ -1,5 +1,5 @@
-import { useContext, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, type FormEvent } from "react";
+import type { Project, Stat } from "@/shared/types/domain";
 import { useTranslation } from "react-i18next";
 import {
   CalendarDays,
@@ -8,75 +8,45 @@ import {
   Send,
   Sparkles,
 } from "lucide-react";
-import { AgentSessionContext } from "@/features/agent/agentSessionContext";
+import { chatSuggestions } from "../hooks/chatSuggestions";
 import ChatAvatar from "@/features/tasks/components/chat/ChatAvatar";
 import GlassPanel from "./GlassPanel";
 
 export interface DashboardChatNowProps {
-  selectedProjectId?: string;
+  project?: Project;
+  stats?: Stat;
+  onSend: (prompt: string) => void;
+  busy: boolean;
 }
 
 export default function DashboardChatNow({
-  selectedProjectId,
+  project,
+  stats,
+  onSend,
+  busy,
 }: DashboardChatNowProps) {
   const { t } = useTranslation("v2");
-  const navigate = useNavigate();
-  const agentSession = useContext(AgentSessionContext);
   const [message, setMessage] = useState("");
-  const [isZooming, setIsZooming] = useState(false);
-
-  const starters = [
-    {
-      id: "plan",
-      icon: CalendarDays,
-      label: t("chatNowStarterPlan"),
-    },
-    {
-      id: "overdue",
-      icon: ListChecks,
-      label: t("chatNowStarterOverdue"),
-    },
-    {
-      id: "breakdown",
-      icon: ListTree,
-      label: t("chatNowStarterBreakdown"),
-    },
-  ];
-
-  const handoffToAgents = (rawPrompt: string) => {
-    const trimmed = rawPrompt.trim();
-    if (!trimmed || isZooming) return;
-
-    setIsZooming(true);
-    setMessage("");
-
-    if (agentSession?.chat) {
-      agentSession.chat.resetConversation?.(selectedProjectId || undefined);
-      void agentSession.chat.send(trimmed);
-    }
-
-    const targetUrl = selectedProjectId
-      ? `/v2/agents?project=${encodeURIComponent(selectedProjectId)}`
-      : "/v2/agents";
-
-    navigate(targetUrl, {
-      state: {
-        assistantHandoff: true,
-        entryTransition: "zoom-out",
-      },
-    });
-  };
-
+  const starters = chatSuggestions(stats, project, new Date()).map(
+    ({ id, count }, index) => ({
+      id,
+      icon: [CalendarDays, ListChecks, ListTree][index],
+      label: t(`chatSuggestions.${id}.label`, { count, name: project?.name }),
+      prompt:
+        t(`chatSuggestions.${id}.prompt`, { name: project?.name }) +
+        " " +
+        t("chatSuggestionSafety"),
+    }),
+  );
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    handoffToAgents(message);
+    if (!busy) onSend(message);
   };
-
   return (
     <GlassPanel
       as="section"
       data-testid="v2-dashboard-chat-now"
-      data-zooming={isZooming ? "true" : "false"}
+      data-zooming={busy ? "true" : "false"}
       aria-label={t("chatNowTitle")}
       className="v2-chat-now relative overflow-hidden p-4 sm:p-5"
     >
@@ -109,7 +79,8 @@ export default function DashboardChatNow({
                 <button
                   key={starter.id}
                   type="button"
-                  onClick={() => handoffToAgents(starter.label)}
+                  disabled={busy}
+                  onClick={() => onSend(starter.prompt)}
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--v2-border)] bg-[var(--v2-shell-fill)] px-3 py-1.5 text-xs font-medium text-[var(--v2-ink)] whitespace-nowrap transition-colors hover:border-[var(--v2-accent)] hover:bg-[var(--v2-input-fill)] cursor-pointer"
                 >
                   <Icon
@@ -117,7 +88,12 @@ export default function DashboardChatNow({
                     className="text-[var(--v2-accent)]"
                     aria-hidden="true"
                   />
-                  <span>{starter.label}</span>
+                  <span
+                    className="max-w-[15rem] truncate"
+                    title={starter.label}
+                  >
+                    {starter.label}
+                  </span>
                 </button>
               );
             })}
@@ -131,6 +107,7 @@ export default function DashboardChatNow({
           <input
             type="text"
             value={message}
+            readOnly={busy}
             onChange={(event) => setMessage(event.target.value)}
             placeholder={t("chatNowPlaceholder")}
             aria-label={t("chatNowTitle")}
@@ -138,7 +115,7 @@ export default function DashboardChatNow({
           />
           <button
             type="submit"
-            disabled={!message.trim()}
+            disabled={busy || !message.trim()}
             className="v2-btn v2-btn-primary min-h-[40px] rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-50"
           >
             <Send size={14} aria-hidden="true" />

@@ -82,6 +82,9 @@ export const statService = {
       pendingTasks: 0,
       inProgressTasks: 0,
       overdueCount: 0,
+      tomorrowCount: 0,
+      noDeadlineCount: 0,
+      staleCount: 0,
       highPriorityCount: 0,
     };
     const days = new Map<string, IDailyStat>();
@@ -90,11 +93,17 @@ export const statService = {
       count,
       high,
       overdue,
+      tomorrow,
+      noDeadline,
+      stale,
       categoryName,
     } of groups) {
       totals.totalTasks += count;
       totals[counter[status]] += count;
       totals.overdueCount += overdue;
+      totals.tomorrowCount += tomorrow;
+      totals.noDeadlineCount += noDeadline;
+      totals.staleCount += stale;
       totals.highPriorityCount += high;
       if (!day || (status !== "completed" && status !== "given-up")) continue;
       // The date encodes a local calendar key using the existing UTC-midnight wire format.

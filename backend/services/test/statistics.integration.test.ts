@@ -1,3 +1,4 @@
+import { todayRange } from "../../utils/dateTime.js";
 import mongoose from "mongoose";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import Category from "../../models/Category.js";
@@ -21,6 +22,31 @@ describe.skipIf(!uri)("task-derived statistics", () => {
       await mongoose.connection.dropDatabase();
       await mongoose.disconnect();
     }
+  });
+  it("counts only active local tomorrow deadlines and stale in-progress work", async () => {
+    const user = {
+      _id: new mongoose.Types.ObjectId(),
+      role: "USER",
+    } as IUserDocument;
+    const category = await Category.create({ name: "Other", userId: user._id });
+    const zone = "Asia/Ho_Chi_Minh";
+    const { $lt: midnight } = todayRange(zone);
+    const base = {
+      title: "Deadline",
+      categoryId: category._id,
+      dueDate: midnight,
+    };
+    await Task.insertMany([
+      base,
+      { ...base, status: "completed" },
+      { ...base, dueDate: new Date(midnight.getTime() + 86400000) },
+      { ...base, status: "in-progress", dueDate: null, updatedAt: new Date(0) },
+    ]);
+    expect(await statService.getStats(user, zone)).toMatchObject({
+      tomorrowCount: 1,
+      staleCount: 1,
+      noDeadlineCount: 1,
+    });
   });
   it("counts active tasks across pages and matches drill-down at local midnight", async () => {
     const user = {
@@ -55,6 +81,9 @@ describe.skipIf(!uri)("task-derived statistics", () => {
     expect(stats).toMatchObject({
       totalTasks: 14,
       overdueCount: 11,
+      noDeadlineCount: 1,
+      tomorrowCount: 0,
+      staleCount: 0,
       highPriorityCount: 12,
       completedTasks: 1,
       givenUpTasks: 1,

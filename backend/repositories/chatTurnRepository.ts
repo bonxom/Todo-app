@@ -280,7 +280,10 @@ export const chatTurnRepository = {
             requestId,
             userInput,
             contextFingerprint: fingerprint,
-            skillOpening: opening?.locale,
+            skillOpening:
+              pageContext?.kind === "skill" ? opening?.locale : undefined,
+            taskOpening:
+              pageContext?.kind === "task" ? opening?.locale : undefined,
             pageContext: await pinDraft(userId, pageContext, id, session),
             ...(continuation
               ? { proposalResolution: continuation.resolution }
@@ -505,6 +508,7 @@ export const chatTurnRepository = {
             requestId,
             userInput: target.userInput,
             skillOpening: target.skillOpening,
+            taskOpening: target.taskOpening,
             pageContext: await pinDraft(
               userId,
               pageContextOf(target),

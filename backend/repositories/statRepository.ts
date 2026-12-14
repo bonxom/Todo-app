@@ -1,3 +1,5 @@
+import { Temporal } from "@js-temporal/polyfill";
+import { dayRange } from "../utils/dateTime.js";
 import type { Types } from "mongoose";
 import Task from "../models/Task.js";
 import Category from "../models/Category.js";
@@ -15,6 +17,9 @@ interface StatGroup {
   count: number;
   overdue: number;
   high: number;
+  tomorrow: number;
+  noDeadline: number;
+  stale: number;
   categoryName?: string;
 }
 
@@ -38,6 +43,14 @@ const finished = { $in: ["$status", FINISHED_STATUSES] };
 
 export const statRepository = {
   async groups(user: IUserDocument, timeZone: string, now: Date) {
+    const tomorrow = dayRange(
+      Temporal.Instant.fromEpochMilliseconds(now.getTime())
+        .toZonedDateTimeISO(timeZone)
+        .toPlainDate()
+        .add({ days: 1 }),
+      timeZone,
+    );
+    const weekAgo = new Date(now.getTime() - 7 * 86400000);
     return Task.aggregate<StatGroup>([
       { $match: await scope(user) },
       {
@@ -81,6 +94,49 @@ export const statRepository = {
               ],
             },
           },
+          tomorrow: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    active,
+                    { $gte: ["$dueDate", tomorrow.$gte] },
+                    { $lt: ["$dueDate", tomorrow.$lt] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+          noDeadline: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    active,
+                    { $eq: [{ $ifNull: ["$dueDate", null] }, null] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+          stale: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ["$status", "in-progress"] },
+                    { $lte: ["$updatedAt", weekAgo] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
           high: {
             $sum: {
               $cond: [{ $and: [active, { $eq: ["$priority", "High"] }] }, 1, 0],
@@ -101,6 +157,9 @@ export const statRepository = {
           count: 1,
           overdue: 1,
           high: 1,
+          tomorrow: 1,
+          noDeadline: 1,
+          stale: 1,
           categoryName: { $first: "$category.name" },
         },
       },

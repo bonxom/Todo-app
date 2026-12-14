@@ -3,6 +3,7 @@ import attachmentRoutes from "./attachmentRoutes.js";
 import skillRoutes from "./skillRoutes.js";
 import express from "express";
 import {
+  openTaskConversation,
   generateTasksWithRequirement,
   responseToUser,
   chatWithMcp,
@@ -24,6 +25,7 @@ import { handleUiAction } from "../controllers/A2UI/uiActionController.js";
 import { protect } from "../middlewares/auth.js";
 import { validate } from "../middlewares/validate.js";
 import {
+  taskOpeningSchema,
   generateTasksSchema,
   chatSchema,
   conversationChatSchema,
@@ -58,6 +60,12 @@ router.use((_req, res, next) => {
 
 router.use(attachmentRoutes);
 router.use(skillRoutes);
+router.post(
+  "/tasks/:id/conversation",
+  protect,
+  validate(taskOpeningSchema),
+  openTaskConversation,
+);
 
 router.post(
   "/generate-tasks",
