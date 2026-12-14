@@ -52,6 +52,14 @@ const provider = http.createServer(async (req, res) => {
       ),
     );
   }
+  const schedule = JSON.parse(body).messages.find(
+    (m: { tool_call_id?: string }) => m.tool_call_id === "weekly-schedule",
+  );
+  if (!opening && !answered && schedule)
+    assert(
+      JSON.stringify(schedule).includes("Orbit report"),
+      "The proposed skill must follow a successful scoped task read",
+    );
   const delta = taskOpening
     ? { content: "What is left on the Orbit report?" }
     : opening
@@ -62,23 +70,40 @@ const provider = http.createServer(async (req, res) => {
         }
       : answered
         ? { content: "Ready" }
-        : {
-            tool_calls: [
-              {
-                index: 0,
-                id: "draft-call",
-                type: "function",
-                function: {
-                  name: "propose_skill",
-                  arguments: JSON.stringify({
-                    name: "JLPT tutor",
-                    description: "Practice",
-                    instructions: "Draft marker 漢字",
-                  }),
+        : !schedule
+          ? {
+              tool_calls: [
+                {
+                  index: 0,
+                  id: "weekly-schedule",
+                  type: "function",
+                  function: {
+                    name: "orbit_list_tasks",
+                    arguments: JSON.stringify({
+                      startDate: "2026-12-14T00:00:00Z",
+                      endDate: "2026-12-20T23:59:59Z",
+                    }),
+                  },
                 },
-              },
-            ],
-          };
+              ],
+            }
+          : {
+              tool_calls: [
+                {
+                  index: 0,
+                  id: "draft-call",
+                  type: "function",
+                  function: {
+                    name: "propose_skill",
+                    arguments: JSON.stringify({
+                      name: "Weekly schedule review",
+                      description: "Review upcoming tasks",
+                      instructions: "Draft marker 漢字",
+                    }),
+                  },
+                },
+              ],
+            };
   res.writeHead(200, { "Content-Type": "text/event-stream" });
   res.end(
     "data: " +
@@ -110,6 +135,7 @@ try {
   const category = await Category.create({ name: "Test", userId });
   const task = await Task.create({
     title: "Orbit report",
+    dueDate: new Date("2026-12-16T09:00:00Z"),
     categoryId: category._id,
   });
   process.env.JWT_SECRET = randomUUID();

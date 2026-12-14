@@ -374,11 +374,16 @@ it("proposes a skill without granting the model control of the editor revision",
   vi.spyOn(personalSkillService, "getEnabledSnapshot").mockResolvedValue([]);
   completion
     .mockImplementationOnce(async (payload) => {
-      expect(toolNames(payload)).toEqual([
-        "propose_skill",
-        "list_skills",
-        "read_skill",
-      ]);
+      expect(toolNames(payload)).toEqual(
+        expect.arrayContaining([
+          "propose_skill",
+          "list_skills",
+          "read_skill",
+          "orbit_list_tasks",
+          "orbit_list_projects",
+          "orbit_list_categories",
+        ]),
+      );
       expect(JSON.stringify(payload.messages)).toContain("Unsaved text");
       return response(call("draft", "propose_skill", draft));
     })
@@ -457,3 +462,47 @@ it("supplies a task reference only to the current provider request", async () =>
   });
   expect(JSON.stringify(checkpoint.mock.calls)).not.toContain(pageContext.id);
 });
+
+it.each(["ask", "auto"] as const)(
+  "keeps the ordinary %s tool set across page contexts",
+  async (mode) => {
+    vi.stubEnv("BRAVE_SEARCH_API_KEY", "test-only");
+    vi.stubEnv("WEB_SEARCH_ENABLED", "true");
+    const memory = { mode, personalSnapshot: [], onSkillDraft: vi.fn() };
+    const revision = "12345678-1234-4234-9234-123456789abc";
+    const id = "507f1f77bcf86cd799439012";
+    completion.mockResolvedValue(done());
+    await agentService.chatWithMcp("Check my schedule", context, memory);
+    const normal = toolNames(completion.mock.calls[0][0]).sort();
+    expect(normal).toContain("orbit_list_tasks");
+    expect(normal).toContain("orbit_web_search");
+    for (const pageContext of [
+      { kind: "dashboard", revision },
+      { kind: "project", revision, id },
+      { kind: "task", revision, id },
+      {
+        kind: "calendar",
+        revision,
+        start: "2026-12-14T00:00:00Z",
+        end: "2026-12-21T00:00:00Z",
+      },
+      {
+        kind: "skill",
+        revision,
+        name: "Weekly",
+        description: "",
+        instructions: "",
+      },
+    ] as const) {
+      await agentService.chatWithMcp("Check my schedule", context, {
+        ...memory,
+        pageContext,
+      });
+      const payload = completion.mock.lastCall![0];
+      expect(toolNames(payload).sort(), pageContext.kind).toEqual(normal);
+      expect(payload.messages[0].content).not.toContain(
+        "Do not perform workspace actions",
+      );
+    }
+  },
+);

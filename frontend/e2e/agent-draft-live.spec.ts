@@ -71,11 +71,16 @@ test("draft, stream, publish and reopen against the test API", async ({
   const composer = page
     .getByTestId("v2-assistant-panel")
     .getByRole("textbox", { name: "Message", exact: true });
-  await composer.fill("Improve this skill");
+  await composer.fill(
+    "Read my schedule for December 14–20, 2026 and turn my weekly review into a skill.",
+  );
   await composer.press("Enter");
-  await expect(page.getByLabel("Skill name")).toHaveValue("JLPT tutor", {
-    timeout: 12000,
-  });
+  await expect(page.getByLabel("Skill name")).toHaveValue(
+    "Weekly schedule review",
+    {
+      timeout: 12000,
+    },
+  );
   await page.getByRole("button", { name: "Save skill" }).click();
   await expect(page).toHaveURL(/skills\/[a-f0-9-]{36}$/);
   await page.reload();
