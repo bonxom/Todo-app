@@ -10,6 +10,7 @@ const schema = new Schema<ChatTurn>(
     userId: { type: Schema.Types.ObjectId, required: true },
     requestId: { type: String, required: true },
     sequence: { type: Number, required: true },
+    contextFingerprint: String,
     pageContext: { type: Schema.Types.Mixed },
     skillContext: { type: Schema.Types.Mixed },
     userInput: { type: String, required: true, maxlength: 2000 },
@@ -119,4 +120,8 @@ const schema = new Schema<ChatTurn>(
   { timestamps: true, minimize: false },
 );
 schema.index({ userId: 1, conversationId: 1, sequence: -1 });
+schema.index(
+  { userId: 1, "pageContext.draftId": 1, status: 1 },
+  { partialFilterExpression: { "pageContext.draftId": { $exists: true } } },
+);
 export default mongoose.model<ChatTurn>("ChatTurn", schema);

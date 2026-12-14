@@ -1,3 +1,4 @@
+import { presentDrafts } from "./agentDraftService.js";
 import type { PageContext } from "../validations/pageContext.js";
 import { TASK_PROPOSAL_ERROR } from "../error/definitions/A2UI/taskProposalErrors.js";
 import { attachmentService } from "./attachmentService.js";
@@ -84,6 +85,10 @@ export const conversationService = {
     );
     const hasMore = rows.length > 50;
     const visible = rows.slice(0, 50).reverse();
+    await presentDrafts(
+      userId,
+      visible.map((t) => t.finalResult),
+    );
     const turnIds = visible.map((t) => t._id);
     const contextualLocations = collectContextualLocationsFromTurns(visible);
     const [proposals, uiActionOutcomes, contextualResolutions] =
@@ -234,6 +239,10 @@ export const conversationService = {
         activeTurn.expiresAt.getTime() > Date.now()
           ? [
               {
+                ...(activeTurn.pageContext &&
+                "draftId" in activeTurn.pageContext
+                  ? { pageContext: activeTurn.pageContext }
+                  : {}),
                 requestId: activeTurn.requestId,
                 userInput: activeTurn.userInput,
                 mode: activeTurn.mode ?? "auto",

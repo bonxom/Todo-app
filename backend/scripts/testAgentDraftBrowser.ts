@@ -1,0 +1,118 @@
+// Isolated, authenticated browser fixture. Only the provider is simulated.
+import { randomUUID } from "node:crypto";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import http from "node:http";
+import express from "express";
+import jwt from "jsonwebtoken";
+import {
+  connectChatTestMongo,
+  createUserAndConversations,
+  disconnectChatTestMongo,
+} from "../test/helpers/chatMongo.js";
+import aiRoutes from "../routes/aiRoutes.js";
+import { requestContext, errorHandler } from "../error/index.js";
+import { chatRunService } from "../services/chatRunService.js";
+import ChatTurn from "../models/ChatTurn.js";
+import ChatTurnEvent from "../models/ChatTurnEvent.js";
+import { AgentDraftRevision } from "../models/AgentDraft.js";
+import assert from "node:assert/strict";
+
+async function listen(server: http.Server) {
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  return (
+    "http://127.0.0.1:" +
+    (server.address() as import("node:net").AddressInfo).port
+  );
+}
+const provider = http.createServer(async (req, res) => {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  const answered = JSON.parse(body).messages.some(
+    (m: { tool_call_id?: string }) => m.tool_call_id === "draft-call",
+  );
+  const delta = answered
+    ? { content: "Ready" }
+    : {
+        tool_calls: [
+          {
+            index: 0,
+            id: "draft-call",
+            type: "function",
+            function: {
+              name: "propose_skill",
+              arguments: JSON.stringify({
+                name: "JLPT tutor",
+                description: "Practice",
+                instructions: "Draft marker 漢字",
+              }),
+            },
+          },
+        ],
+      };
+  res.writeHead(200, { "Content-Type": "text/event-stream" });
+  res.end(
+    "data: " +
+      JSON.stringify({
+        id: "browser-fixture",
+        object: "chat.completion.chunk",
+        created: 1,
+        model: "fixture",
+        choices: [
+          {
+            index: 0,
+            delta,
+            finish_reason: answered ? "stop" : "tool_calls",
+            logprobs: null,
+          },
+        ],
+      }) +
+      "\n\ndata: [DONE]\n\n",
+  );
+});
+const app = express();
+app.use(requestContext, express.json());
+app.use("/api/ai", aiRoutes);
+app.use(errorHandler);
+const server = http.createServer(app);
+await connectChatTestMongo("orbit_browser_draft");
+try {
+  const { userId, conversationIds } = await createUserAndConversations(1);
+  process.env.JWT_SECRET = randomUUID();
+  process.env.AGENT_DRAFT_WRITER = "true";
+  process.env.AI_API_KEY = "fixture";
+  process.env.AI_BASE_URL = (await listen(provider)) + "/v1";
+  process.env.AI_MODEL_NAME = "fixture";
+  const child = spawn(
+    "pnpm",
+    ["run", "test:e2e", "agent-draft-live", "--workers=1"],
+    {
+      cwd: "../frontend",
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        VITE_AGENT_DRAFT_WRITER: "true",
+        DRAFT_TEST_URL: await listen(server),
+        DRAFT_TEST_CONVERSATION: conversationIds[0],
+        DRAFT_TEST_TOKEN: jwt.sign({ id: userId }, process.env.JWT_SECRET, {
+          expiresIn: "5m",
+        }),
+      },
+    },
+  );
+  const [exitCode] = await once(child, "exit");
+  assert.equal(exitCode, 0);
+  const turn = await ChatTurn.findOne({ userId }).lean();
+  assert.equal(turn?.finalResult?.skillDraftRef?.draftRevision, 2);
+  const events = await ChatTurnEvent.find({ turnId: turn?._id }).lean();
+  assert(!JSON.stringify([turn, events]).includes("Draft marker"));
+  assert.equal(await AgentDraftRevision.countDocuments({ userId }), 2);
+} finally {
+  await chatRunService.shutdown();
+  for (const s of [server, provider]) {
+    s.closeAllConnections();
+    s.close();
+  }
+  await disconnectChatTestMongo();
+}

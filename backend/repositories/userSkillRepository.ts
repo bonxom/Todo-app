@@ -39,36 +39,44 @@ export const userSkillRepository = {
       sourceTemplateId?: string | null;
       sourceTemplateVersion?: string | null;
     },
+    session?: mongoose.ClientSession,
   ): Promise<IUserSkill> {
     const userObjId = new mongoose.Types.ObjectId(userId);
-    await ensureQuota(userObjId);
-
-    return withTransaction(async (session) => {
-      const quotaRes = await UserSkillQuota.updateOne(
-        { userId: userObjId, count: { $lt: 50 } },
-        { $inc: { count: 1 } },
-        { session },
+    if (!session) {
+      await ensureQuota(userObjId);
+      return withTransaction((s) =>
+        userSkillRepository.create(userId, input, s),
       );
-      if (quotaRes.matchedCount === 0) {
-        throw new AppError(SKILL_ERROR.SKILL_LIMIT_REACHED);
-      }
+    }
+    await UserSkillQuota.updateOne(
+      { userId: userObjId },
+      { $setOnInsert: { count: 0 } },
+      { session, upsert: true },
+    );
+    const quotaRes = await UserSkillQuota.updateOne(
+      { userId: userObjId, count: { $lt: 50 } },
+      { $inc: { count: 1 } },
+      { session },
+    );
+    if (quotaRes.matchedCount === 0) {
+      throw new AppError(SKILL_ERROR.SKILL_LIMIT_REACHED);
+    }
 
-      const id = randomUUID();
-      const created = new UserSkill({
-        _id: id,
-        userId: userObjId,
-        name: input.name,
-        description: input.description,
-        instructions: input.instructions,
-        enabled: input.enabled ?? true,
-        version: 1,
-        sourceTemplateId: input.sourceTemplateId ?? null,
-        sourceTemplateVersion: input.sourceTemplateVersion ?? null,
-      });
-
-      await created.save({ session });
-      return created.toObject();
+    const id = randomUUID();
+    const created = new UserSkill({
+      _id: id,
+      userId: userObjId,
+      name: input.name,
+      description: input.description,
+      instructions: input.instructions,
+      enabled: input.enabled ?? true,
+      version: 1,
+      sourceTemplateId: input.sourceTemplateId ?? null,
+      sourceTemplateVersion: input.sourceTemplateVersion ?? null,
     });
+
+    await created.save({ session });
+    return created.toObject();
   },
 
   async findById(userId: string, id: string): Promise<IUserSkill | null> {
@@ -93,9 +101,14 @@ export const userSkillRepository = {
       instructions: string;
       enabled: boolean;
     },
+    session?: mongoose.ClientSession,
   ): Promise<IUserSkill> {
     const userObjId = new mongoose.Types.ObjectId(userId);
-    const existing = await UserSkill.findOne({ _id: id, userId: userObjId });
+    const existing = await UserSkill.findOne(
+      { _id: id, userId: userObjId },
+      null,
+      { session },
+    );
     if (!existing) {
       throw new AppError(SKILL_ERROR.SKILL_NOT_FOUND);
     }
@@ -114,7 +127,7 @@ export const userSkillRepository = {
         },
         $inc: { version: 1 },
       },
-      { new: true },
+      { new: true, session },
     ).lean();
 
     if (!updated) {

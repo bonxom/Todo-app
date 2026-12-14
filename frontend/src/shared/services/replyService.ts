@@ -6,6 +6,7 @@ import { parsePublicReply } from "./replyValidation";
 import { parseSuggestedReplies } from "./suggestedReplyValidation";
 
 export type HydratedReply = {
+  skillDraftRef?: import("./agentDraftService").DraftRef;
   skillDraft?: import("@/shared/types/domain").SkillDraft;
   reply?: PublicReply;
   suggestedReplies?: SuggestedReplies;
@@ -62,6 +63,9 @@ export async function hydrateReply(
           ? parseSuggestedReplies(snapshot.result?.suggestedReplies)
           : undefined;
       const hydrated: HydratedReply = {
+        ...(snapshot.status === "completed" && snapshot.result?.skillDraftRef
+          ? { skillDraftRef: snapshot.result.skillDraftRef }
+          : {}),
         ...(snapshot.status === "completed" && snapshot.result?.skillDraft
           ? { skillDraft: snapshot.result.skillDraft }
           : {}),
@@ -72,7 +76,7 @@ export async function hydrateReply(
         const oldest = completedHydrations.keys().next().value;
         if (oldest !== undefined) completedHydrations.delete(oldest);
       }
-      completedHydrations.set(key, hydrated);
+      if (!hydrated.skillDraftRef) completedHydrations.set(key, hydrated);
       return hydrated;
     } finally {
       inflightHydrations.delete(key);

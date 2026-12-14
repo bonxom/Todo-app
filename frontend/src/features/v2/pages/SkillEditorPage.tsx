@@ -1,3 +1,15 @@
+import { useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  draftP2,
+  readDraft,
+  type Snapshot,
+} from "@/shared/services/agentDraftService";
+import { stageCopy } from "@/features/agent/skills/draftCopy";
+import { EditorDraft, draftWriter } from "@/shared/services/agentDraftService";
+import { getCopy } from "@/features/agent/skills/draftCopy";
+import { useQueryClient } from "@tanstack/react-query";
+import { skillKeys } from "@/features/agent/skills/skillKeys";
 import SkillAuthoringControls from "@/features/agent/skills/SkillAuthoringControls";
 import { draftSchema } from "@/features/agent/skills/skillAuthoring";
 import { useRef, useState } from "react";
@@ -57,9 +69,49 @@ export default function SkillEditorPage() {
     isNew ? undefined : skillId,
   );
 
+  const session = useSessionKey();
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const draftId = draftP2 && isNew ? params.get("draft") : null;
+  const rev = Number(params.get("rev"));
+  const resume = useQuery({
+    queryKey: ["draft", session, draftId, rev],
+    enabled: !!draftId,
+    // A refetch must never unmount a dirty editor when a second device writes.
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+    queryFn: ({ signal }) =>
+      readDraft({ draftId: draftId!, draftRevision: rev }, signal),
+  });
+  if (draftId) {
+    if (resume.isLoading) return <p role="status">{t("draftLoading")}</p>;
+    const initial = resume.data;
+    if (!initial || initial.status !== "draft" || initial.headRevision !== rev)
+      return (
+        <p role="alert">
+          {t("draftUnavailable")}{" "}
+          <button className="v2-btn" onClick={() => resume.refetch()}>
+            {t("retry")}
+          </button>
+        </p>
+      );
+    return (
+      <SkillEditorShell
+        key={session + draftId + rev}
+        initialDraft={initial}
+        isNew
+        initialSkill={null}
+        heading={
+          initial.targetSkillId ? tAgent("editSkill") : tAgent("createNewSkill")
+        }
+      />
+    );
+  }
   if (isNew) {
     return (
       <SkillEditorShell
+        key={session + location.key}
         isNew
         initialSkill={null}
         heading={tAgent("createNewSkill")}
@@ -117,7 +169,7 @@ export default function SkillEditorPage() {
 
   return (
     <SkillEditorShell
-      key={data.id}
+      key={session + data.id}
       isNew={false}
       initialSkill={data}
       heading={tAgent("editSkill")}
@@ -128,12 +180,14 @@ export default function SkillEditorPage() {
 interface SkillEditorShellProps {
   isNew: boolean;
   initialSkill: SkillDetail | null;
+  initialDraft?: Snapshot;
   heading: string;
 }
 
 function SkillEditorShell({
   isNew,
   initialSkill,
+  initialDraft,
   heading,
 }: SkillEditorShellProps) {
   const { t } = useTranslation("v2");
@@ -146,28 +200,34 @@ function SkillEditorShell({
   const [baseline, setBaseline] = useState<SkillDetail | null>(initialSkill);
   const { state } = useLocation();
   const [form, setForm] = useState<SkillFormState>(
-    initialSkill
-      ? {
-          name: initialSkill.name,
-          description: initialSkill.description,
-          instructions: initialSkill.instructions,
-          enabled: initialSkill.enabled,
-        }
-      : () => {
-          const draft =
-            state?.session === sessionKey
-              ? draftSchema.safeParse(state.skillDraft).data
-              : undefined;
-          return draft
-            ? {
-                name: draft.name,
-                description: draft.description,
-                instructions: draft.instructions,
-                enabled: true,
-              }
-            : EMPTY_FORM;
-        },
+    initialDraft?.form ??
+      (initialSkill
+        ? {
+            name: initialSkill.name,
+            description: initialSkill.description,
+            instructions: initialSkill.instructions,
+            enabled: initialSkill.enabled,
+          }
+        : () => {
+            const draft =
+              state?.session === sessionKey
+                ? draftSchema.safeParse(getCopy(state.copyKey)).data
+                : undefined;
+            return draft
+              ? {
+                  name: draft.name,
+                  description: draft.description,
+                  instructions: draft.instructions,
+                  enabled: draft.enabled ?? true,
+                }
+              : EMPTY_FORM;
+          }),
   );
+  const [editor, setEditor] = useState(
+    () => new EditorDraft(initialSkill, initialDraft),
+  );
+  const [publishing, setPublishing] = useState(false);
+  const client = useQueryClient();
   const [preview, setPreview] = useState(false);
   const [conflictError, setConflictError] = useState<string | null>(null);
   const [generalError, setGeneralError] = useState<string | null>(null);
@@ -185,9 +245,14 @@ function SkillEditorShell({
           form.enabled !== baseline.enabled),
       );
 
-  const blocker = useBlocker(() => isCurrent() && isDirty && !bypass.current);
+  const [sync, setSync] = useState<{ form: SkillFormState; state: string }>();
+  const [retry, setRetry] = useState(0);
+  const unsynced =
+    (isDirty || (draftP2 && editor.started)) &&
+    !(draftP2 && editor.matches(form));
+  const blocker = useBlocker(() => isCurrent() && unsynced && !bypass.current);
   useBeforeUnload((event) => {
-    if (isDirty && !bypass.current) {
+    if (unsynced && !bypass.current) {
       event.preventDefault();
       event.returnValue = "";
     }
@@ -204,8 +269,42 @@ function SkillEditorShell({
   const createMutation = useCreateSkillMutation();
   const updateMutation = useUpdateSkillMutation();
   const deleteMutation = useDeleteSkillMutation();
-  const isSaving = createMutation.isPending || updateMutation.isPending;
+  const isSaving =
+    publishing || createMutation.isPending || updateMutation.isPending;
 
+  useEffect(() => {
+    if (
+      !draftP2 ||
+      isSaving ||
+      (!isDirty && !editor.started) ||
+      editor.matches(form)
+    )
+      return;
+    let active = true;
+    const timeout = setTimeout(async () => {
+      setSync({ form, state: "draftSaving" });
+      try {
+        await editor.flush(form);
+        if (active) {
+          setSync({ form, state: "draftSaved" });
+          void client.invalidateQueries({ queryKey: ["drafts", sessionKey] });
+        }
+      } catch (err) {
+        if (active)
+          setSync({
+            form,
+            state:
+              err instanceof ApiError && err.status === 409
+                ? "draftConflict"
+                : "draftOffline",
+          });
+      }
+    }, 2000);
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+    };
+  }, [editor, form, isDirty, isSaving, client, sessionKey, retry]);
   const draftStatusLabel = isSaving
     ? tAgent("saving")
     : isDirty
@@ -219,6 +318,41 @@ function SkillEditorShell({
     setConflictError(null);
     setGeneralError(null);
     try {
+      if (draftWriter && (editor.started || draftP2)) {
+        setPublishing(true);
+        const saved = await editor.save(form);
+        if (!isCurrent()) return;
+        const detail = {
+          ...baseline,
+          id: saved.skillId,
+          version: saved.version,
+          name: form.name.trim(),
+          description: form.description.trim(),
+          instructions: form.instructions.trim(),
+          enabled: form.enabled,
+          updatedAt: new Date().toISOString(),
+        };
+        client.setQueryData(
+          skillKeys.detail(sessionKey, saved.skillId),
+          detail,
+        );
+        void client.invalidateQueries({ queryKey: skillKeys.all(sessionKey) });
+        void client.invalidateQueries({ queryKey: ["drafts", sessionKey] });
+        if (isNew) {
+          bypass.current = true;
+          navigate("/v2/agents/skills/" + saved.skillId, { replace: true });
+          return;
+        }
+        setForm({
+          name: detail.name,
+          description: detail.description,
+          instructions: detail.instructions,
+          enabled: detail.enabled,
+        });
+        setBaseline(detail);
+        setEditor(new EditorDraft(detail));
+        return;
+      }
       if (isNew) {
         const created = await createMutation.mutateAsync({
           name: form.name.trim(),
@@ -243,6 +377,7 @@ function SkillEditorShell({
         },
       });
       if (!isCurrent()) return;
+      setEditor(new EditorDraft(updated));
       setBaseline(updated);
       setForm({
         name: updated.name,
@@ -263,6 +398,8 @@ function SkillEditorShell({
             : tAgent("anErrorOccurredWhileSavingTheSkill"),
         );
       }
+    } finally {
+      if (isCurrent()) setPublishing(false);
     }
   };
 
@@ -390,7 +527,47 @@ function SkillEditorShell({
             )}
           </div>
 
+          {draftP2 && (isDirty || editor.started) && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center gap-2 text-sm"
+            >
+              <span>
+                {t(
+                  editor.matches(form)
+                    ? "draftSaved"
+                    : sync?.form === form
+                      ? sync.state
+                      : "draftOffline",
+                )}
+              </span>
+              {sync?.form === form && sync.state === "draftOffline" && (
+                <button
+                  className="v2-btn"
+                  onClick={() => setRetry((n) => n + 1)}
+                >
+                  {t("retry")}
+                </button>
+              )}
+            </div>
+          )}
+          {(conflictError ||
+            (sync?.form === form && sync.state === "draftConflict")) &&
+            editor.started && (
+              <button
+                className="v2-btn"
+                onClick={() => {
+                  bypass.current = true;
+                  navigate("/v2/agents/skills/new", {
+                    state: { session: sessionKey, copyKey: stageCopy(form) },
+                  });
+                }}
+              >
+                {t("draftCopy")}
+              </button>
+            )}
           <SkillAuthoringControls
+            editor={editor}
             form={form}
             onChange={setForm}
             busy={isSaving || deleteMutation.isPending}
@@ -409,6 +586,7 @@ function SkillEditorShell({
               </span>
             </div>
             <input
+              disabled={isSaving}
               id="v2-skill-name"
               type="text"
               className="v2-input [&:focus]:[outline:2px_solid_var(--v2-accent)] [&:focus]:outline-offset-[2px]"
@@ -436,6 +614,7 @@ function SkillEditorShell({
               </span>
             </div>
             <textarea
+              disabled={isSaving}
               id="v2-skill-description"
               rows={4}
               className="min-h-[112px] w-full resize-y rounded-[12px] border border-[var(--v2-border)] bg-[var(--v2-input-fill)] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--v2-ink)] placeholder:text-[var(--v2-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--v2-accent)]"
@@ -473,6 +652,7 @@ function SkillEditorShell({
               </p>
             </div>
             <button
+              disabled={isSaving}
               id="v2-skill-enabled"
               type="button"
               role="switch"
@@ -573,6 +753,7 @@ function SkillEditorShell({
             )
           ) : (
             <textarea
+              disabled={isSaving}
               id="v2-skill-instructions"
               rows={14}
               className="min-h-[280px] sm:min-h-[360px] lg:min-h-[400px] w-full resize-y rounded-[16px] border border-[var(--v2-border)] bg-[var(--v2-input-fill)] p-4 [font-family:var(--font-mono)] text-[13.5px] leading-relaxed text-[var(--v2-ink)] placeholder:text-[var(--v2-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--v2-accent)]"

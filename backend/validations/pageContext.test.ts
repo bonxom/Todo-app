@@ -30,3 +30,16 @@ it("rejects conflicting hints", () =>
     schema.safeParse({ ...input, pageContext: task, skillContext: skill })
       .success,
   ).toBe(false));
+
+it("accepts a pinned skill revision and rejects ambiguous or partial refs", () => {
+  const ref = { kind: "skill", revision, draftId: revision, draftRevision: 1 };
+  expect(schema.parse({ ...input, pageContext: ref }).pageContext).toEqual(ref);
+  for (const pageContext of [
+    { ...ref, ...skill },
+    { ...ref, draftRevision: 0 },
+    { ...ref, draftId: undefined },
+    { ...ref, enabled: true },
+  ]) {
+    expect(schema.safeParse({ ...input, pageContext }).success).toBe(false);
+  }
+});

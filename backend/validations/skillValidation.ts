@@ -39,5 +39,11 @@ export const skillContextSchema = z.strictObject({
   instructions: z.string().max(10000),
 });
 export type SkillContext = z.infer<typeof skillContextSchema>;
-export type SkillDraft = Omit<SkillContext, "revision"> & { revision?: string };
+export type SkillDraft = Omit<SkillContext, "revision"> & {
+  revision?: string;
+  draftId?: string;
+  draftRevision?: number;
+  expiresAt?: string;
+  enabled?: boolean;
+};
 export const proposalSchema = skillCreateSchema.omit({ enabled: true });

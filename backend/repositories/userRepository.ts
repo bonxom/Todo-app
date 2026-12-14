@@ -1,3 +1,8 @@
+import {
+  AgentDraft,
+  AgentDraftRevision,
+  DraftReceipt,
+} from "../models/AgentDraft.js";
 import mongoose from "mongoose";
 import User from "../models/User.js";
 import { IUserDocument } from "../types/IUser.js";
@@ -53,7 +58,14 @@ export const userRepository = {
   deleteById(
     id: mongoose.Types.ObjectId | string,
   ): Promise<IUserDocument | null> {
-    return User.findByIdAndDelete(id);
+    return mongoose.connection.transaction(async (session) => {
+      const deleted = await User.findByIdAndDelete(id, { session });
+      const userId = String(id);
+      await AgentDraft.deleteMany({ userId }, { session });
+      await AgentDraftRevision.deleteMany({ userId }, { session });
+      await DraftReceipt.deleteMany({ userId }, { session });
+      return deleted;
+    });
   },
 
   addCategory(

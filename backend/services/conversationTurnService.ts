@@ -1,3 +1,4 @@
+import { resolveContext } from "./agentDraftService.js";
 import { pageContextOf } from "../validations/pageContext.js";
 import { attachmentVisionService } from "./attachmentVisionService.js";
 import { attachmentRepository } from "../repositories/attachmentRepository.js";
@@ -267,7 +268,7 @@ export async function runConversationTurn(
         replyUpdateReceipts: turn.replyUpdateReceipts ?? {},
         mode: turn.mode ?? "auto",
         intent: turn.intent,
-        pageContext: pageContextOf(turn),
+        pageContext: await resolveContext(userId, pageContextOf(turn)),
         onSkillDraft: execution
           ? (draft) => {
               skillDraft = draft;
