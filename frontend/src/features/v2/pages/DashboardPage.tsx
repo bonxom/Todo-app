@@ -53,7 +53,14 @@ export default function DashboardPage() {
           offer: t("attachProject", { name: project.name }),
           data: { kind: "project", id: project._id },
         }
-      : null,
+      : !selectedTaskId && !projectId
+        ? {
+            key: "dashboard",
+            label: t("dashboard"),
+            offer: t("attachDashboard"),
+            data: { kind: "dashboard" },
+          }
+        : null,
   );
   const handleOpenTask = (taskId: string) => {
     setSearchParams((prev) => {

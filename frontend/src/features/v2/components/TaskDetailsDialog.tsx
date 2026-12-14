@@ -94,8 +94,8 @@ export default function TaskDetailsDialog({
         }
       : null,
   );
-  // A modal makes the shared bubble inert. Suspend it while the task is attached.
-  if (page.attached) return null;
+  // A modal makes the shared bubble inert. Suspend it only after the user asks Orbit.
+  if (page.taskChat) return null;
   if (editing && task)
     return (
       <TaskEditor

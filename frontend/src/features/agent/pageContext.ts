@@ -31,6 +31,7 @@ interface Registry {
   context?: PageContext;
   sentRevision?: string;
   applied?: string;
+  taskChat: boolean;
   openRequest: number;
   attach: () => void;
   detach: () => void;
@@ -38,11 +39,13 @@ interface Registry {
   deliver: (message: ConversationMessage) => void;
 }
 const detached = {
+  taskChat: false,
   context: undefined,
   sentRevision: undefined,
   applied: undefined,
 };
 export const usePageContext = create<Registry>((set, get) => ({
+  taskChat: false,
   openRequest: 0,
   attach: () => {
     const { source, openRequest } = get();
@@ -50,6 +53,7 @@ export const usePageContext = create<Registry>((set, get) => ({
     set({
       ...detached,
       context: { ...source.data, revision: generateUUID() },
+      taskChat: source.data.kind === "task",
       openRequest: openRequest + 1,
     });
   },
@@ -113,7 +117,11 @@ export function usePageBinding(binding: Binding | null) {
       proposal: (message: ConversationMessage) => handler.current?.(message),
     };
     if (source?.key !== key) {
-      usePageContext.setState({ ...detached, source: next });
+      usePageContext.setState({
+        ...detached,
+        source: next,
+        context: { ...binding.data, revision: generateUUID() },
+      });
       return;
     }
     const changed =
@@ -136,12 +144,12 @@ export function usePageBinding(binding: Binding | null) {
       });
     }
   });
-  const attached = usePageContext((s) =>
-    Boolean(key && s.source?.key === key && s.context),
+  const taskChat = usePageContext((s) =>
+    Boolean(key && s.source?.key === key && s.taskChat),
   );
   return {
     available: Boolean(key),
-    attached,
+    taskChat,
     attach: usePageContext.getState().attach,
   };
 }

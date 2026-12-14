@@ -11,7 +11,7 @@ test("draft, stream, publish and reopen against the test API", async ({
     const req = route.request();
     const { pathname, search } = new URL(req.url());
     if (
-      !pathname.startsWith("/api/ai/conversations/" + conversationId) &&
+      !/^\/api\/ai\/conversations\/[a-f0-9-]{36}/.test(pathname) &&
       !pathname.startsWith("/api/ai/drafts") &&
       !pathname.startsWith("/api/ai/skills")
     )
@@ -28,6 +28,16 @@ test("draft, stream, publish and reopen against the test API", async ({
   await page.goto("/v2/agents/skills/new");
   await page.getByLabel("Skill name").fill("Tutor");
   await page.getByRole("button", { name: "Draft with AI" }).click();
+  const greeting = page.getByText("What would you like to improve?", {
+    exact: true,
+  });
+  await expect(greeting).toBeVisible({ timeout: 12000 });
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Draft with AI" }).click();
+  await expect(greeting).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Draft with AI" }),
+  ).toBeEnabled();
   const composer = page
     .getByTestId("v2-assistant-panel")
     .getByRole("textbox", { name: "Message", exact: true });
@@ -42,4 +52,13 @@ test("draft, stream, publish and reopen against the test API", async ({
   await expect(page.getByLabel("Instructions")).toHaveValue(
     "Draft marker 漢字",
   );
+  await page.goto("/v2/agents/skills/new");
+  await page.getByRole("button", { name: "Draft with AI" }).click();
+  await expect(
+    page.getByText("What should this skill help you do?", { exact: true }),
+  ).toBeVisible({ timeout: 12000 });
+  await expect(page.getByLabel("Skill name")).toHaveValue("");
+  await expect(
+    page.getByText("Draft a skill with AI", { exact: true }),
+  ).toHaveCount(0);
 });

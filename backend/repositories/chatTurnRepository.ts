@@ -103,6 +103,7 @@ export const chatTurnRepository = {
       resolution: ProposalResolution;
     },
     pageContext?: PageContext,
+    opening?: { session: mongoose.ClientSession; locale: "en" | "vi" },
   ) {
     await Promise.all([
       ChatTurn.init(),
@@ -279,6 +280,7 @@ export const chatTurnRepository = {
             requestId,
             userInput,
             contextFingerprint: fingerprint,
+            skillOpening: opening?.locale,
             pageContext: await pinDraft(userId, pageContext, id, session),
             ...(continuation
               ? { proposalResolution: continuation.resolution }
@@ -307,6 +309,7 @@ export const chatTurnRepository = {
       );
       return { turn, claimed: true, selectedInteraction };
     };
+    if (opening) return claimInSession(opening.session);
     if (continuation) return claimInSession(continuation.session);
     const attempt = () => mongoose.connection.transaction(claimInSession);
     try {
@@ -501,6 +504,7 @@ export const chatTurnRepository = {
             conversationId,
             requestId,
             userInput: target.userInput,
+            skillOpening: target.skillOpening,
             pageContext: await pinDraft(
               userId,
               pageContextOf(target),

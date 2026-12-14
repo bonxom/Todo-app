@@ -56,7 +56,73 @@ import type { ChatTurn } from "../types/IChatTurn.js";
 import { requireOwnedProject } from "./conversationContextService.js";
 import { findProposalToolCall } from "../utils/agentMessages.js";
 
+import mongoose from "mongoose";
+import { randomUUID } from "node:crypto";
+import { AgentDraft } from "../models/AgentDraft.js";
+import Conversation from "../models/Conversation.js";
+import { SKILL_ERROR } from "../error/definitions/skillErrors.js";
+
 export const conversationService = {
+  async openSkillDraft(
+    draftId: string,
+    expectedHeadRevision: number,
+    locale: "vi" | "en",
+    context: McpContext,
+  ) {
+    const userId = String(context.user._id);
+    const result = await mongoose.connection.transaction(async (session) => {
+      const draft = await AgentDraft.findOne({
+        _id: draftId,
+        userId,
+        status: "draft",
+        detached: { $ne: true },
+        expiresAt: { $gt: new Date() },
+      }).session(session);
+      if (!draft) throw new AppError(SKILL_ERROR.SKILL_NOT_FOUND);
+      if (draft.headRevision !== expectedHeadRevision)
+        throw new AppError(SKILL_ERROR.SKILL_VERSION_CONFLICT);
+      if (
+        draft.authoringConversationId &&
+        (await Conversation.exists({
+          _id: draft.authoringConversationId,
+          userId,
+        }).session(session))
+      )
+        return {
+          conversationId: draft.authoringConversationId,
+          turn: undefined,
+        };
+      // A concurrent opener retries this transaction and sees the committed link.
+      const conversationId = randomUUID();
+      draft.authoringConversationId = conversationId;
+      await draft.save({ session });
+      await Conversation.create([{ _id: conversationId, userId }], { session });
+      const { turn } = await chatTurnRepository.claim(
+        userId,
+        conversationId,
+        randomUUID(),
+        locale === "vi" ? "Soạn kỹ năng với AI" : "Draft a skill with AI",
+        "auto",
+        undefined,
+        undefined,
+        undefined,
+        [],
+        undefined,
+        undefined,
+        undefined,
+        {
+          kind: "skill",
+          draftId,
+          draftRevision: expectedHeadRevision,
+          revision: randomUUID(),
+        },
+        { session, locale },
+      );
+      return { conversationId, turn: turn.toObject() };
+    });
+    if (result.turn) chatRunService.start(result.turn, context);
+    return { conversationId: result.conversationId };
+  },
   list: (
     userId: string,
     options?: { cursor?: string; limit?: number; search?: string },
@@ -235,6 +301,7 @@ export const conversationService = {
       }),
       pending:
         activeTurn?.status === "processing" &&
+        !activeTurn.skillOpening &&
         !activeTurn.proposalResolution &&
         activeTurn.expiresAt.getTime() > Date.now()
           ? [

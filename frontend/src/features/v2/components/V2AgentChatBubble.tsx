@@ -1,3 +1,4 @@
+import { AgentDiscardDialog } from "@/features/agent/AgentDiscardDialog";
 import { usePageContext } from "@/features/agent/pageContext";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -79,20 +80,20 @@ export default function V2AgentChatBubble({
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || chat.discardRequest) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       if (historyOpen) {
         setHistoryOpen(false);
         return;
       }
-      detach();
+      usePageContext.setState({ taskChat: false });
       setIsOpen(false);
       setMode("compact");
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, historyOpen, detach]);
+  }, [isOpen, historyOpen, chat.discardRequest]);
 
   useEffect(
     () =>
@@ -114,7 +115,7 @@ export default function V2AgentChatBubble({
   };
 
   const close = () => {
-    detach();
+    usePageContext.setState({ taskChat: false });
     setIsOpen(false);
     setHistoryOpen(false);
     setMode("compact");
@@ -123,14 +124,14 @@ export default function V2AgentChatBubble({
   const handleNewChat = async () => {
     const created = await chat.newConversation();
     if (!created) return;
-    detach();
+    usePageContext.setState({ sentRevision: undefined });
     setHistoryOpen(false);
     requestAnimationFrame(focusComposer);
   };
 
   const handleOpenConversation = async (id: string) => {
     if (!(await chat.openConversation(id))) return;
-    detach();
+    usePageContext.setState({ sentRevision: undefined });
     setHistoryOpen(false);
     requestAnimationFrame(focusComposer);
   };
@@ -200,6 +201,13 @@ export default function V2AgentChatBubble({
         if (event.target === event.currentTarget) close();
       }}
     >
+      {isOpen && !isFullChatPage && chat.discardRequest && (
+        <AgentDiscardDialog
+          isOpen
+          onConfirm={() => chat.resolveDiscard(true)}
+          onCancel={() => chat.resolveDiscard(false)}
+        />
+      )}
       {!triggerContainer && !isOpen && trigger}
       {triggerContainer &&
         !isFullChatPage &&

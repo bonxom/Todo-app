@@ -17,6 +17,17 @@ export interface Snapshot extends DraftRef {
   status: string;
 }
 const root = "/api/ai/drafts";
+export async function openDraftConversation(
+  ref: DraftRef,
+  locale: "en" | "vi",
+) {
+  return (
+    await http.post<{ data: { conversationId: string } }>(
+      root + "/" + ref.draftId + "/conversation",
+      { expectedHeadRevision: ref.draftRevision, locale },
+    )
+  ).data.data.conversationId;
+}
 export async function readDraft(ref: DraftRef, signal?: AbortSignal) {
   return (
     await http.get<{ data: Snapshot }>(

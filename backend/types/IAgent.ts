@@ -67,6 +67,7 @@ export interface AgentMemory {
   budget?: AgentBudget;
   mode?: AgentMode;
   intent?: ProposalIntent;
+  skillOpening?: "vi" | "en";
   pageContext?: PageContext;
   onSkillDraft?: (
     draft: import("../validations/skillValidation.js").SkillDraft,

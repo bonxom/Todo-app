@@ -43,3 +43,13 @@ it("accepts a pinned skill revision and rejects ambiguous or partial refs", () =
     expect(schema.safeParse({ ...input, pageContext }).success).toBe(false);
   }
 });
+it("passes only a dashboard hint without private workspace data", () => {
+  const pageContext = { kind: "dashboard", revision };
+  expect(schema.parse({ ...input, pageContext }).pageContext).toEqual(
+    pageContext,
+  );
+  expect(
+    schema.safeParse({ ...input, pageContext: { ...pageContext, tasks: [] } })
+      .success,
+  ).toBe(false);
+});

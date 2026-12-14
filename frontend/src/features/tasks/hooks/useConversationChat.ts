@@ -801,9 +801,24 @@ export function useConversationChat(options?: ConversationChatOptions) {
       return result;
     },
     locked,
-    openConversation: async (id?: string, discardConfirmed = false) => {
+    openConversation: async (
+      id?: string | (() => Promise<string | undefined>),
+      discardConfirmed = false,
+    ) => {
       if (busy.current || pending) return false;
       if (!discardConfirmed && !(await confirmDiscard())) return false;
+      if (typeof id === "function") {
+        if (busy.current || locked) return false;
+        busy.current = true;
+        setSending(true);
+        try {
+          id = await id();
+          if (!id) return false;
+        } finally {
+          busy.current = false;
+          setSending(false);
+        }
+      }
       const result = await session.openConversation(id);
       if (result) {
         setReplyBindingState(null);

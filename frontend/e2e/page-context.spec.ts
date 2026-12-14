@@ -1,25 +1,24 @@
 import { test, expect } from "@playwright/test";
 import { agentWorkspaceFixture } from "./agent-workspace.fixture";
-test("calendar attaches on demand and detaches on close", async ({ page }) => {
+test("dashboard context is automatic and opt-out survives closing the bubble", async ({
+  page,
+}) => {
   await agentWorkspaceFixture(page);
-  await page.goto("/v2/calendar");
-  await page.getByTestId("v2-assistant-trigger").click();
+  await page.goto("/v2/dashboard");
+  const trigger = page.getByTestId("v2-assistant-trigger");
+  await trigger.click();
   const panel = page.getByTestId("v2-assistant-panel");
-  await panel
-    .getByRole("button", { name: /Attach calendar/i })
-    .click({ timeout: 5000 });
-  await expect(
-    panel.getByRole("button", { name: "Remove page context" }),
-  ).toBeVisible();
+  const remove = panel.getByRole("button", { name: "Remove page context" });
+  await remove.click({ timeout: 5000 });
   await page.keyboard.press("Escape");
-  await page.getByTestId("v2-assistant-trigger").click();
-  await expect(
-    panel.getByRole("button", { name: /Attach calendar/i }),
-  ).toBeVisible();
+  await trigger.click();
+  await expect(remove).toHaveCount(0);
+  await panel.getByRole("button", { name: "Attach dashboard" }).click();
+  await expect(remove).toBeVisible();
 });
 
 const id = "507f1f77bcf86cd799439011";
-for (const kind of ["project", "task", "calendar"]) {
+for (const kind of ["project", "task", "calendar", "dashboard"]) {
   test(kind + " sends only the selected reference", async ({ page }) => {
     await agentWorkspaceFixture(page);
     await page.route("**/api/tasks/" + id, (route) =>
@@ -82,9 +81,6 @@ for (const kind of ["project", "task", "calendar"]) {
           .getByText("Orbit rollout")
           .click({ timeout: 6000 });
       await page.getByTestId("v2-assistant-trigger").click();
-      await panel
-        .getByRole("button", { name: new RegExp("Attach " + kind, "i") })
-        .click({ timeout: 5000 });
     }
     const composer = panel.getByRole("textbox", {
       name: "Message",
@@ -99,9 +95,11 @@ for (const kind of ["project", "task", "calendar"]) {
     expect(payload.pageContext).toEqual({
       kind,
       revision: expect.any(String),
-      ...(kind === "calendar"
-        ? { start: expect.any(String), end: expect.any(String) }
-        : { id }),
+      ...(kind === "dashboard"
+        ? {}
+        : kind === "calendar"
+          ? { start: expect.any(String), end: expect.any(String) }
+          : { id }),
     });
     expect(payload.skillContext).toBeUndefined();
     await panel.getByRole("button", { name: "Remove page context" }).click();
@@ -119,15 +117,14 @@ test("changing the calendar period invalidates the attached range", async ({
   await page.goto("/v2/calendar");
   await page.getByTestId("v2-assistant-trigger").click();
   const panel = page.getByTestId("v2-assistant-panel");
-  const attach = panel.getByRole("button", { name: /Attach calendar/i });
-  const old = await attach.textContent();
-  await attach.click();
-  await page
-    .getByRole("button", { name: "Next period" })
-    .click({ timeout: 6000 });
-  await expect(attach).toBeVisible();
-  await expect(attach).not.toHaveText(old!);
+  const chip = panel.getByTitle("Back to page");
+  await expect(chip).toBeVisible();
+  const old = await chip.textContent();
+  await page.getByRole("button", { name: "Next period" }).click();
+  await expect(chip).not.toHaveText(old!);
+  await panel.getByRole("button", { name: "Remove page context" }).click();
+  await page.getByRole("button", { name: "Next period" }).click();
   await expect(
-    panel.getByRole("button", { name: "Remove page context" }),
-  ).toHaveCount(0);
+    panel.getByRole("button", { name: /Attach calendar/i }),
+  ).toBeVisible();
 });

@@ -268,6 +268,7 @@ export async function runConversationTurn(
         replyUpdateReceipts: turn.replyUpdateReceipts ?? {},
         mode: turn.mode ?? "auto",
         intent: turn.intent,
+        skillOpening: turn.skillOpening,
         pageContext: await resolveContext(userId, pageContextOf(turn)),
         onSkillDraft: execution
           ? (draft) => {
