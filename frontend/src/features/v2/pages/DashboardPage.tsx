@@ -49,15 +49,11 @@ export default function DashboardPage() {
     !selectedTaskId && project && /^[a-f0-9]{24}$/i.test(project._id)
       ? {
           key: "project:" + project._id,
-          label: project.name,
-          offer: t("attachProject", { name: project.name }),
           data: { kind: "project", id: project._id },
         }
       : !selectedTaskId && !projectId
         ? {
             key: "dashboard",
-            label: t("dashboard"),
-            offer: t("attachDashboard"),
             data: { kind: "dashboard" },
           }
         : null,

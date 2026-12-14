@@ -1,26 +1,46 @@
 import { test, expect } from "@playwright/test";
 import { agentWorkspaceFixture } from "./agent-workspace.fixture";
-test("dashboard context is automatic and opt-out survives closing the bubble", async ({
-  page,
-}) => {
+test.beforeEach(async ({ page }) => {
   await agentWorkspaceFixture(page);
-  await page.goto("/v2/dashboard");
-  const trigger = page.getByTestId("v2-assistant-trigger");
-  await trigger.click();
-  const panel = page.getByTestId("v2-assistant-panel");
-  const remove = panel.getByRole("button", { name: "Remove page context" });
-  await remove.click({ timeout: 5000 });
-  await page.keyboard.press("Escape");
-  await trigger.click();
-  await expect(remove).toHaveCount(0);
-  await panel.getByRole("button", { name: "Attach dashboard" }).click();
-  await expect(remove).toBeVisible();
+  await page.route("**/api/ai/conversations/*/turns", (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          turnId: "review",
+          status: "completed",
+          conversationId: "conv-e2e-1",
+          requestId: route.request().postDataJSON().requestId,
+          lastEventSeq: 2,
+          result: { response: "Reviewed" },
+        },
+      },
+    }),
+  );
 });
 
+test("full chat drops page context after dashboard handoff", async ({
+  page,
+}) => {
+  await page.goto("/v2/dashboard");
+  await page.getByTestId("v2-assistant-trigger").click();
+  const panel = page.getByTestId("v2-assistant-panel");
+  await expect(panel).toBeVisible();
+  await expect(
+    panel.getByRole("button", {
+      name: /Remove page context|Attach dashboard|Back to page/,
+    }),
+  ).toHaveCount(0);
+  await panel.getByRole("button", { name: "Open in Agents" }).click();
+  await expect(page).toHaveURL(/agents/);
+  const composer = page.getByRole("textbox", { name: "Message", exact: true });
+  await composer.fill("In full chat");
+  const request = page.waitForRequest("**/api/ai/conversations/*/turns");
+  await composer.press("Enter");
+  expect((await request).postDataJSON().pageContext).toBeUndefined();
+});
 const id = "507f1f77bcf86cd799439011";
 for (const kind of ["project", "task", "calendar", "dashboard"]) {
   test(kind + " sends only the selected reference", async ({ page }) => {
-    await agentWorkspaceFixture(page);
     await page.route("**/api/tasks/" + id, (route) =>
       route.fulfill({
         json: {
@@ -43,20 +63,6 @@ for (const kind of ["project", "task", "calendar", "dashboard"]) {
             summary: { totalTasks: 1, completedTasks: 0, completionRate: 0 },
           },
         ],
-      }),
-    );
-    await page.route("**/api/ai/conversations/*/turns", (route) =>
-      route.fulfill({
-        json: {
-          data: {
-            turnId: "review",
-            status: "completed",
-            conversationId: "conv-e2e-1",
-            requestId: route.request().postDataJSON().requestId,
-            lastEventSeq: 2,
-            result: { response: "Reviewed" },
-          },
-        },
       }),
     );
     await page.goto(
@@ -102,29 +108,24 @@ for (const kind of ["project", "task", "calendar", "dashboard"]) {
           : { id }),
     });
     expect(payload.skillContext).toBeUndefined();
-    await panel.getByRole("button", { name: "Remove page context" }).click();
+    await expect(
+      panel.getByRole("button", {
+        name: /Remove page context|Back to page|Attach calendar|Attach project/,
+      }),
+    ).toHaveCount(0);
+    if (kind === "calendar") {
+      await page.getByRole("button", { name: "Next period" }).click();
+      await composer.fill("Review next period");
+      const next = page.waitForRequest("**/api/ai/conversations/*/turns");
+      await composer.press("Enter");
+      const updated = (await next).postDataJSON().pageContext;
+      expect(updated.kind).toBe("calendar");
+      expect(updated.start).not.toBe(payload.pageContext.start);
+    }
+    await panel.getByRole("button", { name: "Close assistant" }).click();
     if (kind === "task")
       await expect(
         page.getByRole("dialog", { name: "Open work" }),
       ).toBeVisible();
   });
 }
-
-test("changing the calendar period invalidates the attached range", async ({
-  page,
-}) => {
-  await agentWorkspaceFixture(page);
-  await page.goto("/v2/calendar");
-  await page.getByTestId("v2-assistant-trigger").click();
-  const panel = page.getByTestId("v2-assistant-panel");
-  const chip = panel.getByTitle("Back to page");
-  await expect(chip).toBeVisible();
-  const old = await chip.textContent();
-  await page.getByRole("button", { name: "Next period" }).click();
-  await expect(chip).not.toHaveText(old!);
-  await panel.getByRole("button", { name: "Remove page context" }).click();
-  await page.getByRole("button", { name: "Next period" }).click();
-  await expect(
-    panel.getByRole("button", { name: /Attach calendar/i }),
-  ).toBeVisible();
-});

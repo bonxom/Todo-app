@@ -169,8 +169,6 @@ export default function CalendarPage() {
     !selectedTaskId && viewMode !== "timeline"
       ? {
           key: "calendar",
-          label: periodLabel,
-          offer: t("attachCalendar", { name: periodLabel }),
           data: {
             kind: "calendar",
             start: visibleRange.startIso,

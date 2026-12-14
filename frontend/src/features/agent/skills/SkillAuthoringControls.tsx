@@ -31,14 +31,10 @@ export default function SkillAuthoringControls({
   const { context, sentRevision, applied } = usePageContext();
   const [change, setChange] = useState<{ before: Form; after: Form }>();
   const draft = agent?.chat.messages?.at(-1)?.skillDraft;
-  const { available, attach } = usePageBinding({
+  const { available, openChat } = usePageBinding({
     key: "skill",
     draft: editor,
     enabled: form.enabled,
-    label: form.name.trim() || t("newSkillDraft"),
-    offer: t("attachSkill"),
-    removeLabel: t("detachSkill"),
-    returnLabel: t("backToDraft"),
     busy,
     data: {
       kind: "skill",
@@ -77,7 +73,7 @@ export default function SkillAuthoringControls({
     inFlight.current = true;
     setStarting(true);
     setFailed(false);
-    attach();
+    openChat();
     const key = usePageContext.getState().source?.key;
     const current = () => {
       const { source, context } = usePageContext.getState();
@@ -119,7 +115,7 @@ export default function SkillAuthoringControls({
       </button>
       {failed && <span role="alert">{t("openDraftError")}</span>}
       <span className="text-xs text-[var(--v2-muted)]">
-        {t("attachSkillHint")}
+        {t("skillContextHint")}
       </span>
       {context &&
         draft?.revision &&

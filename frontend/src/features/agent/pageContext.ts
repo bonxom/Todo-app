@@ -13,10 +13,6 @@ import { AgentSessionContext } from "./agentSessionContext";
 
 type Binding = {
   key: string;
-  label: string;
-  offer?: string;
-  removeLabel?: string;
-  returnLabel?: string;
   data: PageData;
   draft?: import("@/shared/services/agentDraftService").EditorDraft;
   enabled?: boolean;
@@ -33,12 +29,11 @@ interface Registry {
   applied?: string;
   taskChat: boolean;
   openRequest: number;
-  attach: () => void;
-  detach: () => void;
+  openChat: () => void;
   capture: () => PageContext | undefined;
   deliver: (message: ConversationMessage) => void;
 }
-const detached = {
+const emptyPage = {
   taskChat: false,
   context: undefined,
   sentRevision: undefined,
@@ -47,17 +42,16 @@ const detached = {
 export const usePageContext = create<Registry>((set, get) => ({
   taskChat: false,
   openRequest: 0,
-  attach: () => {
+  openChat: () => {
     const { source, openRequest } = get();
     if (!source || source.busy) return;
     set({
-      ...detached,
+      ...emptyPage,
       context: { ...source.data, revision: generateUUID() },
       taskChat: source.data.kind === "task",
       openRequest: openRequest + 1,
     });
   },
-  detach: () => set(detached),
   capture: () => {
     const { source, context } = get();
     if (!context || source?.busy) return;
@@ -103,14 +97,14 @@ export function usePageBinding(binding: Binding | null) {
   useLayoutEffect(
     () => () => {
       if (key && usePageContext.getState().source?.key === key)
-        usePageContext.setState({ ...detached, source: undefined });
+        usePageContext.setState({ ...emptyPage, source: undefined });
     },
     [key],
   );
   useLayoutEffect(() => {
     handler.current = binding?.proposal;
     if (!binding || !key) return;
-    const { source, context } = usePageContext.getState();
+    const { source } = usePageContext.getState();
     const next = {
       ...binding,
       key,
@@ -118,7 +112,7 @@ export function usePageBinding(binding: Binding | null) {
     };
     if (source?.key !== key) {
       usePageContext.setState({
-        ...detached,
+        ...emptyPage,
         source: next,
         context: { ...binding.data, revision: generateUUID() },
       });
@@ -129,18 +123,10 @@ export function usePageBinding(binding: Binding | null) {
       source.draft !== binding.draft ||
       !shallow(source.data, binding.data) ||
       source.busy !== binding.busy;
-    if (
-      changed ||
-      source.label !== binding.label ||
-      source.offer !== binding.offer ||
-      source.removeLabel !== binding.removeLabel ||
-      source.returnLabel !== binding.returnLabel
-    ) {
+    if (changed) {
       usePageContext.setState({
         source: next,
-        ...(changed && context
-          ? { context: { ...binding.data, revision: generateUUID() } }
-          : {}),
+        context: { ...binding.data, revision: generateUUID() },
       });
     }
   });
@@ -150,6 +136,6 @@ export function usePageBinding(binding: Binding | null) {
   return {
     available: Boolean(key),
     taskChat,
-    attach: usePageContext.getState().attach,
+    openChat: usePageContext.getState().openChat,
   };
 }

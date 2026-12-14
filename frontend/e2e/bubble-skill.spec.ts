@@ -6,14 +6,18 @@ test("attach the editor to the existing assistant", async ({ page }) => {
   await page.getByLabel("Skill name").fill("Tutor");
   await page.getByTestId("v2-assistant-trigger").click();
   const panel = page.getByTestId("v2-assistant-panel");
-  await expect(panel.getByText("Tutor")).toBeVisible();
-  await panel.getByRole("button", { name: "Remove skill context" }).click();
-  await page.getByLabel("Skill name").fill("New tutor");
+  await expect(panel).toBeVisible();
+  await expect(panel.getByText("Tutor")).toHaveCount(0);
   await expect(
-    panel.getByRole("button", { name: /Attach skill/i }),
+    panel.getByRole("button", {
+      name: /Remove skill context|Attach skill|Back to draft/,
+    }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText(
+      "Orbit can read your unsaved draft when you send a message here or select Draft with AI.",
+    ),
   ).toBeVisible();
-  await panel.getByRole("button", { name: /Attach skill/i }).click();
-  await expect(panel.getByText("New tutor")).toBeVisible();
 });
 
 test("cancel switching to Draft with AI without losing unsent chat text", async ({
@@ -189,7 +193,6 @@ for (const scenario of ["manual", "undo", "save"]) {
         await expect(name).toHaveValue("Tutor");
       }
       expect(writes).toBe(0);
-      await page.getByRole("button", { name: "Remove skill context" }).click();
       await expect(
         page.getByRole("button", { name: "Remove skill context" }),
       ).toHaveCount(0);
@@ -217,7 +220,7 @@ test("open a proposal from chat as an unsaved skill on mobile", async ({
   await expect(page.getByLabel("Skill name")).toHaveValue(draft.name);
   await page.getByTestId("v2-assistant-trigger").click();
   const panel = page.getByTestId("v2-assistant-panel");
-  await panel.getByText(draft.name, { exact: true }).first().click();
+  await panel.getByRole("button", { name: "Close assistant" }).click();
   await expect(panel).toBeHidden();
   await expect(page.getByLabel("Instructions")).toHaveValue(draft.instructions);
 });
