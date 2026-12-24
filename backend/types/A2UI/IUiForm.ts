@@ -1,4 +1,4 @@
-import type { PageInfo } from "../ResponsePage.js";
+import type { PageInfo } from "../../src/shared/types/ResponsePage.js";
 import type { toTaskDto } from "../../utils/taskDto.js";
 import type {
   DisplayDataValue,

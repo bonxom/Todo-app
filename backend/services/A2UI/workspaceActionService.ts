@@ -21,9 +21,9 @@ import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
 import { conversationRepository } from "../../repositories/conversationRepository.js";
 import { findReplySurface } from "../replyPresentationService.js";
 import { workspaceUiService } from "./workspaceUiService.js";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 import { UI_ACTION_ERROR } from "../../error/definitions/A2UI/uiActionErrors.js";
-import { COMMON_ERROR } from "../../error/definitions/commonErrors.js";
+import { COMMON_ERROR } from "../../src/shared/errors/commonErrors.js";
 import { isUiCompositionEnabled } from "../../config/A2UI/composition.js";
 
 const canonical = (value: unknown): string => {

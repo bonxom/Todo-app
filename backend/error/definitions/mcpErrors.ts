@@ -1,4 +1,4 @@
-import type { ErrorDefinition } from "../ErrorDefinition.js";
+import type { ErrorDefinition } from "../../src/shared/errors/ErrorDefinition.js";
 
 export const MCP_ERROR = {
   LOCAL_ONLY: {

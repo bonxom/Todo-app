@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ChatCompletionChunk } from "openai/resources/chat/completions.js";
 import { readAiStream } from "../aiStream.js";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../errors/AppError.js";
 
 function providerChunk(
   delta: {

@@ -10,7 +10,7 @@ vi.mock("../../config/env.js", () => ({
   getAiBaseUrl: () => "https://example.test",
   getAiModel: () => "vision-default",
 }));
-import { analyzeImage } from "../../libs/visionClient.js";
+import { analyzeImage } from "../visionClient.js";
 
 afterEach(() => {
   vi.resetAllMocks();

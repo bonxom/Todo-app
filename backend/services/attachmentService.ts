@@ -2,14 +2,14 @@ import { randomUUID } from "node:crypto";
 import type { ClientSession } from "mongoose";
 import { attachmentRepository as repository } from "../repositories/attachmentRepository.js";
 import { conversationRepository } from "../repositories/conversationRepository.js";
-import { objectStorage } from "../libs/objectStorage.js";
+import { objectStorage } from "../src/shared/libs/objectStorage.js";
 import {
   validateAttachment,
   decodeFilename,
   type UploadedFile,
   MAX_ATTACHMENTS,
 } from "../utils/attachmentFile.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { ATTACHMENT_ERROR } from "../error/definitions/attachmentErrors.js";
 import type { AttachmentView } from "../types/IAttachment.js";
 function view(record: {

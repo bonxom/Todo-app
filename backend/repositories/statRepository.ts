@@ -1,12 +1,15 @@
 import { Temporal } from "@js-temporal/polyfill";
-import { dayRange } from "../utils/dateTime.js";
+import { dayRange } from "../src/shared/utils/dateTime.js";
 import type { Types } from "mongoose";
 import Task from "../models/Task.js";
 import Category from "../models/Category.js";
 import Project from "../models/Project.js";
 import type { IUserDocument } from "../types/IUser.js";
 import type { ITask } from "../types/ITask.js";
-import { ACTIVE_STATUSES, FINISHED_STATUSES } from "../constants/taskStatus.js";
+import {
+  ACTIVE_STATUSES,
+  FINISHED_STATUSES,
+} from "../src/shared/constants/taskStatus.js";
 
 interface StatGroup {
   _id: {

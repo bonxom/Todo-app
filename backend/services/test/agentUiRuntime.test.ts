@@ -5,13 +5,13 @@ import type { ChatCompletionMessageParam } from "openai/resources/chat/completio
 
 const completionCreate = vi.hoisted(() => vi.fn());
 
-vi.mock("../../libs/aiClient.js", () => ({
+vi.mock("../../src/shared/libs/aiClient.js", () => ({
   getAiClient: () => ({
     chat: { completions: { create: completionCreate } },
   }),
 }));
 
-vi.mock("../../config/env.js", () => ({
+vi.mock("../../src/shared/config/env.js", () => ({
   getAiModel: () => "test-model",
 }));
 

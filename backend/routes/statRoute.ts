@@ -4,7 +4,7 @@ import {
   getCompletedTasksByDate,
 } from "../controllers/statController.js";
 import { protect } from "../middlewares/auth.js";
-import { validate } from "../middlewares/validate.js";
+import { validate } from "../src/shared/middlewares/validate.js";
 import {
   completedTasksQuerySchema,
   statsQuerySchema,

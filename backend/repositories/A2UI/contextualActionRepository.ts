@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 import { UI_ACTION_ERROR } from "../../error/definitions/A2UI/uiActionErrors.js";
 import WorkspaceAction from "../../models/A2UI/WorkspaceAction.js";
 import { taskCommandRepository } from "../taskCommandRepository.js";

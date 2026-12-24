@@ -3,10 +3,10 @@ import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { userRepository } from "../repositories/userRepository.js";
 import { invalidatedTokenRepository } from "../repositories/invalidatedTokenRepository.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { AUTH_ERROR } from "../error/definitions/authErrors.js";
 import { USER_ERROR } from "../error/definitions/userErrors.js";
-import { mapDatabaseError } from "../error/errorGuards.js";
+import { mapDatabaseError } from "../src/shared/errors/errorGuards.js";
 import { IUserDocument } from "../types/IUser.js";
 
 interface JwtPayload {

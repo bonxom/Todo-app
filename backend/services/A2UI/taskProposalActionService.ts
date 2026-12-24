@@ -7,7 +7,7 @@ import { taskService } from "../taskService.js";
 import { categoryRepository } from "../../repositories/categoryRepository.js";
 import { projectRepository } from "../../repositories/projectRepository.js";
 import { toProposalView } from "./taskProposalGenerationService.js";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 import { TASK_PROPOSAL_ERROR } from "../../error/definitions/A2UI/taskProposalErrors.js";
 import type {
   ProposalAction,

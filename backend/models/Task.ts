@@ -1,6 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 import { ITaskDocument, ITaskModel } from "../types/ITask.js";
-import { getStartOfToday } from "../utils/dateTime.js";
+import { getStartOfToday } from "../src/shared/utils/dateTime.js";
 
 const taskSchema = new Schema<ITaskDocument, ITaskModel>(
   {

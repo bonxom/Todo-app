@@ -1,1 +1,4 @@
-export { referenceId, isoDate } from "../../utils/entitySerialization.js";
+export {
+  referenceId,
+  isoDate,
+} from "../../src/shared/utils/entitySerialization.js";

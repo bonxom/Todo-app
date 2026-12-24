@@ -1,4 +1,4 @@
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 import { TASK_PROPOSAL_ERROR } from "../../error/definitions/A2UI/taskProposalErrors.js";
 import { CATEGORY_ERROR } from "../../error/definitions/categoryErrors.js";
 import { randomUUID } from "node:crypto";
@@ -11,7 +11,7 @@ import type {
   ProposalItem,
   ProposalView,
 } from "../../types/A2UI/ITaskProposal.js";
-import { normalizeTaskDateInput } from "../../utils/dateTime.js";
+import { normalizeTaskDateInput } from "../../src/shared/utils/dateTime.js";
 
 export function toProposalView(proposal: ITaskProposal): ProposalView {
   return {

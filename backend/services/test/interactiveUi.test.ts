@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import mongoose from "mongoose";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 import { TASK_ERROR } from "../../error/definitions/taskErrors.js";
 import { UI_INTERACTIVE_CATALOG_ID } from "../../types/A2UI/IUiAction.js";
 import type { IUserDocument } from "../../types/IUser.js";

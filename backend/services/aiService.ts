@@ -1,13 +1,16 @@
 import { z } from "zod";
 import type { ChatCompletion } from "openai/resources/chat/completions";
 import mongoose from "mongoose";
-import { getAiClient } from "../libs/aiClient.js";
-import { callAiProvider, parseAiResponse } from "../libs/aiProvider.js";
-import { getAiModel } from "../config/env.js";
+import { getAiClient } from "../src/shared/libs/aiClient.js";
+import {
+  callAiProvider,
+  parseAiResponse,
+} from "../src/shared/libs/aiProvider.js";
+import { getAiModel } from "../src/shared/config/env.js";
 import { categoryRepository } from "../repositories/categoryRepository.js";
 import { taskRepository } from "../repositories/taskRepository.js";
-import { normalizeTaskDateInput } from "../utils/dateTime.js";
-import { AppError } from "../error/AppError.js";
+import { normalizeTaskDateInput } from "../src/shared/utils/dateTime.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
 
 export const aiService = {

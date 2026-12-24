@@ -9,13 +9,15 @@ import type { McpContext } from "../../mcp/context.js";
 import type { PersonalSkillSnapshot } from "../agentPersonalSkillService.js";
 
 const completion = vi.hoisted(() => vi.fn());
-vi.mock("../../libs/aiClient.js", () => ({
+vi.mock("../../src/shared/libs/aiClient.js", () => ({
   getAiClient: () => ({
     baseURL: "https://api.deepseek.com/v1",
     chat: { completions: { create: completion } },
   }),
 }));
-vi.mock("../../config/env.js", () => ({ getAiModel: () => "test-model" }));
+vi.mock("../../src/shared/config/env.js", () => ({
+  getAiModel: () => "test-model",
+}));
 
 const context = {
   user: { _id: "507f1f77bcf86cd799439011", role: "USER" },

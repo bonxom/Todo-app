@@ -1,8 +1,8 @@
 import mongoose from "mongoose";
 import { userRepository } from "../repositories/userRepository.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { USER_ERROR } from "../error/definitions/userErrors.js";
-import { mapDatabaseError } from "../error/errorGuards.js";
+import { mapDatabaseError } from "../src/shared/errors/errorGuards.js";
 import { IUserDocument } from "../types/IUser.js";
 import { UpdateUserInput } from "../validations/userValidation.js";
 

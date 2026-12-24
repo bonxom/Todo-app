@@ -16,13 +16,15 @@ import {
   vi,
 } from "vitest";
 const completion = vi.hoisted(() => vi.fn());
-vi.mock("../../libs/aiClient.js", () => ({
+vi.mock("../../src/shared/libs/aiClient.js", () => ({
   getAiClient: () => ({ chat: { completions: { create: completion } } }),
 }));
-vi.mock("../../config/env.js", () => ({ getAiModel: () => "test-model" }));
+vi.mock("../../src/shared/config/env.js", () => ({
+  getAiModel: () => "test-model",
+}));
 import aiRoutes from "../../routes/aiRoutes.js";
-import { errorHandler } from "../../error/errorHandler.js";
-import { requestContext } from "../../error/requestContext.js";
+import { errorHandler } from "../../src/shared/errors/errorHandler.js";
+import { requestContext } from "../../src/shared/errors/requestContext.js";
 import User from "../../models/User.js";
 import Category from "../../models/Category.js";
 import Project from "../../models/Project.js";

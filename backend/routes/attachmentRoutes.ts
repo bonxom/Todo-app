@@ -2,7 +2,7 @@ import { Router } from "express";
 import multer from "multer";
 import { z } from "zod";
 import { protect } from "../middlewares/auth.js";
-import { validate } from "../middlewares/validate.js";
+import { validate } from "../src/shared/middlewares/validate.js";
 import { attachmentService } from "../services/attachmentService.js";
 import {
   uploadAttachment,
@@ -10,7 +10,7 @@ import {
   deleteAttachment,
 } from "../controllers/attachmentController.js";
 import { MAX_ATTACHMENT_BYTES } from "../utils/attachmentFile.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { ATTACHMENT_ERROR } from "../error/definitions/attachmentErrors.js";
 const router = Router();
 const base = "/conversations/:conversationId/attachments";

@@ -11,7 +11,7 @@ import {
   disconnectChatTestMongo,
 } from "../test/helpers/chatMongo.js";
 import aiRoutes from "../routes/aiRoutes.js";
-import { requestContext, errorHandler } from "../error/index.js";
+import { requestContext, errorHandler } from "../src/shared/errors/index.js";
 import { chatRunService } from "../services/chatRunService.js";
 import Category from "../models/Category.js";
 import Task from "../models/Task.js";

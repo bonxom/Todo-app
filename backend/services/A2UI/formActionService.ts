@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { AppError } from "../../error/AppError.js";
-import { COMMON_ERROR } from "../../error/definitions/commonErrors.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
+import { COMMON_ERROR } from "../../src/shared/errors/commonErrors.js";
 import { UI_ACTION_ERROR } from "../../error/definitions/A2UI/uiActionErrors.js";
 import type { UiActionLocation } from "../../types/A2UI/IUiAction.js";
 import type {

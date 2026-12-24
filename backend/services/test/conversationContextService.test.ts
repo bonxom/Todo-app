@@ -21,7 +21,7 @@ import { conversationContextService } from "../conversationContextService.js";
 import { conversationContextSchema } from "../../validations/aiValidation.js";
 import { AI_ERROR } from "../../error/definitions/aiErrors.js";
 import { PROJECT_ERROR } from "../../error/definitions/projectErrors.js";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 
 describe("conversationContextService", () => {
   const userA = new mongoose.Types.ObjectId().toString();

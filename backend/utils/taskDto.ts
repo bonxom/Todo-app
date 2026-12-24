@@ -1,7 +1,10 @@
 import type { ITaskDocument } from "../types/ITask.js";
 import { taskDtoSchema } from "../validations/taskDtoValidation.js";
 import type { TaskDto } from "../validations/taskDtoValidation.js";
-import { isoDate, referenceId } from "./entitySerialization.js";
+import {
+  isoDate,
+  referenceId,
+} from "../src/shared/utils/entitySerialization.js";
 
 export function toTaskDto(task: ITaskDocument): TaskDto {
   return taskDtoSchema.parse({

@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import type { ZodIssue, ZodType } from "zod";
-import { AppError } from "../error/AppError.js";
-import { COMMON_ERROR } from "../error/definitions/commonErrors.js";
+import { AppError } from "../errors/AppError.js";
+import { COMMON_ERROR } from "../errors/commonErrors.js";
 
 interface ValidationSchemas {
   readonly body?: ZodType;

@@ -1,6 +1,6 @@
 import "dotenv/config";
 import mongoose from "mongoose";
-import { connectDB } from "../config/db.js";
+import { connectDB } from "../src/shared/config/db.js";
 import { notificationRepository } from "../repositories/notificationRepository.js";
 import { pushSubscriptionRepository } from "../repositories/pushSubscriptionRepository.js";
 import { generateNotifications } from "../services/notificationGenerationService.js";

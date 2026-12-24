@@ -1,10 +1,12 @@
 import mongoose from "mongoose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const completion = vi.hoisted(() => vi.fn());
-vi.mock("../../libs/aiClient.js", () => ({
+vi.mock("../../src/shared/libs/aiClient.js", () => ({
   getAiClient: () => ({ chat: { completions: { create: completion } } }),
 }));
-vi.mock("../../config/env.js", () => ({ getAiModel: () => "test-model" }));
+vi.mock("../../src/shared/config/env.js", () => ({
+  getAiModel: () => "test-model",
+}));
 import { agentService } from "../agentService.js";
 import { taskCommandService } from "../taskCommandService.js";
 import { taskService } from "../taskService.js";

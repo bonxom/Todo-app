@@ -1,7 +1,7 @@
 import type { Request } from "express";
 import jwt from "jsonwebtoken";
 import type { IUserDocument } from "../types/IUser.js";
-import { AppError, MCP_ERROR } from "../error/index.js";
+import { AppError, MCP_ERROR } from "../src/shared/errors/index.js";
 export type McpContext = Readonly<{
   user: IUserDocument;
   requestId: string;

@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 import { CATEGORY_ERROR } from "../../error/definitions/categoryErrors.js";
-import { COMMON_ERROR } from "../../error/definitions/commonErrors.js";
+import { COMMON_ERROR } from "../../src/shared/errors/commonErrors.js";
 import { PROJECT_ERROR } from "../../error/definitions/projectErrors.js";
 import { UI_ACTION_ERROR } from "../../error/definitions/A2UI/uiActionErrors.js";
 import type { ICategoryDocument } from "../../types/ICategory.js";
@@ -31,7 +31,7 @@ import {
   type ContextualValues,
   type StoredContextualSurface,
 } from "../../types/A2UI/IContextualUi.js";
-import { referenceId } from "../../utils/entitySerialization.js";
+import { referenceId } from "../../src/shared/utils/entitySerialization.js";
 import {
   isoOffsetDatetimeSchema,
   parseContextualSpec,

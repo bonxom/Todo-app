@@ -1,12 +1,12 @@
 import mongoose from "mongoose";
 import { projectRepository } from "../repositories/projectRepository.js";
 import { taskRepository } from "../repositories/taskRepository.js";
-import { AppError } from "../error/AppError.js";
-import { COMMON_ERROR } from "../error/definitions/commonErrors.js";
+import { AppError } from "../src/shared/errors/AppError.js";
+import { COMMON_ERROR } from "../src/shared/errors/commonErrors.js";
 import { PROJECT_ERROR } from "../error/definitions/projectErrors.js";
-import { mapDatabaseError } from "../error/errorGuards.js";
-import { PROJECT_STATUSES } from "../constants/projectStatus.js";
-import { FINISHED_STATUSES } from "../constants/taskStatus.js";
+import { mapDatabaseError } from "../src/shared/errors/errorGuards.js";
+import { PROJECT_STATUSES } from "../src/shared/constants/projectStatus.js";
+import { FINISHED_STATUSES } from "../src/shared/constants/taskStatus.js";
 import { IProjectDocument } from "../types/IProject.js";
 import { IUserDocument } from "../types/IUser.js";
 

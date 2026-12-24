@@ -14,12 +14,12 @@ import {
 import type { ChatCompletionChunk } from "openai/resources/chat/completions.js";
 
 const completion = vi.hoisted(() => vi.fn());
-vi.mock("../../libs/aiClient.js", () => ({
+vi.mock("../../src/shared/libs/aiClient.js", () => ({
   getAiClient: () => ({
     chat: { completions: { create: completion } },
   }),
 }));
-vi.mock("../../config/env.js", () => ({
+vi.mock("../../src/shared/config/env.js", () => ({
   getAiModel: () => "test-model",
 }));
 
@@ -27,7 +27,7 @@ import ChatTurn from "../../models/ChatTurn.js";
 import Conversation from "../../models/Conversation.js";
 import User from "../../models/User.js";
 import aiRoutes from "../../routes/aiRoutes.js";
-import { requestContext, errorHandler } from "../../error/index.js";
+import { requestContext, errorHandler } from "../../src/shared/errors/index.js";
 import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
 import { chatStreamRepository } from "../../repositories/chatStreamRepository.js";
 import { chatRunService } from "../chatRunService.js";

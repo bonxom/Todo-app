@@ -10,7 +10,7 @@ import type { ChatTurn } from "../../types/IChatTurn.js";
 import type { TurnSnapshot } from "../../types/IChatStream.js";
 import type { McpContext } from "../../mcp/context.js";
 import type { IUserDocument } from "../../types/IUser.js";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 
 function deferred<T>() {
   let resolve!: (value: T | PromiseLike<T>) => void;

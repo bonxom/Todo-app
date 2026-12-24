@@ -2,13 +2,13 @@ import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.js";
 const completion = vi.hoisted(() => vi.fn());
 let mockBaseUrl: string | undefined;
-vi.mock("../../libs/aiClient.js", () => ({
+vi.mock("../../src/shared/libs/aiClient.js", () => ({
   getAiClient: () => ({
     baseURL: mockBaseUrl,
     chat: { completions: { create: completion } },
   }),
 }));
-vi.mock("../../config/env.js", () => ({ getAiModel: () => "test" }));
+vi.mock("../../src/shared/config/env.js", () => ({ getAiModel: () => "test" }));
 import { agentService } from "../agentService.js";
 import { personalSkillService } from "../personalSkillService.js";
 import { categoryService } from "../categoryService.js";

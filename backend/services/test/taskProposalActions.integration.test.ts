@@ -15,8 +15,8 @@ import {
 } from "vitest";
 
 import aiRoutes from "../../routes/aiRoutes.js";
-import { errorHandler } from "../../error/errorHandler.js";
-import { requestContext } from "../../error/requestContext.js";
+import { errorHandler } from "../../src/shared/errors/errorHandler.js";
+import { requestContext } from "../../src/shared/errors/requestContext.js";
 import User from "../../models/User.js";
 import Category from "../../models/Category.js";
 import Stat from "../../models/Stat.js";

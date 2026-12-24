@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 import { TASK_ERROR } from "../../error/definitions/taskErrors.js";
 import { taskRepository } from "../../repositories/taskRepository.js";
 import { categoryRepository } from "../../repositories/categoryRepository.js";

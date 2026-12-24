@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { ZodType } from "zod";
-import { AppError } from "../error/AppError.js";
-import { COMMON_ERROR } from "../error/definitions/commonErrors.js";
+import { AppError } from "../src/shared/errors/AppError.js";
+import { COMMON_ERROR } from "../src/shared/errors/commonErrors.js";
 import { TASK_ERROR } from "../error/definitions/taskErrors.js";
 import { taskCommandRepository } from "../repositories/taskCommandRepository.js";
 import type { ITaskDocument } from "../types/ITask.js";
@@ -11,7 +11,7 @@ import type {
   TaskCommandOutput,
   UiCommandOrigin,
 } from "../types/ITaskCommand.js";
-import { getStartOfToday } from "../utils/dateTime.js";
+import { getStartOfToday } from "../src/shared/utils/dateTime.js";
 import { toTaskDto } from "../utils/taskDto.js";
 import {
   createTaskInputSchema,

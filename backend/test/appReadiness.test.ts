@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getRegistry = vi.hoisted(() => vi.fn());
 const connectDB = vi.hoisted(() => vi.fn());
 
-vi.mock("../config/db.js", () => ({
+vi.mock("../src/shared/config/db.js", () => ({
   connectDB,
 }));
 
@@ -47,7 +47,7 @@ describe("application skill readiness", () => {
     getRegistry.mockRejectedValueOnce(
       new Error("invalid developer skill assets"),
     );
-    const { default: app } = await import("../app.js");
+    const { default: app } = await import("../src/app.js");
     const response = await request(app).get("/healthz");
     expect(response.status).toBe(503);
     expect(response.body).not.toHaveProperty("stack");
@@ -59,7 +59,7 @@ describe("application skill readiness", () => {
 
   it("retries readiness after failure and shares one initialization across concurrent requests", async () => {
     getRegistry.mockRejectedValueOnce(new Error("transient skill failure"));
-    const { default: app } = await import("../app.js");
+    const { default: app } = await import("../src/app.js");
 
     const first = await request(app).get("/healthz");
     expect(first.status).toBe(503);
@@ -85,7 +85,7 @@ describe("application skill readiness", () => {
   });
 
   it("keeps disabled MCP outside readiness and REST middleware", async () => {
-    const { default: app } = await import("../app.js");
+    const { default: app } = await import("../src/app.js");
     const response = await request(app)
       .post("/mcp")
       .set("Origin", "https://untrusted.invalid")

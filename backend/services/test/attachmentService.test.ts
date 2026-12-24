@@ -15,12 +15,16 @@ const storage = vi.hoisted(() => ({
   remove: vi.fn(),
 }));
 const vision = vi.hoisted(() => vi.fn());
-vi.mock("../../libs/visionClient.js", () => ({ analyzeImage: vision }));
+vi.mock("../../src/shared/libs/visionClient.js", () => ({
+  analyzeImage: vision,
+}));
 const conversations = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("../../repositories/attachmentRepository.js", () => ({
   attachmentRepository: repo,
 }));
-vi.mock("../../libs/objectStorage.js", () => ({ objectStorage: storage }));
+vi.mock("../../src/shared/libs/objectStorage.js", () => ({
+  objectStorage: storage,
+}));
 vi.mock("../../repositories/conversationRepository.js", () => ({
   conversationRepository: conversations,
 }));
@@ -29,7 +33,7 @@ import {
   validateAttachment,
   MAX_ATTACHMENT_BYTES,
 } from "../../utils/attachmentFile.js";
-import { readStorageConfig } from "../../config/storage.js";
+import { readStorageConfig } from "../../src/shared/config/storage.js";
 const file = { originalname: "notes.txt", buffer: Buffer.from("hello") };
 
 const image = {

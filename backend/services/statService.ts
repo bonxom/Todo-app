@@ -1,11 +1,11 @@
 import mongoose from "mongoose";
 import { Temporal } from "@js-temporal/polyfill";
-import { dayRange } from "../utils/dateTime.js";
+import { dayRange } from "../src/shared/utils/dateTime.js";
 import type { IDailyStat } from "../types/IStat.js";
 import { statRepository } from "../repositories/statRepository.js";
-import { DATE_KEY_PATTERN } from "../constants/datePatterns.js";
-import { AppError } from "../error/AppError.js";
-import { COMMON_ERROR } from "../error/definitions/commonErrors.js";
+import { DATE_KEY_PATTERN } from "../src/shared/constants/datePatterns.js";
+import { AppError } from "../src/shared/errors/AppError.js";
+import { COMMON_ERROR } from "../src/shared/errors/commonErrors.js";
 import { ITaskDocument } from "../types/ITask.js";
 import { IUserDocument } from "../types/IUser.js";
 

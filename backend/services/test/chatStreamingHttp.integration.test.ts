@@ -13,7 +13,7 @@ import {
   hasChatTestMongo,
 } from "../../test/helpers/chatMongo.js";
 import aiRoutes from "../../routes/aiRoutes.js";
-import { requestContext, errorHandler } from "../../error/index.js";
+import { requestContext, errorHandler } from "../../src/shared/errors/index.js";
 import { chatRunService } from "../chatRunService.js";
 
 function listen(server: http.Server): Promise<string> {

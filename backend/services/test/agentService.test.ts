@@ -5,13 +5,13 @@ import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
 const completionCreate = vi.hoisted(() => vi.fn());
 
-vi.mock("../../libs/aiClient.js", () => ({
+vi.mock("../../src/shared/libs/aiClient.js", () => ({
   getAiClient: () => ({
     chat: { completions: { create: completionCreate } },
   }),
 }));
 
-vi.mock("../../config/env.js", () => ({
+vi.mock("../../src/shared/config/env.js", () => ({
   getAiModel: () => "test-model",
 }));
 

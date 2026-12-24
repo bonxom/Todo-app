@@ -1,10 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { readWebSearchConfig } from "../../../config/webSearch.js";
-import { searchWeb } from "../../../services/webSearchService.js";
+import { readWebSearchConfig } from "../../../src/shared/config/webSearch.js";
+import { searchWeb } from "../../../src/shared/libs/webSearch.js";
 import {
   WebSearchError,
   type WebSearchOutput,
-} from "../../../types/IWebSearch.js";
+} from "../../../src/shared/libs/IWebSearch.js";
 import {
   webSearchInputSchema,
   webSearchOutputSchema,

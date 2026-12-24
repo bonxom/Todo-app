@@ -4,7 +4,7 @@ import {
   type WebSearchInput,
   type WebSearchOutput,
   type WebSearchResultItem,
-} from "../types/IWebSearch.js";
+} from "./IWebSearch.js";
 
 const MAX_BODY_BYTES = 1024 * 1024; // 1 MiB
 

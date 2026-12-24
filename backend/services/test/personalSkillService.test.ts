@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { personalSkillService } from "../personalSkillService.js";
 import { userSkillRepository } from "../../repositories/userSkillRepository.js";
 import { SKILL_ERROR } from "../../error/definitions/skillErrors.js";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 import type { IUserSkill } from "../../types/IUserSkill.js";
 
 vi.mock("../../repositories/userSkillRepository.js", () => ({

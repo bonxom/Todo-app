@@ -4,7 +4,7 @@ import { conversationService } from "../services/conversationService.js";
 import { chatStreamRepository } from "../repositories/chatStreamRepository.js";
 import { chatRunService } from "../services/chatRunService.js";
 import { chatEventStreamService } from "../services/chatEventStreamService.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
 import type {
   RetryChatTurnBody,

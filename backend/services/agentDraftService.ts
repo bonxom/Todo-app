@@ -8,7 +8,7 @@ import {
 import ChatTurn from "../models/ChatTurn.js";
 import UserSkill from "../models/UserSkill.js";
 import { userSkillRepository } from "../repositories/userSkillRepository.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { SKILL_ERROR } from "../error/definitions/skillErrors.js";
 import {
   draftActions,

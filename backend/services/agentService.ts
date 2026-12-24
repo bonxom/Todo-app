@@ -19,7 +19,7 @@ import {
 } from "../config/A2UI/composition.js";
 import { randomUUID } from "node:crypto";
 import { createAgentTimeContext } from "../utils/agentTimeContext.js";
-import { readWebSearchConfig } from "../config/webSearch.js";
+import { readWebSearchConfig } from "../src/shared/config/webSearch.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { getSkillRegistry } from "../skills/registry.js";
 import { requiredSkillDocuments } from "../skills/policy.js";
@@ -100,17 +100,17 @@ import type {
   ChatCompletionMessageParam,
   ChatCompletionTool,
 } from "openai/resources/chat/completions.js";
-import { readAiStream } from "../libs/aiStream.js";
+import { readAiStream } from "../src/shared/libs/aiStream.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createOrbitMcpServer } from "../mcp/server.js";
 import type { McpContext } from "../mcp/context.js";
 import type { AgentMemory, AgentInteraction } from "../types/IAgent.js";
-import { getAiClient } from "../libs/aiClient.js";
-import { callAiProvider } from "../libs/aiProvider.js";
-import { getAiModel } from "../config/env.js";
-import { getAiReasoningEffort } from "../config/aiReasoning.js";
-import { AppError } from "../error/AppError.js";
+import { getAiClient } from "../src/shared/libs/aiClient.js";
+import { callAiProvider } from "../src/shared/libs/aiProvider.js";
+import { getAiModel } from "../src/shared/config/env.js";
+import { getAiReasoningEffort } from "../src/shared/config/aiReasoning.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
 import { TASK_PROPOSAL_ERROR } from "../error/definitions/A2UI/taskProposalErrors.js";
 import type { ProposalItem } from "../types/A2UI/ITaskProposal.js";

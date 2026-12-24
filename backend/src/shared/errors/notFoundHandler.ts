@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { AppError } from "./AppError.js";
-import { COMMON_ERROR } from "./definitions/commonErrors.js";
+import { COMMON_ERROR } from "./commonErrors.js";
 
 export const notFoundHandler = (
   req: Request,

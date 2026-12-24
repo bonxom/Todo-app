@@ -10,10 +10,10 @@ vi.mock("../../repositories/attachmentRepository.js", () => ({
     get: mocks.get,
   },
 }));
-vi.mock("../../libs/objectStorage.js", () => ({
+vi.mock("../../src/shared/libs/objectStorage.js", () => ({
   objectStorage: { get: mocks.storage },
 }));
-vi.mock("../../libs/visionClient.js", () => ({
+vi.mock("../../src/shared/libs/visionClient.js", () => ({
   analyzeImage: mocks.analyze,
 }));
 import { attachmentVisionService } from "../attachmentVisionService.js";

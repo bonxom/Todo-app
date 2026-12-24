@@ -1047,7 +1047,7 @@ async function runEvaluationCli(): Promise<void> {
   ] = await Promise.all([
     import("jsonwebtoken"),
     import("../test/helpers/chatMongo.js"),
-    import("../app.js"),
+    import("../src/app.js"),
     import("../models/User.js"),
     import("../models/Task.js"),
     import("../models/Category.js"),
@@ -1056,7 +1056,7 @@ async function runEvaluationCli(): Promise<void> {
     import("../models/ChatTurn.js"),
     import("../repositories/chatTurnRepository.js"),
     import("../services/chatRunService.js"),
-    import("../config/env.js"),
+    import("../src/shared/config/env.js"),
   ]);
 
   let server: http.Server | null = null;

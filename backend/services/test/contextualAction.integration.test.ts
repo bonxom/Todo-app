@@ -11,7 +11,7 @@ import {
   vi,
 } from "vitest";
 import { isUiContextualActionsEnabled } from "../../config/A2UI/composition.js";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 import Category from "../../models/Category.js";
 import ChatTurn from "../../models/ChatTurn.js";
 import Conversation from "../../models/Conversation.js";

@@ -23,7 +23,7 @@ import {
 } from "../services/agentSuggestedReplyService.js";
 import type { AgentInteraction, AgentMode } from "../types/IAgent.js";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { completeMenuMessages } from "../utils/agentMessages.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
 import TaskProposal from "../models/A2UI/TaskProposal.js";

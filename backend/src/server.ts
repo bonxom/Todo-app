@@ -2,10 +2,10 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 import app, { ensureAppReady } from "./app.js";
-import { getServerConfig } from "./config/env.js";
-import { readMcpConfig } from "./mcp/config.js";
-import { recoverInterruptedRuns } from "./services/chatRunRecoveryService.js";
-import { chatRunService } from "./services/chatRunService.js";
+import { getServerConfig } from "./shared/config/env.js";
+import { readMcpConfig } from "../mcp/config.js";
+import { recoverInterruptedRuns } from "../services/chatRunRecoveryService.js";
+import { chatRunService } from "../services/chatRunService.js";
 
 readMcpConfig(process.env);
 const { host, port } = getServerConfig();

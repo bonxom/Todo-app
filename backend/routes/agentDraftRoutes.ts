@@ -1,7 +1,7 @@
 import express from "express";
 import { z } from "zod";
 import { protect } from "../middlewares/auth.js";
-import { validate } from "../middlewares/validate.js";
+import { validate } from "../src/shared/middlewares/validate.js";
 import { draftActions } from "../validations/agentDraftValidation.js";
 import {
   readDraft,

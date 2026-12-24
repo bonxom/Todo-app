@@ -1,7 +1,7 @@
 import { notificationRepository as repo } from "../repositories/notificationRepository.js";
 import { pushSubscriptionRepository as pushRepo } from "../repositories/pushSubscriptionRepository.js";
-import { getPublicPushConfig } from "../config/webPush.js";
-import { AppError } from "../error/AppError.js";
+import { getPublicPushConfig } from "../src/shared/config/webPush.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { NOTIFICATION_ERROR } from "../error/definitions/notificationErrors.js";
 import type {
   PushPreferences,

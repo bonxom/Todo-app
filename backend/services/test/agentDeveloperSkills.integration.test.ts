@@ -12,12 +12,12 @@ import {
 import type { ChatCompletionChunk } from "openai/resources/chat/completions.js";
 
 const completion = vi.hoisted(() => vi.fn());
-vi.mock("../../libs/aiClient.js", () => ({
+vi.mock("../../src/shared/libs/aiClient.js", () => ({
   getAiClient: () => ({
     chat: { completions: { create: completion } },
   }),
 }));
-vi.mock("../../config/env.js", () => ({
+vi.mock("../../src/shared/config/env.js", () => ({
   getAiModel: () => "test-model",
 }));
 

@@ -14,7 +14,7 @@ import type { AgentActivity } from "../types/IAgentActivity.js";
 import { agentService } from "./agentService.js";
 import { chatTurnRepository as repository } from "../repositories/chatTurnRepository.js";
 import { interruptedReply } from "../utils/interruptedReply.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
 import { TASK_PROPOSAL_ERROR } from "../error/definitions/A2UI/taskProposalErrors.js";
 import { prepareHistory, resolveProposalTool } from "../utils/agentMessages.js";

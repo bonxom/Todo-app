@@ -13,7 +13,7 @@ import { interruptedReply } from "./interruptedReply.js";
 import { decodeFilename } from "./attachmentFile.js";
 import { publicSuggestedReplies } from "../services/agentSuggestedReplyService.js";
 import type { SuggestedReplies } from "../types/ISuggestedReplies.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
 
 const SAFE_TERMINAL_REASONS = new Set([

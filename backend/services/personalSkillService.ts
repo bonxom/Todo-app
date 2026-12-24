@@ -7,7 +7,7 @@ import type {
   SkillInput,
   SkillSummary,
 } from "../types/IUserSkill.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { SKILL_ERROR } from "../error/definitions/skillErrors.js";
 
 function toIsoDate(date: Date | string): string {

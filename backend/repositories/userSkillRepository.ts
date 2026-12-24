@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import UserSkill from "../models/UserSkill.js";
 import UserSkillQuota from "../models/UserSkillQuota.js";
 import type { IUserSkill, SkillInput } from "../types/IUserSkill.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { SKILL_ERROR } from "../error/definitions/skillErrors.js";
 
 async function withTransaction<T>(

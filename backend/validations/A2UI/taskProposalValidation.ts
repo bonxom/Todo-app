@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { normalizeTaskDateInput } from "../../utils/dateTime.js";
-import { objectIdSchema } from "../commonValidation.js";
+import { normalizeTaskDateInput } from "../../src/shared/utils/dateTime.js";
+import { objectIdSchema } from "../../src/shared/validations/commonValidation.js";
 
 const prioritySchema = z.enum(["Low", "Medium", "High"]);
 const calendarDateSchema = z.union([

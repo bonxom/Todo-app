@@ -3,7 +3,7 @@ import { createDurableChatEventWriter } from "../durableChatEventWriter.js";
 import { chatStreamRepository } from "../../repositories/chatStreamRepository.js";
 import { chatStreamBus } from "../chatStreamBus.js";
 import type { ChatStreamEvent } from "../../types/IChatStream.js";
-import { readAiStream } from "../../libs/aiStream.js";
+import { readAiStream } from "../../src/shared/libs/aiStream.js";
 
 function deferred<T>() {
   let resolve!: (v: T) => void;

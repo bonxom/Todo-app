@@ -1,5 +1,5 @@
 import { extname, posix } from "node:path";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { ATTACHMENT_ERROR } from "../error/definitions/attachmentErrors.js";
 // Strip control characters from untrusted display filenames.
 // eslint-disable-next-line no-control-regex

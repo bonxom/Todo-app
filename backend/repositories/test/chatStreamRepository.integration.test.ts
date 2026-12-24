@@ -23,7 +23,7 @@ import {
   claimFor,
   hasChatTestMongo,
 } from "../../test/helpers/chatMongo.js";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../../error/definitions/aiErrors.js";
 
 describe.skipIf(!hasChatTestMongo())(

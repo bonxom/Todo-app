@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { chatEventStreamService } from "../chatEventStreamService.js";
 import { chatStreamRepository } from "../../repositories/chatStreamRepository.js";
 import type { TurnSnapshot } from "../../types/IChatStream.js";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 
 describe("chatEventStreamService", () => {
   const userId = "user-stream-1";

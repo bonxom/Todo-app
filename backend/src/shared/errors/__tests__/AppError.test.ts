@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AppError } from "../AppError.js";
 import { ERROR_DEFINITION_GROUPS } from "../errorCodes.js";
-import { COMMON_ERROR } from "../definitions/commonErrors.js";
+import { COMMON_ERROR } from "../commonErrors.js";
 
 describe("AppError", () => {
   it("copies the stable fields from an error definition", () => {

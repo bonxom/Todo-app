@@ -1,10 +1,10 @@
 import mongoose from "mongoose";
-import { referenceId } from "../utils/entitySerialization.js";
+import { referenceId } from "../src/shared/utils/entitySerialization.js";
 import { categoryRepository } from "../repositories/categoryRepository.js";
 import { userRepository } from "../repositories/userRepository.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { CATEGORY_ERROR } from "../error/definitions/categoryErrors.js";
-import { mapDatabaseError } from "../error/errorGuards.js";
+import { mapDatabaseError } from "../src/shared/errors/errorGuards.js";
 import { ICategoryDocument } from "../types/ICategory.js";
 import { IUserDocument } from "../types/IUser.js";
 

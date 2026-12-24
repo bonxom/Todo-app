@@ -1,4 +1,4 @@
-import type { ErrorDefinition } from "../ErrorDefinition.js";
+import type { ErrorDefinition } from "../../src/shared/errors/ErrorDefinition.js";
 export const ATTACHMENT_ERROR = {
   INVALID: {
     code: "ATTACHMENT_0001",

@@ -1,5 +1,5 @@
 import type { ErrorRequestHandler } from "express";
-import { AppError } from "./AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 
 export const mcpErrorHandler: ErrorRequestHandler = (
   error: unknown,

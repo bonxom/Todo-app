@@ -1,4 +1,4 @@
-import type { ErrorDefinition } from "../ErrorDefinition.js";
+import type { ErrorDefinition } from "../../src/shared/errors/ErrorDefinition.js";
 
 export const TASK_ERROR = {
   NOT_FOUND: { code: "TASK_0001", message: "Task not found", statusCode: 404 },

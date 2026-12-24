@@ -6,7 +6,7 @@ import Project from "../../models/Project.js";
 import Notification from "../../models/Notification.js";
 import { generateNotifications } from "../notificationGenerationService.js";
 import { notificationRepository } from "../../repositories/notificationRepository.js";
-import { normalizeTaskDateInput } from "../../utils/dateTime.js";
+import { normalizeTaskDateInput } from "../../src/shared/utils/dateTime.js";
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const dbName = `orbit_notification_generation_${process.pid}_${Date.now()}`;
 const owner = new mongoose.Types.ObjectId();

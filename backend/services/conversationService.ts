@@ -40,7 +40,7 @@ import {
 } from "../utils/agentActivity.js";
 import type { AgentActivity } from "../types/IAgentActivity.js";
 import { projectRepository } from "../repositories/projectRepository.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
 import {
   publicInteraction,

@@ -1,4 +1,4 @@
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { MCP_ERROR } from "../error/definitions/mcpErrors.js";
 
 export interface McpConfig {

@@ -7,12 +7,12 @@ const analyzeImageMock = vi.hoisted(() => vi.fn());
 vi.mock("../personalSkillService.js", () => ({
   personalSkillService: { getEnabledSnapshot: async () => [] },
 }));
-vi.mock("../../libs/aiClient.js", () => ({
+vi.mock("../../src/shared/libs/aiClient.js", () => ({
   getAiClient: () => ({
     chat: { completions: { create: createMock } },
   }),
 }));
-vi.mock("../../config/env.js", () => ({
+vi.mock("../../src/shared/config/env.js", () => ({
   getAiModel: () => "test-agent-model",
 }));
 vi.mock("../attachmentVisionService.js", () => ({
@@ -27,7 +27,7 @@ import type { McpContext } from "../../mcp/context.js";
 import type { AgentStreamHooks } from "../../types/IAgent.js";
 import type { IUserDocument } from "../../types/IUser.js";
 import { createAgentBudget } from "../../utils/agentBudget.js";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 
 const IMG_1 = "74d41021-c164-4250-b262-3d93dba7ebcf";
 const IMG_2 = "ef868a22-751b-47ee-9179-2f725b3c1588";

@@ -1,8 +1,8 @@
 import express from "express";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { requestContext } from "../error/requestContext.js";
-import { errorHandler } from "../error/index.js";
+import { requestContext } from "../src/shared/errors/requestContext.js";
+import { errorHandler } from "../src/shared/errors/index.js";
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   unreadCount: vi.fn(),

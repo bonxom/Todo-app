@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { searchWeb } from "../webSearchService.js";
-import { WebSearchError } from "../../types/IWebSearch.js";
+import { searchWeb } from "../webSearch.js";
+import { WebSearchError } from "../IWebSearch.js";
 
 describe("searchWeb adapter", () => {
   const originalEnv = { ...process.env };

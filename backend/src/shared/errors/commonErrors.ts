@@ -1,4 +1,4 @@
-import type { ErrorDefinition } from "../ErrorDefinition.js";
+import type { ErrorDefinition } from "./ErrorDefinition.js";
 
 export const COMMON_ERROR = {
   UNCATEGORIZED_EXCEPTION: {

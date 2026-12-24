@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Types } from "mongoose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 import { TASK_ERROR } from "../../error/definitions/taskErrors.js";
 import { taskCommandRepository } from "../../repositories/taskCommandRepository.js";
 import type { ITaskDocument } from "../../types/ITask.js";

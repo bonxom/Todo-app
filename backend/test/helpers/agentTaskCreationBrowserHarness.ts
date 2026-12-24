@@ -1011,7 +1011,7 @@ export async function startBrowserHarness(): Promise<HarnessState> {
   }
 
   // Import app after env is configured
-  const { default: app, ensureAppReady } = await import("../../app.js");
+  const { default: app, ensureAppReady } = await import("../../src/app.js");
   await ensureAppReady();
 
   // Seed user and category

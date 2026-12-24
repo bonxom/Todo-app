@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import type { ErrorDefinition } from "./ErrorDefinition.js";
 import { AppError } from "./AppError.js";
-import { COMMON_ERROR } from "./definitions/commonErrors.js";
+import { COMMON_ERROR } from "./commonErrors.js";
 
 interface ErrorWithCode {
   readonly code?: unknown;

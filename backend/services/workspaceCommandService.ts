@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { TaskCommandError, taskCommandService } from "./taskCommandService.js";
 import {
   isConfirmedPreCommitTxAbort,

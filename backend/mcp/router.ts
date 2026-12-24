@@ -2,7 +2,11 @@ import express, { Router } from "express";
 import { protect } from "../middlewares/auth.js";
 import type { McpConfig } from "./config.js";
 import { createMcpContext } from "./context.js";
-import { AppError, MCP_ERROR, mcpErrorHandler } from "../error/index.js";
+import {
+  AppError,
+  MCP_ERROR,
+  mcpErrorHandler,
+} from "../src/shared/errors/index.js";
 import {
   taskRoute,
   projectRoute,

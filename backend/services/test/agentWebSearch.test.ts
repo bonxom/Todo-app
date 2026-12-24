@@ -2,13 +2,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const completionCreate = vi.hoisted(() => vi.fn());
 
-vi.mock("../../libs/aiClient.js", () => ({
+vi.mock("../../src/shared/libs/aiClient.js", () => ({
   getAiClient: () => ({
     chat: { completions: { create: completionCreate } },
   }),
 }));
 
-vi.mock("../../config/env.js", () => ({
+vi.mock("../../src/shared/config/env.js", () => ({
   getAiModel: () => "test-model",
 }));
 
@@ -17,8 +17,8 @@ vi.mock("../personalSkillService.js", () => ({
 }));
 import type { McpContext } from "../../mcp/context.js";
 import { agentService } from "../agentService.js";
-import * as webSearchService from "../webSearchService.js";
-import { WebSearchError } from "../../types/IWebSearch.js";
+import * as webSearchService from "../../src/shared/libs/webSearch.js";
+import { WebSearchError } from "../../src/shared/libs/IWebSearch.js";
 
 const context = {
   user: { _id: "507f1f77bcf86cd799439011", role: "USER" },

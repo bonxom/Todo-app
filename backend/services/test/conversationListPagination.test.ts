@@ -3,8 +3,8 @@ import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { errorHandler } from "../../error/errorHandler.js";
-import { requestContext } from "../../error/requestContext.js";
+import { errorHandler } from "../../src/shared/errors/errorHandler.js";
+import { requestContext } from "../../src/shared/errors/requestContext.js";
 
 const mockFind = vi.hoisted(() => vi.fn());
 const mockUserFindById = vi.hoisted(() => vi.fn());

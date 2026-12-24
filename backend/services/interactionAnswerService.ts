@@ -1,6 +1,6 @@
 import type { AgentInteraction, AgentMode } from "../types/IAgent.js";
 import type { InteractionSelection } from "../types/IChatTurn.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
 
 // Invoked inside the claim transaction. A selection consumes a menu once;

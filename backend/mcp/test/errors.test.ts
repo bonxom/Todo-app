@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
 import { toolFailure, toolSuccess } from "../tools/shared/common.js";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 import { TASK_ERROR } from "../../error/definitions/taskErrors.js";
-import { COMMON_ERROR } from "../../error/definitions/commonErrors.js";
+import { COMMON_ERROR } from "../../src/shared/errors/commonErrors.js";
 it("sanitizes failures and preserves structured success", () => {
   expect(toolFailure(new AppError(TASK_ERROR.NOT_FOUND))).toEqual(
     toolFailure(new AppError(TASK_ERROR.ACCESS_DENIED)),

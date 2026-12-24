@@ -9,7 +9,7 @@ import type { ChatTurn } from "../types/IChatTurn.js";
 import type { McpContext } from "../mcp/context.js";
 import type { AgentInteraction } from "../types/IAgent.js";
 import type { ChatEventInput, TurnSnapshot } from "../types/IChatStream.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
 import { terminalReasonFromError } from "../utils/conversationView.js";
 

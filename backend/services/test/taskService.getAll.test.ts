@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { categoryRepository } from "../../repositories/categoryRepository.js";
 import { projectRepository } from "../../repositories/projectRepository.js";
 import { taskRepository } from "../../repositories/taskRepository.js";
-import { COMMON_ERROR } from "../../error/definitions/commonErrors.js";
+import { COMMON_ERROR } from "../../src/shared/errors/commonErrors.js";
 import type { IUserDocument } from "../../types/IUser.js";
 import { taskService } from "../taskService.js";
 

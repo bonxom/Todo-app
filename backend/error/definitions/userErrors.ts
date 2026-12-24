@@ -1,4 +1,4 @@
-import type { ErrorDefinition } from "../ErrorDefinition.js";
+import type { ErrorDefinition } from "../../src/shared/errors/ErrorDefinition.js";
 
 export const USER_ERROR = {
   NOT_FOUND: { code: "USER_0001", message: "User not found", statusCode: 404 },

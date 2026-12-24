@@ -3,7 +3,7 @@ import { boundedTerminalPayload } from "../repositories/chatStreamRepository.js"
 import type { ChatEventInput } from "../types/IChatStream.js";
 import { chatStreamRepository } from "../repositories/chatStreamRepository.js";
 import { chatStreamBus } from "./chatStreamBus.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
 import type { ChatStreamEvent } from "../types/IChatStream.js";
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PROJECT_STATUSES } from "../constants/projectStatus.js";
+import { PROJECT_STATUSES } from "../src/shared/constants/projectStatus.js";
 
 export const createProjectSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),

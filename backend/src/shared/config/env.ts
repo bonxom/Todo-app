@@ -2,8 +2,8 @@ import { readStorageConfig } from "./storage.js";
 import { validateWebSearchConfig } from "./webSearch.js";
 import { getAiReasoningEffort } from "./aiReasoning.js";
 import type { CorsOptions } from "cors";
-import { AppError } from "../error/AppError.js";
-import { COMMON_ERROR } from "../error/definitions/commonErrors.js";
+import { AppError } from "../errors/AppError.js";
+import { COMMON_ERROR } from "../errors/commonErrors.js";
 
 const DEFAULT_ALLOWED_ORIGINS: string[] = [
   "http://localhost:5000",

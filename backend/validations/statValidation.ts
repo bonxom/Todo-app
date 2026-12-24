@@ -1,6 +1,6 @@
-import { timeZoneSchema } from "./commonValidation.js";
+import { timeZoneSchema } from "../src/shared/validations/commonValidation.js";
 import { z } from "zod";
-import { DATE_KEY_PATTERN } from "../constants/datePatterns.js";
+import { DATE_KEY_PATTERN } from "../src/shared/constants/datePatterns.js";
 
 export const statsQuerySchema = z.object({ timeZone: timeZoneSchema });
 export const completedTasksQuerySchema = statsQuerySchema.extend({

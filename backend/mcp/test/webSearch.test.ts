@@ -3,7 +3,7 @@ import { Types } from "mongoose";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createOrbitMcpServer } from "../server.js";
-import * as webSearchService from "../../services/webSearchService.js";
+import * as webSearchService from "../../src/shared/libs/webSearch.js";
 import type { IUserDocument } from "../../types/IUser.js";
 import {
   createAgentBudget,

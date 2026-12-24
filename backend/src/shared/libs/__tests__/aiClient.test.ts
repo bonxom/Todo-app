@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AI_ERROR } from "../../error/definitions/aiErrors.js";
+import { AI_ERROR } from "../../../../error/definitions/aiErrors.js";
 
 describe("AI client configuration", () => {
   const originalApiKey = process.env.AI_API_KEY;

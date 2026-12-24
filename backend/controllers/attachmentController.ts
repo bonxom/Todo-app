@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { pipeline } from "node:stream/promises";
 import { attachmentService } from "../services/attachmentService.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { ATTACHMENT_ERROR } from "../error/definitions/attachmentErrors.js";
 export async function uploadAttachment(req: Request, res: Response) {
   if (!req.file) throw new AppError(ATTACHMENT_ERROR.INVALID);

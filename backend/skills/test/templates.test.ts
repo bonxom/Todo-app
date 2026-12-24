@@ -16,7 +16,7 @@ import {
 } from "../templates/registry.js";
 import { personalSkillService } from "../../services/personalSkillService.js";
 import { userSkillRepository } from "../../repositories/userSkillRepository.js";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 import { SKILL_ERROR } from "../../error/definitions/skillErrors.js";
 import type { IUserSkill } from "../../types/IUserSkill.js";
 

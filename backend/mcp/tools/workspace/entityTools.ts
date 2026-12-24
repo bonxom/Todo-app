@@ -16,7 +16,7 @@ import {
 import { createTaskInputSchema } from "../../../validations/taskCommandValidation.js";
 import { TaskCommandError } from "../../../services/taskCommandService.js";
 import { executeWorkspace } from "./applyWorkspace.js";
-import { AppError } from "../../../error/AppError.js";
+import { AppError } from "../../../src/shared/errors/AppError.js";
 import { annotations, toolSuccess, toolFailure } from "../shared/common.js";
 import { write, writeAnnotations } from "../shared/write.js";
 const id = z.string().regex(/^[a-fA-F0-9]{24}$/);

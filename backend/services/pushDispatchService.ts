@@ -2,7 +2,7 @@ import {
   configureWebPush,
   getWebPushConfig,
   webPushTransport,
-} from "../config/webPush.js";
+} from "../src/shared/config/webPush.js";
 import { pushSubscriptionRepository } from "../repositories/pushSubscriptionRepository.js";
 import type {
   PushPayload,

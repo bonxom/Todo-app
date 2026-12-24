@@ -8,12 +8,12 @@ import { agentService } from "../agentService.js";
 import type { McpContext } from "../../mcp/context.js";
 import type { AgentMemory, AgentStreamHooks } from "../../types/IAgent.js";
 import type { IUserDocument } from "../../types/IUser.js";
-import { AppError } from "../../error/AppError.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../../error/definitions/aiErrors.js";
 
 const createMock = vi.hoisted(() => vi.fn());
 
-vi.mock("../../libs/aiClient.js", () => ({
+vi.mock("../../src/shared/libs/aiClient.js", () => ({
   getAiClient: () => ({
     chat: {
       completions: {
@@ -23,7 +23,7 @@ vi.mock("../../libs/aiClient.js", () => ({
   }),
 }));
 
-vi.mock("../../config/env.js", () => ({
+vi.mock("../../src/shared/config/env.js", () => ({
   getAiModel: () => "test-stream-model",
 }));
 

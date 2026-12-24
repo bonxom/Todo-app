@@ -4,7 +4,7 @@ import { Types } from "mongoose";
 import User from "../../models/User.js";
 import { isTaskProposalsEnabled } from "../../config/A2UI/a2ui.js";
 
-vi.mock("../../config/db.js", () => ({
+vi.mock("../../src/shared/config/db.js", () => ({
   connectDB: vi.fn().mockResolvedValue({}),
 }));
 
@@ -41,7 +41,7 @@ describe("Task Proposal Capability", () => {
   });
 
   it("handles GET /api/ai/conversations/capabilities before :conversationId", async () => {
-    const { default: app } = await import("../../app.js");
+    const { default: app } = await import("../../src/app.js");
     const jwt = await import("jsonwebtoken");
     const token = jwt.default.sign(
       { id: "507f1f77bcf86cd799439011", email: "user@example.com" },
@@ -120,7 +120,7 @@ describe("Task Proposal Capability", () => {
     ]) {
       vi.stubEnv(flag, undefined);
     }
-    const { default: app } = await import("../../app.js");
+    const { default: app } = await import("../../src/app.js");
     const jwt = await import("jsonwebtoken");
     const token = jwt.default.sign(
       { id: "507f1f77bcf86cd799439011" },
@@ -156,7 +156,7 @@ describe("Task Proposal Capability", () => {
   });
 
   it("requires authentication for capabilities endpoint", async () => {
-    const { default: app } = await import("../../app.js");
+    const { default: app } = await import("../../src/app.js");
     const res = await request(app).get("/api/ai/conversations/capabilities");
     expect(res.status).toBe(401);
   });

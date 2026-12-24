@@ -114,7 +114,7 @@ async function runServe(): Promise<void> {
     { UI_INTERACTIVE_CATALOG_ID },
     { UI_COMPOSITION_CATALOG_ID },
   ] = await Promise.all([
-    import("../app.js"),
+    import("../src/app.js"),
     import("../services/authService.js"),
     import("../models/Category.js"),
     import("../models/Project.js"),
@@ -2520,7 +2520,7 @@ async function runResume(): Promise<void> {
     { default: ChatTurnEvent },
     { default: Conversation },
   ] = await Promise.all([
-    import("../app.js"),
+    import("../src/app.js"),
     import("../services/chatRunRecoveryService.js"),
     import("../models/ChatTurn.js"),
     import("../models/ChatRunSlot.js"),

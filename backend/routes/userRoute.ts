@@ -7,12 +7,12 @@ import {
   deleteUser,
 } from "../controllers/userController.js";
 import { protect, authorize } from "../middlewares/auth.js";
-import { validate } from "../middlewares/validate.js";
+import { validate } from "../src/shared/middlewares/validate.js";
 import {
   createUserSchema,
   updateUserSchema,
 } from "../validations/userValidation.js";
-import { idParamSchema } from "../validations/commonValidation.js";
+import { idParamSchema } from "../src/shared/validations/commonValidation.js";
 
 const router = express.Router();
 

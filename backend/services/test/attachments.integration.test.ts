@@ -15,11 +15,13 @@ import {
 } from "vitest";
 const completion = vi.hoisted(() => vi.fn());
 const objects = new Map<string, Buffer>();
-vi.mock("../../libs/aiClient.js", () => ({
+vi.mock("../../src/shared/libs/aiClient.js", () => ({
   getAiClient: () => ({ chat: { completions: { create: completion } } }),
 }));
-vi.mock("../../config/env.js", () => ({ getAiModel: () => "test-model" }));
-vi.mock("../../libs/objectStorage.js", async (importOriginal) =>
+vi.mock("../../src/shared/config/env.js", () => ({
+  getAiModel: () => "test-model",
+}));
+vi.mock("../../src/shared/libs/objectStorage.js", async (importOriginal) =>
   process.env.ORBIT_TEST_LIVE_STORAGE === "true"
     ? importOriginal()
     : {
@@ -34,10 +36,10 @@ vi.mock("../../libs/objectStorage.js", async (importOriginal) =>
         },
       },
 );
-import { requestContext } from "../../error/requestContext.js";
-import { objectStorage } from "../../libs/objectStorage.js";
+import { requestContext } from "../../src/shared/errors/requestContext.js";
+import { objectStorage } from "../../src/shared/libs/objectStorage.js";
 import aiRoutes from "../../routes/aiRoutes.js";
-import { errorHandler } from "../../error/errorHandler.js";
+import { errorHandler } from "../../src/shared/errors/errorHandler.js";
 import User from "../../models/User.js";
 import Conversation from "../../models/Conversation.js";
 import ChatTurn from "../../models/ChatTurn.js";

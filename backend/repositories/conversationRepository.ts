@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import Conversation from "../models/Conversation.js";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
 
 export const DEFAULT_CONVERSATION_PAGE_SIZE = 20;

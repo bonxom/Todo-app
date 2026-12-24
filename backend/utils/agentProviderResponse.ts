@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AppError } from "../error/AppError.js";
+import { AppError } from "../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
 import { healDsmlToolCalls, type RawAgentMessage } from "./dsmlParser.js";
 const messageSchema = z.object({

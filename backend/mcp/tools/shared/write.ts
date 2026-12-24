@@ -4,7 +4,7 @@ import {
   WriteError,
   type WriteOperation,
 } from "../../services/taskWriteService.js";
-import { AppError } from "../../../error/AppError.js";
+import { AppError } from "../../../src/shared/errors/AppError.js";
 import { TASK_ERROR } from "../../../error/definitions/taskErrors.js";
 import { toolSuccess, toolFailure } from "./common.js";
 

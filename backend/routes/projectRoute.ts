@@ -8,12 +8,12 @@ import {
   updateProject,
 } from "../controllers/projectController.js";
 import { protect } from "../middlewares/auth.js";
-import { validate } from "../middlewares/validate.js";
+import { validate } from "../src/shared/middlewares/validate.js";
 import {
   createProjectSchema,
   updateProjectSchema,
 } from "../validations/projectValidation.js";
-import { idParamSchema } from "../validations/commonValidation.js";
+import { idParamSchema } from "../src/shared/validations/commonValidation.js";
 
 const router = express.Router();
 

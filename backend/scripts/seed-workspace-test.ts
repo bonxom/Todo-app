@@ -37,7 +37,7 @@ const [
   { default: ChatTurn },
   { workspaceUiService },
 ] = await Promise.all([
-  import("../app.js"),
+  import("../src/app.js"),
   import("../services/authService.js"),
   import("../models/Category.js"),
   import("../models/Task.js"),

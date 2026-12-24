@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { isUiContextualActionsEnabled } from "../../config/A2UI/composition.js";
-import { AppError } from "../../error/AppError.js";
-import { COMMON_ERROR } from "../../error/definitions/commonErrors.js";
+import { AppError } from "../../src/shared/errors/AppError.js";
+import { COMMON_ERROR } from "../../src/shared/errors/commonErrors.js";
 import { TASK_ERROR } from "../../error/definitions/taskErrors.js";
 import { UI_ACTION_ERROR } from "../../error/definitions/A2UI/uiActionErrors.js";
 import {

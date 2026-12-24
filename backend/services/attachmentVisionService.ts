@@ -1,7 +1,7 @@
 import type { AttachmentView } from "../types/IAttachment.js";
 import { attachmentRepository as repository } from "../repositories/attachmentRepository.js";
-import { objectStorage } from "../libs/objectStorage.js";
-import { analyzeImage as callVisionClient } from "../libs/visionClient.js";
+import { objectStorage } from "../src/shared/libs/objectStorage.js";
+import { analyzeImage as callVisionClient } from "../src/shared/libs/visionClient.js";
 import {
   decodeFilename,
   MAX_ATTACHMENT_BYTES,
