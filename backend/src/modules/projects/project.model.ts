@@ -1,5 +1,5 @@
 import mongoose, { Schema } from "mongoose";
-import { IProjectDocument, IProjectModel } from "../types/IProject.js";
+import { IProjectDocument, IProjectModel } from "./project.types.js";
 
 const projectSchema = new Schema<IProjectDocument, IProjectModel>(
   {

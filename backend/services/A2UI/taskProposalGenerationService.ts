@@ -1,10 +1,10 @@
 import { AppError } from "../../src/shared/errors/AppError.js";
 import { TASK_PROPOSAL_ERROR } from "../../error/definitions/A2UI/taskProposalErrors.js";
-import { CATEGORY_ERROR } from "../../error/definitions/categoryErrors.js";
+import { CATEGORY_ERROR } from "../../src/modules/categories/index.js";
 import { randomUUID } from "node:crypto";
 import type { McpContext } from "../../mcp/context.js";
-import { categoryRepository } from "../../repositories/categoryRepository.js";
-import { projectRepository } from "../../repositories/projectRepository.js";
+import { categoryQueries } from "../../src/modules/categories/index.js";
+import { projectQueries } from "../../src/modules/projects/index.js";
 import { proposalItemsSchema } from "../../validations/A2UI/taskProposalValidation.js";
 import type {
   ITaskProposal,
@@ -39,7 +39,7 @@ export const taskProposalGenerationService = {
       rawItems.map((item) => ({ ...item, id: randomUUID() })),
     );
     const userId = String(context.user._id);
-    const categories = await categoryRepository.findByUser(userId);
+    const categories = await categoryQueries.findByUserId(userId);
     const uncategorized = categories.find(
       (category) => category.name === "Uncategorized",
     );
@@ -53,7 +53,7 @@ export const taskProposalGenerationService = {
       if (!item.categoryId && !uncategorized)
         throw new AppError(CATEGORY_ERROR.DEFAULT_CATEGORY_UNAVAILABLE);
       if (item.projectId) {
-        const project = await projectRepository.findById(item.projectId);
+        const project = await projectQueries.findById(item.projectId);
         if (
           !project ||
           String(project.userId) !== userId ||

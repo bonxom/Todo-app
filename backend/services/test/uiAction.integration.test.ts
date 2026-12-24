@@ -11,7 +11,7 @@ import {
   vi,
 } from "vitest";
 import { taskWriteService } from "../../mcp/services/taskWriteService.js";
-import Category from "../../models/Category.js";
+import Category from "../../src/modules/categories/category.model.js";
 import ChatTurn from "../../models/ChatTurn.js";
 import Conversation from "../../models/Conversation.js";
 import Stat from "../../models/Stat.js";

@@ -1,14 +1,14 @@
 import mongoose from "mongoose";
 import { taskRepository } from "../repositories/taskRepository.js";
-import { categoryRepository } from "../repositories/categoryRepository.js";
-import { projectRepository } from "../repositories/projectRepository.js";
+import { categoryQueries } from "../src/modules/categories/index.js";
+import { projectQueries } from "../src/modules/projects/index.js";
 import {
   normalizeTaskDateInput,
   todayRange,
 } from "../src/shared/utils/dateTime.js";
 import { AppError } from "../src/shared/errors/AppError.js";
 import { COMMON_ERROR } from "../src/shared/errors/commonErrors.js";
-import { CATEGORY_ERROR } from "../error/definitions/categoryErrors.js";
+import { CATEGORY_ERROR } from "../src/modules/categories/index.js";
 import { TASK_ERROR } from "../error/definitions/taskErrors.js";
 import { TASK_STATUSES } from "../src/shared/constants/taskStatus.js";
 import { ITaskDocument } from "../types/ITask.js";
@@ -50,14 +50,14 @@ const resolveCategory = async (
   userId: mongoose.Types.ObjectId | string,
 ): Promise<mongoose.Types.ObjectId> => {
   if (categoryId) {
-    const category = await categoryRepository.findById(categoryId);
+    const category = await categoryQueries.findById(categoryId);
     if (!category || category.userId.toString() !== userId.toString()) {
       throw new AppError(TASK_ERROR.CATEGORY_NOT_FOUND);
     }
     return categoryId as unknown as mongoose.Types.ObjectId;
   }
 
-  const uncategorized = await categoryRepository.findByUserAndName(
+  const uncategorized = await categoryQueries.findByUserAndName(
     userId,
     "Uncategorized",
   );
@@ -75,7 +75,7 @@ const resolveProject = async (
   if (projectId === "" || projectId === null)
     return { shouldUpdate: true, value: null };
 
-  const project = await projectRepository.findById(projectId);
+  const project = await projectQueries.findById(projectId);
   if (!project || project.userId.toString() !== userId.toString()) {
     throw new AppError(TASK_ERROR.PROJECT_NOT_FOUND);
   }
@@ -96,8 +96,8 @@ const buildTaskAccessQuery = async (
   if (user.role === "ADMIN") return {};
 
   const [userCategories, userProjects] = await Promise.all([
-    categoryRepository.findByUser(user._id),
-    projectRepository.findByUser(user._id),
+    categoryQueries.findByUserId(user._id),
+    projectQueries.findByUserId(user._id),
   ]);
 
   const clauses: Array<Record<string, unknown>> = [];
@@ -353,7 +353,7 @@ export const taskService = {
         data.categoryId === "" ||
         data.categoryId === null
       ) {
-        const uncategorized = await categoryRepository.findByUserAndName(
+        const uncategorized = await categoryQueries.findByUserAndName(
           user._id,
           "Uncategorized",
         );
@@ -361,7 +361,7 @@ export const taskService = {
           throw new AppError(CATEGORY_ERROR.DEFAULT_CATEGORY_UNAVAILABLE);
         update.categoryId = uncategorized._id;
       } else {
-        const newCategory = await categoryRepository.findById(
+        const newCategory = await categoryQueries.findById(
           data.categoryId as string,
         );
         if (

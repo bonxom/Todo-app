@@ -4,8 +4,8 @@ import { isTaskProposalsEnabled } from "../../config/A2UI/a2ui.js";
 import { taskProposalRepository } from "../../repositories/A2UI/taskProposalRepository.js";
 import { writeRepository } from "../../mcp/repositories/writeRepository.js";
 import { taskService } from "../taskService.js";
-import { categoryRepository } from "../../repositories/categoryRepository.js";
-import { projectRepository } from "../../repositories/projectRepository.js";
+import { categoryQueries } from "../../src/modules/categories/index.js";
+import { projectQueries } from "../../src/modules/projects/index.js";
 import { toProposalView } from "./taskProposalGenerationService.js";
 import { AppError } from "../../src/shared/errors/AppError.js";
 import { TASK_PROPOSAL_ERROR } from "../../error/definitions/A2UI/taskProposalErrors.js";
@@ -143,7 +143,7 @@ export const taskProposalActionService = {
         }
 
         // Validate references in items
-        const userCategories = await categoryRepository.findByUser(userId);
+        const userCategories = await categoryQueries.findByUserId(userId);
         const userCategoryIds = new Set(
           userCategories.map((c) => String(c._id)),
         );
@@ -156,7 +156,7 @@ export const taskProposalActionService = {
             throw new AppError(TASK_PROPOSAL_ERROR.INVALID_REFERENCE);
           }
           if (item.projectId) {
-            const project = await projectRepository.findById(item.projectId);
+            const project = await projectQueries.findById(item.projectId);
             if (
               !project ||
               String(project.userId) !== userId ||

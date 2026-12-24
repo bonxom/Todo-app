@@ -12,8 +12,8 @@ import {
   notFoundHandler,
   requestContext,
 } from "./shared/errors/index.js";
-import categoryRouter from "../routes/categoryRoute.js";
-import projectRouter from "../routes/projectRoute.js";
+import { categoryRouter } from "./modules/categories/index.js";
+import { projectRouter } from "./modules/projects/index.js";
 import taskRouter from "../routes/taskRoute.js";
 import aiRouter from "../routes/aiRoutes.js";
 import notificationRouter from "../routes/notificationRoute.js";

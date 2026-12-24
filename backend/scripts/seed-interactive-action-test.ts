@@ -116,8 +116,8 @@ async function runServe(): Promise<void> {
   ] = await Promise.all([
     import("../src/app.js"),
     import("../src/modules/auth/index.js"),
-    import("../models/Category.js"),
-    import("../models/Project.js"),
+    import("../src/modules/categories/category.model.js"),
+    import("../src/modules/projects/project.model.js"),
     import("../models/Task.js"),
     import("../models/Stat.js"),
     import("../models/Conversation.js"),

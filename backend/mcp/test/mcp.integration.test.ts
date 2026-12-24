@@ -11,14 +11,15 @@ import { protect } from "../../src/modules/auth/index.js";
 import { taskService } from "../../services/taskService.js";
 import User from "../../src/modules/users/user.model.js";
 import Task from "../../models/Task.js";
-import Category from "../../models/Category.js";
-import Project from "../../models/Project.js";
+import Category from "../../src/modules/categories/category.model.js";
+import Project from "../../src/modules/projects/project.model.js";
 import {
   taskPageOutputSchema,
   projectPageOutputSchema,
   categoryPageOutputSchema,
   getTaskOutputSchema,
 } from "../schemas.js";
+import { wireModules } from "../../src/bootstrap.js";
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const dbName = `orbit_mcp_phase2_test_${process.pid}_${Date.now()}`;
 const oid = () => new mongoose.Types.ObjectId();
@@ -74,6 +75,7 @@ describe.skipIf(!uri)("MCP HTTP + MongoDB integration", () => {
     return client;
   }
   beforeAll(async () => {
+    wireModules();
     if (!uri || !/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\/$/.test(uri))
       throw new Error(
         "Use explicit loopback disposable MongoDB URI ending in /",

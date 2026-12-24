@@ -13,7 +13,7 @@ import {
 import { taskWriteService } from "../../mcp/services/taskWriteService.js";
 import type { McpContext } from "../../mcp/context.js";
 import { McpWriteReceipt } from "../../repositories/taskCommandRepository.js";
-import Category from "../../models/Category.js";
+import Category from "../../src/modules/categories/category.model.js";
 import Stat from "../../models/Stat.js";
 import Task from "../../models/Task.js";
 import User from "../../src/modules/users/user.model.js";

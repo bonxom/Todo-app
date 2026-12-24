@@ -6,14 +6,14 @@ import {
   getProjectById,
   getProjectTasks,
   updateProject,
-} from "../controllers/projectController.js";
-import { protect } from "../src/modules/auth/index.js";
-import { validate } from "../src/shared/middlewares/validate.js";
+} from "./project.controller.js";
+import { protect } from "../auth/index.js";
+import { validate } from "../../shared/middlewares/validate.js";
 import {
   createProjectSchema,
   updateProjectSchema,
-} from "../validations/projectValidation.js";
-import { idParamSchema } from "../src/shared/validations/commonValidation.js";
+} from "./project.validation.js";
+import { idParamSchema } from "../../shared/validations/commonValidation.js";
 
 const router = express.Router();
 

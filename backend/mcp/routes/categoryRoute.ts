@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { categoryService } from "../../services/categoryService.js";
+import { categoryService } from "../../src/modules/categories/index.js";
 import type { McpContext } from "../context.js";
 import { listPageInputSchema, categoryPageOutputSchema } from "../schemas.js";
 import { toCategoryDto } from "../mapper/categoryMapper.js";

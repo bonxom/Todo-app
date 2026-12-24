@@ -43,7 +43,7 @@ import {
 } from "../repositories/chatStreamRepository.js";
 import type { TurnOutcome, TurnSnapshot } from "../types/IChatStream.js";
 import { publicInteraction } from "../utils/conversationView.js";
-import { projectRepository } from "../repositories/projectRepository.js";
+import { projectQueries } from "../src/modules/projects/index.js";
 import type { TurnExecution } from "./chatRunService.js";
 
 export async function runConversationTurn(
@@ -205,7 +205,7 @@ export async function runConversationTurn(
         : prepareHistory(previous);
     let projectContext: { id: string; name: string } | null = null;
     if (turn.contextProjectId) {
-      const project = await projectRepository.findOwnedById(
+      const project = await projectQueries.findOwnedById(
         turn.contextProjectId,
         context.user._id,
       );

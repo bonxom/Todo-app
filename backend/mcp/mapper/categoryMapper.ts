@@ -1,4 +1,4 @@
-import type { ICategoryDocument } from "../../types/ICategory.js";
+import type { ICategoryDocument } from "../../src/modules/categories/index.js";
 import { categoryDtoSchema } from "../schemas.js";
 import type { CategoryDto } from "../schemas.js";
 import { referenceId } from "./shared.js";

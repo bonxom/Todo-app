@@ -1,8 +1,8 @@
 import { todayRange } from "../../src/shared/utils/dateTime.js";
 import mongoose from "mongoose";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import Category from "../../models/Category.js";
-import Project from "../../models/Project.js";
+import Category from "../../src/modules/categories/category.model.js";
+import Project from "../../src/modules/projects/project.model.js";
 import Task from "../../models/Task.js";
 import Stat from "../../models/Stat.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";

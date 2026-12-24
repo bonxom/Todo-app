@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { projectService } from "../../services/projectService.js";
+import { projectService } from "../../src/modules/projects/index.js";
 import type { McpContext } from "../context.js";
 import { listPageInputSchema, projectPageOutputSchema } from "../schemas.js";
 import { toProjectDto } from "../mapper/projectMapper.js";

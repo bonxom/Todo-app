@@ -1,10 +1,10 @@
-import { projectRepository } from "../repositories/projectRepository.js";
+import { projectQueries } from "../src/modules/projects/index.js";
 import { conversationRepository } from "../repositories/conversationRepository.js";
 import { AppError } from "../src/shared/errors/AppError.js";
-import { PROJECT_ERROR } from "../error/definitions/projectErrors.js";
+import { PROJECT_ERROR } from "../src/modules/projects/index.js";
 
 export async function requireOwnedProject(userId: string, projectId: string) {
-  if (!(await projectRepository.findOwnedById(projectId, userId))) {
+  if (!(await projectQueries.findOwnedById(projectId, userId))) {
     throw new AppError(PROJECT_ERROR.NOT_FOUND);
   }
 }

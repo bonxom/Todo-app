@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
-import Project from "../models/Project.js";
-import { IProjectDocument } from "../types/IProject.js";
+import Project from "./project.model.js";
+import { IProjectDocument } from "./project.types.js";
 
 export const projectRepository = {
   findOwnedById(

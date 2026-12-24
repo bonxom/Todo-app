@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "../../src/shared/errors/AppError.js";
 import { TASK_ERROR } from "../../error/definitions/taskErrors.js";
 import { taskRepository } from "../../repositories/taskRepository.js";
-import { categoryRepository } from "../../repositories/categoryRepository.js";
-import { projectRepository } from "../../repositories/projectRepository.js";
+import { categoryQueries } from "../../src/modules/categories/index.js";
+import { projectQueries } from "../../src/modules/projects/index.js";
 import { taskService } from "../taskService.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
 
@@ -112,10 +112,10 @@ describe("taskService paginated queries", () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
-    vi.spyOn(categoryRepository, "findByUser").mockResolvedValue([
+    vi.spyOn(categoryQueries, "findByUserId").mockResolvedValue([
       { _id: new mongoose.Types.ObjectId() },
     ] as never);
-    vi.spyOn(projectRepository, "findByUser").mockResolvedValue([] as never);
+    vi.spyOn(projectQueries, "findByUserId").mockResolvedValue([] as never);
   });
 
   afterEach(() => {

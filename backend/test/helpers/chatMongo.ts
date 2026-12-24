@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
 import User from "../../src/modules/users/user.model.js";
-import Category from "../../models/Category.js";
+import Category from "../../src/modules/categories/category.model.js";
 import Conversation from "../../models/Conversation.js";
 import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
 import type { ProposalIntent } from "../../types/A2UI/ITaskProposal.js";

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { conversationRepository } from "../../repositories/conversationRepository.js";
-import { projectRepository } from "../../repositories/projectRepository.js";
+import { projectQueries } from "../../src/modules/projects/index.js";
 import { conversationCreateSchema } from "../../validations/aiValidation.js";
 import { conversationService } from "../conversationService.js";
 
@@ -24,7 +24,7 @@ describe("project-scoped conversation creation", () => {
 
   it("rejects a project outside the caller's ownership before creating a conversation", async () => {
     const findOwned = vi
-      .spyOn(projectRepository, "findOwnedById")
+      .spyOn(projectQueries, "findOwnedById")
       .mockResolvedValueOnce(null);
     const create = vi
       .spyOn(conversationRepository, "create")

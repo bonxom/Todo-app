@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { categoryRepository } from "../../repositories/categoryRepository.js";
-import { projectRepository } from "../../repositories/projectRepository.js";
+import { categoryQueries } from "../../src/modules/categories/index.js";
+import { projectQueries } from "../../src/modules/projects/index.js";
 import { taskRepository } from "../../repositories/taskRepository.js";
 import { COMMON_ERROR } from "../../src/shared/errors/commonErrors.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
@@ -17,10 +17,10 @@ describe("taskService.getAll query boundaries", () => {
   } as IUserDocument;
 
   beforeEach(() => {
-    vi.spyOn(categoryRepository, "findByUser").mockResolvedValue([
+    vi.spyOn(categoryQueries, "findByUserId").mockResolvedValue([
       { _id: categoryId },
     ] as never);
-    vi.spyOn(projectRepository, "findByUser").mockResolvedValue([
+    vi.spyOn(projectQueries, "findByUserId").mockResolvedValue([
       { _id: projectId },
     ] as never);
     vi.spyOn(taskRepository, "findPaginated").mockResolvedValue({
@@ -51,7 +51,7 @@ describe("taskService.getAll query boundaries", () => {
   it.each([foreignProjectId.toString(), "standalone"])(
     "preserves project-only access when filtering %s",
     async (filter) => {
-      vi.mocked(categoryRepository.findByUser).mockResolvedValue([]);
+      vi.mocked(categoryQueries.findByUserId).mockResolvedValue([]);
       await taskService.getAll(user, { projectId: filter });
       expect(taskRepository.findPaginated).toHaveBeenCalledWith(
         {

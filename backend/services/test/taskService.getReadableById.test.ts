@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { afterEach, expect, it, vi } from "vitest";
-import { categoryRepository } from "../../repositories/categoryRepository.js";
-import { projectRepository } from "../../repositories/projectRepository.js";
+import { categoryQueries } from "../../src/modules/categories/index.js";
+import { projectQueries } from "../../src/modules/projects/index.js";
 import { taskRepository } from "../../repositories/taskRepository.js";
 import { taskService } from "../taskService.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
@@ -15,10 +15,10 @@ it("intersects ID with both access branches and hides absent/foreign rows", asyn
     _id: new mongoose.Types.ObjectId(),
     role: "USER",
   } as IUserDocument;
-  vi.spyOn(categoryRepository, "findByUser").mockResolvedValue([
+  vi.spyOn(categoryQueries, "findByUserId").mockResolvedValue([
     { _id: categoryId },
   ] as never);
-  vi.spyOn(projectRepository, "findByUser").mockResolvedValue([
+  vi.spyOn(projectQueries, "findByUserId").mockResolvedValue([
     { _id: projectId },
   ] as never);
   const find = vi

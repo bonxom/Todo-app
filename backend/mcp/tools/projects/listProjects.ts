@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { projectService } from "../../../services/projectService.js";
+import { projectService } from "../../../src/modules/projects/index.js";
 import type { McpContext } from "../../context.js";
 import * as schemas from "../../schemas.js";
 import { toProjectDto } from "../../mapper/projectMapper.js";

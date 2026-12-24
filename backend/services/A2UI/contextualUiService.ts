@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { AppError } from "../../src/shared/errors/AppError.js";
-import { CATEGORY_ERROR } from "../../error/definitions/categoryErrors.js";
+import { CATEGORY_ERROR } from "../../src/modules/categories/index.js";
 import { COMMON_ERROR } from "../../src/shared/errors/commonErrors.js";
-import { PROJECT_ERROR } from "../../error/definitions/projectErrors.js";
+import { PROJECT_ERROR } from "../../src/modules/projects/index.js";
 import { UI_ACTION_ERROR } from "../../error/definitions/A2UI/uiActionErrors.js";
-import type { ICategoryDocument } from "../../types/ICategory.js";
+import type { ICategoryDocument } from "../../src/modules/categories/index.js";
 import type { PublicContextualActionBinding } from "../../types/IReplyBlock.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
 import type { PresentationUiNode } from "../../types/A2UI/IUiSurface.js";
@@ -44,8 +44,8 @@ import {
   workspaceCommandSchema,
   type WorkspaceCommand,
 } from "../../validations/workspaceValidation.js";
-import { categoryService } from "../categoryService.js";
-import { projectService } from "../projectService.js";
+import { categoryService } from "../../src/modules/categories/index.js";
+import { projectService } from "../../src/modules/projects/index.js";
 import { taskService } from "../taskService.js";
 import { compilePresentationNode } from "./uiSurfaceService.js";
 

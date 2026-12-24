@@ -39,7 +39,7 @@ const [
 ] = await Promise.all([
   import("../src/app.js"),
   import("../src/modules/auth/index.js"),
-  import("../models/Category.js"),
+  import("../src/modules/categories/category.model.js"),
   import("../models/Task.js"),
   import("../models/Conversation.js"),
   import("../models/ChatTurn.js"),

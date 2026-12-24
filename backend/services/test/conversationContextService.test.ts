@@ -9,7 +9,7 @@ const conversationRepoMock = vi.hoisted(() => ({
   updateContext: vi.fn(),
 }));
 
-vi.mock("../../models/Project.js", () => ({
+vi.mock("../../src/modules/projects/project.model.js", () => ({
   default: projectMock,
 }));
 
@@ -20,7 +20,7 @@ vi.mock("../../repositories/conversationRepository.js", () => ({
 import { conversationContextService } from "../conversationContextService.js";
 import { conversationContextSchema } from "../../validations/aiValidation.js";
 import { AI_ERROR } from "../../error/definitions/aiErrors.js";
-import { PROJECT_ERROR } from "../../error/definitions/projectErrors.js";
+import { PROJECT_ERROR } from "../../src/modules/projects/index.js";
 import { AppError } from "../../src/shared/errors/AppError.js";
 
 describe("conversationContextService", () => {

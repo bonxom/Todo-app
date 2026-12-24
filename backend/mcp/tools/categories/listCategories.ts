@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { categoryService } from "../../../services/categoryService.js";
+import { categoryService } from "../../../src/modules/categories/index.js";
 import type { McpContext } from "../../context.js";
 import * as schemas from "../../schemas.js";
 import { toCategoryDto } from "../../mapper/categoryMapper.js";

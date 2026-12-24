@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { categoryService } from "../services/categoryService.js";
+import { categoryService } from "./category.service.js";
 
 export const createCategory = async (
   req: Request,

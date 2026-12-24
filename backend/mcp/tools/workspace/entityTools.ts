@@ -1,8 +1,8 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { McpContext } from "../../context.js";
-import { projectService } from "../../../services/projectService.js";
-import { categoryService } from "../../../services/categoryService.js";
+import { projectService } from "../../../src/modules/projects/index.js";
+import { categoryService } from "../../../src/modules/categories/index.js";
 import { toProjectDto } from "../../mapper/projectMapper.js";
 import { toCategoryDto } from "../../mapper/categoryMapper.js";
 import { projectDtoSchema, categoryDtoSchema } from "../../schemas.js";

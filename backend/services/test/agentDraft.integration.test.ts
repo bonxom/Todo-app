@@ -1,5 +1,5 @@
 import Task from "../../models/Task.js";
-import Category from "../../models/Category.js";
+import Category from "../../src/modules/categories/category.model.js";
 import { conversationService } from "../conversationService.js";
 import { chatRunService } from "../chatRunService.js";
 import User from "../../src/modules/users/user.model.js";

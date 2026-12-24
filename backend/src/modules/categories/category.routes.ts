@@ -5,14 +5,14 @@ import {
   getCategoryById,
   updateCategory,
   deleteCategory,
-} from "../controllers/categoryController.js";
-import { protect } from "../src/modules/auth/index.js";
-import { validate } from "../src/shared/middlewares/validate.js";
+} from "./category.controller.js";
+import { protect } from "../auth/index.js";
+import { validate } from "../../shared/middlewares/validate.js";
 import {
   createCategorySchema,
   updateCategorySchema,
-} from "../validations/categoryValidation.js";
-import { idParamSchema } from "../src/shared/validations/commonValidation.js";
+} from "./category.validation.js";
+import { idParamSchema } from "../../shared/validations/commonValidation.js";
 
 const router = express.Router();
 

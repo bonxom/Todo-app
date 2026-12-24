@@ -1,4 +1,4 @@
-import type { ErrorDefinition } from "../../src/shared/errors/ErrorDefinition.js";
+import type { ErrorDefinition } from "../ErrorDefinition.js";
 
 export const PROJECT_ERROR = {
   NOT_FOUND: {

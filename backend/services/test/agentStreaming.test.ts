@@ -1,4 +1,4 @@
-import { categoryService } from "../categoryService.js";
+import { categoryService } from "../../src/modules/categories/index.js";
 vi.mock("../personalSkillService.js", () => ({
   personalSkillService: { getEnabledSnapshot: async () => [] },
 }));

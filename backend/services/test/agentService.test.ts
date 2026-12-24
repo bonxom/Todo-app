@@ -16,8 +16,8 @@ vi.mock("../../src/shared/config/env.js", () => ({
 }));
 
 import { AI_ERROR } from "../../error/definitions/aiErrors.js";
-import { categoryService } from "../categoryService.js";
-import { projectService } from "../projectService.js";
+import { categoryService } from "../../src/modules/categories/index.js";
+import { projectService } from "../../src/modules/projects/index.js";
 import type { McpContext } from "../../mcp/context.js";
 import { agentService } from "../agentService.js";
 

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { writeFileSync, unlinkSync } from "node:fs";
 import jwt from "jsonwebtoken";
 import User from "../../src/modules/users/user.model.js";
-import Category from "../../models/Category.js";
+import Category from "../../src/modules/categories/category.model.js";
 import Conversation from "../../models/Conversation.js";
 import ChatTurn from "../../models/ChatTurn.js";
 import { getSkillRegistry } from "../../skills/registry.js";

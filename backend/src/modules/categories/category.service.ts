@@ -1,12 +1,12 @@
 import mongoose from "mongoose";
-import { referenceId } from "../src/shared/utils/entitySerialization.js";
-import { categoryRepository } from "../repositories/categoryRepository.js";
-import { userQueries } from "../src/modules/users/index.js";
-import { AppError } from "../src/shared/errors/AppError.js";
-import { CATEGORY_ERROR } from "../error/definitions/categoryErrors.js";
-import { mapDatabaseError } from "../src/shared/errors/errorGuards.js";
-import { ICategoryDocument } from "../types/ICategory.js";
-import { IUserDocument } from "../src/modules/users/index.js";
+import { referenceId } from "../../shared/utils/entitySerialization.js";
+import { categoryRepository } from "./category.repository.js";
+import { userQueries } from "../users/index.js";
+import { AppError } from "../../shared/errors/AppError.js";
+import { CATEGORY_ERROR } from "./category.errors.js";
+import { mapDatabaseError } from "../../shared/errors/errorGuards.js";
+import { ICategoryDocument } from "./category.types.js";
+import { IUserDocument } from "../users/index.js";
 
 const verifyOwnership = (
   category: ICategoryDocument,

@@ -7,7 +7,7 @@ import {
   parseAiResponse,
 } from "../src/shared/libs/aiProvider.js";
 import { getAiModel } from "../src/shared/config/env.js";
-import { categoryRepository } from "../repositories/categoryRepository.js";
+import { categoryQueries } from "../src/modules/categories/index.js";
 import { taskRepository } from "../repositories/taskRepository.js";
 import { normalizeTaskDateInput } from "../src/shared/utils/dateTime.js";
 import { AppError } from "../src/shared/errors/AppError.js";
@@ -19,7 +19,7 @@ export const aiService = {
     userId: mongoose.Types.ObjectId | string,
   ): Promise<unknown[]> {
     const ai = getAiClient();
-    const categories = await categoryRepository.findByUser(userId);
+    const categories = await categoryQueries.findByUserId(userId);
 
     const categoryMap: Record<string, string> = {};
     categories.forEach((c) => {

@@ -39,7 +39,7 @@ import {
   projectPersistedProposal,
 } from "../utils/agentActivity.js";
 import type { AgentActivity } from "../types/IAgentActivity.js";
-import { projectRepository } from "../repositories/projectRepository.js";
+import { projectQueries } from "../src/modules/projects/index.js";
 import { AppError } from "../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
 import {
@@ -241,7 +241,7 @@ export const conversationService = {
       available: true,
     };
     if (conversation.contextProjectId) {
-      const project = await projectRepository.findOwnedById(
+      const project = await projectQueries.findOwnedById(
         conversation.contextProjectId,
         userId,
       );

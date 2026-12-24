@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
-import User from "../src/modules/users/user.model.js";
-import Category from "../models/Category.js";
+import { userQueries } from "../users/index.js";
+import Category from "./category.model.js";
 
 const initCategory: string[] = ["Work", "Personal", "Health", "Uncategorized"];
 
@@ -9,7 +9,7 @@ export const createDefaultCategories = async (
   userEmail: string,
 ): Promise<void> => {
   try {
-    const user = await User.findById(userId);
+    const user = await userQueries.findById(userId);
     if (!user) {
       console.error(`   User with ID ${String(userId)} not found.`);
       return;

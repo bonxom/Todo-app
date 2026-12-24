@@ -3,7 +3,7 @@ import { Types } from "mongoose";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createOrbitMcpServer } from "../server.js";
-import { categoryService } from "../../services/categoryService.js";
+import { categoryService } from "../../src/modules/categories/index.js";
 import { authService } from "../../src/modules/auth/index.js";
 import { taskService } from "../../services/taskService.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";

@@ -12,10 +12,10 @@ import {
 } from "vitest";
 import { isUiContextualActionsEnabled } from "../../config/A2UI/composition.js";
 import { AppError } from "../../src/shared/errors/AppError.js";
-import Category from "../../models/Category.js";
+import Category from "../../src/modules/categories/category.model.js";
 import ChatTurn from "../../models/ChatTurn.js";
 import Conversation from "../../models/Conversation.js";
-import Project from "../../models/Project.js";
+import Project from "../../src/modules/projects/project.model.js";
 import Stat from "../../models/Stat.js";
 import Task from "../../models/Task.js";
 import User from "../../src/modules/users/user.model.js";
@@ -28,6 +28,7 @@ import { contextualActionService } from "../A2UI/contextualActionService.js";
 import { contextualUiService } from "../A2UI/contextualUiService.js";
 import { uiActionService } from "../A2UI/uiActionService.js";
 import { workspaceCommandService } from "../workspaceCommandService.js";
+import { wireModules } from "../../src/bootstrap.js";
 
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const dbName = `orbit_contextual_action_test_${process.pid}_${Date.now()}`;
@@ -114,6 +115,7 @@ describe.skipIf(!uri)(
   "contextualActionService MongoDB replica-set integration",
   () => {
     beforeAll(async () => {
+      wireModules();
       if (!uri || !/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\/$/.test(uri)) {
         throw new Error("Use a disposable loopback MongoDB URI ending in /");
       }

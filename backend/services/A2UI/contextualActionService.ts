@@ -25,8 +25,8 @@ import type {
   StoredContextualSurface,
 } from "../../types/A2UI/IContextualUi.js";
 import { contextualActionResultSchema } from "../../validations/A2UI/contextualUiValidation.js";
-import { categoryService } from "../categoryService.js";
-import { projectService } from "../projectService.js";
+import { categoryService } from "../../src/modules/categories/index.js";
+import { projectService } from "../../src/modules/projects/index.js";
 import { TaskCommandError } from "../taskCommandService.js";
 import { taskService } from "../taskService.js";
 import {

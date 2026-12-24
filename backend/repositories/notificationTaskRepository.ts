@@ -1,6 +1,6 @@
 import Task from "../models/Task.js";
-import Category from "../models/Category.js";
-import Project from "../models/Project.js";
+import Category from "../src/modules/categories/category.model.js";
+import Project from "../src/modules/projects/project.model.js";
 import type { Types } from "mongoose";
 export const notificationTaskRepository = {
   async findCandidateIds(now: Date, afterId?: string): Promise<string[]> {

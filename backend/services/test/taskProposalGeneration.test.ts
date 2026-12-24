@@ -18,9 +18,9 @@ vi.mock("../../src/shared/config/env.js", () => ({
 
 import { agentService } from "../agentService.js";
 import { taskWriteService } from "../../mcp/services/taskWriteService.js";
-import { categoryService } from "../categoryService.js";
-import { projectRepository } from "../../repositories/projectRepository.js";
-import { categoryRepository } from "../../repositories/categoryRepository.js";
+import { categoryService } from "../../src/modules/categories/index.js";
+import { projectQueries } from "../../src/modules/projects/index.js";
+import { categoryQueries } from "../../src/modules/categories/index.js";
 import { taskProposalGenerationService } from "../A2UI/taskProposalGenerationService.js";
 import type { McpContext } from "../../mcp/context.js";
 import { TASK_PROPOSAL_ERROR } from "../../error/definitions/A2UI/taskProposalErrors.js";
@@ -61,10 +61,10 @@ describe("Task Proposal Generation & Protection", () => {
 
   describe("taskProposalGenerationService.prepare", () => {
     it("assigns server UUIDs and resolves default category when missing", async () => {
-      vi.spyOn(categoryRepository, "findByUser").mockResolvedValue([
+      vi.spyOn(categoryQueries, "findByUserId").mockResolvedValue([
         { _id: defaultCatId, name: "Uncategorized", userId } as never,
       ]);
-      vi.spyOn(projectRepository, "findById").mockResolvedValue(null);
+      vi.spyOn(projectQueries, "findById").mockResolvedValue(null);
 
       const items = [
         {
@@ -90,10 +90,10 @@ describe("Task Proposal Generation & Protection", () => {
 
     it("rejects completed project assignments", async () => {
       const projId = new Types.ObjectId("507f1f77bcf86cd799439013");
-      vi.spyOn(categoryRepository, "findByUser").mockResolvedValue([
+      vi.spyOn(categoryQueries, "findByUserId").mockResolvedValue([
         { _id: defaultCatId, name: "Uncategorized", userId } as never,
       ]);
-      vi.spyOn(projectRepository, "findById").mockResolvedValue({
+      vi.spyOn(projectQueries, "findById").mockResolvedValue({
         _id: projId,
         userId,
         status: "completed",
@@ -116,7 +116,7 @@ describe("Task Proposal Generation & Protection", () => {
     it.each(["2026-02-30", "2026-13-01", "not-a-date"])(
       "rejects invalid model dates before normalization: %s",
       async (dueDate) => {
-        vi.spyOn(categoryRepository, "findByUser").mockResolvedValue([
+        vi.spyOn(categoryQueries, "findByUserId").mockResolvedValue([
           { _id: defaultCatId, name: "Uncategorized", userId } as never,
         ]);
         await expect(
@@ -128,7 +128,7 @@ describe("Task Proposal Generation & Protection", () => {
       },
     );
     it("does not substitute the first category when Uncategorized is missing", async () => {
-      vi.spyOn(categoryRepository, "findByUser").mockResolvedValue([
+      vi.spyOn(categoryQueries, "findByUserId").mockResolvedValue([
         { _id: defaultCatId, name: "Work", userId } as never,
       ]);
       await expect(
@@ -136,7 +136,7 @@ describe("Task Proposal Generation & Protection", () => {
       ).rejects.toThrow();
     });
     it("does not silently replace a foreign category", async () => {
-      vi.spyOn(categoryRepository, "findByUser").mockResolvedValue([
+      vi.spyOn(categoryQueries, "findByUserId").mockResolvedValue([
         { _id: defaultCatId, name: "Uncategorized", userId } as never,
       ]);
       await expect(
@@ -150,10 +150,10 @@ describe("Task Proposal Generation & Protection", () => {
     });
     it("preserves owned active project assignments", async () => {
       const projId = new Types.ObjectId("507f1f77bcf86cd799439014");
-      vi.spyOn(categoryRepository, "findByUser").mockResolvedValue([
+      vi.spyOn(categoryQueries, "findByUserId").mockResolvedValue([
         { _id: defaultCatId, name: "Uncategorized", userId } as never,
       ]);
-      vi.spyOn(projectRepository, "findById").mockResolvedValue({
+      vi.spyOn(projectQueries, "findById").mockResolvedValue({
         _id: projId,
         userId,
         status: "active",

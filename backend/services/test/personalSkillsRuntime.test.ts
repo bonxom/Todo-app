@@ -3,7 +3,7 @@ import type { ChatCompletionMessageParam } from "openai/resources/chat/completio
 
 import { agentService } from "../agentService.js";
 import { personalSkillService } from "../personalSkillService.js";
-import { categoryService } from "../categoryService.js";
+import { categoryService } from "../../src/modules/categories/index.js";
 import * as policy from "../../skills/policy.js";
 import type { McpContext } from "../../mcp/context.js";
 import type { PersonalSkillSnapshot } from "../agentPersonalSkillService.js";

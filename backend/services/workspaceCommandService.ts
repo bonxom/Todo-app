@@ -13,8 +13,8 @@ import {
   type WorkspaceBatch,
   type WorkspaceCommand,
 } from "../validations/workspaceValidation.js";
-import { projectService } from "./projectService.js";
-import { categoryService } from "./categoryService.js";
+import { projectService } from "../src/modules/projects/index.js";
+import { categoryService } from "../src/modules/categories/index.js";
 import { toProjectDto } from "../mcp/mapper/projectMapper.js";
 import { toCategoryDto } from "../mcp/mapper/categoryMapper.js";
 

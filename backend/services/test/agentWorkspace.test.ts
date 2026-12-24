@@ -10,8 +10,8 @@ vi.mock("../../src/shared/config/env.js", () => ({
 import { agentService } from "../agentService.js";
 import { taskCommandService } from "../taskCommandService.js";
 import { taskService } from "../taskService.js";
-import { categoryService } from "../categoryService.js";
-import { projectService } from "../projectService.js";
+import { categoryService } from "../../src/modules/categories/index.js";
+import { projectService } from "../../src/modules/projects/index.js";
 import { personalSkillService } from "../personalSkillService.js";
 import type { McpContext } from "../../mcp/context.js";
 const taskId = "0123456789abcdef01234567";

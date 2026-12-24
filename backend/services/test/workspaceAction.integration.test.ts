@@ -10,8 +10,8 @@ import {
   vi,
 } from "vitest";
 import User from "../../src/modules/users/user.model.js";
-import Category from "../../models/Category.js";
-import Project from "../../models/Project.js";
+import Category from "../../src/modules/categories/category.model.js";
+import Project from "../../src/modules/projects/project.model.js";
 import Task from "../../models/Task.js";
 import ChatTurn from "../../models/ChatTurn.js";
 import Conversation from "../../models/Conversation.js";
@@ -19,6 +19,7 @@ import { workspaceActionService } from "../A2UI/workspaceActionService.js";
 import { workspaceUiService } from "../A2UI/workspaceUiService.js";
 import WorkspaceAction from "../../models/A2UI/WorkspaceAction.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
+import { wireModules } from "../../src/bootstrap.js";
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 describe.skipIf(!uri)("workspace user actions", () => {
   const user = {
@@ -30,6 +31,7 @@ describe.skipIf(!uri)("workspace user actions", () => {
     role: "USER",
   } as IUserDocument;
   beforeAll(async () => {
+    wireModules();
     if (!/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\/$/.test(uri!))
       throw new Error("Disposable loopback Mongo only");
     await mongoose.connect(uri!, {

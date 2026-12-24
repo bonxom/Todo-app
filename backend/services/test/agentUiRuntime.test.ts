@@ -16,7 +16,7 @@ vi.mock("../../src/shared/config/env.js", () => ({
 }));
 
 import { agentService } from "../agentService.js";
-import { categoryService } from "../categoryService.js";
+import { categoryService } from "../../src/modules/categories/index.js";
 import { personalSkillService } from "../personalSkillService.js";
 import { taskCommandService } from "../taskCommandService.js";
 import { taskService } from "../taskService.js";

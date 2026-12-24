@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
-import Category from "../models/Category.js";
-import { ICategoryDocument } from "../types/ICategory.js";
+import Category from "./category.model.js";
+import { ICategoryDocument } from "./category.types.js";
 
 export const categoryRepository = {
   findById(

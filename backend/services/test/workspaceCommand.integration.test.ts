@@ -18,11 +18,12 @@ import {
   taskCommandRepository,
 } from "../../repositories/taskCommandRepository.js";
 import User from "../../src/modules/users/user.model.js";
-import Category from "../../models/Category.js";
-import Project from "../../models/Project.js";
+import Category from "../../src/modules/categories/category.model.js";
+import Project from "../../src/modules/projects/project.model.js";
 import Task from "../../models/Task.js";
 import Stat from "../../models/Stat.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
+import { wireModules } from "../../src/bootstrap.js";
 
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const user = {
@@ -34,6 +35,7 @@ const batch = (commands: unknown[]) =>
   workspaceBatchSchema.parse({ idempotencyKey: randomUUID(), commands });
 describe.skipIf(!uri)("workspace command replica-set execution", () => {
   beforeAll(async () => {
+    wireModules();
     if (!uri || !/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\/$/.test(uri))
       throw new Error("Use disposable loopback URI");
     await mongoose.connect(uri, {

@@ -14,7 +14,7 @@ vi.mock("../../src/shared/config/env.js", () => ({
 }));
 
 import { AI_ERROR } from "../../error/definitions/aiErrors.js";
-import { categoryRepository } from "../../repositories/categoryRepository.js";
+import { categoryQueries } from "../../src/modules/categories/index.js";
 import { aiService } from "../aiService.js";
 
 describe("AI service error mapping", () => {
@@ -55,7 +55,7 @@ describe("AI service error mapping", () => {
   });
 
   it("maps malformed generated JSON without exposing the content", async () => {
-    vi.spyOn(categoryRepository, "findByUser").mockResolvedValue([]);
+    vi.spyOn(categoryQueries, "findByUserId").mockResolvedValue([]);
     completionCreate.mockResolvedValue({
       choices: [{ message: { content: "private invalid generated content" } }],
     });

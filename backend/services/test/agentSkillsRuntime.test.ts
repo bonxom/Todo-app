@@ -11,8 +11,8 @@ vi.mock("../../src/shared/libs/aiClient.js", () => ({
 vi.mock("../../src/shared/config/env.js", () => ({ getAiModel: () => "test" }));
 import { agentService } from "../agentService.js";
 import { personalSkillService } from "../personalSkillService.js";
-import { categoryService } from "../categoryService.js";
-import { projectService } from "../projectService.js";
+import { categoryService } from "../../src/modules/categories/index.js";
+import { projectService } from "../../src/modules/projects/index.js";
 import * as policy from "../../skills/policy.js";
 import type { McpContext } from "../../mcp/context.js";
 const context = {

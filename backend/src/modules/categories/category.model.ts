@@ -1,5 +1,5 @@
 import mongoose, { Schema } from "mongoose";
-import { ICategoryDocument, ICategoryModel } from "../types/ICategory.js";
+import { ICategoryDocument, ICategoryModel } from "./category.types.js";
 
 const categorySchema = new Schema<ICategoryDocument, ICategoryModel>(
   {

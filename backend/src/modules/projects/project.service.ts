@@ -1,26 +1,16 @@
 import mongoose from "mongoose";
-import { projectRepository } from "../repositories/projectRepository.js";
-import { taskRepository } from "../repositories/taskRepository.js";
-import { AppError } from "../src/shared/errors/AppError.js";
-import { COMMON_ERROR } from "../src/shared/errors/commonErrors.js";
-import { PROJECT_ERROR } from "../error/definitions/projectErrors.js";
-import { mapDatabaseError } from "../src/shared/errors/errorGuards.js";
-import { PROJECT_STATUSES } from "../src/shared/constants/projectStatus.js";
-import { FINISHED_STATUSES } from "../src/shared/constants/taskStatus.js";
-import { IProjectDocument } from "../types/IProject.js";
-import { IUserDocument } from "../src/modules/users/index.js";
-
-interface ProjectSummary {
-  totalTasks: number;
-  finishedTasks: number;
-  pendingTasks: number;
-  inProgressTasks: number;
-  completedTasks: number;
-  givenUpTasks: number;
-  scheduledTasks: number;
-  canComplete: boolean;
-  completionRate: number;
-}
+import { projectRepository } from "./project.repository.js";
+import { AppError } from "../../shared/errors/AppError.js";
+import { COMMON_ERROR } from "../../shared/errors/commonErrors.js";
+import { PROJECT_ERROR } from "./project.errors.js";
+import { mapDatabaseError } from "../../shared/errors/errorGuards.js";
+import { PROJECT_STATUSES } from "../../shared/constants/projectStatus.js";
+import { IProjectDocument } from "./project.types.js";
+import { IUserDocument } from "../users/index.js";
+import {
+  getProjectTaskReadPort,
+  type ProjectSummary,
+} from "./project.ports.js";
 
 interface ProjectWithSummary extends Record<string, unknown> {
   summary: ProjectSummary;
@@ -38,63 +28,10 @@ const createEmptySummary = (): ProjectSummary => ({
   completionRate: 0,
 });
 
-const addCompletionRate = (
-  summary: Record<string, unknown> & { _id?: unknown },
-): ProjectSummary => {
-  const { _id, ...rest } = summary;
-  const total = (rest.totalTasks as number) || 0;
-  const finished =
-    ((rest.completedTasks as number) || 0) +
-    ((rest.givenUpTasks as number) || 0);
-  return {
-    totalTasks: total,
-    finishedTasks: finished,
-    pendingTasks: (rest.pendingTasks as number) || 0,
-    inProgressTasks: (rest.inProgressTasks as number) || 0,
-    completedTasks: (rest.completedTasks as number) || 0,
-    givenUpTasks: (rest.givenUpTasks as number) || 0,
-    scheduledTasks: (rest.scheduledTasks as number) || 0,
-    canComplete: total > 0 && finished === total,
-    completionRate:
-      total > 0
-        ? Math.round(((rest.completedTasks as number) / total) * 100)
-        : 0,
-  };
-};
-
 const computeSummaryMap = async (
   projectIds: mongoose.Types.ObjectId[],
-): Promise<Map<string, ProjectSummary>> => {
-  if (projectIds.length === 0) return new Map();
-
-  const summaries: Array<Record<string, unknown>> =
-    await taskRepository.aggregate([
-      { $match: { projectId: { $in: projectIds } } },
-      {
-        $group: {
-          _id: "$projectId",
-          totalTasks: { $sum: 1 },
-          pendingTasks: {
-            $sum: { $cond: [{ $eq: ["$status", "pending"] }, 1, 0] },
-          },
-          inProgressTasks: {
-            $sum: { $cond: [{ $eq: ["$status", "in-progress"] }, 1, 0] },
-          },
-          completedTasks: {
-            $sum: { $cond: [{ $eq: ["$status", "completed"] }, 1, 0] },
-          },
-          givenUpTasks: {
-            $sum: { $cond: [{ $eq: ["$status", "given-up"] }, 1, 0] },
-          },
-          scheduledTasks: {
-            $sum: { $cond: [{ $ifNull: ["$dueDate", false] }, 1, 0] },
-          },
-        },
-      },
-    ]);
-
-  return new Map(summaries.map((s) => [String(s._id), addCompletionRate(s)]));
-};
+): Promise<Map<string, ProjectSummary>> =>
+  getProjectTaskReadPort().summarizeByProjectIds(projectIds);
 
 const getSingleSummary = async (
   projectId: mongoose.Types.ObjectId,
@@ -125,30 +62,6 @@ const normalizeColor = (color: unknown): { value?: string; error?: string } => {
     return { error: "Project color must be a six-digit hex color" };
   }
   return { value: color.trim().toUpperCase() };
-};
-
-const getCompletionEligibility = async (
-  projectId: mongoose.Types.ObjectId,
-): Promise<boolean> => {
-  const summary: Array<Record<string, unknown>> =
-    await taskRepository.aggregate([
-      { $match: { projectId } },
-      {
-        $group: {
-          _id: "$projectId",
-          totalTasks: { $sum: 1 },
-          unfinishedTasks: {
-            $sum: { $cond: [{ $in: ["$status", FINISHED_STATUSES] }, 0, 1] },
-          },
-        },
-      },
-    ]);
-
-  const result = summary[0] || { totalTasks: 0, unfinishedTasks: 0 };
-  return (
-    (result.totalTasks as number) > 0 &&
-    (result.unfinishedTasks as number) === 0
-  );
 };
 
 export const projectService = {
@@ -247,7 +160,10 @@ export const projectService = {
         if (project.status === "completed") {
           throw new AppError(PROJECT_ERROR.ALREADY_COMPLETED);
         }
-        const eligible = await getCompletionEligibility(project._id);
+        const eligible =
+          await getProjectTaskReadPort().isProjectCompletionEligible(
+            project._id,
+          );
         if (!eligible) {
           throw new AppError(PROJECT_ERROR.CANNOT_BE_COMPLETED);
         }
@@ -296,9 +212,8 @@ export const projectService = {
     if (!canAccess(project, user))
       throw new AppError(PROJECT_ERROR.ACCESS_DENIED);
 
-    const tasks = await taskRepository.findPopulated(
-      { projectId: project._id },
-      { sort: { dueDate: 1, createdAt: -1 } },
+    const tasks = await getProjectTaskReadPort().findPopulatedByProjectId(
+      project._id,
     );
 
     const summary = await getSingleSummary(project._id);

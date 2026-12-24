@@ -6,11 +6,11 @@ import {
 import {
   createProjectSchema,
   updateProjectSchema,
-} from "./projectValidation.js";
+} from "../src/modules/projects/index.js";
 import {
   createCategorySchema,
   updateCategorySchema,
-} from "./categoryValidation.js";
+} from "../src/modules/categories/index.js";
 
 const safeKey = z
   .string()

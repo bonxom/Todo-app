@@ -13,8 +13,8 @@ import { taskProposalActionService } from "../A2UI/taskProposalActionService.js"
 import { taskProposalRepository } from "../../repositories/A2UI/taskProposalRepository.js";
 import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
 import { taskService } from "../taskService.js";
-import { categoryRepository } from "../../repositories/categoryRepository.js";
-import { projectRepository } from "../../repositories/projectRepository.js";
+import { categoryQueries } from "../../src/modules/categories/index.js";
+import { projectQueries } from "../../src/modules/projects/index.js";
 import type {
   ITaskProposal,
   ITaskProposalReceipt,
@@ -298,7 +298,7 @@ describe("taskProposalActionService unit tests", () => {
     const proposal = createMockProposal();
     vi.spyOn(taskProposalRepository, "findReceipt").mockResolvedValue(null);
     vi.spyOn(taskProposalRepository, "findOwned").mockResolvedValue(proposal);
-    vi.spyOn(categoryRepository, "findByUser").mockResolvedValue([]);
+    vi.spyOn(categoryQueries, "findByUserId").mockResolvedValue([]);
 
     const editedItem1 = { ...mockItem1, title: "Updated Task 1" };
     const editedItems = [editedItem1, mockItem2];
@@ -345,7 +345,7 @@ describe("taskProposalActionService unit tests", () => {
     const proposal = createMockProposal();
     vi.spyOn(taskProposalRepository, "findReceipt").mockResolvedValue(null);
     vi.spyOn(taskProposalRepository, "findOwned").mockResolvedValue(proposal);
-    vi.spyOn(categoryRepository, "findByUser").mockResolvedValue([]);
+    vi.spyOn(categoryQueries, "findByUserId").mockResolvedValue([]);
 
     const createdTaskId = new mongoose.Types.ObjectId().toString();
     const taskCreateSpy = vi
@@ -400,8 +400,8 @@ describe("taskProposalActionService unit tests", () => {
     const projectId = new mongoose.Types.ObjectId().toString();
     vi.spyOn(taskProposalRepository, "findReceipt").mockResolvedValue(null);
     vi.spyOn(taskProposalRepository, "findOwned").mockResolvedValue(proposal);
-    vi.spyOn(categoryRepository, "findByUser").mockResolvedValue([]);
-    vi.spyOn(projectRepository, "findById").mockResolvedValue({
+    vi.spyOn(categoryQueries, "findByUserId").mockResolvedValue([]);
+    vi.spyOn(projectQueries, "findById").mockResolvedValue({
       _id: projectId,
       userId,
       status: "completed",
