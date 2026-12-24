@@ -1,23 +1,23 @@
 import { z } from "zod";
-import type { ProposalView } from "../types/A2UI/ITaskProposal.js";
+import type { ProposalView } from "../src/modules/a2ui/index.js";
 import {
   UI_INTERACTIVE_CATALOG_ID,
   type StoredInteractiveSurface,
-} from "../types/A2UI/IUiAction.js";
+} from "../src/modules/a2ui/index.js";
 import {
   UI_INTERACTIVE_V2_CATALOG_ID,
   type StoredFormSurface,
-} from "../types/A2UI/IUiForm.js";
+} from "../src/modules/a2ui/index.js";
 import {
   UI_INTERACTIVE_V3_CATALOG_ID,
   type StoredContextualSurface,
-} from "../types/A2UI/IContextualUi.js";
+} from "../src/modules/a2ui/index.js";
 import {
   UI_COMPOSITION_CATALOG_ID,
   type DisplayDataValue,
   type PresentationUiNode,
   type StoredCompositionSurface,
-} from "../types/A2UI/IUiSurface.js";
+} from "../src/modules/a2ui/index.js";
 import type {
   PublicReplyBlock,
   StoredReply,
@@ -26,22 +26,22 @@ import type {
 import {
   parseContextualSpec,
   storedContextualSurfaceSchema,
-} from "../validations/A2UI/contextualUiValidation.js";
+} from "../src/modules/a2ui/index.js";
 import {
   parseFormSpec,
   storedFormSurfaceSchema,
-} from "../validations/A2UI/formUiValidation.js";
+} from "../src/modules/a2ui/index.js";
 import {
   parseInteractiveSpec,
   storedInteractiveSurfaceSchema,
-} from "../validations/A2UI/interactiveUiValidation.js";
+} from "../src/modules/a2ui/index.js";
 import {
   displayDataSchema,
   parseSurfaceSpec,
   presentationUiNodeSchema,
   storedUiSurfaceSchema,
   UI_SURFACE_LIMITS,
-} from "../validations/A2UI/uiSurfaceValidation.js";
+} from "../src/modules/a2ui/index.js";
 import { parseStoredReply } from "../validations/replyValidation.js";
 import type { DurableChatEventWriter } from "./durableChatEventWriter.js";
 import { presentReplyBlock, projectReply } from "./replyPresentationService.js";

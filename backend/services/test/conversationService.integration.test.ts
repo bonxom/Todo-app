@@ -32,7 +32,7 @@ import Task from "../../src/modules/tasks/task.model.js";
 import Stat from "../../src/modules/stats/stat.model.js";
 import Conversation from "../../models/Conversation.js";
 import ChatTurn from "../../models/ChatTurn.js";
-import TaskProposal from "../../models/A2UI/TaskProposal.js";
+import TaskProposal from "../../src/modules/a2ui/models/TaskProposal.js";
 import {
   McpWriteReceipt,
   writeRepository,

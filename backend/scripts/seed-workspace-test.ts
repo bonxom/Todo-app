@@ -43,7 +43,7 @@ const [
   import("../src/modules/tasks/task.model.js"),
   import("../models/Conversation.js"),
   import("../models/ChatTurn.js"),
-  import("../services/A2UI/workspaceUiService.js"),
+  import("../src/modules/a2ui/index.js"),
 ]);
 await ensureAppReady();
 const password = "Workspace-Browser-Only#2026";

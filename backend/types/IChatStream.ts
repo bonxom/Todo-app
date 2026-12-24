@@ -2,8 +2,8 @@ import type { AgentActivity } from "./IAgentActivity.js";
 import type { AgentInteraction, AgentMode } from "./IAgent.js";
 import type { SkillReadMetadata } from "./IChatTurn.js";
 import type { SuggestedReplies } from "./ISuggestedReplies.js";
-import type { StoredUiSurface } from "./A2UI/IUiSurface.js";
-import type { UiActionOutcome } from "./A2UI/IUiAction.js";
+import type { StoredUiSurface } from "../src/modules/a2ui/index.js";
+import type { UiActionOutcome } from "../src/modules/a2ui/index.js";
 import type {
   PublicAnyActionBinding,
   PublicReply,

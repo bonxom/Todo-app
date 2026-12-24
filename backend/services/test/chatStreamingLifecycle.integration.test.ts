@@ -1,4 +1,4 @@
-import TaskProposal from "../../models/A2UI/TaskProposal.js";
+import TaskProposal from "../../src/modules/a2ui/models/TaskProposal.js";
 import {
   afterAll,
   afterEach,

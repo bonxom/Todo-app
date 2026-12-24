@@ -7,7 +7,7 @@ import { PROJECT_ERROR } from "./definitions/projectErrors.js";
 import { TASK_ERROR } from "./definitions/taskErrors.js";
 import { AI_ERROR } from "../../../error/definitions/aiErrors.js";
 import { MCP_ERROR } from "../../../error/definitions/mcpErrors.js";
-import { TASK_PROPOSAL_ERROR } from "../../../error/definitions/A2UI/taskProposalErrors.js";
+import { TASK_PROPOSAL_ERROR } from "./definitions/A2UI/taskProposalErrors.js";
 import { NOTIFICATION_ERROR } from "./definitions/notificationErrors.js";
 import { SKILL_ERROR } from "./definitions/skillErrors.js";
 

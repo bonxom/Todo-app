@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isSurfaceUpdatesEnabled } from "../../config/A2UI/composition.js";
-import { UI_INTERACTIVE_V2_CATALOG_ID } from "../../types/A2UI/IUiForm.js";
-import { UI_COMPOSITION_CATALOG_ID } from "../../types/A2UI/IUiSurface.js";
-import { UI_SURFACE_LIMITS } from "../../validations/A2UI/uiSurfaceValidation.js";
+import { isSurfaceUpdatesEnabled } from "../../src/modules/a2ui/index.js";
+import { UI_INTERACTIVE_V2_CATALOG_ID } from "../../src/modules/a2ui/index.js";
+import { UI_COMPOSITION_CATALOG_ID } from "../../src/modules/a2ui/index.js";
+import { UI_SURFACE_LIMITS } from "../../src/modules/a2ui/index.js";
 import type { StoredReply, StoredReplyBlock } from "../../types/IReplyBlock.js";
 import {
   buildUpdateReplySurfaceTool,

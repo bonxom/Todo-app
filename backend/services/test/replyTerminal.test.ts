@@ -7,7 +7,7 @@ import {
   terminalReplyNotification,
 } from "../replyPresentationService.js";
 import type { StoredReply } from "../../types/IReplyBlock.js";
-import { UI_COMPOSITION_CATALOG_ID } from "../../types/A2UI/IUiSurface.js";
+import { UI_COMPOSITION_CATALOG_ID } from "../../src/modules/a2ui/index.js";
 
 const specFixture = JSON.parse(
   readFileSync(

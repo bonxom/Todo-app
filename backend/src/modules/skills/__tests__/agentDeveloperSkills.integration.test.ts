@@ -31,7 +31,7 @@ import { getSkillRegistry } from "../registry.js";
 import { chatRunService } from "../../../../services/chatRunService.js";
 import { conversationService } from "../../../../services/conversationService.js";
 import { runConversationTurn } from "../../../../services/conversationTurnService.js";
-import { taskProposalActionService } from "../../../../services/A2UI/taskProposalActionService.js";
+import { taskProposalActionService } from "../../a2ui/index.js";
 import {
   claimFor,
   connectChatTestMongo,

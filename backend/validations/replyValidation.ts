@@ -1,34 +1,34 @@
 import { z } from "zod";
-import { storedWorkspaceSurfaceSchema } from "./A2UI/workspaceUiValidation.js";
+import { storedWorkspaceSurfaceSchema } from "../src/modules/a2ui/index.js";
 import type {
   PublicReply,
   PublicReplyBlock,
   StoredReply,
   StoredReplyBlock,
 } from "../types/IReplyBlock.js";
-import { UI_INTERACTIVE_CATALOG_ID } from "../types/A2UI/IUiAction.js";
-import { UI_INTERACTIVE_V2_CATALOG_ID } from "../types/A2UI/IUiForm.js";
-import { UI_INTERACTIVE_V3_CATALOG_ID } from "../types/A2UI/IContextualUi.js";
-import { UI_COMPOSITION_CATALOG_ID } from "../types/A2UI/IUiSurface.js";
-import { proposalViewSchema } from "./A2UI/a2uiValidation.js";
+import { UI_INTERACTIVE_CATALOG_ID } from "../src/modules/a2ui/index.js";
+import { UI_INTERACTIVE_V2_CATALOG_ID } from "../src/modules/a2ui/index.js";
+import { UI_INTERACTIVE_V3_CATALOG_ID } from "../src/modules/a2ui/index.js";
+import { UI_COMPOSITION_CATALOG_ID } from "../src/modules/a2ui/index.js";
+import { proposalViewSchema } from "../src/modules/a2ui/index.js";
 import {
   publicContextualActionBindingSchema,
   storedContextualSurfaceSchema,
-} from "./A2UI/contextualUiValidation.js";
+} from "../src/modules/a2ui/index.js";
 import {
   formActionBindingSchema,
   storedFormSurfaceSchema,
-} from "./A2UI/formUiValidation.js";
+} from "../src/modules/a2ui/index.js";
 import {
   storedInteractiveSurfaceSchema,
   uiActionBindingSchema,
-} from "./A2UI/interactiveUiValidation.js";
+} from "../src/modules/a2ui/index.js";
 import {
   UI_SURFACE_LIMITS,
   createSurfaceSpecSchema,
   isValidKeyName,
   surfaceSpecBaseSchema,
-} from "./A2UI/uiSurfaceValidation.js";
+} from "../src/modules/a2ui/index.js";
 
 export const REPLY_LIMITS = {
   MAX_BLOCKS: 16,
@@ -93,7 +93,7 @@ const storedCompositionSurfaceWithModeSchema = z
   });
 
 const storedUiSurfaceUnionSchema: z.ZodType<
-  import("../types/A2UI/IUiSurface.js").StoredUiSurface
+  import("../src/modules/a2ui/index.js").StoredUiSurface
 > = z.union([
   storedCompositionSurfaceWithModeSchema,
   storedInteractiveSurfaceSchema,

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { chatStreamBus } from "../chatStreamBus.js";
-import TaskProposal from "../../models/A2UI/TaskProposal.js";
+import TaskProposal from "../../src/modules/a2ui/models/TaskProposal.js";
 import ChatTurn from "../../models/ChatTurn.js";
 import ChatTurnEvent from "../../models/ChatTurnEvent.js";
 import {

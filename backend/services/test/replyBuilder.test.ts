@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { createReplyBuilder } from "../replyBuilder.js";
-import { UI_COMPOSITION_CATALOG_ID } from "../../types/A2UI/IUiSurface.js";
+import { UI_COMPOSITION_CATALOG_ID } from "../../src/modules/a2ui/index.js";
 
 const specFixture = JSON.parse(
   readFileSync(

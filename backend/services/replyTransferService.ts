@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { ProposalView } from "../types/A2UI/ITaskProposal.js";
+import type { ProposalView } from "../src/modules/a2ui/index.js";
 import type { ChatEventInput } from "../types/IChatStream.js";
 import type {
   PublicReplyBlock,

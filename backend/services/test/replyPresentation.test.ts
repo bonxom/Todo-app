@@ -11,8 +11,8 @@ import {
   replyPresentationService,
 } from "../replyPresentationService.js";
 import type { ChatTurn } from "../../types/IChatTurn.js";
-import type { ProposalView } from "../../types/A2UI/ITaskProposal.js";
-import { UI_COMPOSITION_CATALOG_ID } from "../../types/A2UI/IUiSurface.js";
+import type { ProposalView } from "../../src/modules/a2ui/index.js";
+import { UI_COMPOSITION_CATALOG_ID } from "../../src/modules/a2ui/index.js";
 
 const replyFixture = JSON.parse(
   readFileSync(

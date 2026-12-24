@@ -1,6 +1,6 @@
 import type { AgentInteraction } from "../types/IAgent.js";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.js";
-import type { ProposalResolution } from "../types/A2UI/ITaskProposal.js";
+import type { ProposalResolution } from "../src/modules/a2ui/index.js";
 
 export function findProposalToolCall(messages: ChatCompletionMessageParam[]) {
   const proposalCalls = new Set(

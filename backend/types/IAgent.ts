@@ -4,7 +4,7 @@ import type { ChatCompletionMessageParam } from "openai/resources/chat/completio
 import type {
   ProposalIntent,
   ProposalResolution,
-} from "./A2UI/ITaskProposal.js";
+} from "../src/modules/a2ui/index.js";
 import type { AgentTimeContext } from "./IAgentTimeContext.js";
 
 export type AgentMode = "auto" | "ask";
@@ -29,7 +29,7 @@ export type AgentInteraction = {
 };
 
 import type { AgentActivity } from "./IAgentActivity.js";
-import type { UiActionOutcome } from "./A2UI/IUiAction.js";
+import type { UiActionOutcome } from "../src/modules/a2ui/index.js";
 import type { DeveloperSkillUse, SkillReadMetadata } from "./IChatTurn.js";
 import type { SuggestedReplies } from "./ISuggestedReplies.js";
 import type { PersonalSkillSnapshot } from "../src/modules/skills/index.js";

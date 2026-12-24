@@ -8,15 +8,17 @@ import ChatTurn from "../models/ChatTurn.js";
 import ChatTurnEvent from "../models/ChatTurnEvent.js";
 import ChatRunSlot from "../models/ChatRunSlot.js";
 import Conversation from "../models/Conversation.js";
-import TaskProposal from "../models/A2UI/TaskProposal.js";
 import { AppError } from "../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
 import { deduplicateActivities } from "../utils/agentActivity.js";
 import { chatStreamBus } from "../services/chatStreamBus.js";
 import { getWebPushConfig } from "../src/shared/config/webPush.js";
 import { pushDispatchService } from "../src/modules/notifications/index.js";
-import { contextualActionService } from "../services/A2UI/contextualActionService.js";
-import { toProposalView } from "../services/A2UI/taskProposalGenerationService.js";
+import {
+  contextualActionService,
+  taskProposalStore,
+  toProposalView,
+} from "../src/modules/a2ui/index.js";
 import {
   collectContextualLocationsFromTurns,
   replyPresentationService,
@@ -333,10 +335,10 @@ export const chatStreamRepository = {
         ? await contextualActionService.resolutions(userId, contextualLocations)
         : new Map();
     if (turn.reply != null) {
-      const proposals = await TaskProposal.find({
-        userId: turn.userId,
+      const proposals = await taskProposalStore.findByUserAndTurn(
+        String(turn.userId),
         turnId,
-      }).lean();
+      );
       const proposalsById = new Map(
         proposals.map((p) => [p.proposalId, toProposalView(p)]),
       );
@@ -859,12 +861,11 @@ export const chatStreamRepository = {
     let presentedReply:
       ReturnType<typeof replyPresentationService.forTurn> | undefined;
     if (turn.reply != null) {
-      const proposals = await TaskProposal.find({
-        userId: turn.userId,
+      const proposals = await taskProposalStore.findByUserAndTurn(
+        String(turn.userId),
         turnId,
-      })
-        .session(session)
-        .lean();
+        session,
+      );
       const proposalsById = new Map(
         proposals.map((p) => [p.proposalId, toProposalView(p)]),
       );

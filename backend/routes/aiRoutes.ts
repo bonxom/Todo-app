@@ -1,4 +1,3 @@
-import { handleWorkspaceAction } from "../controllers/A2UI/workspaceController.js";
 import { attachmentRouter } from "../src/modules/attachments/index.js";
 import { skillRouter } from "../src/modules/skills/index.js";
 import express from "express";
@@ -20,9 +19,8 @@ import {
   cancelChatTurn,
   retryChatTurn,
 } from "../controllers/chatStreamController.js";
-import { handleProposalAction } from "../controllers/A2UI/taskProposalController.js";
-import { handleUiAction } from "../controllers/A2UI/uiActionController.js";
 import { protect } from "../src/modules/auth/index.js";
+import { a2uiRouter } from "../src/modules/a2ui/index.js";
 import { validate } from "../src/shared/middlewares/validate.js";
 import {
   taskOpeningSchema,
@@ -43,14 +41,6 @@ import {
   cancelChatTurnParamsSchema,
   retryChatTurnBodySchema,
 } from "../validations/chatStreamValidation.js";
-import {
-  proposalActionSchema,
-  proposalParamsSchema,
-} from "../validations/A2UI/taskProposalValidation.js";
-import {
-  uiActionBodySchema,
-  uiActionParamsSchema,
-} from "../validations/A2UI/uiActionValidation.js";
 
 const router = express.Router();
 router.use((_req, res, next) => {
@@ -161,34 +151,6 @@ router.post(
   retryChatTurn,
 );
 
-router.post(
-  "/conversations/:conversationId/proposals/:proposalId/actions",
-  protect,
-  express.json({ limit: "128kb" }),
-  validate({
-    params: proposalParamsSchema,
-    body: proposalActionSchema,
-  }),
-  handleProposalAction,
-);
-
-router.post(
-  "/conversations/:conversationId/turns/:turnId/surfaces/:surfaceId/actions",
-  protect,
-  express.json({ limit: "16kb" }),
-  validate({
-    params: uiActionParamsSchema,
-    body: uiActionBodySchema,
-  }),
-  handleUiAction,
-);
-
-router.post(
-  "/conversations/:conversationId/turns/:turnId/surfaces/:surfaceId/workspace-actions",
-  protect,
-  express.json({ limit: "64kb" }),
-  validate({ params: uiActionParamsSchema }),
-  handleWorkspaceAction,
-);
+router.use(a2uiRouter);
 
 export default router;

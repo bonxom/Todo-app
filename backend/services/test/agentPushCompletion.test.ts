@@ -4,10 +4,10 @@ import Conversation from "../../models/Conversation.js";
 import { chatStreamRepository } from "../../repositories/chatStreamRepository.js";
 import { pushDispatchService } from "../../src/modules/notifications/index.js";
 import { agentService } from "../agentService.js";
-import { taskProposalGenerationService } from "../A2UI/taskProposalGenerationService.js";
-import { taskProposalRepository } from "../../repositories/A2UI/taskProposalRepository.js";
+import { taskProposalGenerationService } from "../../src/modules/a2ui/index.js";
+import { taskProposalStore } from "../../src/modules/a2ui/index.js";
 import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
-import { uiPresentationService } from "../A2UI/uiPresentationService.js";
+import { uiPresentationService } from "../../src/modules/a2ui/index.js";
 import { runConversationTurn } from "../conversationTurnService.js";
 import type { ChatTurn } from "../../types/IChatTurn.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
@@ -141,12 +141,8 @@ describe("Agent completion Web Push hooks", () => {
       .mockResolvedValue({ sent: 1, removed: 0, failed: 0 });
 
     vi.spyOn(chatTurnRepository, "turns").mockResolvedValue([]);
-    vi.spyOn(taskProposalRepository, "findRecentConfirmed").mockResolvedValue(
-      [],
-    );
-    vi.spyOn(taskProposalRepository, "findRecentCancelled").mockResolvedValue(
-      [],
-    );
+    vi.spyOn(taskProposalStore, "findRecentConfirmed").mockResolvedValue([]);
+    vi.spyOn(taskProposalStore, "findRecentCancelled").mockResolvedValue([]);
 
     vi.spyOn(agentService, "chatWithMcp").mockResolvedValue({
       proposalItems: [

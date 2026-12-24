@@ -4,7 +4,7 @@ import express from "express";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import TaskProposal from "../../models/A2UI/TaskProposal.js";
+import TaskProposal from "../../src/modules/a2ui/models/TaskProposal.js";
 import ChatTurn from "../../models/ChatTurn.js";
 import {
   connectChatTestMongo,

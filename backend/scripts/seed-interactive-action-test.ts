@@ -122,14 +122,14 @@ async function runServe(): Promise<void> {
     import("../src/modules/stats/stat.model.js"),
     import("../models/Conversation.js"),
     import("../models/ChatTurn.js"),
-    import("../models/A2UI/TaskProposal.js"),
-    import("../models/A2UI/WorkspaceAction.js"),
+    import("../src/modules/a2ui/models/TaskProposal.js"),
+    import("../src/modules/a2ui/models/WorkspaceAction.js"),
     import("../src/modules/tasks/taskCommand.repository.js"),
-    import("../services/A2UI/interactiveUiService.js"),
-    import("../services/A2UI/formUiService.js"),
-    import("../services/A2UI/contextualUiService.js"),
-    import("../types/A2UI/IUiAction.js"),
-    import("../types/A2UI/IUiSurface.js"),
+    import("../src/modules/a2ui/index.js"),
+    import("../src/modules/a2ui/index.js"),
+    import("../src/modules/a2ui/index.js"),
+    import("../src/modules/a2ui/index.js"),
+    import("../src/modules/a2ui/index.js"),
   ]);
 
   await mongoose.connect(mongoUri, { dbName });

@@ -873,31 +873,46 @@ async function runEvaluationCli(): Promise<void> {
           path.join(backendRoot, "utils/conversationView.ts"),
         ),
         compositionConfig: sha256File(
-          path.join(backendRoot, "config/A2UI/composition.ts"),
+          path.join(backendRoot, "src/modules/a2ui/config/composition.ts"),
         ),
         contextualTypes: sha256File(
-          path.join(backendRoot, "types/A2UI/IContextualUi.ts"),
+          path.join(backendRoot, "src/modules/a2ui/types/IContextualUi.ts"),
         ),
         contextualValidation: sha256File(
-          path.join(backendRoot, "validations/A2UI/contextualUiValidation.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/a2ui/validations/contextualUiValidation.ts",
+          ),
         ),
         contextualUiService: sha256File(
-          path.join(backendRoot, "services/A2UI/contextualUiService.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/a2ui/services/contextualUiService.ts",
+          ),
         ),
         contextualActionService: sha256File(
-          path.join(backendRoot, "services/A2UI/contextualActionService.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/a2ui/services/contextualActionService.ts",
+          ),
         ),
         contextualActionRepository: sha256File(
           path.join(
             backendRoot,
-            "repositories/A2UI/contextualActionRepository.ts",
+            "src/modules/a2ui/repositories/contextualActionRepository.ts",
           ),
         ),
         uiActionService: sha256File(
-          path.join(backendRoot, "services/A2UI/uiActionService.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/a2ui/services/uiActionService.ts",
+          ),
         ),
         uiPresentationService: sha256File(
-          path.join(backendRoot, "services/A2UI/uiPresentationService.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/a2ui/services/uiPresentationService.ts",
+          ),
         ),
         replyPresentationService: sha256File(
           path.join(backendRoot, "services/replyPresentationService.ts"),

@@ -4,7 +4,7 @@ import User from "../../src/modules/users/user.model.js";
 import Category from "../../src/modules/categories/category.model.js";
 import Conversation from "../../models/Conversation.js";
 import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
-import type { ProposalIntent } from "../../types/A2UI/ITaskProposal.js";
+import type { ProposalIntent } from "../../src/modules/a2ui/index.js";
 import type { InteractionSelection } from "../../types/IChatTurn.js";
 import type { AgentMode } from "../../types/IAgent.js";
 

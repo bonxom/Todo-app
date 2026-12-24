@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { ChatCompletionTool } from "openai/resources/chat/completions.js";
-import { A2UI_CONFIG } from "../config/A2UI/a2ui.js";
+import { A2UI_CONFIG } from "../src/modules/a2ui/index.js";
 import {
   UI_SKILL_IDS,
   isBlockMessagesEnabled,
@@ -9,35 +9,35 @@ import {
   isUiContextualActionsEnabled,
   isUiFormsEnabled,
   isUiInteractiveEnabled,
-} from "../config/A2UI/composition.js";
+} from "../src/modules/a2ui/index.js";
 import {
   SkillError,
   type RequiredSkillDocument,
   type SkillRegistry,
 } from "../src/modules/skills/index.js";
-import type { InteractiveSurfaceSpec } from "../types/A2UI/IUiAction.js";
-import type { FormSurfaceSpec } from "../types/A2UI/IUiForm.js";
+import type { InteractiveSurfaceSpec } from "../src/modules/a2ui/index.js";
+import type { FormSurfaceSpec } from "../src/modules/a2ui/index.js";
 import {
   UI_INTERACTIVE_V3_CATALOG_ID,
   type ContextualSurfaceSpec,
-} from "../types/A2UI/IContextualUi.js";
-import type { SurfaceSpec, UiSurfaceMode } from "../types/A2UI/IUiSurface.js";
+} from "../src/modules/a2ui/index.js";
+import type { SurfaceSpec, UiSurfaceMode } from "../src/modules/a2ui/index.js";
 import {
   contextualSurfaceSpecSchema,
   parseContextualSpec,
-} from "../validations/A2UI/contextualUiValidation.js";
+} from "../src/modules/a2ui/index.js";
 import {
   formSurfaceSpecSchema,
   parseFormSpec,
-} from "../validations/A2UI/formUiValidation.js";
+} from "../src/modules/a2ui/index.js";
 import {
   interactiveSurfaceSpecBaseSchema,
   parseInteractiveSpec,
-} from "../validations/A2UI/interactiveUiValidation.js";
+} from "../src/modules/a2ui/index.js";
 import {
   parseSurfaceSpec,
   surfaceSpecBaseSchema,
-} from "../validations/A2UI/uiSurfaceValidation.js";
+} from "../src/modules/a2ui/index.js";
 import {
   parseSurfaceUpdateInput,
   surfaceUpdateInputSchema,

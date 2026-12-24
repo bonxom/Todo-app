@@ -1,11 +1,11 @@
 import type { InteractionSelection } from "../types/IChatTurn.js";
-import type { ProposalIntent } from "../types/A2UI/ITaskProposal.js";
+import type { ProposalIntent } from "../src/modules/a2ui/index.js";
 import type { Request, Response } from "express";
 import { createMcpContext } from "../mcp/context.js";
 import { conversationService } from "../services/conversationService.js";
 import { conversationContextService } from "../services/conversationContextService.js";
 import { aiService } from "../services/aiService.js";
-import { isTaskProposalsEnabled } from "../config/A2UI/a2ui.js";
+import { isTaskProposalsEnabled } from "../src/modules/a2ui/index.js";
 import { isSuggestedRepliesEnabled } from "../config/suggestedReplies.js";
 import {
   isBlockMessagesEnabled,
@@ -15,7 +15,7 @@ import {
   isUiContextualActionsEnabled,
   isUiFormsEnabled,
   isUiInteractiveEnabled,
-} from "../config/A2UI/composition.js";
+} from "../src/modules/a2ui/index.js";
 
 export const openTaskConversation = async (req: Request, res: Response) => {
   const locale = req.validatedBody!.locale as "vi" | "en";

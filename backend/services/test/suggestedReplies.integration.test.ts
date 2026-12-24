@@ -37,8 +37,8 @@ import { runConversationTurn } from "../conversationTurnService.js";
 import { agentService } from "../agentService.js";
 import { chatStreamBus } from "../chatStreamBus.js";
 import { conversationChatSchema } from "../../validations/aiValidation.js";
-import { UI_COMPOSITION_CATALOG_ID } from "../../types/A2UI/IUiSurface.js";
-import { UI_INTERACTIVE_V2_CATALOG_ID } from "../../types/A2UI/IUiForm.js";
+import { UI_COMPOSITION_CATALOG_ID } from "../../src/modules/a2ui/index.js";
+import { UI_INTERACTIVE_V2_CATALOG_ID } from "../../src/modules/a2ui/index.js";
 import {
   claimFor,
   connectChatTestMongo,

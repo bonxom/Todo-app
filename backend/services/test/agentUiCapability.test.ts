@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.js";
-import { isTaskProposalsEnabled } from "../../config/A2UI/a2ui.js";
+import { isTaskProposalsEnabled } from "../../src/modules/a2ui/index.js";
 import {
   UI_SKILL_IDS,
   isBlockMessagesEnabled,
@@ -8,7 +8,7 @@ import {
   isUiCompositionEnabled,
   isUiFormsEnabled,
   isUiInteractiveEnabled,
-} from "../../config/A2UI/composition.js";
+} from "../../src/modules/a2ui/index.js";
 import { getSkillRegistry } from "../../src/modules/skills/index.js";
 import {
   SkillError,

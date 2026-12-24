@@ -6,10 +6,10 @@ import {
   suggestedReplyPublication,
   suggestRepliesTool,
 } from "../agentSuggestedReplyService.js";
-import { UI_COMPOSITION_CATALOG_ID } from "../../types/A2UI/IUiSurface.js";
-import { UI_INTERACTIVE_CATALOG_ID } from "../../types/A2UI/IUiAction.js";
-import { UI_INTERACTIVE_V2_CATALOG_ID } from "../../types/A2UI/IUiForm.js";
-import { UI_WORKSPACE_CATALOG_ID } from "../../validations/A2UI/workspaceUiValidation.js";
+import { UI_COMPOSITION_CATALOG_ID } from "../../src/modules/a2ui/index.js";
+import { UI_INTERACTIVE_CATALOG_ID } from "../../src/modules/a2ui/index.js";
+import { UI_INTERACTIVE_V2_CATALOG_ID } from "../../src/modules/a2ui/index.js";
+import { UI_WORKSPACE_CATALOG_ID } from "../../src/modules/a2ui/index.js";
 
 describe("suggested reply config, validation, tool, and publication policy", () => {
   afterEach(() => {

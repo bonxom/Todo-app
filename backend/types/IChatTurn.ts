@@ -8,8 +8,8 @@ import type { AgentInteraction, AgentMode } from "./IAgent.js";
 import type {
   ProposalIntent,
   ProposalResolution,
-} from "./A2UI/ITaskProposal.js";
-import type { StoredUiSurface } from "./A2UI/IUiSurface.js";
+} from "../src/modules/a2ui/index.js";
+import type { StoredUiSurface } from "../src/modules/a2ui/index.js";
 import type { ReplyTransferRecord, StoredReply } from "./IReplyBlock.js";
 import type { AgentActivity } from "./IAgentActivity.js";
 import type { ReasoningBlock, ToolProgress } from "./IChatStream.js";

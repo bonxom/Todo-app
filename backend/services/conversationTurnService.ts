@@ -14,34 +14,34 @@ import type { McpContext } from "../mcp/context.js";
 import type { ChatTurn, SkillReadMetadata } from "../types/IChatTurn.js";
 import type { SuggestedReplies } from "../types/ISuggestedReplies.js";
 import type { AgentInteraction } from "../types/IAgent.js";
-import type { ProposalItem } from "../types/A2UI/ITaskProposal.js";
+import type { ProposalItem } from "../src/modules/a2ui/index.js";
 import type { AgentActivity } from "../types/IAgentActivity.js";
 import { agentService } from "./agentService.js";
 import { chatTurnRepository as repository } from "../repositories/chatTurnRepository.js";
 import { interruptedReply } from "../utils/interruptedReply.js";
 import { AppError } from "../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
-import { TASK_PROPOSAL_ERROR } from "../error/definitions/A2UI/taskProposalErrors.js";
+import { TASK_PROPOSAL_ERROR } from "../src/modules/a2ui/index.js";
 import { prepareHistory, resolveProposalTool } from "../utils/agentMessages.js";
 import { resultFor } from "../utils/conversationView.js";
 import {
   taskProposalGenerationService,
   toProposalView,
-} from "./A2UI/taskProposalGenerationService.js";
-import { uiPresentationService } from "./A2UI/uiPresentationService.js";
-import { uiActionService } from "./A2UI/uiActionService.js";
+} from "../src/modules/a2ui/index.js";
+import { uiPresentationService } from "../src/modules/a2ui/index.js";
+import { uiActionService } from "../src/modules/a2ui/index.js";
 import { createReplyBuilder } from "./replyBuilder.js";
 import {
   replyPresentationService,
   type ReplyTurnPresentation,
 } from "./replyPresentationService.js";
-import { UI_COMPOSITION_CATALOG_ID } from "../types/A2UI/IUiSurface.js";
-import { UI_INTERACTIVE_V3_CATALOG_ID } from "../types/A2UI/IContextualUi.js";
-import { UI_INTERACTIVE_V2_CATALOG_ID } from "../types/A2UI/IUiForm.js";
+import { UI_COMPOSITION_CATALOG_ID } from "../src/modules/a2ui/index.js";
+import { UI_INTERACTIVE_V3_CATALOG_ID } from "../src/modules/a2ui/index.js";
+import { UI_INTERACTIVE_V2_CATALOG_ID } from "../src/modules/a2ui/index.js";
 import type { StoredReply } from "../types/IReplyBlock.js";
 import { randomUUID } from "node:crypto";
 import { projectPersistedProposal } from "../utils/agentActivity.js";
-import { taskProposalRepository } from "../repositories/A2UI/taskProposalRepository.js";
+import { taskProposalStore } from "../src/modules/a2ui/index.js";
 import {
   chatStreamRepository,
   toSnapshot,
@@ -236,8 +236,8 @@ export async function runConversationTurn(
     const userId = String(context.user._id);
     const [confirmedProposals, cancelledProposals, uiActionOutcomes] =
       await Promise.all([
-        taskProposalRepository.findRecentConfirmed(userId, turn.conversationId),
-        taskProposalRepository.findRecentCancelled(userId, turn.conversationId),
+        taskProposalStore.findRecentConfirmed(userId, turn.conversationId),
+        taskProposalStore.findRecentCancelled(userId, turn.conversationId),
         uiActionService.recentOutcomes(userId, turn.conversationId),
       ]);
     execution?.signal.throwIfAborted();

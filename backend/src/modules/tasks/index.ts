@@ -56,3 +56,8 @@ export type {
   TaskCommandContext,
   TaskCommandOutput,
 } from "./taskCommand.types.js";
+export {
+  taskCommandRepository,
+  type TaskCommandReceipt,
+  type ResourceCommandReceipt,
+} from "./taskCommand.repository.js";

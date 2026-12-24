@@ -20,3 +20,8 @@ export type {
   IProjectDocument,
   IProjectModel,
 } from "./project.types.js";
+export {
+  projectDtoSchema,
+  toProjectDto,
+  type ProjectDto,
+} from "./projectDto.js";

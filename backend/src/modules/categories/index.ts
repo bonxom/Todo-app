@@ -16,3 +16,8 @@ export type {
   ICategoryDocument,
   ICategoryModel,
 } from "./category.types.js";
+export {
+  categoryDtoSchema,
+  toCategoryDto,
+  type CategoryDto,
+} from "./categoryDto.js";

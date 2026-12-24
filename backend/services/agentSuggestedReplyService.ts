@@ -3,9 +3,9 @@ import { isSuggestedRepliesEnabled } from "../config/suggestedReplies.js";
 import type { ChatTurn } from "../types/IChatTurn.js";
 import type { SuggestedReplies } from "../types/ISuggestedReplies.js";
 import type { PublicReply, StoredReply } from "../types/IReplyBlock.js";
-import { UI_COMPOSITION_CATALOG_ID } from "../types/A2UI/IUiSurface.js";
-import { UI_INTERACTIVE_V2_CATALOG_ID } from "../types/A2UI/IUiForm.js";
-import { UI_WORKSPACE_CATALOG_ID } from "../validations/A2UI/workspaceUiValidation.js";
+import { UI_COMPOSITION_CATALOG_ID } from "../src/modules/a2ui/index.js";
+import { UI_INTERACTIVE_V2_CATALOG_ID } from "../src/modules/a2ui/index.js";
+import { UI_WORKSPACE_CATALOG_ID } from "../src/modules/a2ui/index.js";
 import { suggestedRepliesSchema } from "../validations/suggestedReplyValidation.js";
 
 export type SuggestionTurn = Pick<ChatTurn, "status"> &

@@ -21,9 +21,9 @@ import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
 import { McpWriteReceipt } from "../../src/modules/tasks/taskCommand.repository.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
 import type { StoredReply } from "../../types/IReplyBlock.js";
-import { UI_COMPOSITION_CATALOG_ID } from "../../types/A2UI/IUiSurface.js";
-import { interactiveUiService } from "../A2UI/interactiveUiService.js";
-import { uiActionService } from "../A2UI/uiActionService.js";
+import { UI_COMPOSITION_CATALOG_ID } from "../../src/modules/a2ui/index.js";
+import { interactiveUiService } from "../../src/modules/a2ui/index.js";
+import { uiActionService } from "../../src/modules/a2ui/index.js";
 import { conversationService } from "../conversationService.js";
 
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;

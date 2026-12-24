@@ -1,30 +1,30 @@
-import { workspaceUiService } from "./A2UI/workspaceUiService.js";
+import { workspaceUiService } from "../src/modules/a2ui/index.js";
 import { sanitizeTerminalReason } from "../utils/conversationView.js";
-import { UI_WORKSPACE_CATALOG_ID } from "../validations/A2UI/workspaceUiValidation.js";
+import { UI_WORKSPACE_CATALOG_ID } from "../src/modules/a2ui/index.js";
 import { createHash } from "node:crypto";
-import { isTaskProposalsEnabled } from "../config/A2UI/a2ui.js";
+import { isTaskProposalsEnabled } from "../src/modules/a2ui/index.js";
 import {
   isUiCompositionEnabled,
   isUiContextualActionsEnabled,
   isUiFormsEnabled,
   isUiInteractiveEnabled,
-} from "../config/A2UI/composition.js";
+} from "../src/modules/a2ui/index.js";
 import type {
   ProposalEnvelope,
   ProposalView,
-} from "../types/A2UI/ITaskProposal.js";
-import { UI_INTERACTIVE_CATALOG_ID } from "../types/A2UI/IUiAction.js";
-import { UI_INTERACTIVE_V2_CATALOG_ID } from "../types/A2UI/IUiForm.js";
+} from "../src/modules/a2ui/index.js";
+import { UI_INTERACTIVE_CATALOG_ID } from "../src/modules/a2ui/index.js";
+import { UI_INTERACTIVE_V2_CATALOG_ID } from "../src/modules/a2ui/index.js";
 import {
   UI_INTERACTIVE_V3_CATALOG_ID,
   type ContextualActionLocation,
   type ContextualActionResolution,
-} from "../types/A2UI/IContextualUi.js";
+} from "../src/modules/a2ui/index.js";
 import {
   UI_COMPOSITION_CATALOG_ID,
   type StoredUiSurface,
   type UiSurfaceEnvelope,
-} from "../types/A2UI/IUiSurface.js";
+} from "../src/modules/a2ui/index.js";
 import type { ChatTurn } from "../types/IChatTurn.js";
 import type { PublicChatResult } from "../types/IChatStream.js";
 import type {
@@ -43,11 +43,11 @@ import {
 import {
   contextualUiService,
   toPublicContextualActionBindings,
-} from "./A2UI/contextualUiService.js";
-import { formUiService } from "./A2UI/formUiService.js";
-import { interactiveUiService } from "./A2UI/interactiveUiService.js";
-import { uiPresentationService } from "./A2UI/uiPresentationService.js";
-import { uiSurfaceService } from "./A2UI/uiSurfaceService.js";
+} from "../src/modules/a2ui/index.js";
+import { formUiService } from "../src/modules/a2ui/index.js";
+import { interactiveUiService } from "../src/modules/a2ui/index.js";
+import { uiPresentationService } from "../src/modules/a2ui/index.js";
+import { uiSurfaceService } from "../src/modules/a2ui/index.js";
 
 const DEFAULT_PROPOSAL_RESPONSE =
   "Tôi đã tạo đề xuất các công việc cho bạn. Vui lòng xem lại và xác nhận.";

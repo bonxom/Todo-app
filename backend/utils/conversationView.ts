@@ -1,8 +1,8 @@
 import type { AgentInteraction } from "../types/IAgent.js";
 import type { ChatTurn } from "../types/IChatTurn.js";
-import type { ProposalView } from "../types/A2UI/ITaskProposal.js";
-import type { UiSurfaceEnvelope } from "../types/A2UI/IUiSurface.js";
-import type { UiActionOutcome } from "../types/A2UI/IUiAction.js";
+import type { ProposalView } from "../src/modules/a2ui/index.js";
+import type { UiSurfaceEnvelope } from "../src/modules/a2ui/index.js";
+import type { UiActionOutcome } from "../src/modules/a2ui/index.js";
 import type {
   PublicAnyActionBinding,
   PublicReply,

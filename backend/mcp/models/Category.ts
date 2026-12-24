@@ -1,16 +1,15 @@
 import { z } from "zod";
-import { id, pageInfo } from "./common.js";
+import {
+  categoryDtoSchema,
+  type CategoryDto,
+} from "../../src/modules/categories/index.js";
+import { pageInfo } from "./common.js";
 
-export const categoryDtoSchema = z.strictObject({
-  id,
-  name: z.string(),
-  description: z.string().nullable(),
-});
+export { categoryDtoSchema, type CategoryDto };
 
 export const categoryPageOutputSchema = z.strictObject({
   pageInfo,
   data: z.array(categoryDtoSchema),
 });
 
-export type CategoryDto = z.infer<typeof categoryDtoSchema>;
 export { listPageInputSchema, type ListPageInput } from "./common.js";

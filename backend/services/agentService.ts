@@ -1,12 +1,12 @@
 import { attachmentVisionService } from "../src/modules/attachments/index.js";
-import { workspaceUiService } from "./A2UI/workspaceUiService.js";
-import type { StoredWorkspaceSurface } from "../validations/A2UI/workspaceUiValidation.js";
+import { workspaceUiService } from "../src/modules/a2ui/index.js";
+import type { StoredWorkspaceSurface } from "../src/modules/a2ui/index.js";
 import {
   isWorkspaceWriteTool,
   workspaceCommandsForTool,
   presentWorkspaceActionsTool,
 } from "./agentWorkspaceService.js";
-import { isTaskProposalsEnabled } from "../config/A2UI/a2ui.js";
+import { isTaskProposalsEnabled } from "../src/modules/a2ui/index.js";
 import {
   UI_SKILL_IDS,
   isBlockMessagesEnabled,
@@ -16,7 +16,7 @@ import {
   isUiFormsEnabled,
   isUiCompositionEnabled,
   isUiInteractiveEnabled,
-} from "../config/A2UI/composition.js";
+} from "../src/modules/a2ui/index.js";
 import { randomUUID } from "node:crypto";
 import { createAgentTimeContext } from "../utils/agentTimeContext.js";
 import { readWebSearchConfig } from "../src/shared/config/webSearch.js";
@@ -51,10 +51,10 @@ import {
   resolveUiCapability,
   uiCompanionTextParameter,
 } from "./agentUiService.js";
-import { contextualUiService } from "./A2UI/contextualUiService.js";
-import { formUiService } from "./A2UI/formUiService.js";
-import { interactiveUiService } from "./A2UI/interactiveUiService.js";
-import { uiPresentationService } from "./A2UI/uiPresentationService.js";
+import { contextualUiService } from "../src/modules/a2ui/index.js";
+import { formUiService } from "../src/modules/a2ui/index.js";
+import { interactiveUiService } from "../src/modules/a2ui/index.js";
+import { uiPresentationService } from "../src/modules/a2ui/index.js";
 import { createReplyBuilder } from "./replyBuilder.js";
 import { concatenateReplyFallbackText } from "./replyPresentationService.js";
 import { commitReplyBlock } from "./replyTransferService.js";
@@ -66,17 +66,17 @@ import type { StoredReply, StoredReplyBlock } from "../types/IReplyBlock.js";
 import type {
   InteractiveSurfaceSpec,
   StoredInteractiveSurface,
-} from "../types/A2UI/IUiAction.js";
+} from "../src/modules/a2ui/index.js";
 import type {
   FormSurfaceSpec,
   StoredFormSurface,
-} from "../types/A2UI/IUiForm.js";
+} from "../src/modules/a2ui/index.js";
 import {
   UI_INTERACTIVE_V3_CATALOG_ID,
   type ContextualSurfaceSpec,
   type StoredContextualSurface,
-} from "../types/A2UI/IContextualUi.js";
-import { UI_INTERACTIVE_V2_CATALOG_ID } from "../types/A2UI/IUiForm.js";
+} from "../src/modules/a2ui/index.js";
+import { UI_INTERACTIVE_V2_CATALOG_ID } from "../src/modules/a2ui/index.js";
 import { isSuggestedRepliesEnabled } from "../config/suggestedReplies.js";
 import {
   suggestRepliesTool,
@@ -84,7 +84,7 @@ import {
 } from "./agentSuggestedReplyService.js";
 import { parseSuggestRepliesInput } from "../validations/suggestedReplyValidation.js";
 import type { SuggestedReplies } from "../types/ISuggestedReplies.js";
-import type { SurfaceSpec } from "../types/A2UI/IUiSurface.js";
+import type { SurfaceSpec } from "../src/modules/a2ui/index.js";
 import {
   createPersonalSkillSession,
   personalSkillToolDefinitions,
@@ -113,8 +113,8 @@ import { getAiModel } from "../src/shared/config/env.js";
 import { getAiReasoningEffort } from "../src/shared/config/aiReasoning.js";
 import { AppError } from "../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
-import { TASK_PROPOSAL_ERROR } from "../error/definitions/A2UI/taskProposalErrors.js";
-import type { ProposalItem } from "../types/A2UI/ITaskProposal.js";
+import { TASK_PROPOSAL_ERROR } from "../src/modules/a2ui/index.js";
+import type { ProposalItem } from "../src/modules/a2ui/index.js";
 import { pendingCalls, completeMenuMessages } from "../utils/agentMessages.js";
 import { grillUserTool, clarification } from "./agentInteractionService.js";
 import {

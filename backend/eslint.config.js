@@ -206,6 +206,15 @@ export default defineConfig([
       ],
     },
   },
+  // Module tests are integration harnesses that may exercise app/bootstrap and
+  // cross-module fixtures; production module boundaries still apply to source.
+  {
+    files: ["src/modules/**/__tests__/**/*.ts"],
+    rules: {
+      "boundaries/entry-point": "off",
+      "boundaries/element-types": "off",
+    },
+  },
   // Canonical skill paths intentionally reject control characters.
   {
     files: ["src/modules/skills/registry.ts"],

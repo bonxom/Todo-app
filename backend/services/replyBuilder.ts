@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { StoredUiSurface } from "../types/A2UI/IUiSurface.js";
+import type { StoredUiSurface } from "../src/modules/a2ui/index.js";
 import type { StoredReply, StoredReplyBlock } from "../types/IReplyBlock.js";
 import { parseStoredReply } from "../validations/replyValidation.js";
 

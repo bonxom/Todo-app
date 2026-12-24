@@ -1,9 +1,6 @@
 import { pinDraft } from "../src/modules/skills/index.js";
 import { pageContextOf, type PageContext } from "../validations/pageContext.js";
-import { isTaskProposalsEnabled } from "../config/A2UI/a2ui.js";
-import { TASK_PROPOSAL_ERROR } from "../error/definitions/A2UI/taskProposalErrors.js";
 import { createAgentTimeContext } from "../utils/agentTimeContext.js";
-import { taskProposalRepository } from "./A2UI/taskProposalRepository.js";
 import type { AttachmentView } from "../src/modules/attachments/index.js";
 import mongoose from "mongoose";
 import { createHash, randomUUID } from "node:crypto";
@@ -26,16 +23,18 @@ import type { ChatCompletionMessageParam } from "openai/resources/chat/completio
 import { AppError } from "../src/shared/errors/AppError.js";
 import { completeMenuMessages } from "../utils/agentMessages.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
-import TaskProposal from "../models/A2UI/TaskProposal.js";
 import { deduplicateActivities } from "../utils/agentActivity.js";
 import type { AgentActivity } from "../types/IAgentActivity.js";
-import type {
-  ITaskProposal,
-  ProposalItem,
-  ProposalIntent,
-  ProposalResolution,
-} from "../types/A2UI/ITaskProposal.js";
-import type { StoredUiSurface } from "../types/A2UI/IUiSurface.js";
+import {
+  TASK_PROPOSAL_ERROR,
+  isTaskProposalsEnabled,
+  taskProposalStore,
+  type ITaskProposal,
+  type ProposalItem,
+  type ProposalIntent,
+  type ProposalResolution,
+  type StoredUiSurface,
+} from "../src/modules/a2ui/index.js";
 import type { StoredReply } from "../types/IReplyBlock.js";
 
 const turnId = (userId: string, requestId: string) =>
@@ -714,7 +713,7 @@ export const chatTurnRepository = {
       replyEmissions: Record<string, string>;
     },
   ): Promise<ITaskProposal | null> {
-    await taskProposalRepository.initIndexes();
+    await taskProposalStore.initIndexes();
     return mongoose.connection.transaction(async (session) => {
       const turn = await ChatTurn.findOne({
         _id: id,
@@ -739,11 +738,11 @@ export const chatTurnRepository = {
         createdTasks: [],
       };
 
-      const [proposal] = await TaskProposal.create([proposalData], { session });
+      const proposal = await taskProposalStore.create(proposalData, session);
       const builtReply = replyState?.buildReply(proposalId);
       if (finishStream) {
-        await finishStream(proposal.toObject(), session);
-        return proposal.toObject();
+        await finishStream(proposal, session);
+        return proposal;
       }
 
       await ChatTurn.updateOne(
@@ -773,7 +772,7 @@ export const chatTurnRepository = {
         { session },
       );
 
-      return proposal.toObject();
+      return proposal;
     });
   },
 };

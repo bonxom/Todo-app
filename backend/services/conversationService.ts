@@ -3,7 +3,7 @@ import {
   presentDrafts,
 } from "../src/modules/skills/index.js";
 import type { PageContext } from "../validations/pageContext.js";
-import { TASK_PROPOSAL_ERROR } from "../error/definitions/A2UI/taskProposalErrors.js";
+import { TASK_PROPOSAL_ERROR } from "../src/modules/a2ui/index.js";
 import { attachmentService } from "../src/modules/attachments/index.js";
 import type { McpContext } from "../mcp/context.js";
 import type { AgentMode } from "../types/IAgent.js";
@@ -12,21 +12,21 @@ import type { ClientSession } from "mongoose";
 import type {
   ProposalIntent,
   ProposalView,
-} from "../types/A2UI/ITaskProposal.js";
+} from "../src/modules/a2ui/index.js";
 import {
   conversationRepository as repository,
   decodeConversationCursor,
 } from "../repositories/conversationRepository.js";
 import { chatTurnRepository } from "../repositories/chatTurnRepository.js";
-import { taskProposalRepository } from "../repositories/A2UI/taskProposalRepository.js";
-import { toProposalView } from "./A2UI/taskProposalGenerationService.js";
+import { taskProposalStore } from "../src/modules/a2ui/index.js";
+import { toProposalView } from "../src/modules/a2ui/index.js";
 import {
   collectContextualLocationsFromTurns,
   replyPresentationService,
 } from "./replyPresentationService.js";
-import { contextualActionService } from "./A2UI/contextualActionService.js";
-import { uiActionService } from "./A2UI/uiActionService.js";
-import { isTaskProposalsEnabled } from "../config/A2UI/a2ui.js";
+import { contextualActionService } from "../src/modules/a2ui/index.js";
+import { uiActionService } from "../src/modules/a2ui/index.js";
+import { isTaskProposalsEnabled } from "../src/modules/a2ui/index.js";
 import { isSuggestedRepliesEnabled } from "../config/suggestedReplies.js";
 import {
   isBlockMessagesEnabled,
@@ -36,7 +36,7 @@ import {
   isUiContextualActionsEnabled,
   isUiFormsEnabled,
   isUiInteractiveEnabled,
-} from "../config/A2UI/composition.js";
+} from "../src/modules/a2ui/index.js";
 import {
   deduplicateActivities,
   projectPersistedProposal,
@@ -202,7 +202,7 @@ export const conversationService = {
     const contextualLocations = collectContextualLocationsFromTurns(visible);
     const [proposals, uiActionOutcomes, contextualResolutions] =
       await Promise.all([
-        taskProposalRepository.findByTurnIds(userId, turnIds),
+        taskProposalStore.findByTurnIds(userId, turnIds),
         uiActionService.recentOutcomes(userId, conversation._id),
         contextualLocations.length > 0
           ? contextualActionService.resolutions(userId, contextualLocations)
@@ -554,10 +554,7 @@ export const conversationService = {
     if (!claimed) {
       if (turn.status === "processing" && turn.expiresAt.getTime() > Date.now())
         throw new AppError(AI_ERROR.CONVERSATION_BUSY);
-      const proposal = await taskProposalRepository.findByTurn(
-        userId,
-        turn._id,
-      );
+      const proposal = await taskProposalStore.findByTurn(userId, turn._id);
       const turnObject = turn.toObject();
       const proposalsById = new Map(
         proposal ? [[proposal.proposalId, toProposalView(proposal)]] : [],
