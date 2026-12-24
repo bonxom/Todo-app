@@ -3,7 +3,7 @@ import { Types } from "mongoose";
 import { taskWriteService } from "../services/taskWriteService.js";
 import { writeRepository } from "../repositories/writeRepository.js";
 import { taskService } from "../../src/modules/tasks/index.js";
-import { statService } from "../../services/statService.js";
+import { statService } from "../../src/modules/stats/index.js";
 import type { McpContext } from "../context.js";
 import type { ITaskDocument } from "../../src/modules/tasks/index.js";
 const id = new Types.ObjectId();

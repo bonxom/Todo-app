@@ -15,12 +15,12 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createOrbitMcpServer } from "../server.js";
 import { taskWriteService } from "../services/taskWriteService.js";
 import { McpWriteReceipt } from "../repositories/writeRepository.js";
-import { statService } from "../../services/statService.js";
+import { statService } from "../../src/modules/stats/index.js";
 import User from "../../src/modules/users/user.model.js";
 import Category from "../../src/modules/categories/category.model.js";
 import Project from "../../src/modules/projects/project.model.js";
 import Task from "../../src/modules/tasks/task.model.js";
-import Stat from "../../models/Stat.js";
+import Stat from "../../src/modules/stats/stat.model.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
 import type { McpContext } from "../context.js";
 

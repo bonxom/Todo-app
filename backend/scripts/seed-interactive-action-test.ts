@@ -119,7 +119,7 @@ async function runServe(): Promise<void> {
     import("../src/modules/categories/category.model.js"),
     import("../src/modules/projects/project.model.js"),
     import("../src/modules/tasks/task.model.js"),
-    import("../models/Stat.js"),
+    import("../src/modules/stats/stat.model.js"),
     import("../models/Conversation.js"),
     import("../models/ChatTurn.js"),
     import("../models/A2UI/TaskProposal.js"),

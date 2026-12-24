@@ -15,9 +15,9 @@ import {
 import { categoryRouter } from "./modules/categories/index.js";
 import { projectRouter } from "./modules/projects/index.js";
 import { taskRouter } from "./modules/tasks/index.js";
+import { statRouter } from "./modules/stats/index.js";
+import { notificationRouter } from "./modules/notifications/index.js";
 import aiRouter from "../routes/aiRoutes.js";
-import notificationRouter from "../routes/notificationRoute.js";
-import statRouter from "../routes/statRoute.js";
 
 import { readMcpConfig } from "../mcp/config.js";
 import { createMcpRouter } from "../mcp/router.js";

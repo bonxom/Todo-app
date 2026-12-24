@@ -14,7 +14,7 @@ import { AI_ERROR } from "../error/definitions/aiErrors.js";
 import { deduplicateActivities } from "../utils/agentActivity.js";
 import { chatStreamBus } from "../services/chatStreamBus.js";
 import { getWebPushConfig } from "../src/shared/config/webPush.js";
-import { pushDispatchService } from "../services/pushDispatchService.js";
+import { pushDispatchService } from "../src/modules/notifications/index.js";
 import { contextualActionService } from "../services/A2UI/contextualActionService.js";
 import { toProposalView } from "../services/A2UI/taskProposalGenerationService.js";
 import {

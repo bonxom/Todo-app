@@ -13,7 +13,7 @@ import {
 import Category from "../../src/modules/categories/category.model.js";
 import ChatTurn from "../../models/ChatTurn.js";
 import Conversation from "../../models/Conversation.js";
-import Stat from "../../models/Stat.js";
+import Stat from "../../src/modules/stats/stat.model.js";
 import Task from "../../src/modules/tasks/task.model.js";
 import User from "../../src/modules/users/user.model.js";
 import { chatStreamRepository } from "../../repositories/chatStreamRepository.js";

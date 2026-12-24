@@ -1,4 +1,4 @@
-import { statService } from "../statService.js";
+import { statService } from "../../src/modules/stats/index.js";
 import express from "express";
 import request from "supertest";
 import jwt from "jsonwebtoken";
@@ -19,7 +19,7 @@ import { errorHandler } from "../../src/shared/errors/errorHandler.js";
 import { requestContext } from "../../src/shared/errors/requestContext.js";
 import User from "../../src/modules/users/user.model.js";
 import Category from "../../src/modules/categories/category.model.js";
-import Stat from "../../models/Stat.js";
+import Stat from "../../src/modules/stats/stat.model.js";
 import { taskService } from "../../src/modules/tasks/index.js";
 import Task from "../../src/modules/tasks/task.model.js";
 import Conversation from "../../models/Conversation.js";

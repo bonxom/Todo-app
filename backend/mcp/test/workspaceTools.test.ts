@@ -9,7 +9,7 @@ import User from "../../src/modules/users/user.model.js";
 import Category from "../../src/modules/categories/category.model.js";
 import Project from "../../src/modules/projects/project.model.js";
 import Task from "../../src/modules/tasks/task.model.js";
-import Stat from "../../models/Stat.js";
+import Stat from "../../src/modules/stats/stat.model.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
 import { wireModules } from "../../src/bootstrap.js";
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;

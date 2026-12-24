@@ -14,7 +14,7 @@ import { taskWriteService } from "../../mcp/services/taskWriteService.js";
 import Category from "../../src/modules/categories/category.model.js";
 import ChatTurn from "../../models/ChatTurn.js";
 import Conversation from "../../models/Conversation.js";
-import Stat from "../../models/Stat.js";
+import Stat from "../../src/modules/stats/stat.model.js";
 import Task from "../../src/modules/tasks/task.model.js";
 import User from "../../src/modules/users/user.model.js";
 import { McpWriteReceipt } from "../../src/modules/tasks/taskCommand.repository.js";
@@ -22,7 +22,7 @@ import type { IUserDocument } from "../../src/modules/users/index.js";
 import { interactiveUiService } from "../A2UI/interactiveUiService.js";
 import { uiActionService } from "../A2UI/uiActionService.js";
 import { conversationService } from "../conversationService.js";
-import { statService } from "../statService.js";
+import { statService } from "../../src/modules/stats/index.js";
 
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const dbName = `orbit_ui_action_test_${process.pid}_${Date.now()}`;

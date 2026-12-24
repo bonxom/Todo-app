@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Conversation from "../../models/Conversation.js";
 import { chatStreamRepository } from "../../repositories/chatStreamRepository.js";
-import { pushDispatchService } from "../pushDispatchService.js";
+import { pushDispatchService } from "../../src/modules/notifications/index.js";
 import { agentService } from "../agentService.js";
 import { taskProposalGenerationService } from "../A2UI/taskProposalGenerationService.js";
 import { taskProposalRepository } from "../../repositories/A2UI/taskProposalRepository.js";
