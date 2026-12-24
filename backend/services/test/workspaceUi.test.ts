@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { workspaceUiService } from "../A2UI/workspaceUiService.js";
-import { taskService } from "../taskService.js";
+import { taskService } from "../../src/modules/tasks/index.js";
 import { projectService } from "../../src/modules/projects/index.js";
 import { categoryService } from "../../src/modules/categories/index.js";
-import { taskCommandService } from "../taskCommandService.js";
+import { taskCommandService } from "../../src/modules/tasks/index.js";
 import { parseStoredReply } from "../../validations/replyValidation.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
 

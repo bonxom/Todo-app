@@ -11,9 +11,9 @@ import {
 } from "../A2UI/contextualUiService.js";
 import { categoryService } from "../../src/modules/categories/index.js";
 import { projectService } from "../../src/modules/projects/index.js";
-import { taskCommandService } from "../taskCommandService.js";
-import { taskService } from "../taskService.js";
-import { workspaceCommandService } from "../workspaceCommandService.js";
+import { taskCommandService } from "../../src/modules/tasks/index.js";
+import { taskService } from "../../src/modules/tasks/index.js";
+import { workspaceCommandService } from "../../src/modules/tasks/index.js";
 
 const fixture = JSON.parse(
   readFileSync(

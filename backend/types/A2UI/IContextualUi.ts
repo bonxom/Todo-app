@@ -1,5 +1,5 @@
 import type { CategoryDto, ProjectDto } from "../../mcp/schemas.js";
-import type { TaskDto } from "../../validations/taskDtoValidation.js";
+import type { TaskDto } from "../../src/modules/tasks/index.js";
 import type {
   DisplayDataValue,
   PresentationUiNode,

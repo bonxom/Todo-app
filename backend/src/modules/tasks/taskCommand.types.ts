@@ -1,5 +1,5 @@
-import type { IUserDocument } from "../src/modules/users/user.types.js";
-import type { TaskDto } from "../validations/taskDtoValidation.js";
+import type { IUserDocument } from "../users/index.js";
+import type { TaskDto } from "./taskDto.validation.js";
 
 export type TaskCommandOperation = "create" | "update" | "delete";
 

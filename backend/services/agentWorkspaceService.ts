@@ -3,7 +3,7 @@ import {
   workspaceBatchSchema,
   workspaceCommandSchema,
   type WorkspaceCommand,
-} from "../validations/workspaceValidation.js";
+} from "../src/modules/tasks/index.js";
 
 const writeTools: Record<string, WorkspaceCommand["action"]> = {
   orbit_create_task: "task.create",

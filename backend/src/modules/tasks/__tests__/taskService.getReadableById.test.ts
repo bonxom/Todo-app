@@ -1,11 +1,11 @@
 import mongoose from "mongoose";
 import { afterEach, expect, it, vi } from "vitest";
-import { categoryQueries } from "../../src/modules/categories/index.js";
-import { projectQueries } from "../../src/modules/projects/index.js";
-import { taskRepository } from "../../repositories/taskRepository.js";
-import { taskService } from "../taskService.js";
-import type { IUserDocument } from "../../src/modules/users/index.js";
-import { TASK_ERROR } from "../../error/definitions/taskErrors.js";
+import { categoryQueries } from "../../categories/index.js";
+import { projectQueries } from "../../projects/index.js";
+import { taskRepository } from "../task.repository.js";
+import { taskService } from "../task.service.js";
+import type { IUserDocument } from "../../users/index.js";
+import { TASK_ERROR } from "../task.errors.js";
 afterEach(() => vi.restoreAllMocks());
 it("intersects ID with both access branches and hides absent/foreign rows", async () => {
   const categoryId = new mongoose.Types.ObjectId(),

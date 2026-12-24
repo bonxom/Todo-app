@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { isTaskProposalsEnabled } from "../../config/A2UI/a2ui.js";
 import { taskProposalRepository } from "../../repositories/A2UI/taskProposalRepository.js";
 import { writeRepository } from "../../mcp/repositories/writeRepository.js";
-import { taskService } from "../taskService.js";
+import { taskService } from "../../src/modules/tasks/index.js";
 import { categoryQueries } from "../../src/modules/categories/index.js";
 import { projectQueries } from "../../src/modules/projects/index.js";
 import { toProposalView } from "./taskProposalGenerationService.js";

@@ -1,10 +1,10 @@
-import type { ITaskDocument } from "../types/ITask.js";
-import { taskDtoSchema } from "../validations/taskDtoValidation.js";
-import type { TaskDto } from "../validations/taskDtoValidation.js";
+import type { ITaskDocument } from "./task.types.js";
+import { taskDtoSchema } from "./taskDto.validation.js";
+import type { TaskDto } from "./taskDto.validation.js";
 import {
   isoDate,
   referenceId,
-} from "../src/shared/utils/entitySerialization.js";
+} from "../../shared/utils/entitySerialization.js";
 
 export function toTaskDto(task: ITaskDocument): TaskDto {
   return taskDtoSchema.parse({

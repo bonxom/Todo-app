@@ -1,18 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { Types } from "mongoose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AppError } from "../../src/shared/errors/AppError.js";
-import { TASK_ERROR } from "../../error/definitions/taskErrors.js";
-import { taskCommandRepository } from "../../repositories/taskCommandRepository.js";
-import type { ITaskDocument } from "../../types/ITask.js";
+import { AppError } from "../../../shared/errors/AppError.js";
+import { TASK_ERROR } from "../task.errors.js";
+import { taskCommandRepository } from "../taskCommand.repository.js";
+import type { ITaskDocument } from "../task.types.js";
 import type {
   TaskCommandContext,
   UiCommandOrigin,
-} from "../../types/ITaskCommand.js";
-import type { IUserDocument } from "../../src/modules/users/index.js";
-import { statService } from "../statService.js";
-import { taskCommandService } from "../taskCommandService.js";
-import { taskService } from "../taskService.js";
+} from "../taskCommand.types.js";
+import type { IUserDocument } from "../../users/index.js";
+import { statService } from "../../../../services/statService.js";
+import { taskCommandService } from "../taskCommand.service.js";
+import { taskService } from "../task.service.js";
 
 describe("taskCommandService", () => {
   const userId = new Types.ObjectId();

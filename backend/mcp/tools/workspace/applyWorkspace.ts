@@ -3,10 +3,10 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { McpContext } from "../../context.js";
 import {
   workspaceBatchSchema,
+  workspaceCommandService,
+  TaskCommandError,
   type WorkspaceBatch,
-} from "../../../validations/workspaceValidation.js";
-import { workspaceCommandService } from "../../../services/workspaceCommandService.js";
-import { TaskCommandError } from "../../../services/taskCommandService.js";
+} from "../../../src/modules/tasks/index.js";
 import { write, writeAnnotations } from "../shared/write.js";
 
 export const workspaceResultSchema = z.strictObject({

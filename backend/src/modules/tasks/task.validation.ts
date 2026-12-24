@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { Priority, PRIORITIES } from "../src/shared/constants/priority.js";
-import { TASK_STATUSES } from "../src/shared/constants/taskStatus.js";
-import { objectIdSchema } from "../src/shared/validations/commonValidation.js";
-import { pagingQuerySchema } from "../src/shared/validations/pagingValidation.js";
+import { Priority, PRIORITIES } from "../../shared/constants/priority.js";
+import { TASK_STATUSES } from "../../shared/constants/taskStatus.js";
+import { objectIdSchema } from "../../shared/validations/commonValidation.js";
+import { pagingQuerySchema } from "../../shared/validations/pagingValidation.js";
 
 export const createTaskSchema = z.object({
   title: z.string().min(1, "Title is required").max(200),

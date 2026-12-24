@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { workspaceBatchSchema } from "../workspaceValidation.js";
+import { workspaceBatchSchema } from "../workspace.validation.js";
 const create = {
   key: "p",
   action: "project.create",

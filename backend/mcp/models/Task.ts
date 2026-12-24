@@ -1,9 +1,6 @@
 import { z } from "zod";
 import { id, pageShape, pageInfo } from "./common.js";
-import {
-  taskDtoSchema,
-  type TaskDto,
-} from "../../validations/taskDtoValidation.js";
+import { taskDtoSchema, type TaskDto } from "../../src/modules/tasks/index.js";
 
 export { taskDtoSchema, type TaskDto };
 

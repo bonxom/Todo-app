@@ -1,7 +1,9 @@
 import mongoose, { Schema } from "mongoose";
-import type { WorkspaceCommand } from "../../validations/workspaceValidation.js";
+import type {
+  WorkspaceCommand,
+  WorkspaceBatchResult,
+} from "../../src/modules/tasks/index.js";
 import type { WorkspaceView } from "../../validations/A2UI/workspaceUiValidation.js";
-import type { WorkspaceBatchResult } from "../../services/workspaceCommandService.js";
 
 export type WorkspaceActionRecord = {
   _id: string;

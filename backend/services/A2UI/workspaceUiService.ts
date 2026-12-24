@@ -1,13 +1,15 @@
 import { randomUUID } from "node:crypto";
 import type { IUserDocument } from "../../src/modules/users/index.js";
 import type { UiSurfaceEnvelope } from "../../types/A2UI/IUiSurface.js";
-import { toTaskDto } from "../../utils/taskDto.js";
 import { toProjectDto } from "../../mcp/mapper/projectMapper.js";
 import { toCategoryDto } from "../../mcp/mapper/categoryMapper.js";
 import { categoryService } from "../../src/modules/categories/index.js";
 import { projectService } from "../../src/modules/projects/index.js";
-import { taskService } from "../taskService.js";
-import { workspaceBatchSchema } from "../../validations/workspaceValidation.js";
+import {
+  toTaskDto,
+  taskService,
+  workspaceBatchSchema,
+} from "../../src/modules/tasks/index.js";
 import {
   storedWorkspaceSurfaceSchema,
   UI_WORKSPACE_CATALOG_ID,

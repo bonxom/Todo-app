@@ -8,7 +8,7 @@ import {
 } from "../src/shared/libs/aiProvider.js";
 import { getAiModel } from "../src/shared/config/env.js";
 import { categoryQueries } from "../src/modules/categories/index.js";
-import { taskRepository } from "../repositories/taskRepository.js";
+import { taskQueries } from "../src/modules/tasks/index.js";
 import { normalizeTaskDateInput } from "../src/shared/utils/dateTime.js";
 import { AppError } from "../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../error/definitions/aiErrors.js";
@@ -103,7 +103,7 @@ Create 3 practical, actionable tasks with:
       const dueDateUpdate = normalizeTaskDateInput(generatedTask.dueDate);
       if (dueDateUpdate.error) continue;
 
-      const task = await taskRepository.create({
+      const task = await taskQueries.create({
         title: generatedTask.title,
         description: generatedTask.description || "",
         priority: generatedTask.priority || "Medium",

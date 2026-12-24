@@ -1,4 +1,4 @@
-import { taskCommandRepository } from "../../repositories/taskCommandRepository.js";
+import { taskCommandRepository } from "../../src/modules/tasks/taskCommand.repository.js";
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
 import {
@@ -19,7 +19,7 @@ import { statService } from "../../services/statService.js";
 import User from "../../src/modules/users/user.model.js";
 import Category from "../../src/modules/categories/category.model.js";
 import Project from "../../src/modules/projects/project.model.js";
-import Task from "../../models/Task.js";
+import Task from "../../src/modules/tasks/task.model.js";
 import Stat from "../../models/Stat.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
 import type { McpContext } from "../context.js";

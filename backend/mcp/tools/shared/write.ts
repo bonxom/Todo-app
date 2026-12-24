@@ -5,7 +5,7 @@ import {
   type WriteOperation,
 } from "../../services/taskWriteService.js";
 import { AppError } from "../../../src/shared/errors/AppError.js";
-import { TASK_ERROR } from "../../../error/definitions/taskErrors.js";
+import { TASK_ERROR } from "../../../src/modules/tasks/index.js";
 import { toolSuccess, toolFailure } from "./common.js";
 
 export async function write(

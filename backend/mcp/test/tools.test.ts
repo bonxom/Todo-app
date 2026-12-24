@@ -5,7 +5,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createOrbitMcpServer } from "../server.js";
 import { categoryService } from "../../src/modules/categories/index.js";
 import { authService } from "../../src/modules/auth/index.js";
-import { taskService } from "../../services/taskService.js";
+import { taskService } from "../../src/modules/tasks/index.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
 afterEach(() => vi.restoreAllMocks());
 it("discovers seven tools, rejects extra arguments, keeps concurrent contexts separate and sanitizes failures", async () => {

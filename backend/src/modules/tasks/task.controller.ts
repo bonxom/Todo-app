@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { taskService } from "../services/taskService.js";
+import { taskService } from "./task.service.js";
 
 export const createTask = async (
   req: Request,

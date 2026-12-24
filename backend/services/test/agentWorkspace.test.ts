@@ -8,8 +8,8 @@ vi.mock("../../src/shared/config/env.js", () => ({
   getAiModel: () => "test-model",
 }));
 import { agentService } from "../agentService.js";
-import { taskCommandService } from "../taskCommandService.js";
-import { taskService } from "../taskService.js";
+import { taskCommandService } from "../../src/modules/tasks/index.js";
+import { taskService } from "../../src/modules/tasks/index.js";
 import { categoryService } from "../../src/modules/categories/index.js";
 import { projectService } from "../../src/modules/projects/index.js";
 import { personalSkillService } from "../personalSkillService.js";

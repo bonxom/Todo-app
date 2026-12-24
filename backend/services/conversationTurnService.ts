@@ -1,4 +1,4 @@
-import { taskService } from "./taskService.js";
+import { taskService } from "../src/modules/tasks/index.js";
 import { resolveContext } from "./agentDraftService.js";
 import { pageContextOf } from "../validations/pageContext.js";
 import { attachmentVisionService } from "./attachmentVisionService.js";

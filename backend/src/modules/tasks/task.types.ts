@@ -1,7 +1,4 @@
 import { Document, Model, Types } from "mongoose";
-import type { ICategory } from "../src/modules/categories/index.js";
-import type { IProject } from "../src/modules/projects/index.js";
-import type { IUser } from "../src/modules/users/user.types.js";
 
 export interface ITask {
   title: string;

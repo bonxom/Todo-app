@@ -40,13 +40,13 @@ import {
   RESOURCE_KIND_FOR_ACTION,
   validateContextualRoleValue,
 } from "../../validations/A2UI/contextualUiValidation.js";
-import {
-  workspaceCommandSchema,
-  type WorkspaceCommand,
-} from "../../validations/workspaceValidation.js";
 import { categoryService } from "../../src/modules/categories/index.js";
 import { projectService } from "../../src/modules/projects/index.js";
-import { taskService } from "../taskService.js";
+import {
+  taskService,
+  workspaceCommandSchema,
+  type WorkspaceCommand,
+} from "../../src/modules/tasks/index.js";
 import { compilePresentationNode } from "./uiSurfaceService.js";
 
 const DEFAULT_PROJECT_COLOR = "#E5E7EB";

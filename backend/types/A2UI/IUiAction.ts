@@ -67,7 +67,7 @@ export type UiActionResult = {
   requestId: string;
   actionId: string;
   outcome: "succeeded";
-  task: import("../../validations/taskDtoValidation.js").TaskDto;
+  task: import("../../src/modules/tasks/index.js").TaskDto;
 };
 
 export type UiActionOutcome = UiActionResult & {

@@ -5,4 +5,4 @@ export {
   type CreateTaskInput,
   type UpdateTaskInput,
   type DeleteTaskInput,
-} from "../../validations/taskCommandValidation.js";
+} from "../../src/modules/tasks/index.js";

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { categoryDtoSchema, projectDtoSchema } from "../../mcp/schemas.js";
-import { taskDtoSchema } from "../taskDtoValidation.js";
+import { taskDtoSchema } from "../../src/modules/tasks/index.js";
 import {
   UI_CONTEXTUAL_LIMITS,
   UI_INTERACTIVE_V3_CATALOG_ID,

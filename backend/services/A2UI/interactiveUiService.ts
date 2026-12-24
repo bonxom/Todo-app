@@ -13,7 +13,7 @@ import {
   parseInteractiveSurfaceEnvelope,
   storedInteractiveSurfaceSchema,
 } from "../../validations/A2UI/interactiveUiValidation.js";
-import { taskService } from "../taskService.js";
+import { taskService } from "../../src/modules/tasks/index.js";
 import { compilePresentationNode } from "./uiSurfaceService.js";
 
 function compileInteractiveNode(

@@ -3,8 +3,8 @@ import {
   taskCommandService,
   WriteError,
   type WriteOperation,
-} from "../../services/taskCommandService.js";
-import type { TaskCommandContext } from "../../types/ITaskCommand.js";
+} from "../../src/modules/tasks/index.js";
+import type { TaskCommandContext } from "../../src/modules/tasks/index.js";
 
 export { WriteError, type WriteOperation };
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { workspaceCommandSchema } from "../workspaceValidation.js";
+import { workspaceCommandSchema } from "../../src/modules/tasks/index.js";
 
 export const UI_WORKSPACE_CATALOG_ID = "urn:orbit:a2ui:workspace:v1" as const;
 const objectId = z.string().regex(/^[a-fA-F0-9]{24}$/);

@@ -2,7 +2,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { buildResponsePage } from "../../../src/shared/utils/pagingUtils.js";
 import type { ListPageInput } from "../../schemas.js";
 import { AppError } from "../../../src/shared/errors/AppError.js";
-import { TASK_ERROR } from "../../../error/definitions/taskErrors.js";
+import { TASK_ERROR } from "../../../src/modules/tasks/index.js";
 import { COMMON_ERROR } from "../../../src/shared/errors/commonErrors.js";
 
 export function toolSuccess(output: Record<string, unknown>): CallToolResult {

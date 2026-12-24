@@ -1,4 +1,4 @@
 export {
   McpWriteReceipt,
   taskCommandRepository as writeRepository,
-} from "../../repositories/taskCommandRepository.js";
+} from "../../src/modules/tasks/taskCommand.repository.js";

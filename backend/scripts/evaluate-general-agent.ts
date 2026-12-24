@@ -1049,7 +1049,7 @@ async function runEvaluationCli(): Promise<void> {
     import("../test/helpers/chatMongo.js"),
     import("../src/app.js"),
     import("../src/modules/users/user.model.js"),
-    import("../models/Task.js"),
+    import("../src/modules/tasks/task.model.js"),
     import("../src/modules/categories/category.model.js"),
     import("../src/modules/projects/project.model.js"),
     import("../models/Conversation.js"),

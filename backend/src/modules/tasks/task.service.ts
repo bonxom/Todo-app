@@ -1,28 +1,27 @@
 import mongoose from "mongoose";
-import { taskRepository } from "../repositories/taskRepository.js";
-import { categoryQueries } from "../src/modules/categories/index.js";
-import { projectQueries } from "../src/modules/projects/index.js";
+import { taskRepository } from "./task.repository.js";
+import { categoryQueries, CATEGORY_ERROR } from "../categories/index.js";
+import { projectQueries } from "../projects/index.js";
 import {
   normalizeTaskDateInput,
   todayRange,
-} from "../src/shared/utils/dateTime.js";
-import { AppError } from "../src/shared/errors/AppError.js";
-import { COMMON_ERROR } from "../src/shared/errors/commonErrors.js";
-import { CATEGORY_ERROR } from "../src/modules/categories/index.js";
-import { TASK_ERROR } from "../error/definitions/taskErrors.js";
-import { TASK_STATUSES } from "../src/shared/constants/taskStatus.js";
-import { ITaskDocument } from "../types/ITask.js";
-import { IUserDocument } from "../src/modules/users/index.js";
+} from "../../shared/utils/dateTime.js";
+import { AppError } from "../../shared/errors/AppError.js";
+import { COMMON_ERROR } from "../../shared/errors/commonErrors.js";
+import { TASK_ERROR } from "./task.errors.js";
+import { TASK_STATUSES } from "../../shared/constants/taskStatus.js";
+import type { ITaskDocument } from "./task.types.js";
+import type { IUserDocument } from "../users/index.js";
 import {
   DEFAULT_PAGE_NO,
   DEFAULT_PAGE_SIZE,
-} from "../src/shared/types/PagingParameter.js";
-import type { ResponsePage } from "../src/shared/types/ResponsePage.js";
+} from "../../shared/types/PagingParameter.js";
+import type { ResponsePage } from "../../shared/types/ResponsePage.js";
 import {
   parseSortString,
   calculateSkip,
   buildResponsePage,
-} from "../src/shared/utils/pagingUtils.js";
+} from "../../shared/utils/pagingUtils.js";
 
 interface ResolveResult<T> {
   shouldUpdate: boolean;

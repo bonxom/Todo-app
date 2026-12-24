@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { toTaskDto } from "../mapper/taskMapper.js";
 import { toProjectDto } from "../mapper/projectMapper.js";
 import { toCategoryDto } from "../mapper/categoryMapper.js";
-import type { ITaskDocument } from "../../types/ITask.js";
+import type { ITaskDocument } from "../../src/modules/tasks/index.js";
 const id = new Types.ObjectId();
 const at = new Date("2026-10-16T00:00:00Z");
 const base = {

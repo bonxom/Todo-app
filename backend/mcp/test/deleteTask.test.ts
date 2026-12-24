@@ -2,10 +2,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Types } from "mongoose";
 import { taskWriteService } from "../services/taskWriteService.js";
 import { writeRepository } from "../repositories/writeRepository.js";
-import { taskService } from "../../services/taskService.js";
+import { taskService } from "../../src/modules/tasks/index.js";
 import { statService } from "../../services/statService.js";
 import type { McpContext } from "../context.js";
-import type { ITaskDocument } from "../../types/ITask.js";
+import type { ITaskDocument } from "../../src/modules/tasks/index.js";
 const id = new Types.ObjectId();
 const task = {
   _id: id,

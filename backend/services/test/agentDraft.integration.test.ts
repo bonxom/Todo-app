@@ -1,4 +1,4 @@
-import Task from "../../models/Task.js";
+import Task from "../../src/modules/tasks/task.model.js";
 import Category from "../../src/modules/categories/category.model.js";
 import { conversationService } from "../conversationService.js";
 import { chatRunService } from "../chatRunService.js";

@@ -1,11 +1,12 @@
 import mongoose from "mongoose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import Task from "../../models/Task.js";
-import Category from "../../src/modules/categories/category.model.js";
-import Project from "../../src/modules/projects/project.model.js";
-import "../../src/modules/users/user.model.js";
-import type { IUserDocument } from "../../src/modules/users/index.js";
-import { taskService } from "../taskService.js";
+import Task from "../task.model.js";
+import "../../users/index.js";
+import type { IUserDocument } from "../../users/index.js";
+import { taskService } from "../task.service.js";
+
+const Category = mongoose.model("Category");
+const Project = mongoose.model("Project");
 
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const dbName = `orbit_mcp_phase1_test_${process.pid}_${Date.now()}`;

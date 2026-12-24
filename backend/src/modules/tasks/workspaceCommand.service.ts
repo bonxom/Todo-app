@@ -1,22 +1,42 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { AppError } from "../src/shared/errors/AppError.js";
-import { TaskCommandError, taskCommandService } from "./taskCommandService.js";
+import { AppError } from "../../shared/errors/AppError.js";
+import { referenceId } from "../../shared/utils/entitySerialization.js";
+import { TaskCommandError, taskCommandService } from "./taskCommand.service.js";
 import {
   isConfirmedPreCommitTxAbort,
   taskCommandRepository,
   type ResourceCommandReceipt,
-} from "../repositories/taskCommandRepository.js";
-import type { TaskCommandContext } from "../types/ITaskCommand.js";
+} from "./taskCommand.repository.js";
+import type { TaskCommandContext } from "./taskCommand.types.js";
 import {
   workspaceBatchSchema,
   type WorkspaceBatch,
   type WorkspaceCommand,
-} from "../validations/workspaceValidation.js";
-import { projectService } from "../src/modules/projects/index.js";
-import { categoryService } from "../src/modules/categories/index.js";
-import { toProjectDto } from "../mcp/mapper/projectMapper.js";
-import { toCategoryDto } from "../mcp/mapper/categoryMapper.js";
+} from "./workspace.validation.js";
+import { projectService } from "../projects/index.js";
+import {
+  categoryService,
+  type ICategoryDocument,
+} from "../categories/index.js";
+
+const toProjectDto = (
+  project: Record<string, unknown>,
+): Record<string, unknown> => ({
+  id: referenceId(project._id),
+  name: project.name,
+  description: project.description ?? null,
+  color: project.color,
+  status: project.status,
+});
+
+const toCategoryDto = (
+  category: ICategoryDocument,
+): Record<string, unknown> => ({
+  id: referenceId(category._id),
+  name: category.name,
+  description: category.description ?? null,
+});
 
 export type WorkspaceStepResult = {
   key: string;

@@ -2,7 +2,7 @@ import mongoose, { Schema } from "mongoose";
 import type {
   TaskCommandOutput,
   UiCommandOrigin,
-} from "../types/ITaskCommand.js";
+} from "./taskCommand.types.js";
 
 // Existing service/repository operations join Connection.transaction automatically.
 mongoose.set("transactionAsyncLocalStorage", true);

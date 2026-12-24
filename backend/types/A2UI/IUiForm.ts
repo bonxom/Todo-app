@@ -1,5 +1,5 @@
 import type { PageInfo } from "../../src/shared/types/ResponsePage.js";
-import type { toTaskDto } from "../../utils/taskDto.js";
+import type { toTaskDto } from "../../src/modules/tasks/index.js";
 import type {
   DisplayDataValue,
   PresentationUiNode,

@@ -1,4 +1,4 @@
-import { statService } from "../statService.js";
+import { statService } from "../../../../services/statService.js";
 import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import {
@@ -10,20 +10,22 @@ import {
   it,
   vi,
 } from "vitest";
-import { taskCommandService } from "../taskCommandService.js";
-import { workspaceCommandService } from "../workspaceCommandService.js";
-import { workspaceBatchSchema } from "../../validations/workspaceValidation.js";
+import { taskCommandService } from "../taskCommand.service.js";
+import { workspaceCommandService } from "../workspaceCommand.service.js";
+import { workspaceBatchSchema } from "../workspace.validation.js";
 import {
   McpWriteReceipt,
   taskCommandRepository,
-} from "../../repositories/taskCommandRepository.js";
-import User from "../../src/modules/users/user.model.js";
-import Category from "../../src/modules/categories/category.model.js";
-import Project from "../../src/modules/projects/project.model.js";
-import Task from "../../models/Task.js";
-import Stat from "../../models/Stat.js";
-import type { IUserDocument } from "../../src/modules/users/index.js";
-import { wireModules } from "../../src/bootstrap.js";
+} from "../taskCommand.repository.js";
+import Task from "../task.model.js";
+import Stat from "../../../../models/Stat.js";
+import type { IUserDocument } from "../../users/index.js";
+import { configureProjectTaskReadPort } from "../../projects/index.js";
+import { projectTaskReadAdapter } from "../task.queries.js";
+
+const User = mongoose.model("User");
+const Category = mongoose.model("Category");
+const Project = mongoose.model("Project");
 
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const user = {
@@ -35,7 +37,7 @@ const batch = (commands: unknown[]) =>
   workspaceBatchSchema.parse({ idempotencyKey: randomUUID(), commands });
 describe.skipIf(!uri)("workspace command replica-set execution", () => {
   beforeAll(async () => {
-    wireModules();
+    configureProjectTaskReadPort(projectTaskReadAdapter);
     if (!uri || !/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\/$/.test(uri))
       throw new Error("Use disposable loopback URI");
     await mongoose.connect(uri, {

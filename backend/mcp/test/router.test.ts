@@ -2,7 +2,7 @@ import express from "express";
 import { request as httpRequest } from "node:http";
 import type { AddressInfo } from "node:net";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { taskService } from "../../services/taskService.js";
+import { taskService } from "../../src/modules/tasks/index.js";
 import request from "supertest";
 import jwt from "jsonwebtoken";
 import { Types } from "mongoose";

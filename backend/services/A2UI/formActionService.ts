@@ -11,9 +11,12 @@ import type {
   UiFormResult,
 } from "../../types/A2UI/IUiForm.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
-import { toTaskDto } from "../../utils/taskDto.js";
-import { TaskCommandError, taskCommandService } from "../taskCommandService.js";
-import { taskService } from "../taskService.js";
+import {
+  toTaskDto,
+  TaskCommandError,
+  taskCommandService,
+  taskService,
+} from "../../src/modules/tasks/index.js";
 
 const isTransactionUnavailable = (error: unknown): boolean =>
   error instanceof Error &&

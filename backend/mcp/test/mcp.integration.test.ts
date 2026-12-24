@@ -8,9 +8,9 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { createMcpRouter } from "../router.js";
 import { protect } from "../../src/modules/auth/index.js";
-import { taskService } from "../../services/taskService.js";
+import { taskService } from "../../src/modules/tasks/index.js";
 import User from "../../src/modules/users/user.model.js";
-import Task from "../../models/Task.js";
+import Task from "../../src/modules/tasks/task.model.js";
 import Category from "../../src/modules/categories/category.model.js";
 import Project from "../../src/modules/projects/project.model.js";
 import {

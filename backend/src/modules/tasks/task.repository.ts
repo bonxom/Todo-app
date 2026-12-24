@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
-import Task from "../models/Task.js";
-import { ITaskDocument } from "../types/ITask.js";
+import Task from "./task.model.js";
+import type { ITaskDocument } from "./task.types.js";
 
 const TASK_POPULATE = [
   {

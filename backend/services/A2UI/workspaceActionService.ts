@@ -1,13 +1,13 @@
 import type { UiActionLocation } from "../../types/A2UI/IUiAction.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
 import type { WorkspaceView } from "../../validations/A2UI/workspaceUiValidation.js";
-import type { WorkspaceBatchResult } from "../workspaceCommandService.js";
-import { workspaceCommandService } from "../workspaceCommandService.js";
 import {
   workspaceBatchSchema,
   workspaceCommandSchema,
+  workspaceCommandService,
+  type WorkspaceBatchResult,
   type WorkspaceCommand,
-} from "../../validations/workspaceValidation.js";
+} from "../../src/modules/tasks/index.js";
 import {
   workspaceActionBodySchema,
   storedWorkspaceSurfaceSchema,
@@ -16,7 +16,7 @@ import {
 import { createHash } from "node:crypto";
 import WorkspaceAction from "../../models/A2UI/WorkspaceAction.js";
 import ChatTurn from "../../models/ChatTurn.js";
-import { taskCommandRepository } from "../../repositories/taskCommandRepository.js";
+import { taskCommandRepository } from "../../src/modules/tasks/taskCommand.repository.js";
 import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
 import { conversationRepository } from "../../repositories/conversationRepository.js";
 import { findReplySurface } from "../replyPresentationService.js";

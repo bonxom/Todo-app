@@ -40,7 +40,7 @@ const [
   import("../src/app.js"),
   import("../src/modules/auth/index.js"),
   import("../src/modules/categories/category.model.js"),
-  import("../models/Task.js"),
+  import("../src/modules/tasks/task.model.js"),
   import("../models/Conversation.js"),
   import("../models/ChatTurn.js"),
   import("../services/A2UI/workspaceUiService.js"),

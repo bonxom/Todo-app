@@ -1,1 +1,1 @@
-export { toTaskDto } from "../../utils/taskDto.js";
+export { toTaskDto } from "../../src/modules/tasks/index.js";

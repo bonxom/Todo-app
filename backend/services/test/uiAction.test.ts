@@ -6,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UI_ACTION_ERROR } from "../../error/definitions/A2UI/uiActionErrors.js";
 import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
 import { conversationRepository } from "../../repositories/conversationRepository.js";
-import { taskCommandRepository } from "../../repositories/taskCommandRepository.js";
+import { taskCommandRepository } from "../../src/modules/tasks/taskCommand.repository.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
 import { uiActionService } from "../A2UI/uiActionService.js";
-import { taskCommandService } from "../taskCommandService.js";
+import { taskCommandService } from "../../src/modules/tasks/index.js";
 
 const fixturePath = resolve(
   process.cwd(),

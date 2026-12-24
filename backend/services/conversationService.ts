@@ -62,7 +62,7 @@ import { AgentDraft } from "../models/AgentDraft.js";
 import Conversation from "../models/Conversation.js";
 import { SKILL_ERROR } from "../error/definitions/skillErrors.js";
 
-import { taskService } from "./taskService.js";
+import { taskService } from "../src/modules/tasks/index.js";
 
 async function claimOpening(
   session: ClientSession,

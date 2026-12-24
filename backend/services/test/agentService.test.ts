@@ -87,7 +87,7 @@ describe("in-memory MCP chat", () => {
 });
 
 import { taskWriteService } from "../../mcp/services/taskWriteService.js";
-import { taskCommandService } from "../taskCommandService.js";
+import { taskCommandService } from "../../src/modules/tasks/index.js";
 import { completeMenuMessages } from "../../utils/agentMessages.js";
 import { grillUserSchema } from "../../validations/agentValidation.js";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.js";
@@ -353,7 +353,7 @@ describe("agent mode runner", () => {
 });
 
 import { writeRepository } from "../../mcp/repositories/writeRepository.js";
-import { taskService } from "../taskService.js";
+import { taskService } from "../../src/modules/tasks/index.js";
 
 it("rechecks approval inside the write transaction and prevents mutation when stale", async () => {
   let inside = false;

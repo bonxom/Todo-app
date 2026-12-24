@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { beforeAll, afterAll, beforeEach, describe, expect, it } from "vitest";
-import Task from "../../models/Task.js";
+import Task from "../../src/modules/tasks/task.model.js";
 import Category from "../../src/modules/categories/category.model.js";
 import Project from "../../src/modules/projects/project.model.js";
 import Notification from "../../models/Notification.js";

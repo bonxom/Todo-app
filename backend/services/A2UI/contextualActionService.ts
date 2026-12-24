@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { isUiContextualActionsEnabled } from "../../config/A2UI/composition.js";
 import { AppError } from "../../src/shared/errors/AppError.js";
 import { COMMON_ERROR } from "../../src/shared/errors/commonErrors.js";
-import { TASK_ERROR } from "../../error/definitions/taskErrors.js";
 import { UI_ACTION_ERROR } from "../../error/definitions/A2UI/uiActionErrors.js";
 import {
   contextualActionRepository,
@@ -12,9 +11,8 @@ import {
   type ContextualAttemptRejection,
   type ContextualActionScope,
 } from "../../repositories/A2UI/contextualActionRepository.js";
-import { taskCommandRepository } from "../../repositories/taskCommandRepository.js";
+import { taskCommandRepository } from "../../src/modules/tasks/taskCommand.repository.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
-import type { UiCommandOrigin } from "../../types/ITaskCommand.js";
 import type {
   ContextualActionBinding,
   ContextualActionLocation,
@@ -27,9 +25,10 @@ import type {
 import { contextualActionResultSchema } from "../../validations/A2UI/contextualUiValidation.js";
 import { categoryService } from "../../src/modules/categories/index.js";
 import { projectService } from "../../src/modules/projects/index.js";
-import { TaskCommandError } from "../taskCommandService.js";
-import { taskService } from "../taskService.js";
 import {
+  TASK_ERROR,
+  TaskCommandError,
+  taskService,
   canonicalWorkspaceValue,
   computeWorkspaceEntityStepFingerprint,
   computeWorkspaceTaskStepFingerprint,
@@ -37,8 +36,9 @@ import {
   deriveWorkspaceStepIdempotencyKey,
   deriveWorkspaceTaskReceiptId,
   workspaceCommandService,
+  type UiCommandOrigin,
   type WorkspaceStepFailureEvidence,
-} from "../workspaceCommandService.js";
+} from "../../src/modules/tasks/index.js";
 import { mapContextualSubmission } from "./contextualUiService.js";
 
 const sha256 = (value: string): string =>

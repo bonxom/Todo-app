@@ -1,4 +1,4 @@
-import { timeZoneSchema } from "../src/shared/validations/commonValidation.js";
+import { timeZoneSchema } from "../../shared/validations/commonValidation.js";
 import express from "express";
 import {
   createTask,
@@ -12,18 +12,18 @@ import {
   getTodayDeadlines,
   getTaskByStatus,
   getTaskByCategory,
-} from "../controllers/taskController.js";
-import { protect } from "../src/modules/auth/index.js";
-import { validate } from "../src/shared/middlewares/validate.js";
+} from "./task.controller.js";
+import { protect } from "../auth/index.js";
+import { validate } from "../../shared/middlewares/validate.js";
 import {
   createTaskSchema,
   taskCategoryParamSchema,
   taskQuerySchema,
   taskStatusParamSchema,
   updateTaskSchema,
-} from "../validations/taskValidation.js";
-import { idParamSchema } from "../src/shared/validations/commonValidation.js";
-import { pagingQuerySchema } from "../src/shared/validations/pagingValidation.js";
+} from "./task.validation.js";
+import { idParamSchema } from "../../shared/validations/commonValidation.js";
+import { pagingQuerySchema } from "../../shared/validations/pagingValidation.js";
 
 const router = express.Router();
 

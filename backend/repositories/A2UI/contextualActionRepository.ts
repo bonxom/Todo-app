@@ -2,13 +2,13 @@ import { createHash } from "node:crypto";
 import { AppError } from "../../src/shared/errors/AppError.js";
 import { UI_ACTION_ERROR } from "../../error/definitions/A2UI/uiActionErrors.js";
 import WorkspaceAction from "../../models/A2UI/WorkspaceAction.js";
-import { taskCommandRepository } from "../taskCommandRepository.js";
+import { taskCommandRepository } from "../../src/modules/tasks/taskCommand.repository.js";
 import type {
   ContextualActionName,
   ContextualActionResult,
   ContextualFrozenSubmission,
 } from "../../types/A2UI/IContextualUi.js";
-import type { WorkspaceCommand } from "../../validations/workspaceValidation.js";
+import type { WorkspaceCommand } from "../../src/modules/tasks/index.js";
 
 export type ContextualActionScope = {
   userId: string;

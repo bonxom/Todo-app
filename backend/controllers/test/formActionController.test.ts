@@ -6,7 +6,7 @@ import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "../../src/shared/errors/AppError.js";
 import { COMMON_ERROR } from "../../src/shared/errors/commonErrors.js";
-import { TASK_ERROR } from "../../error/definitions/taskErrors.js";
+import { TASK_ERROR } from "../../src/modules/tasks/index.js";
 import { errorHandler } from "../../src/shared/errors/errorHandler.js";
 import { requestContext } from "../../src/shared/errors/requestContext.js";
 import User from "../../src/modules/users/user.model.js";

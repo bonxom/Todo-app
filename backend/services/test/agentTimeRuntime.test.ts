@@ -18,7 +18,7 @@ vi.mock("../personalSkillService.js", () => ({
 
 import type { McpContext } from "../../mcp/context.js";
 import { agentService } from "../agentService.js";
-import { taskService } from "../taskService.js";
+import { taskService } from "../../src/modules/tasks/index.js";
 import { createAgentTimeContext } from "../../utils/agentTimeContext.js";
 import type { AgentTimeContext } from "../../types/IAgentTimeContext.js";
 import { runConversationTurn } from "../conversationTurnService.js";

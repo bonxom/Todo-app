@@ -3,8 +3,8 @@ import { resolve } from "node:path";
 import mongoose from "mongoose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formUiService } from "../A2UI/formUiService.js";
-import { taskService } from "../taskService.js";
-import { taskCommandService } from "../taskCommandService.js";
+import { taskService } from "../../src/modules/tasks/index.js";
+import { taskCommandService } from "../../src/modules/tasks/index.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
 
 const validEditSpec = JSON.parse(

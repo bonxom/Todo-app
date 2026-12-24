@@ -1,4 +1,4 @@
-import { statService } from "../statService.js";
+import { statService } from "../../../../services/statService.js";
 import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import {
@@ -10,16 +10,17 @@ import {
   it,
   vi,
 } from "vitest";
-import { taskWriteService } from "../../mcp/services/taskWriteService.js";
-import type { McpContext } from "../../mcp/context.js";
-import { McpWriteReceipt } from "../../repositories/taskCommandRepository.js";
-import Category from "../../src/modules/categories/category.model.js";
-import Stat from "../../models/Stat.js";
-import Task from "../../models/Task.js";
-import User from "../../src/modules/users/user.model.js";
-import type { IUserDocument } from "../../src/modules/users/index.js";
-import type { UiCommandOrigin } from "../../types/ITaskCommand.js";
-import { taskCommandService } from "../taskCommandService.js";
+import { taskWriteService } from "../../../../mcp/services/taskWriteService.js";
+import type { McpContext } from "../../../../mcp/context.js";
+import { McpWriteReceipt } from "../taskCommand.repository.js";
+import Stat from "../../../../models/Stat.js";
+import Task from "../task.model.js";
+import type { IUserDocument } from "../../users/index.js";
+import "../../users/index.js";
+
+const Category = mongoose.model("Category");
+import type { UiCommandOrigin } from "../taskCommand.types.js";
+import { taskCommandService } from "../taskCommand.service.js";
 
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const dbName = `orbit_task_command_test_${process.pid}_${Date.now()}`;
@@ -42,7 +43,7 @@ describe.skipIf(!uri)(
         throw new Error("Use a disposable loopback MongoDB URI ending in /");
       }
       await mongoose.connect(uri, { dbName, serverSelectionTimeoutMS: 5000 });
-      await User.collection.insertMany(
+      await mongoose.connection.collection("users").insertMany(
         [userA, userB].map((u, i) => ({
           _id: u._id,
           role: u.role,

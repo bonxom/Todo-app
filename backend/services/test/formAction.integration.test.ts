@@ -14,15 +14,15 @@ import Category from "../../src/modules/categories/category.model.js";
 import ChatTurn from "../../models/ChatTurn.js";
 import Conversation from "../../models/Conversation.js";
 import Stat from "../../models/Stat.js";
-import Task from "../../models/Task.js";
+import Task from "../../src/modules/tasks/task.model.js";
 import User from "../../src/modules/users/user.model.js";
-import { McpWriteReceipt } from "../../repositories/taskCommandRepository.js";
+import { McpWriteReceipt } from "../../src/modules/tasks/taskCommand.repository.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
 import { formUiService } from "../A2UI/formUiService.js";
 import { interactiveUiService } from "../A2UI/interactiveUiService.js";
 import { uiActionService } from "../A2UI/uiActionService.js";
 import { statService } from "../statService.js";
-import { taskCommandService } from "../taskCommandService.js";
+import { taskCommandService } from "../../src/modules/tasks/index.js";
 
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const dbName = `orbit_form_action_test_${process.pid}_${Date.now()}`;

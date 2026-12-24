@@ -1,12 +1,12 @@
 import mongoose from "mongoose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AppError } from "../../src/shared/errors/AppError.js";
-import { TASK_ERROR } from "../../error/definitions/taskErrors.js";
-import { taskRepository } from "../../repositories/taskRepository.js";
-import { categoryQueries } from "../../src/modules/categories/index.js";
-import { projectQueries } from "../../src/modules/projects/index.js";
-import { taskService } from "../taskService.js";
-import type { IUserDocument } from "../../src/modules/users/index.js";
+import { AppError } from "../../../shared/errors/AppError.js";
+import { TASK_ERROR } from "../task.errors.js";
+import { taskRepository } from "../task.repository.js";
+import { categoryQueries } from "../../categories/index.js";
+import { projectQueries } from "../../projects/index.js";
+import { taskService } from "../task.service.js";
+import type { IUserDocument } from "../../users/index.js";
 
 describe("taskService.finish", () => {
   const userId = new mongoose.Types.ObjectId();

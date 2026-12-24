@@ -25,7 +25,7 @@ import {
   parseFormSpec,
   parseFormSurfaceEnvelope,
 } from "../../validations/A2UI/formUiValidation.js";
-import { taskService } from "../taskService.js";
+import { taskService } from "../../src/modules/tasks/index.js";
 import { compilePresentationNode } from "./uiSurfaceService.js";
 import type { PresentationUiNode } from "../../types/A2UI/IUiSurface.js";
 

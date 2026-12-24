@@ -2,15 +2,12 @@ import { z } from "zod";
 import {
   createTaskInputSchema,
   updateTaskInputSchema,
-} from "./taskCommandValidation.js";
-import {
-  createProjectSchema,
-  updateProjectSchema,
-} from "../src/modules/projects/index.js";
+} from "./taskCommand.validation.js";
+import { createProjectSchema, updateProjectSchema } from "../projects/index.js";
 import {
   createCategorySchema,
   updateCategorySchema,
-} from "../src/modules/categories/index.js";
+} from "../categories/index.js";
 
 const safeKey = z
   .string()

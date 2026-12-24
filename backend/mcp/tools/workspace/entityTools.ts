@@ -12,9 +12,9 @@ import {
   categoryCreateDataSchema,
   categoryChangesSchema,
   workspaceBatchSchema,
-} from "../../../validations/workspaceValidation.js";
-import { createTaskInputSchema } from "../../../validations/taskCommandValidation.js";
-import { TaskCommandError } from "../../../services/taskCommandService.js";
+  createTaskInputSchema,
+  TaskCommandError,
+} from "../../../src/modules/tasks/index.js";
 import { executeWorkspace } from "./applyWorkspace.js";
 import { AppError } from "../../../src/shared/errors/AppError.js";
 import { annotations, toolSuccess, toolFailure } from "../shared/common.js";

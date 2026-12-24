@@ -9,7 +9,7 @@ import { COMMON_ERROR } from "../../src/shared/errors/commonErrors.js";
 import { UI_ACTION_ERROR } from "../../error/definitions/A2UI/uiActionErrors.js";
 import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
 import { conversationRepository } from "../../repositories/conversationRepository.js";
-import { taskCommandRepository } from "../../repositories/taskCommandRepository.js";
+import { taskCommandRepository } from "../../src/modules/tasks/taskCommand.repository.js";
 import {
   UI_INTERACTIVE_CATALOG_ID,
   type UiActionBinding,
@@ -28,7 +28,6 @@ import {
   type ContextualActionResult,
   type ContextualSubmitInput,
 } from "../../types/A2UI/IContextualUi.js";
-import type { TaskCommandOutput } from "../../types/ITaskCommand.js";
 import type { IUserDocument } from "../../src/modules/users/index.js";
 import { storedContextualSurfaceSchema } from "../../validations/A2UI/contextualUiValidation.js";
 import { storedFormSurfaceSchema } from "../../validations/A2UI/formUiValidation.js";
@@ -37,9 +36,13 @@ import {
   type UiActionBody,
   v1UiActionBodySchema,
 } from "../../validations/A2UI/uiActionValidation.js";
-import { taskDtoSchema } from "../../validations/taskDtoValidation.js";
 import { findReplySurface } from "../replyPresentationService.js";
-import { TaskCommandError, taskCommandService } from "../taskCommandService.js";
+import {
+  taskDtoSchema,
+  TaskCommandError,
+  taskCommandService,
+  type TaskCommandOutput,
+} from "../../src/modules/tasks/index.js";
 import { contextualActionService } from "./contextualActionService.js";
 import { formActionService } from "./formActionService.js";
 

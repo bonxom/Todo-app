@@ -1,24 +1,24 @@
 import { createHash } from "node:crypto";
 import type { ZodType } from "zod";
-import { AppError } from "../src/shared/errors/AppError.js";
-import { COMMON_ERROR } from "../src/shared/errors/commonErrors.js";
-import { TASK_ERROR } from "../error/definitions/taskErrors.js";
-import { taskCommandRepository } from "../repositories/taskCommandRepository.js";
-import type { ITaskDocument } from "../types/ITask.js";
+import { AppError } from "../../shared/errors/AppError.js";
+import { COMMON_ERROR } from "../../shared/errors/commonErrors.js";
+import { TASK_ERROR } from "./task.errors.js";
+import { taskCommandRepository } from "./taskCommand.repository.js";
+import type { ITaskDocument } from "./task.types.js";
 import type {
   TaskCommandContext,
   TaskCommandOperation,
   TaskCommandOutput,
   UiCommandOrigin,
-} from "../types/ITaskCommand.js";
-import { getStartOfToday } from "../src/shared/utils/dateTime.js";
-import { toTaskDto } from "../utils/taskDto.js";
+} from "./taskCommand.types.js";
+import { getStartOfToday } from "../../shared/utils/dateTime.js";
+import { toTaskDto } from "./taskDto.utils.js";
 import {
   createTaskInputSchema,
   deleteTaskInputSchema,
   updateTaskInputSchema,
-} from "../validations/taskCommandValidation.js";
-import { taskService } from "./taskService.js";
+} from "./taskCommand.validation.js";
+import { taskService } from "./task.service.js";
 
 export class TaskCommandError extends Error {
   constructor(

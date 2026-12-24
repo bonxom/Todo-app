@@ -1,11 +1,11 @@
 import mongoose from "mongoose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { categoryQueries } from "../../src/modules/categories/index.js";
-import { projectQueries } from "../../src/modules/projects/index.js";
-import { taskRepository } from "../../repositories/taskRepository.js";
-import { COMMON_ERROR } from "../../src/shared/errors/commonErrors.js";
-import type { IUserDocument } from "../../src/modules/users/index.js";
-import { taskService } from "../taskService.js";
+import { categoryQueries } from "../../categories/index.js";
+import { projectQueries } from "../../projects/index.js";
+import { taskRepository } from "../task.repository.js";
+import { COMMON_ERROR } from "../../../shared/errors/commonErrors.js";
+import type { IUserDocument } from "../../users/index.js";
+import { taskService } from "../task.service.js";
 
 describe("taskService.getAll query boundaries", () => {
   const categoryId = new mongoose.Types.ObjectId();

@@ -14,7 +14,7 @@ import aiRoutes from "../routes/aiRoutes.js";
 import { requestContext, errorHandler } from "../src/shared/errors/index.js";
 import { chatRunService } from "../services/chatRunService.js";
 import Category from "../src/modules/categories/category.model.js";
-import Task from "../models/Task.js";
+import Task from "../src/modules/tasks/task.model.js";
 import ChatTurn from "../models/ChatTurn.js";
 import ChatTurnEvent from "../models/ChatTurnEvent.js";
 import { AgentDraftRevision } from "../models/AgentDraft.js";

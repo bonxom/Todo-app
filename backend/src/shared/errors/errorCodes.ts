@@ -4,7 +4,7 @@ import { AUTH_ERROR } from "./definitions/authErrors.js";
 import { USER_ERROR } from "./definitions/userErrors.js";
 import { CATEGORY_ERROR } from "./definitions/categoryErrors.js";
 import { PROJECT_ERROR } from "./definitions/projectErrors.js";
-import { TASK_ERROR } from "../../../error/definitions/taskErrors.js";
+import { TASK_ERROR } from "./definitions/taskErrors.js";
 import { AI_ERROR } from "../../../error/definitions/aiErrors.js";
 import { MCP_ERROR } from "../../../error/definitions/mcpErrors.js";
 import { TASK_PROPOSAL_ERROR } from "../../../error/definitions/A2UI/taskProposalErrors.js";

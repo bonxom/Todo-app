@@ -12,7 +12,7 @@ import {
 import User from "../../src/modules/users/user.model.js";
 import Category from "../../src/modules/categories/category.model.js";
 import Project from "../../src/modules/projects/project.model.js";
-import Task from "../../models/Task.js";
+import Task from "../../src/modules/tasks/task.model.js";
 import ChatTurn from "../../models/ChatTurn.js";
 import Conversation from "../../models/Conversation.js";
 import { workspaceActionService } from "../A2UI/workspaceActionService.js";

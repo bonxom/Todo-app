@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { taskService } from "../../services/taskService.js";
+import { taskService } from "../../src/modules/tasks/index.js";
 import type { McpContext } from "../context.js";
 import {
   listTasksInputSchema,

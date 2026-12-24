@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { taskService } from "../../../services/taskService.js";
+import { taskService } from "../../../src/modules/tasks/index.js";
 import type { McpContext } from "../../context.js";
 import * as schemas from "../../schemas.js";
 import { toTaskDto } from "../../mapper/taskMapper.js";
