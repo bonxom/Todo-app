@@ -7,7 +7,7 @@ import { ZodError } from "zod";
 import { AppError } from "./AppError.js";
 import { COMMON_ERROR } from "./commonErrors.js";
 import { AUTH_ERROR } from "./definitions/authErrors.js";
-import { AI_ERROR } from "../../../error/definitions/aiErrors.js";
+import { AI_ERROR } from "./definitions/aiErrors.js";
 import { hasErrorCode, isMalformedJsonError } from "./errorGuards.js";
 
 export interface ValidationIssueDetail {

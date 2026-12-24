@@ -3,10 +3,10 @@ import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import Conversation from "../../../../models/Conversation.js";
-import ChatTurn from "../../../../models/ChatTurn.js";
+import Conversation from "../../chat/conversations/models/conversation.model.js";
+import ChatTurn from "../../chat/streaming/models/ChatTurn.js";
 import TaskProposal from "../models/TaskProposal.js";
-import { chatTurnRepository } from "../../../../repositories/chatTurnRepository.js";
+import { chatTurnRepository } from "../../chat/streaming/repositories/chatTurnRepository.js";
 import { taskProposalRepository } from "../repositories/taskProposalRepository.js";
 import {
   UI_COMPOSITION_CATALOG_ID,

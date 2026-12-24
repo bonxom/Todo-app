@@ -1,4 +1,4 @@
-import { statService } from "../../../modules/stats/index.js";
+import { statService } from "../../stats/index.js";
 import express from "express";
 import request from "supertest";
 import jwt from "jsonwebtoken";
@@ -14,16 +14,16 @@ import {
   vi,
 } from "vitest";
 
-import aiRoutes from "../../../../routes/aiRoutes.js";
+import { createAiApiRouter } from "../../../../test/helpers/aiApiRouter.js";
 import { errorHandler } from "../../../shared/errors/errorHandler.js";
 import { requestContext } from "../../../shared/errors/requestContext.js";
-import User from "../../../modules/users/user.model.js";
-import Category from "../../../modules/categories/category.model.js";
-import Stat from "../../../modules/stats/stat.model.js";
-import { taskService } from "../../../modules/tasks/index.js";
-import Task from "../../../modules/tasks/task.model.js";
-import Conversation from "../../../../models/Conversation.js";
-import ChatTurn from "../../../../models/ChatTurn.js";
+import User from "../../users/user.model.js";
+import Category from "../../categories/category.model.js";
+import Stat from "../../stats/stat.model.js";
+import { taskService } from "../../tasks/index.js";
+import Task from "../../tasks/task.model.js";
+import Conversation from "../../chat/conversations/models/conversation.model.js";
+import ChatTurn from "../../chat/streaming/models/ChatTurn.js";
 import TaskProposal from "../models/TaskProposal.js";
 import TaskProposalReceipt from "../models/TaskProposalReceipt.js";
 import { taskProposalRepository } from "../repositories/taskProposalRepository.js";
@@ -34,7 +34,7 @@ const secret = "proposal-action-test-only";
 const app = express();
 app.use(requestContext);
 app.use(express.json({ limit: "128kb" }));
-app.use("/api/ai", aiRoutes);
+app.use("/api/ai", createAiApiRouter());
 app.use(errorHandler);
 
 const token = (index = 0) =>

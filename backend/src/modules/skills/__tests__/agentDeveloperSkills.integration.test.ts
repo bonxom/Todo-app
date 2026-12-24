@@ -21,16 +21,16 @@ vi.mock("../../../shared/config/env.js", () => ({
   getAiModel: () => "test-model",
 }));
 
-import ChatTurn from "../../../../models/ChatTurn.js";
+import ChatTurn from "../../chat/streaming/models/ChatTurn.js";
 import "../../users/index.js";
 
 const User = mongoose.model("User");
-import { chatTurnRepository } from "../../../../repositories/chatTurnRepository.js";
-import { chatStreamRepository } from "../../../../repositories/chatStreamRepository.js";
+import { chatTurnRepository } from "../../chat/streaming/repositories/chatTurnRepository.js";
+import { chatStreamRepository } from "../../chat/streaming/repositories/chatStreamRepository.js";
 import { getSkillRegistry } from "../registry.js";
-import { chatRunService } from "../../../../services/chatRunService.js";
-import { conversationService } from "../../../../services/conversationService.js";
-import { runConversationTurn } from "../../../../services/conversationTurnService.js";
+import { chatRunService } from "../../chat/streaming/services/chatRunService.js";
+import { conversationService } from "../../chat/conversations/services/conversationService.js";
+import { runConversationTurn } from "../../chat/conversations/services/conversationTurnService.js";
 import { taskProposalActionService } from "../../a2ui/index.js";
 import {
   claimFor,

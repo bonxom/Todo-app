@@ -16,7 +16,7 @@ import {
   registerCategoryWriteTools,
   registerApplyWorkspaceTool,
 } from "./tools/index.js";
-import type { AgentBudget } from "../utils/agentBudget.js";
+import type { AgentBudget } from "../src/modules/chat/index.js";
 export function registerOrbitTools(
   server: McpServer,
   context: McpContext,

@@ -3,17 +3,17 @@ import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import mongoose from "mongoose";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { IUserDocument } from "../../../modules/users/index.js";
+import type { IUserDocument } from "../../users/index.js";
 import type { ContextualActionResolution } from "../types/IContextualUi.js";
 import {
   contextualUiService,
   mapContextualSubmission,
 } from "../services/contextualUiService.js";
-import { categoryService } from "../../../modules/categories/index.js";
-import { projectService } from "../../../modules/projects/index.js";
-import { taskCommandService } from "../../../modules/tasks/index.js";
-import { taskService } from "../../../modules/tasks/index.js";
-import { workspaceCommandService } from "../../../modules/tasks/index.js";
+import { categoryService } from "../../categories/index.js";
+import { projectService } from "../../projects/index.js";
+import { taskCommandService } from "../../tasks/index.js";
+import { taskService } from "../../tasks/index.js";
+import { workspaceCommandService } from "../../tasks/index.js";
 
 const fixture = JSON.parse(
   readFileSync(

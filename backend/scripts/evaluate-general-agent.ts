@@ -861,16 +861,25 @@ async function runEvaluationCli(): Promise<void> {
         evaluateRunner: sha256File(fileURLToPath(import.meta.url)),
         skillVersions,
         agentService: sha256File(
-          path.join(backendRoot, "services/agentService.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/chat/agent/services/agentService.ts",
+          ),
         ),
         agentUiService: sha256File(
-          path.join(backendRoot, "services/agentUiService.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/chat/agent/services/agentUiService.ts",
+          ),
         ),
         suggestedReplyService: sha256File(
-          path.join(backendRoot, "services/agentSuggestedReplyService.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/chat/agent/services/agentSuggestedReplyService.ts",
+          ),
         ),
         conversationView: sha256File(
-          path.join(backendRoot, "utils/conversationView.ts"),
+          path.join(backendRoot, "src/modules/chat/utils/conversationView.ts"),
         ),
         compositionConfig: sha256File(
           path.join(backendRoot, "src/modules/a2ui/config/composition.ts"),
@@ -915,7 +924,10 @@ async function runEvaluationCli(): Promise<void> {
           ),
         ),
         replyPresentationService: sha256File(
-          path.join(backendRoot, "services/replyPresentationService.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/chat/reply/services/replyPresentationService.ts",
+          ),
         ),
       }),
     )
@@ -1067,10 +1079,10 @@ async function runEvaluationCli(): Promise<void> {
     import("../src/modules/tasks/task.model.js"),
     import("../src/modules/categories/category.model.js"),
     import("../src/modules/projects/project.model.js"),
-    import("../models/Conversation.js"),
-    import("../models/ChatTurn.js"),
-    import("../repositories/chatTurnRepository.js"),
-    import("../services/chatRunService.js"),
+    import("../src/modules/chat/conversations/models/conversation.model.js"),
+    import("../src/modules/chat/streaming/models/ChatTurn.js"),
+    import("../src/modules/chat/streaming/repositories/chatTurnRepository.js"),
+    import("../src/modules/chat/streaming/services/chatRunService.js"),
     import("../src/shared/config/env.js"),
   ]);
 

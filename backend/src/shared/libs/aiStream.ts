@@ -3,7 +3,7 @@ import type {
   ChatCompletionMessage,
 } from "openai/resources/chat/completions.js";
 import { AppError } from "../errors/AppError.js";
-import { AI_ERROR } from "../../../error/definitions/aiErrors.js";
+import { AI_ERROR } from "../errors/definitions/aiErrors.js";
 
 type DeltaWithReasoning = ChatCompletionChunk.Choice.Delta & {
   reasoning_content?: string | null;

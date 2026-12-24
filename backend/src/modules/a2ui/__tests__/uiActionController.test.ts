@@ -6,11 +6,11 @@ import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "../../../shared/errors/AppError.js";
 import { UI_ACTION_ERROR } from "../a2ui.errors.js";
-import { TASK_ERROR } from "../../../modules/tasks/index.js";
+import { TASK_ERROR } from "../../tasks/index.js";
 import { errorHandler } from "../../../shared/errors/errorHandler.js";
 import { requestContext } from "../../../shared/errors/requestContext.js";
-import User from "../../../modules/users/user.model.js";
-import aiRoutes from "../../../../routes/aiRoutes.js";
+import User from "../../users/user.model.js";
+import { createAiApiRouter } from "../../../../test/helpers/aiApiRouter.js";
 import { uiActionService } from "../services/uiActionService.js";
 
 describe("POST /api/ai/conversations/:conversationId/turns/:turnId/surfaces/:surfaceId/actions", () => {
@@ -25,7 +25,7 @@ describe("POST /api/ai/conversations/:conversationId/turns/:turnId/surfaces/:sur
   const app = express();
   app.use(requestContext);
   app.use(express.json());
-  app.use("/api/ai", aiRoutes);
+  app.use("/api/ai", createAiApiRouter());
   app.use(errorHandler);
 
   const token = `Bearer ${jwt.sign({ id: userId }, secret, { expiresIn: "1h" })}`;

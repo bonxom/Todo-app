@@ -38,15 +38,15 @@ vi.mock("../../../shared/libs/objectStorage.js", async (importOriginal) =>
 );
 import { requestContext } from "../../../shared/errors/requestContext.js";
 import { objectStorage } from "../../../shared/libs/objectStorage.js";
-import aiRoutes from "../../../../routes/aiRoutes.js";
+import { createAiApiRouter } from "../../../../test/helpers/aiApiRouter.js";
 import { errorHandler } from "../../../shared/errors/errorHandler.js";
 import "../../users/index.js";
-import Conversation from "../../../../models/Conversation.js";
-import ChatTurn from "../../../../models/ChatTurn.js";
+import Conversation from "../../chat/conversations/models/conversation.model.js";
+import ChatTurn from "../../chat/streaming/models/ChatTurn.js";
 import Attachment from "../attachment.model.js";
 import { attachmentService } from "../attachmentService.js";
 import { configureAttachmentConversationPort } from "../attachment.ports.js";
-import { conversationRepository } from "../../../../repositories/conversationRepository.js";
+import { conversationRepository } from "../../chat/conversations/repositories/conversationRepository.js";
 
 const User = mongoose.model("User");
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
@@ -54,7 +54,7 @@ const users = [new mongoose.Types.ObjectId(), new mongoose.Types.ObjectId()];
 const app = express();
 app.use(requestContext);
 app.use(express.json());
-app.use("/api/ai", aiRoutes);
+app.use("/api/ai", createAiApiRouter());
 app.use(errorHandler);
 const auth = (i = 0) =>
   `Bearer ${jwt.sign({ id: String(users[i]) }, "attachment-test-secret", { expiresIn: "1h" })}`;

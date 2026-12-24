@@ -21,6 +21,7 @@ export {
   type SkillSummary,
   type SkillDocument,
   type SkillRegistry,
+  type SkillDraftResult,
 } from "./types.js";
 export { personalSkillService } from "./personalSkillService.js";
 export {

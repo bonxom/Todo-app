@@ -9,7 +9,7 @@ vi.mock("../../../shared/libs/aiClient.js", () => ({
   }),
 }));
 vi.mock("../../../shared/config/env.js", () => ({ getAiModel: () => "test" }));
-import { agentService } from "../../../../services/agentService.js";
+import { agentService } from "../../chat/agent/services/agentService.js";
 import { personalSkillService } from "../personalSkillService.js";
 import { categoryService } from "../../categories/index.js";
 import { projectService } from "../../projects/index.js";

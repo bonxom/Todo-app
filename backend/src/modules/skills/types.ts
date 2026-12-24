@@ -33,3 +33,31 @@ export class SkillError extends Error {
     this.code = code;
   }
 }
+
+export interface SkillDraftResult {
+  skillDraft?: {
+    name: string;
+    description: string;
+    instructions: string;
+    revision?: string;
+    draftId?: string;
+    draftRevision?: number;
+    expiresAt?: string;
+    enabled?: boolean;
+  };
+  skillDraftRef?: {
+    draftId: string;
+    draftRevision: number;
+    revision?: string;
+  };
+}
+
+export type SkillAwareContext = {
+  kind?: string;
+  revision?: string;
+  name?: string;
+  description?: string;
+  instructions?: string;
+  draftId?: string;
+  draftRevision?: number;
+};

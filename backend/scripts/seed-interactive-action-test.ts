@@ -120,8 +120,8 @@ async function runServe(): Promise<void> {
     import("../src/modules/projects/project.model.js"),
     import("../src/modules/tasks/task.model.js"),
     import("../src/modules/stats/stat.model.js"),
-    import("../models/Conversation.js"),
-    import("../models/ChatTurn.js"),
+    import("../src/modules/chat/conversations/models/conversation.model.js"),
+    import("../src/modules/chat/streaming/models/ChatTurn.js"),
     import("../src/modules/a2ui/models/TaskProposal.js"),
     import("../src/modules/a2ui/models/WorkspaceAction.js"),
     import("../src/modules/tasks/taskCommand.repository.js"),
@@ -2521,11 +2521,11 @@ async function runResume(): Promise<void> {
     { default: Conversation },
   ] = await Promise.all([
     import("../src/app.js"),
-    import("../services/chatRunRecoveryService.js"),
-    import("../models/ChatTurn.js"),
-    import("../models/ChatRunSlot.js"),
-    import("../models/ChatTurnEvent.js"),
-    import("../models/Conversation.js"),
+    import("../src/modules/chat/streaming/services/chatRunRecoveryService.js"),
+    import("../src/modules/chat/streaming/models/ChatTurn.js"),
+    import("../src/modules/chat/streaming/models/ChatRunSlot.js"),
+    import("../src/modules/chat/streaming/models/ChatTurnEvent.js"),
+    import("../src/modules/chat/conversations/models/conversation.model.js"),
   ]);
 
   await mongoose.connect(mongoUri, { dbName });

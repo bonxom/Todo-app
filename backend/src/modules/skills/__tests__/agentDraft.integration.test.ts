@@ -1,18 +1,18 @@
 import "../../tasks/index.js";
 import "../../categories/index.js";
 import "../../users/index.js";
-import { conversationService } from "../../../../services/conversationService.js";
-import { chatRunService } from "../../../../services/chatRunService.js";
+import { conversationService } from "../../chat/conversations/services/conversationService.js";
+import { chatRunService } from "../../chat/streaming/services/chatRunService.js";
 
 const Task = mongoose.model("Task");
 const Category = mongoose.model("Category");
 const User = mongoose.model("User");
-import Conversation from "../../../../models/Conversation.js";
+import Conversation from "../../chat/conversations/models/conversation.model.js";
 
-import ChatTurn from "../../../../models/ChatTurn.js";
-import ChatTurnEvent from "../../../../models/ChatTurnEvent.js";
-import { chatTurnRepository } from "../../../../repositories/chatTurnRepository.js";
-import { chatStreamRepository } from "../../../../repositories/chatStreamRepository.js";
+import ChatTurn from "../../chat/streaming/models/ChatTurn.js";
+import ChatTurnEvent from "../../chat/streaming/models/ChatTurnEvent.js";
+import { chatTurnRepository } from "../../chat/streaming/repositories/chatTurnRepository.js";
+import { chatStreamRepository } from "../../chat/streaming/repositories/chatStreamRepository.js";
 import { resolveContext } from "../agentDraftService.js";
 
 import { beforeAll, afterAll, describe, it, expect, vi } from "vitest";

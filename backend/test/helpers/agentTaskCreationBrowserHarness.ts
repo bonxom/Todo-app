@@ -4,8 +4,8 @@ import { writeFileSync, unlinkSync } from "node:fs";
 import jwt from "jsonwebtoken";
 import User from "../../src/modules/users/user.model.js";
 import Category from "../../src/modules/categories/category.model.js";
-import Conversation from "../../models/Conversation.js";
-import ChatTurn from "../../models/ChatTurn.js";
+import Conversation from "../../src/modules/chat/conversations/models/conversation.model.js";
+import ChatTurn from "../../src/modules/chat/streaming/models/ChatTurn.js";
 import { getSkillRegistry } from "../../src/modules/skills/index.js";
 import {
   connectChatTestMongo,

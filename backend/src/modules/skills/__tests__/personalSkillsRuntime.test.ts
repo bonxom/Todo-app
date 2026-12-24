@@ -1,7 +1,7 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.js";
 
-import { agentService } from "../../../../services/agentService.js";
+import { agentService } from "../../chat/agent/services/agentService.js";
 import { personalSkillService } from "../personalSkillService.js";
 import { categoryService } from "../../categories/index.js";
 import { skillPolicy } from "../index.js";

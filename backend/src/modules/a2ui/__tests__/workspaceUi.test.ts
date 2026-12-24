@@ -2,12 +2,12 @@ import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { workspaceUiService } from "../services/workspaceUiService.js";
-import { taskService } from "../../../modules/tasks/index.js";
-import { projectService } from "../../../modules/projects/index.js";
-import { categoryService } from "../../../modules/categories/index.js";
-import { taskCommandService } from "../../../modules/tasks/index.js";
-import { parseStoredReply } from "../../../../validations/replyValidation.js";
-import type { IUserDocument } from "../../../modules/users/index.js";
+import { taskService } from "../../tasks/index.js";
+import { projectService } from "../../projects/index.js";
+import { categoryService } from "../../categories/index.js";
+import { taskCommandService } from "../../tasks/index.js";
+import { parseStoredReply } from "../../chat/validations/replyValidation.js";
+import type { IUserDocument } from "../../users/index.js";
 
 const user = {
   _id: new mongoose.Types.ObjectId(),

@@ -16,8 +16,7 @@ import {
   type DraftRef,
 } from "./agentDraft.validation.js";
 import { skillCreateSchema, type SkillDraft } from "./skill.validation.js";
-import type { PageContext } from "../../../validations/pageContext.js";
-import type { PublicChatResult } from "../../../types/IChatStream.js";
+import type { SkillAwareContext, SkillDraftResult } from "./types.js";
 const day = 86400000;
 const expiry = () => new Date(Date.now() + 30 * day);
 const hash = (value: unknown) =>
@@ -261,37 +260,35 @@ export async function writeDraft(
   }
 }
 
-export async function pinDraft(
+export async function pinDraft<T extends SkillAwareContext>(
   userId: string,
-  context: PageContext | undefined,
+  context: T | undefined,
   turnId: string,
   session: ClientSession,
   retry = false,
-): Promise<PageContext | undefined> {
+): Promise<T | undefined> {
   if (context?.kind !== "skill") return context;
-  if (!("draftId" in context)) {
-    const { revision, name, description, instructions } = context;
+  const { revision, name, description, instructions } = context;
+  if (typeof context.draftId !== "string") {
     const ref = await snapshot(
       userId,
       randomUUID(),
       0,
-      { name, description, instructions, enabled: true },
+      {
+        name: name ?? "",
+        description: description ?? "",
+        instructions: instructions ?? "",
+        enabled: true,
+      },
       "input:" + turnId,
       "editor",
       session,
     );
-    return { kind: "skill", ...ref, revision };
+    return { kind: "skill", ...ref, revision } as unknown as T;
   }
-  const row = await readDraft(
-    userId,
-    context.draftId,
-    context.draftRevision,
-    session,
-  );
-  if (
-    !retry &&
-    (row.headRevision !== context.draftRevision || row.status !== "draft")
-  )
+  const draftRevision = context.draftRevision!;
+  const row = await readDraft(userId, context.draftId, draftRevision, session);
+  if (!retry && (row.headRevision !== draftRevision || row.status !== "draft"))
     throw conflict();
   const lock = await AgentDraft.updateOne(
     live(userId, context.draftId),
@@ -334,29 +331,39 @@ export async function claimDraftConversation(
   return { conversationId: newConversationId, isNew: true };
 }
 
-export async function resolveContext(userId: string, context?: PageContext) {
-  if (!context || !("draftId" in context)) return context;
+export async function resolveContext<T extends SkillAwareContext>(
+  userId: string,
+  context?: T,
+): Promise<T | undefined> {
+  if (!context || typeof context.draftId !== "string") return context;
   const {
     form: { name, description, instructions },
-  } = await readDraft(userId, context.draftId, context.draftRevision);
+  } = await readDraft(userId, context.draftId, context.draftRevision!);
   return {
     kind: "skill" as const,
     revision: context.revision,
     name,
     description,
     instructions,
-  };
+  } as unknown as T;
 }
 
-export async function finishDraft(
+export async function finishDraft<T extends SkillAwareContext>(
   userId: string,
-  context: PageContext | undefined,
+  context: T | undefined,
   proposal: SkillDraft,
   turnId: string,
   session: ClientSession,
 ): Promise<DraftRef | undefined> {
   let enabled = true;
-  const ref = context && "draftId" in context ? context : undefined;
+  const ref =
+    context && typeof context.draftId === "string"
+      ? {
+          draftId: context.draftId,
+          draftRevision: context.draftRevision!,
+          revision: context.revision,
+        }
+      : undefined;
   const operation = "output:" + turnId;
   const { name, description, instructions } = proposal;
   if (ref) {
@@ -430,7 +437,7 @@ export async function cleanupDrafts(now: Date, dryRun = true, limit = 100) {
 // Only mutate wire copies. Never pass hydrated results back into persistence.
 export async function presentDrafts(
   userId: string,
-  results: (PublicChatResult | undefined)[],
+  results: (SkillDraftResult | undefined)[],
 ) {
   const refs = results.flatMap((r) =>
     r?.skillDraftRef ? [r.skillDraftRef] : [],

@@ -12,7 +12,7 @@
     "start": "tsx src/server.ts",
     "dev": "MCP_ENABLED=true HOST=127.0.0.1 NODE_ENV=development tsx watch src/server.ts",
     "build": "tsc --noEmit",
-    "test:chat:integration": "vitest run repositories/test/chatStreamRepository.integration.test.ts services/test/chatRunRecovery.integration.test.ts services/test/chatStreamingLifecycle.integration.test.ts services/test/chatStreamingHttp.integration.test.ts",
+    "test:chat:integration": "vitest run src/modules/chat/__tests__/chatStreamRepository.integration.test.ts src/modules/chat/__tests__/chatRunRecovery.integration.test.ts src/modules/chat/__tests__/chatStreamingLifecycle.integration.test.ts src/modules/chat/__tests__/chatStreamingHttp.integration.test.ts",
     "test:mcp:integration": "vitest run mcp/test/mcp.integration.test.ts",
     "mcp:smoke": "tsx scripts/mcp-smoke.ts",
     "storage:cleanup": "tsx scripts/cleanup-attachments.ts",

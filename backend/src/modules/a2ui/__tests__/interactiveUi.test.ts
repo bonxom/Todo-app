@@ -3,12 +3,12 @@ import { resolve } from "node:path";
 import mongoose from "mongoose";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "../../../shared/errors/AppError.js";
-import { TASK_ERROR } from "../../../modules/tasks/index.js";
+import { TASK_ERROR } from "../../tasks/index.js";
 import { UI_INTERACTIVE_CATALOG_ID } from "../types/IUiAction.js";
-import type { IUserDocument } from "../../../modules/users/index.js";
+import type { IUserDocument } from "../../users/index.js";
 import { interactiveUiService } from "../services/interactiveUiService.js";
-import { taskCommandService } from "../../../modules/tasks/index.js";
-import { taskService } from "../../../modules/tasks/index.js";
+import { taskCommandService } from "../../tasks/index.js";
+import { taskService } from "../../tasks/index.js";
 
 const fixturePath = resolve(
   process.cwd(),

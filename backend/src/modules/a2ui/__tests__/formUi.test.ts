@@ -3,9 +3,9 @@ import { resolve } from "node:path";
 import mongoose from "mongoose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formUiService } from "../services/formUiService.js";
-import { taskService } from "../../../modules/tasks/index.js";
-import { taskCommandService } from "../../../modules/tasks/index.js";
-import type { IUserDocument } from "../../../modules/users/index.js";
+import { taskService } from "../../tasks/index.js";
+import { taskCommandService } from "../../tasks/index.js";
+import type { IUserDocument } from "../../users/index.js";
 
 const validEditSpec = JSON.parse(
   readFileSync(

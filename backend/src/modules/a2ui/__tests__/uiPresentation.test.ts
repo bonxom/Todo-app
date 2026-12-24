@@ -3,10 +3,10 @@ import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { chatTurnRepository } from "../../../../repositories/chatTurnRepository.js";
+import { chatTurnRepository } from "../../chat/streaming/repositories/chatTurnRepository.js";
 import { uiPresentationService } from "../services/uiPresentationService.js";
 import { configureA2uiChatPort } from "../a2ui.ports.js";
-import type { ChatTurn } from "../../../../types/IChatTurn.js";
+import type { ChatTurn } from "../../chat/types/IChatTurn.js";
 import type { ProposalView } from "../types/ITaskProposal.js";
 import {
   UI_COMPOSITION_CATALOG_ID,

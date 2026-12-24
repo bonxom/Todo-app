@@ -20,7 +20,7 @@ import { attachmentVisionService } from "../attachmentVisionService.js";
 import {
   analyzeImageTool,
   parseAnalyzeImageArgs,
-} from "../../../../services/agentVisionService.js";
+} from "../../chat/agent/services/agentVisionService.js";
 
 const attachmentId = "74d41021-c164-4250-b262-3d93dba7ebcf";
 const record = {

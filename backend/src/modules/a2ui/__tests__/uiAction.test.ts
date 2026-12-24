@@ -4,13 +4,13 @@ import { resolve } from "node:path";
 import mongoose from "mongoose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UI_ACTION_ERROR } from "../a2ui.errors.js";
-import { chatTurnRepository } from "../../../../repositories/chatTurnRepository.js";
-import { conversationRepository } from "../../../../repositories/conversationRepository.js";
-import { taskCommandRepository } from "../../../modules/tasks/taskCommand.repository.js";
-import type { IUserDocument } from "../../../modules/users/index.js";
+import { chatTurnRepository } from "../../chat/streaming/repositories/chatTurnRepository.js";
+import { conversationRepository } from "../../chat/conversations/repositories/conversationRepository.js";
+import { taskCommandRepository } from "../../tasks/taskCommand.repository.js";
+import type { IUserDocument } from "../../users/index.js";
 import { uiActionService } from "../services/uiActionService.js";
 import { configureA2uiChatPort } from "../a2ui.ports.js";
-import { taskCommandService } from "../../../modules/tasks/index.js";
+import { taskCommandService } from "../../tasks/index.js";
 
 const fixturePath = resolve(
   process.cwd(),

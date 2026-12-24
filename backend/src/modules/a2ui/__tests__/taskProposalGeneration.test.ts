@@ -1,4 +1,4 @@
-vi.mock("../../../modules/skills/personalSkillService.js", () => ({
+vi.mock("../../skills/personalSkillService.js", () => ({
   personalSkillService: { getEnabledSnapshot: async () => [] },
 }));
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,16 +16,16 @@ vi.mock("../../../shared/config/env.js", () => ({
   getAiModel: () => "test-model",
 }));
 
-import { agentService } from "../../../../services/agentService.js";
+import { agentService } from "../../chat/agent/services/agentService.js";
 import { taskWriteService } from "../../../../mcp/services/taskWriteService.js";
-import { categoryService } from "../../../modules/categories/index.js";
-import { projectQueries } from "../../../modules/projects/index.js";
-import { categoryQueries } from "../../../modules/categories/index.js";
+import { categoryService } from "../../categories/index.js";
+import { projectQueries } from "../../projects/index.js";
+import { categoryQueries } from "../../categories/index.js";
 import { taskProposalGenerationService } from "../services/taskProposalGenerationService.js";
 import type { McpContext } from "../../../../mcp/context.js";
 import { TASK_PROPOSAL_ERROR } from "../a2ui.errors.js";
-import { resultFor, turnMessages } from "../../../../utils/conversationView.js";
-import type { ChatTurn } from "../../../../types/IChatTurn.js";
+import { resultFor, turnMessages } from "../../chat/utils/conversationView.js";
+import type { ChatTurn } from "../../chat/types/IChatTurn.js";
 import type { ProposalView } from "../types/ITaskProposal.js";
 
 const userId = new Types.ObjectId("507f1f77bcf86cd799439011");

@@ -13,7 +13,7 @@ import {
   vi,
 } from "vitest";
 
-import aiRoutes from "../../../../routes/aiRoutes.js";
+import { createAiApiRouter } from "../../../../test/helpers/aiApiRouter.js";
 import { errorHandler } from "../../../shared/errors/errorHandler.js";
 import { requestContext } from "../../../shared/errors/requestContext.js";
 import "../../users/index.js";
@@ -35,7 +35,7 @@ const adminId = new mongoose.Types.ObjectId();
 const app = express();
 app.use(requestContext);
 app.use(express.json({ limit: "128kb" }));
-app.use("/api/ai", aiRoutes);
+app.use("/api/ai", createAiApiRouter());
 app.use(errorHandler);
 
 const tokenFor = (id: mongoose.Types.ObjectId) =>

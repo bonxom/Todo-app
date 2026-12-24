@@ -2,11 +2,11 @@ import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
 import User from "../../src/modules/users/user.model.js";
 import Category from "../../src/modules/categories/category.model.js";
-import Conversation from "../../models/Conversation.js";
-import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
+import Conversation from "../../src/modules/chat/conversations/models/conversation.model.js";
+import { chatTurnRepository } from "../../src/modules/chat/streaming/repositories/chatTurnRepository.js";
 import type { ProposalIntent } from "../../src/modules/a2ui/index.js";
-import type { InteractionSelection } from "../../types/IChatTurn.js";
-import type { AgentMode } from "../../types/IAgent.js";
+import type { InteractionSelection } from "../../src/modules/chat/types/IChatTurn.js";
+import type { AgentMode } from "../../src/modules/chat/types/IAgent.js";
 
 export function hasChatTestMongo(): boolean {
   return Boolean(

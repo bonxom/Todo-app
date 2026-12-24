@@ -3,7 +3,7 @@ import type { McpContext } from "./context.js";
 import { registerOrbitTools } from "./tools.js";
 import type { SkillRegistry } from "../src/modules/skills/index.js";
 import { registerSkillResources } from "./resources/skills.js";
-import type { AgentBudget } from "../utils/agentBudget.js";
+import type { AgentBudget } from "../src/modules/chat/index.js";
 
 export function createOrbitMcpServer(
   context: McpContext,

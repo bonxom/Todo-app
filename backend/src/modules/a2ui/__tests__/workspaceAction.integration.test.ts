@@ -9,16 +9,16 @@ import {
   it,
   vi,
 } from "vitest";
-import User from "../../../modules/users/user.model.js";
-import Category from "../../../modules/categories/category.model.js";
-import Project from "../../../modules/projects/project.model.js";
-import Task from "../../../modules/tasks/task.model.js";
-import ChatTurn from "../../../../models/ChatTurn.js";
-import Conversation from "../../../../models/Conversation.js";
+import User from "../../users/user.model.js";
+import Category from "../../categories/category.model.js";
+import Project from "../../projects/project.model.js";
+import Task from "../../tasks/task.model.js";
+import ChatTurn from "../../chat/streaming/models/ChatTurn.js";
+import Conversation from "../../chat/conversations/models/conversation.model.js";
 import { workspaceActionService } from "../services/workspaceActionService.js";
 import { workspaceUiService } from "../services/workspaceUiService.js";
 import WorkspaceAction from "../models/WorkspaceAction.js";
-import type { IUserDocument } from "../../../modules/users/index.js";
+import type { IUserDocument } from "../../users/index.js";
 import { wireModules } from "../../../bootstrap.js";
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 describe.skipIf(!uri)("workspace user actions", () => {

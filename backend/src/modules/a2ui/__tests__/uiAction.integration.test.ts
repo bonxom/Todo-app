@@ -11,18 +11,18 @@ import {
   vi,
 } from "vitest";
 import { taskWriteService } from "../../../../mcp/services/taskWriteService.js";
-import Category from "../../../modules/categories/category.model.js";
-import ChatTurn from "../../../../models/ChatTurn.js";
-import Conversation from "../../../../models/Conversation.js";
-import Stat from "../../../modules/stats/stat.model.js";
-import Task from "../../../modules/tasks/task.model.js";
-import User from "../../../modules/users/user.model.js";
-import { McpWriteReceipt } from "../../../modules/tasks/taskCommand.repository.js";
-import type { IUserDocument } from "../../../modules/users/index.js";
+import Category from "../../categories/category.model.js";
+import ChatTurn from "../../chat/streaming/models/ChatTurn.js";
+import Conversation from "../../chat/conversations/models/conversation.model.js";
+import Stat from "../../stats/stat.model.js";
+import Task from "../../tasks/task.model.js";
+import User from "../../users/user.model.js";
+import { McpWriteReceipt } from "../../tasks/taskCommand.repository.js";
+import type { IUserDocument } from "../../users/index.js";
 import { interactiveUiService } from "../services/interactiveUiService.js";
 import { uiActionService } from "../services/uiActionService.js";
-import { conversationService } from "../../../../services/conversationService.js";
-import { statService } from "../../../modules/stats/index.js";
+import { conversationService } from "../../chat/conversations/services/conversationService.js";
+import { statService } from "../../stats/index.js";
 
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const dbName = `orbit_ui_action_test_${process.pid}_${Date.now()}`;

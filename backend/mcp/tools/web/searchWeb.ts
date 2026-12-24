@@ -9,7 +9,7 @@ import {
   webSearchInputSchema,
   webSearchOutputSchema,
 } from "../../models/WebSearch.js";
-import type { AgentBudget } from "../../../utils/agentBudget.js";
+import type { AgentBudget } from "../../../src/modules/chat/index.js";
 
 const MAX_NETWORK_CALLS_PER_TURN = 20;
 

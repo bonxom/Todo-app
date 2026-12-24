@@ -10,13 +10,13 @@ import {
   createUserAndConversations,
   disconnectChatTestMongo,
 } from "../test/helpers/chatMongo.js";
-import aiRoutes from "../routes/aiRoutes.js";
+import { createAiApiRouter } from "../test/helpers/aiApiRouter.js";
 import { requestContext, errorHandler } from "../src/shared/errors/index.js";
-import { chatRunService } from "../services/chatRunService.js";
+import { chatRunService } from "../src/modules/chat/index.js";
 import Category from "../src/modules/categories/category.model.js";
 import Task from "../src/modules/tasks/task.model.js";
-import ChatTurn from "../models/ChatTurn.js";
-import ChatTurnEvent from "../models/ChatTurnEvent.js";
+import ChatTurn from "../src/modules/chat/streaming/models/ChatTurn.js";
+import ChatTurnEvent from "../src/modules/chat/streaming/models/ChatTurnEvent.js";
 import { AgentDraftRevision } from "../src/modules/skills/agentDraft.model.js";
 import { wireModules } from "../src/bootstrap.js";
 import assert from "node:assert/strict";
@@ -128,7 +128,7 @@ const provider = http.createServer(async (req, res) => {
 wireModules();
 const app = express();
 app.use(requestContext, express.json());
-app.use("/api/ai", aiRoutes);
+app.use("/api/ai", createAiApiRouter());
 app.use(errorHandler);
 const server = http.createServer(app);
 await connectChatTestMongo("orbit_browser_draft");

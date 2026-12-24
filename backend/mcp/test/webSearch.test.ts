@@ -8,7 +8,7 @@ import type { IUserDocument } from "../../src/modules/users/index.js";
 import {
   createAgentBudget,
   type AgentBudget,
-} from "../../utils/agentBudget.js";
+} from "../../src/modules/chat/index.js";
 
 describe("orbit_web_search MCP tool", () => {
   const originalEnv = { ...process.env };

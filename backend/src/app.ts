@@ -5,6 +5,10 @@ import morgan from "morgan";
 import { createCorsOptions, validateServerEnv } from "./shared/config/env.js";
 import { connectDB } from "./shared/config/db.js";
 import { getSkillRegistry } from "./modules/skills/index.js";
+import { attachmentRouter } from "./modules/attachments/index.js";
+import { skillRouter } from "./modules/skills/index.js";
+import { a2uiRouter } from "./modules/a2ui/index.js";
+import { chatRouter } from "./modules/chat/index.js";
 import { AppError } from "./shared/errors/AppError.js";
 import { COMMON_ERROR } from "./shared/errors/commonErrors.js";
 import {
@@ -17,7 +21,6 @@ import { projectRouter } from "./modules/projects/index.js";
 import { taskRouter } from "./modules/tasks/index.js";
 import { statRouter } from "./modules/stats/index.js";
 import { notificationRouter } from "./modules/notifications/index.js";
-import aiRouter from "../routes/aiRoutes.js";
 
 import { readMcpConfig } from "../mcp/config.js";
 import { createMcpRouter } from "../mcp/router.js";
@@ -75,7 +78,16 @@ app.use("/api/users", createUserRouter({ protect, authorize }));
 app.use("/api/categories", categoryRouter);
 app.use("/api/projects", projectRouter);
 app.use("/api/tasks", taskRouter);
-app.use("/api/ai", aiRouter);
+const aiApiRouter = express.Router();
+aiApiRouter.use((_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
+aiApiRouter.use(attachmentRouter);
+aiApiRouter.use(skillRouter);
+aiApiRouter.use(chatRouter);
+aiApiRouter.use(a2uiRouter);
+app.use("/api/ai", aiApiRouter);
 app.use("/api/stats", statRouter);
 app.use("/api/notifications", notificationRouter);
 

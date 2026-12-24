@@ -4,14 +4,11 @@ import mongoose from "mongoose";
 
 import { taskProposalActionService } from "../services/taskProposalActionService.js";
 import { taskProposalRepository } from "../repositories/taskProposalRepository.js";
-import { chatTurnRepository } from "../../../../repositories/chatTurnRepository.js";
-import {
-  taskCommandRepository,
-  taskService,
-} from "../../../modules/tasks/index.js";
+import { chatTurnRepository } from "../../chat/streaming/repositories/chatTurnRepository.js";
+import { taskCommandRepository, taskService } from "../../tasks/index.js";
 import { configureA2uiChatPort } from "../a2ui.ports.js";
-import { categoryQueries } from "../../../modules/categories/index.js";
-import { projectQueries } from "../../../modules/projects/index.js";
+import { categoryQueries } from "../../categories/index.js";
+import { projectQueries } from "../../projects/index.js";
 import type {
   ITaskProposal,
   ITaskProposalReceipt,
@@ -459,10 +456,10 @@ describe("taskProposalActionService unit tests", () => {
 import express from "express";
 import request from "supertest";
 import jwt from "jsonwebtoken";
-import aiRoutes from "../../../../routes/aiRoutes.js";
+import { createAiApiRouter } from "../../../../test/helpers/aiApiRouter.js";
 import { errorHandler } from "../../../shared/errors/errorHandler.js";
 import { requestContext } from "../../../shared/errors/requestContext.js";
-import User from "../../../modules/users/user.model.js";
+import User from "../../users/user.model.js";
 
 describe("POST /api/ai/conversations/:conversationId/proposals/:proposalId/actions HTTP route", () => {
   const secret = "test-action-secret";
@@ -473,7 +470,7 @@ describe("POST /api/ai/conversations/:conversationId/proposals/:proposalId/actio
   const app = express();
   app.use(requestContext);
   app.use(express.json());
-  app.use("/api/ai", aiRoutes);
+  app.use("/api/ai", createAiApiRouter());
   app.use(errorHandler);
 
   const token = `Bearer ${jwt.sign({ id: userId }, secret, { expiresIn: "1h" })}`;

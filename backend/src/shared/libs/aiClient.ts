@@ -1,7 +1,7 @@
 import { OpenAI } from "openai";
 import { getAiApiKey, getAiBaseUrl } from "../config/env.js";
 import { AppError } from "../errors/AppError.js";
-import { AI_ERROR } from "../../../error/definitions/aiErrors.js";
+import { AI_ERROR } from "../errors/definitions/aiErrors.js";
 
 let client: OpenAI | undefined;
 

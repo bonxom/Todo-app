@@ -1,7 +1,7 @@
 import { OpenAI } from "openai";
 import type { ZodType } from "zod";
 import { AppError } from "../errors/AppError.js";
-import { AI_ERROR } from "../../../error/definitions/aiErrors.js";
+import { AI_ERROR } from "../errors/definitions/aiErrors.js";
 
 export const parseAiResponse = <T>(schema: ZodType<T>, content: string): T => {
   try {
