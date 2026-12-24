@@ -29,7 +29,7 @@ vi.mock("../streaming/repositories/chatTurnRepository.js", () => ({
 }));
 import { runConversationTurn } from "../conversations/services/conversationTurnService.js";
 import type { ChatTurn } from "../types/IChatTurn.js";
-import type { McpContext } from "../../../../mcp/context.js";
+import type { McpContext } from "../../mcp/index.js";
 
 beforeEach(() => {
   vi.resetAllMocks();

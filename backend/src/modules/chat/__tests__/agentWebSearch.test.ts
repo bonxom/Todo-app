@@ -15,7 +15,7 @@ vi.mock("../../../shared/config/env.js", () => ({
 vi.mock("../../skills/personalSkillService.js", () => ({
   personalSkillService: { getEnabledSnapshot: async () => [] },
 }));
-import type { McpContext } from "../../../../mcp/context.js";
+import type { McpContext } from "../../mcp/index.js";
 import { agentService } from "../agent/services/agentService.js";
 import * as webSearchService from "../../../shared/libs/webSearch.js";
 import { WebSearchError } from "../../../shared/libs/IWebSearch.js";

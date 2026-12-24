@@ -5,7 +5,7 @@ import { agentService } from "../../chat/agent/services/agentService.js";
 import { personalSkillService } from "../personalSkillService.js";
 import { categoryService } from "../../categories/index.js";
 import { skillPolicy } from "../index.js";
-import type { McpContext } from "../../../../mcp/context.js";
+import type { McpContext } from "../../mcp/index.js";
 import type { PersonalSkillSnapshot } from "../agentPersonalSkillService.js";
 
 const completion = vi.hoisted(() => vi.fn());

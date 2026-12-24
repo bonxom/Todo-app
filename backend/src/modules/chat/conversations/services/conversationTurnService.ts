@@ -7,7 +7,7 @@ import {
 } from "../../../attachments/index.js";
 import { createAgentTimeContext } from "../../utils/agentTimeContext.js";
 import { createAgentBudget } from "../../utils/agentBudget.js";
-import type { McpContext } from "../../../../../mcp/context.js";
+import type { McpContext } from "../../../mcp/index.js";
 import type { ChatTurn, SkillReadMetadata } from "../../types/IChatTurn.js";
 import type { SuggestedReplies } from "../../types/ISuggestedReplies.js";
 import type { AgentInteraction } from "../../types/IAgent.js";

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 import app, { ensureAppReady } from "./app.js";
 import { getServerConfig } from "./shared/config/env.js";
-import { readMcpConfig } from "../mcp/config.js";
+import { readMcpConfig } from "./modules/mcp/index.js";
 import {
   chatRunService,
   recoverInterruptedRuns,

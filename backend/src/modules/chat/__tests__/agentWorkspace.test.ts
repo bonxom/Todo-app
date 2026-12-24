@@ -13,7 +13,7 @@ import { taskService } from "../../tasks/index.js";
 import { categoryService } from "../../categories/index.js";
 import { projectService } from "../../projects/index.js";
 import { personalSkillService } from "../../skills/index.js";
-import type { McpContext } from "../../../../mcp/context.js";
+import type { McpContext } from "../../mcp/index.js";
 const taskId = "0123456789abcdef01234567";
 const dto = {
   id: taskId,

@@ -6,7 +6,7 @@ import {
   type DurableChatEventWriter,
 } from "./durableChatEventWriter.js";
 import type { ChatTurn } from "../../types/IChatTurn.js";
-import type { McpContext } from "../../../../../mcp/context.js";
+import type { McpContext } from "../../../mcp/index.js";
 import type { AgentInteraction } from "../../types/IAgent.js";
 import type { ChatEventInput, TurnSnapshot } from "../../types/IChatStream.js";
 import { AppError } from "../../../../shared/errors/AppError.js";

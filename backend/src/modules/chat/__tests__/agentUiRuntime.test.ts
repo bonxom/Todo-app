@@ -20,8 +20,8 @@ import { categoryService } from "../../categories/index.js";
 import { personalSkillService } from "../../skills/index.js";
 import { taskCommandService } from "../../tasks/index.js";
 import { taskService } from "../../tasks/index.js";
-import { taskWriteService } from "../../../../mcp/services/taskWriteService.js";
-import type { McpContext } from "../../../../mcp/context.js";
+import { taskWriteService } from "../../mcp/index.js";
+import type { McpContext } from "../../mcp/index.js";
 
 const fixturePath = resolve(
   process.cwd(),

@@ -16,7 +16,7 @@ vi.mock("../../skills/personalSkillService.js", () => ({
   personalSkillService: { getEnabledSnapshot: async () => [] },
 }));
 
-import type { McpContext } from "../../../../mcp/context.js";
+import type { McpContext } from "../../mcp/index.js";
 import { agentService } from "../agent/services/agentService.js";
 import { taskService } from "../../tasks/index.js";
 import { createAgentTimeContext } from "../utils/agentTimeContext.js";

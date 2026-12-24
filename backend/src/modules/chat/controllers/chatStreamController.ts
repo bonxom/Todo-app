@@ -1,4 +1,4 @@
-import { createMcpContext } from "../../../../mcp/context.js";
+import { createMcpContext } from "../../mcp/index.js";
 import type { NextFunction, Request, Response } from "express";
 import { conversationService } from "../conversations/services/conversationService.js";
 import { chatStreamRepository } from "../streaming/repositories/chatStreamRepository.js";

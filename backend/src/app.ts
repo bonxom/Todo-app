@@ -22,8 +22,7 @@ import { taskRouter } from "./modules/tasks/index.js";
 import { statRouter } from "./modules/stats/index.js";
 import { notificationRouter } from "./modules/notifications/index.js";
 
-import { readMcpConfig } from "../mcp/config.js";
-import { createMcpRouter } from "../mcp/router.js";
+import { createMcpRouter, readMcpConfig } from "./modules/mcp/index.js";
 import { createUserRouter } from "./modules/users/index.js";
 import { authRouter, protect, authorize } from "./modules/auth/index.js";
 import { wireModules } from "./bootstrap.js";

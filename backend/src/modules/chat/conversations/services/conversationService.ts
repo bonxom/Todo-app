@@ -5,7 +5,7 @@ import {
 import type { PageContext } from "../../validations/pageContext.js";
 import { TASK_PROPOSAL_ERROR } from "../../../a2ui/index.js";
 import { attachmentService } from "../../../attachments/index.js";
-import type { McpContext } from "../../../../../mcp/context.js";
+import type { McpContext } from "../../../mcp/index.js";
 import type { AgentMode } from "../../types/IAgent.js";
 import type { InteractionSelection } from "../../types/IChatTurn.js";
 import type { ClientSession } from "mongoose";

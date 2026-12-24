@@ -17,12 +17,12 @@ vi.mock("../../../shared/config/env.js", () => ({
 }));
 
 import { agentService } from "../../chat/agent/services/agentService.js";
-import { taskWriteService } from "../../../../mcp/services/taskWriteService.js";
+import { taskWriteService } from "../../mcp/index.js";
 import { categoryService } from "../../categories/index.js";
 import { projectQueries } from "../../projects/index.js";
 import { categoryQueries } from "../../categories/index.js";
 import { taskProposalGenerationService } from "../services/taskProposalGenerationService.js";
-import type { McpContext } from "../../../../mcp/context.js";
+import type { McpContext } from "../../mcp/index.js";
 import { TASK_PROPOSAL_ERROR } from "../a2ui.errors.js";
 import { resultFor, turnMessages } from "../../chat/utils/conversationView.js";
 import type { ChatTurn } from "../../chat/types/IChatTurn.js";

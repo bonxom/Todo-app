@@ -1,6 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { taskPageOutputSchema } from "../mcp/schemas.js";
+import { taskPageOutputSchema } from "../src/modules/mcp/index.js";
 
 const url = new URL(process.env.ORBIT_MCP_URL ?? "http://127.0.0.1:3001/mcp");
 if (

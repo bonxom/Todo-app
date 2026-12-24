@@ -8,7 +8,7 @@ import { chatStreamRepository } from "../streaming/repositories/chatStreamReposi
 import { runConversationTurn } from "../conversations/services/conversationTurnService.js";
 import type { ChatTurn } from "../types/IChatTurn.js";
 import type { TurnSnapshot } from "../types/IChatStream.js";
-import type { McpContext } from "../../../../mcp/context.js";
+import type { McpContext } from "../../mcp/index.js";
 import type { IUserDocument } from "../../users/index.js";
 import { AppError } from "../../../shared/errors/AppError.js";
 

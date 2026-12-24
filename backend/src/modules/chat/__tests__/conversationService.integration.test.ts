@@ -36,9 +36,9 @@ import TaskProposal from "../../a2ui/models/TaskProposal.js";
 import {
   McpWriteReceipt,
   writeRepository,
-} from "../../../../mcp/repositories/writeRepository.js";
+} from "../../mcp/repositories/writeRepository.js";
 import { chatTurnRepository } from "../streaming/repositories/chatTurnRepository.js";
-import { taskWriteService } from "../../../../mcp/services/taskWriteService.js";
+import { taskWriteService } from "../../mcp/index.js";
 
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const users = [new mongoose.Types.ObjectId(), new mongoose.Types.ObjectId()];

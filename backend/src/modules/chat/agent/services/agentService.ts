@@ -104,8 +104,8 @@ import type {
 import { readAiStream } from "../../../../shared/libs/aiStream.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { createOrbitMcpServer } from "../../../../../mcp/server.js";
-import type { McpContext } from "../../../../../mcp/context.js";
+import { createOrbitMcpServer } from "../../../mcp/index.js";
+import type { McpContext } from "../../../mcp/index.js";
 import type { AgentMemory, AgentInteraction } from "../../types/IAgent.js";
 import { getAiClient } from "../../../../shared/libs/aiClient.js";
 import { callAiProvider } from "../../../../shared/libs/aiProvider.js";

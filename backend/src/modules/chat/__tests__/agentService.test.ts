@@ -18,7 +18,7 @@ vi.mock("../../../shared/config/env.js", () => ({
 import { AI_ERROR } from "../../../shared/errors/definitions/aiErrors.js";
 import { categoryService } from "../../categories/index.js";
 import { projectService } from "../../projects/index.js";
-import type { McpContext } from "../../../../mcp/context.js";
+import type { McpContext } from "../../mcp/index.js";
 import { agentService } from "../agent/services/agentService.js";
 
 describe("in-memory MCP chat", () => {
@@ -86,7 +86,7 @@ describe("in-memory MCP chat", () => {
   });
 });
 
-import { taskWriteService } from "../../../../mcp/services/taskWriteService.js";
+import { taskWriteService } from "../../mcp/index.js";
 import { taskCommandService } from "../../tasks/index.js";
 import { completeMenuMessages } from "../utils/agentMessages.js";
 import { grillUserSchema } from "../validations/agentValidation.js";
@@ -352,7 +352,7 @@ describe("agent mode runner", () => {
   });
 });
 
-import { writeRepository } from "../../../../mcp/repositories/writeRepository.js";
+import { writeRepository } from "../../mcp/repositories/writeRepository.js";
 import { taskService } from "../../tasks/index.js";
 
 it("rechecks approval inside the write transaction and prevents mutation when stale", async () => {

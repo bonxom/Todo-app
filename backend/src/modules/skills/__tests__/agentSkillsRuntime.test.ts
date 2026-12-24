@@ -14,7 +14,7 @@ import { personalSkillService } from "../personalSkillService.js";
 import { categoryService } from "../../categories/index.js";
 import { projectService } from "../../projects/index.js";
 import { skillPolicy } from "../index.js";
-import type { McpContext } from "../../../../mcp/context.js";
+import type { McpContext } from "../../mcp/index.js";
 const context = {
   user: { _id: "507f1f77bcf86cd799439011", role: "USER" },
   requestId: "skills-test",

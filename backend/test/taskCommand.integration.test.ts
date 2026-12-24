@@ -10,8 +10,8 @@ import {
   it,
   vi,
 } from "vitest";
-import { taskWriteService } from "../mcp/services/taskWriteService.js";
-import type { McpContext } from "../mcp/context.js";
+import { taskWriteService } from "../src/modules/mcp/index.js";
+import type { McpContext } from "../src/modules/mcp/index.js";
 import { McpWriteReceipt } from "../src/modules/tasks/taskCommand.repository.js";
 import Stat from "../src/modules/stats/stat.model.js";
 import Task from "../src/modules/tasks/task.model.js";

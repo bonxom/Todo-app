@@ -5,7 +5,7 @@ vi.mock("../../skills/personalSkillService.js", () => ({
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import type { ChatCompletionChunk } from "openai/resources/chat/completions.js";
 import { agentService } from "../agent/services/agentService.js";
-import type { McpContext } from "../../../../mcp/context.js";
+import type { McpContext } from "../../mcp/index.js";
 import type { AgentMemory, AgentStreamHooks } from "../types/IAgent.js";
 import type { IUserDocument } from "../../users/index.js";
 import { AppError } from "../../../shared/errors/AppError.js";

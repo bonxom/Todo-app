@@ -1,7 +1,7 @@
 import type { InteractionSelection } from "../types/IChatTurn.js";
 import type { ProposalIntent } from "../../a2ui/index.js";
 import type { Request, Response } from "express";
-import { createMcpContext } from "../../../../mcp/context.js";
+import { createMcpContext } from "../../mcp/index.js";
 import { conversationService } from "../conversations/services/conversationService.js";
 import { conversationContextService } from "../conversations/services/conversationContextService.js";
 import { aiService } from "../agent/services/aiService.js";

@@ -10,7 +10,7 @@ import {
   it,
   vi,
 } from "vitest";
-import { taskWriteService } from "../../../../mcp/services/taskWriteService.js";
+import { taskWriteService } from "../../mcp/index.js";
 import Category from "../../categories/category.model.js";
 import ChatTurn from "../../chat/streaming/models/ChatTurn.js";
 import Conversation from "../../chat/conversations/models/conversation.model.js";

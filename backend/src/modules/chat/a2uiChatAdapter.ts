@@ -1,5 +1,5 @@
 import type { A2uiChatPort } from "../a2ui/index.js";
-import { createMcpContext } from "../../../mcp/context.js";
+import { createMcpContext } from "../mcp/index.js";
 import { conversationRepository } from "./conversations/repositories/conversationRepository.js";
 import { conversationService } from "./conversations/services/conversationService.js";
 import ChatTurn from "./streaming/models/ChatTurn.js";

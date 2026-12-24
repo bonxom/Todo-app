@@ -1,5 +1,5 @@
 import type { SkillChatPort } from "../skills/index.js";
-import { createMcpContext } from "../../../mcp/context.js";
+import { createMcpContext } from "../mcp/index.js";
 import { conversationService } from "./conversations/services/conversationService.js";
 import ChatTurn from "./streaming/models/ChatTurn.js";
 
