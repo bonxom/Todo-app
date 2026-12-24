@@ -1,7 +1,10 @@
-import { presentDrafts } from "./agentDraftService.js";
+import {
+  claimDraftConversation,
+  presentDrafts,
+} from "../src/modules/skills/index.js";
 import type { PageContext } from "../validations/pageContext.js";
 import { TASK_PROPOSAL_ERROR } from "../error/definitions/A2UI/taskProposalErrors.js";
-import { attachmentService } from "./attachmentService.js";
+import { attachmentService } from "../src/modules/attachments/index.js";
 import type { McpContext } from "../mcp/context.js";
 import type { AgentMode } from "../types/IAgent.js";
 import type { InteractionSelection } from "../types/IChatTurn.js";
@@ -58,9 +61,7 @@ import { findProposalToolCall } from "../utils/agentMessages.js";
 
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
-import { AgentDraft } from "../models/AgentDraft.js";
 import Conversation from "../models/Conversation.js";
-import { SKILL_ERROR } from "../error/definitions/skillErrors.js";
 
 import { taskService } from "../src/modules/tasks/index.js";
 
@@ -143,32 +144,19 @@ export const conversationService = {
   ) {
     const userId = String(context.user._id);
     const result = await mongoose.connection.transaction(async (session) => {
-      const draft = await AgentDraft.findOne({
-        _id: draftId,
-        userId,
-        status: "draft",
-        detached: { $ne: true },
-        expiresAt: { $gt: new Date() },
-      }).session(session);
-      if (!draft) throw new AppError(SKILL_ERROR.SKILL_NOT_FOUND);
-      if (draft.headRevision !== expectedHeadRevision)
-        throw new AppError(SKILL_ERROR.SKILL_VERSION_CONFLICT);
-      if (
-        draft.authoringConversationId &&
-        (await Conversation.exists({
-          _id: draft.authoringConversationId,
-          userId,
-        }).session(session))
-      )
-        return {
-          conversationId: draft.authoringConversationId,
-          turn: undefined,
-        };
-      // A concurrent opener retries this transaction and sees the committed link.
       const conversationId = randomUUID();
-      draft.authoringConversationId = conversationId;
-      await draft.save({ session });
-      return claimOpening(session, userId, conversationId, locale, {
+      const claimed = await claimDraftConversation(
+        userId,
+        draftId,
+        expectedHeadRevision,
+        conversationId,
+        async (id, s) =>
+          Boolean(await Conversation.exists({ _id: id, userId }).session(s)),
+        session,
+      );
+      if (!claimed.isNew)
+        return { conversationId: claimed.conversationId, turn: undefined };
+      return claimOpening(session, userId, claimed.conversationId, locale, {
         kind: "skill",
         draftId,
         draftRevision: expectedHeadRevision,

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { getSkillRegistry } from "../../skills/registry.js";
+import { getSkillRegistry } from "../../src/modules/skills/index.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { McpContext } from "../context.js";
 import { createOrbitMcpServer } from "../server.js";

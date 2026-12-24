@@ -1,5 +1,5 @@
 import { categoryService } from "../../src/modules/categories/index.js";
-vi.mock("../personalSkillService.js", () => ({
+vi.mock("../../src/modules/skills/personalSkillService.js", () => ({
   personalSkillService: { getEnabledSnapshot: async () => [] },
 }));
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";

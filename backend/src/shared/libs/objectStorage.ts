@@ -3,7 +3,7 @@ import { Agent as HttpAgent } from "node:http";
 import { Agent as HttpsAgent } from "node:https";
 import { readStorageConfig } from "../config/storage.js";
 import { AppError } from "../errors/AppError.js";
-import { ATTACHMENT_ERROR } from "../../../error/definitions/attachmentErrors.js";
+import { ATTACHMENT_ERROR } from "../errors/definitions/attachmentErrors.js";
 let cached: { configKey: string; client: Client; bucket: string } | undefined;
 function storage() {
   const config = readStorageConfig();

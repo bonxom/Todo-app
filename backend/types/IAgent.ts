@@ -32,7 +32,7 @@ import type { AgentActivity } from "./IAgentActivity.js";
 import type { UiActionOutcome } from "./A2UI/IUiAction.js";
 import type { DeveloperSkillUse, SkillReadMetadata } from "./IChatTurn.js";
 import type { SuggestedReplies } from "./ISuggestedReplies.js";
-import type { PersonalSkillSnapshot } from "../services/agentPersonalSkillService.js";
+import type { PersonalSkillSnapshot } from "../src/modules/skills/index.js";
 import type { ChatEventInput } from "./IChatStream.js";
 import type { StoredReply } from "./IReplyBlock.js";
 import type { DurableChatEventWriter } from "../services/durableChatEventWriter.js";
@@ -77,7 +77,7 @@ export interface AgentMemory {
   skillOpening?: "vi" | "en";
   pageContext?: PageContext;
   onSkillDraft?: (
-    draft: import("../validations/skillValidation.js").SkillDraft,
+    draft: import("../src/modules/skills/index.js").SkillDraft,
   ) => void;
   approvedInteraction?: AgentInteraction;
   answeredClarification?: AgentInteraction;

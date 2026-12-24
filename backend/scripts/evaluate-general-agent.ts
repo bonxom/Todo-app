@@ -846,7 +846,7 @@ async function runEvaluationCli(): Promise<void> {
   }
 
   // Compute current active skill + runtime hash before loading or assessing
-  const { getSkillRegistry } = await import("../skills/registry.js");
+  const { getSkillRegistry } = await import("../src/modules/skills/index.js");
   const registry = await getSkillRegistry();
   const skillVersions = {
     conversation: registry.read("conversation").version,

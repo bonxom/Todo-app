@@ -10,7 +10,7 @@ import type {
 } from "../types/IReplyBlock.js";
 import type { AgentActivity } from "../types/IAgentActivity.js";
 import { interruptedReply } from "./interruptedReply.js";
-import { decodeFilename } from "./attachmentFile.js";
+import { decodeFilename } from "../src/modules/attachments/index.js";
 import { publicSuggestedReplies } from "../services/agentSuggestedReplyService.js";
 import type { SuggestedReplies } from "../types/ISuggestedReplies.js";
 import { AppError } from "../src/shared/errors/AppError.js";

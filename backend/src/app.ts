@@ -4,7 +4,7 @@ import cors from "cors";
 import morgan from "morgan";
 import { createCorsOptions, validateServerEnv } from "./shared/config/env.js";
 import { connectDB } from "./shared/config/db.js";
-import { getSkillRegistry } from "../skills/registry.js";
+import { getSkillRegistry } from "./modules/skills/index.js";
 import { AppError } from "./shared/errors/AppError.js";
 import { COMMON_ERROR } from "./shared/errors/commonErrors.js";
 import {

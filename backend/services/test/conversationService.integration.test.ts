@@ -1,6 +1,6 @@
-import { personalSkillService } from "../personalSkillService.js";
-import UserSkill from "../../models/UserSkill.js";
-import UserSkillQuota from "../../models/UserSkillQuota.js";
+import { personalSkillService } from "../../src/modules/skills/index.js";
+import UserSkill from "../../src/modules/skills/userSkill.model.js";
+import UserSkillQuota from "../../src/modules/skills/userSkillQuota.model.js";
 import express from "express";
 import request from "supertest";
 import jwt from "jsonwebtoken";

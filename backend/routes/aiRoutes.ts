@@ -1,6 +1,6 @@
 import { handleWorkspaceAction } from "../controllers/A2UI/workspaceController.js";
-import attachmentRoutes from "./attachmentRoutes.js";
-import skillRoutes from "./skillRoutes.js";
+import { attachmentRouter } from "../src/modules/attachments/index.js";
+import { skillRouter } from "../src/modules/skills/index.js";
 import express from "express";
 import {
   openTaskConversation,
@@ -58,8 +58,8 @@ router.use((_req, res, next) => {
   next();
 });
 
-router.use(attachmentRoutes);
-router.use(skillRoutes);
+router.use(attachmentRouter);
+router.use(skillRouter);
 router.post(
   "/tasks/:id/conversation",
   protect,

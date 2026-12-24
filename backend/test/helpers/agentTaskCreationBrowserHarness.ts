@@ -6,7 +6,7 @@ import User from "../../src/modules/users/user.model.js";
 import Category from "../../src/modules/categories/category.model.js";
 import Conversation from "../../models/Conversation.js";
 import ChatTurn from "../../models/ChatTurn.js";
-import { getSkillRegistry } from "../../skills/registry.js";
+import { getSkillRegistry } from "../../src/modules/skills/index.js";
 import {
   connectChatTestMongo,
   disconnectChatTestMongo,

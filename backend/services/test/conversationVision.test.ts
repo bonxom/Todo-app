@@ -7,12 +7,12 @@ const mocks = vi.hoisted(() => ({
   finish: vi.fn(),
   checkpoint: vi.fn(),
 }));
-vi.mock("../attachmentVisionService.js", () => ({
+vi.mock("../../src/modules/attachments/attachmentVisionService.js", () => ({
   attachmentVisionService: {
     formatAttachmentMetadata: mocks.formatAttachmentMetadata,
   },
 }));
-vi.mock("../../repositories/attachmentRepository.js", () => ({
+vi.mock("../../src/modules/attachments/attachment.repository.js", () => ({
   attachmentRepository: {
     hasAttachedImage: mocks.hasAttachedImage,
   },

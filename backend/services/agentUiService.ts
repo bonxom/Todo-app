@@ -10,8 +10,11 @@ import {
   isUiFormsEnabled,
   isUiInteractiveEnabled,
 } from "../config/A2UI/composition.js";
-import type { RequiredSkillDocument } from "../skills/policy.js";
-import { SkillError, type SkillRegistry } from "../skills/types.js";
+import {
+  SkillError,
+  type RequiredSkillDocument,
+  type SkillRegistry,
+} from "../src/modules/skills/index.js";
 import type { InteractiveSurfaceSpec } from "../types/A2UI/IUiAction.js";
 import type { FormSurfaceSpec } from "../types/A2UI/IUiForm.js";
 import {

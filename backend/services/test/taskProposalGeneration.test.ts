@@ -1,4 +1,4 @@
-vi.mock("../personalSkillService.js", () => ({
+vi.mock("../../src/modules/skills/personalSkillService.js", () => ({
   personalSkillService: { getEnabledSnapshot: async () => [] },
 }));
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

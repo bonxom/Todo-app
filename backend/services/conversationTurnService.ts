@@ -1,8 +1,13 @@
 import { taskService } from "../src/modules/tasks/index.js";
-import { resolveContext } from "./agentDraftService.js";
+import {
+  resolveContext,
+  type SkillDraft,
+} from "../src/modules/skills/index.js";
 import { pageContextOf } from "../validations/pageContext.js";
-import { attachmentVisionService } from "./attachmentVisionService.js";
-import { attachmentRepository } from "../repositories/attachmentRepository.js";
+import {
+  attachmentQueries,
+  attachmentVisionService,
+} from "../src/modules/attachments/index.js";
 import { createAgentTimeContext } from "../utils/agentTimeContext.js";
 import { createAgentBudget } from "../utils/agentBudget.js";
 import type { McpContext } from "../mcp/context.js";
@@ -56,8 +61,7 @@ export async function runConversationTurn(
     ? Math.max(0, execution.deadlineAt.getTime() - Date.now())
     : 50_000;
   const budget = createAgentBudget(() => performance.now(), totalBudgetMs);
-  let skillDraft:
-    import("../validations/skillValidation.js").SkillDraft | undefined;
+  let skillDraft: SkillDraft | undefined;
   let latestMessages = turn.messages;
   let latestActivities: AgentActivity[] = turn.activities ?? [];
   let latestSkillsRead: SkillReadMetadata[] = turn.skillsRead ?? [];
@@ -225,7 +229,7 @@ export async function runConversationTurn(
       hasImageAttachment(attachments) ||
       previous.some((prev) => hasImageAttachment(prev.attachments)) ||
       (previous.length >= 20 &&
-        (await attachmentRepository.hasAttachedImage(
+        (await attachmentQueries.hasAttachedImage(
           String(context.user._id),
           turn.conversationId,
         )));

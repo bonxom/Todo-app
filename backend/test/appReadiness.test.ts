@@ -9,10 +9,10 @@ vi.mock("../src/shared/config/db.js", () => ({
   connectDB,
 }));
 
-vi.mock("../skills/registry.js", async () => {
-  const actual = await vi.importActual<typeof import("../skills/registry.js")>(
-    "../skills/registry.js",
-  );
+vi.mock("../src/modules/skills/registry.js", async () => {
+  const actual = await vi.importActual<
+    typeof import("../src/modules/skills/registry.js")
+  >("../src/modules/skills/registry.js");
   return {
     ...actual,
     getSkillRegistry: getRegistry,

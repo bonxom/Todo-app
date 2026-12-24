@@ -1,4 +1,4 @@
-import { presentDrafts } from "./agentDraftService.js";
+import { presentDrafts } from "../src/modules/skills/index.js";
 import { boundedTerminalPayload } from "../repositories/chatStreamRepository.js";
 import type { ChatEventInput } from "../types/IChatStream.js";
 import { chatStreamRepository } from "../repositories/chatStreamRepository.js";

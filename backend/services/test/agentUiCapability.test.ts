@@ -9,9 +9,12 @@ import {
   isUiFormsEnabled,
   isUiInteractiveEnabled,
 } from "../../config/A2UI/composition.js";
-import { getSkillRegistry } from "../../skills/registry.js";
-import { SkillError, type SkillRegistry } from "../../skills/types.js";
-import { createAgentSkillSession } from "../agentSkillService.js";
+import { getSkillRegistry } from "../../src/modules/skills/index.js";
+import {
+  SkillError,
+  type SkillRegistry,
+} from "../../src/modules/skills/index.js";
+import { createAgentSkillSession } from "../../src/modules/skills/index.js";
 import {
   buildEmitReplyBlockTool,
   buildPresentInteractiveUiTool,

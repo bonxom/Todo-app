@@ -4,7 +4,7 @@ import type { ChatCompletionChunk } from "openai/resources/chat/completions.js";
 const createMock = vi.hoisted(() => vi.fn());
 const analyzeImageMock = vi.hoisted(() => vi.fn());
 
-vi.mock("../personalSkillService.js", () => ({
+vi.mock("../../src/modules/skills/personalSkillService.js", () => ({
   personalSkillService: { getEnabledSnapshot: async () => [] },
 }));
 vi.mock("../../src/shared/libs/aiClient.js", () => ({
@@ -15,7 +15,7 @@ vi.mock("../../src/shared/libs/aiClient.js", () => ({
 vi.mock("../../src/shared/config/env.js", () => ({
   getAiModel: () => "test-agent-model",
 }));
-vi.mock("../attachmentVisionService.js", () => ({
+vi.mock("../../src/modules/attachments/attachmentVisionService.js", () => ({
   attachmentVisionService: {
     analyzeImage: analyzeImageMock,
     formatAttachmentMetadata: vi.fn(),

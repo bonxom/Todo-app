@@ -1,11 +1,7 @@
-import {
-  AgentDraft,
-  AgentDraftRevision,
-  DraftReceipt,
-} from "../../../models/AgentDraft.js";
 import mongoose from "mongoose";
 import User from "./user.model.js";
 import { IUserDocument } from "./user.types.js";
+import { runUserDeletedHooks } from "./user.hooks.js";
 
 export const userRepository = {
   findById(
@@ -60,10 +56,7 @@ export const userRepository = {
   ): Promise<IUserDocument | null> {
     return mongoose.connection.transaction(async (session) => {
       const deleted = await User.findByIdAndDelete(id, { session });
-      const userId = String(id);
-      await AgentDraft.deleteMany({ userId }, { session });
-      await AgentDraftRevision.deleteMany({ userId }, { session });
-      await DraftReceipt.deleteMany({ userId }, { session });
+      await runUserDeletedHooks(id, session);
       return deleted;
     });
   },

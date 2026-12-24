@@ -12,7 +12,7 @@ vi.mock("../../src/shared/config/env.js", () => ({
   getAiModel: () => "test-model",
 }));
 
-vi.mock("../personalSkillService.js", () => ({
+vi.mock("../../src/modules/skills/personalSkillService.js", () => ({
   personalSkillService: { getEnabledSnapshot: async () => [] },
 }));
 

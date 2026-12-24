@@ -1,4 +1,4 @@
-import { finishDraft, presentDrafts } from "../services/agentDraftService.js";
+import { finishDraft, presentDrafts } from "../src/modules/skills/index.js";
 import mongoose from "mongoose";
 import {
   publicInteraction,

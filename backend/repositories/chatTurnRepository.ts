@@ -1,10 +1,10 @@
-import { pinDraft } from "../services/agentDraftService.js";
+import { pinDraft } from "../src/modules/skills/index.js";
 import { pageContextOf, type PageContext } from "../validations/pageContext.js";
 import { isTaskProposalsEnabled } from "../config/A2UI/a2ui.js";
 import { TASK_PROPOSAL_ERROR } from "../error/definitions/A2UI/taskProposalErrors.js";
 import { createAgentTimeContext } from "../utils/agentTimeContext.js";
 import { taskProposalRepository } from "./A2UI/taskProposalRepository.js";
-import type { AttachmentView } from "../types/IAttachment.js";
+import type { AttachmentView } from "../src/modules/attachments/index.js";
 import mongoose from "mongoose";
 import { createHash, randomUUID } from "node:crypto";
 import Conversation from "../models/Conversation.js";

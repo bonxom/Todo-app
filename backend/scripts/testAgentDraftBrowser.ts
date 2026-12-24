@@ -17,7 +17,8 @@ import Category from "../src/modules/categories/category.model.js";
 import Task from "../src/modules/tasks/task.model.js";
 import ChatTurn from "../models/ChatTurn.js";
 import ChatTurnEvent from "../models/ChatTurnEvent.js";
-import { AgentDraftRevision } from "../models/AgentDraft.js";
+import { AgentDraftRevision } from "../src/modules/skills/agentDraft.model.js";
+import { wireModules } from "../src/bootstrap.js";
 import assert from "node:assert/strict";
 
 async function listen(server: http.Server) {
@@ -124,6 +125,7 @@ const provider = http.createServer(async (req, res) => {
       "\n\ndata: [DONE]\n\n",
   );
 });
+wireModules();
 const app = express();
 app.use(requestContext, express.json());
 app.use("/api/ai", aiRoutes);

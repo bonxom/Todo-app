@@ -208,7 +208,7 @@ export default defineConfig([
   },
   // Canonical skill paths intentionally reject control characters.
   {
-    files: ["skills/registry.ts", "src/modules/skills/registry.ts"],
+    files: ["src/modules/skills/registry.ts"],
     rules: { "no-control-regex": "off" },
   },
 ]);

@@ -1,6 +1,6 @@
-import type { SkillContext } from "../validations/skillValidation.js";
+import type { SkillContext } from "../src/modules/skills/index.js";
 import type { PublicChatResult } from "./IChatStream.js";
-import type { AttachmentView } from "./IAttachment.js";
+import type { AttachmentView } from "../src/modules/attachments/index.js";
 import type { AgentTimeContext } from "./IAgentTimeContext.js";
 import type mongoose from "mongoose";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.js";
@@ -13,7 +13,7 @@ import type { StoredUiSurface } from "./A2UI/IUiSurface.js";
 import type { ReplyTransferRecord, StoredReply } from "./IReplyBlock.js";
 import type { AgentActivity } from "./IAgentActivity.js";
 import type { ReasoningBlock, ToolProgress } from "./IChatStream.js";
-import type { SkillActivation } from "../skills/types.js";
+import type { SkillActivation } from "../src/modules/skills/index.js";
 import type { SuggestedReplies } from "./ISuggestedReplies.js";
 
 export interface DeveloperSkillUse {

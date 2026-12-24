@@ -1,4 +1,4 @@
-import { proposalSchema } from "../validations/skillValidation.js";
+import { attachmentVisionService } from "../src/modules/attachments/index.js";
 import { workspaceUiService } from "./A2UI/workspaceUiService.js";
 import type { StoredWorkspaceSurface } from "../validations/A2UI/workspaceUiValidation.js";
 import {
@@ -21,14 +21,15 @@ import { randomUUID } from "node:crypto";
 import { createAgentTimeContext } from "../utils/agentTimeContext.js";
 import { readWebSearchConfig } from "../src/shared/config/webSearch.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { getSkillRegistry } from "../skills/registry.js";
-import { requiredSkillDocuments } from "../skills/policy.js";
-import { SkillError } from "../skills/types.js";
 import {
+  getSkillRegistry,
+  proposalSchema,
+  skillPolicy,
+  SkillError,
   createAgentSkillSession,
   parseLoaderArguments,
   seedAlwaysDeveloperSkills,
-} from "./agentSkillService.js";
+} from "../src/modules/skills/index.js";
 import type { DeveloperSkillUse } from "../types/IChatTurn.js";
 import {
   MAX_UI_TOOL_ARGUMENT_BYTES,
@@ -89,8 +90,8 @@ import {
   personalSkillToolDefinitions,
   readSkillSchema,
   listSkillsSchema,
-} from "./agentPersonalSkillService.js";
-import { personalSkillService } from "./personalSkillService.js";
+  personalSkillService,
+} from "../src/modules/skills/index.js";
 import { createAgentBudget } from "../utils/agentBudget.js";
 import { prepareAgentProviderMessages } from "../utils/agentProviderMessages.js";
 import { validateAgentResponse } from "../utils/agentProviderResponse.js";
@@ -120,7 +121,6 @@ import {
   analyzeImageTool,
   parseAnalyzeImageArgs,
 } from "./agentVisionService.js";
-import { attachmentVisionService } from "./attachmentVisionService.js";
 import { projectAgentActivity } from "../utils/agentActivity.js";
 import type { AgentActivity } from "../types/IAgentActivity.js";
 
@@ -431,7 +431,9 @@ export const agentService = {
       const toolsByName = new Map(mcpTools.map((tool) => [tool.name, tool]));
       const mcpRequiredSkillIds = new Set(
         mcpTools.flatMap((tool) =>
-          (requiredSkillDocuments(tool.name) ?? []).map((doc) => doc.skillId),
+          (skillPolicy.requiredSkillDocuments(tool.name) ?? []).map(
+            (doc) => doc.skillId,
+          ),
         ),
       );
       const uiOnlySkillIds = new Set<string>(UI_SKILL_IDS);
@@ -1747,7 +1749,7 @@ ${webSearchInstruction}`,
             }
             if (!session.canExecute(name, sourceRequestId)) {
               metrics.blocked_tool_count++;
-              const required = requiredSkillDocuments(name) ?? [];
+              const required = skillPolicy.requiredSkillDocuments(name) ?? [];
               console.info({
                 event: "tool_blocked_missing_skill",
                 requestId: context.requestId,

@@ -10,7 +10,7 @@ import {
   formatDeveloperUiSkillContext,
   resolveUiCapability,
 } from "../agentUiService.js";
-import { getSkillRegistry } from "../../skills/registry.js";
+import { getSkillRegistry } from "../../src/modules/skills/index.js";
 import { createReplyBuilder } from "../replyBuilder.js";
 import {
   commitSurfaceUpdate,

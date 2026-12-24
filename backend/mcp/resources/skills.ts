@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { SkillRegistry } from "../../skills/types.js";
+import type { SkillRegistry } from "../../src/modules/skills/index.js";
 
 /** Resources share registry content, never an agent session or its permissions. */
 export function registerSkillResources(

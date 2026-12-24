@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { skillContextSchema, type SkillContext } from "./skillValidation.js";
+import {
+  skillContextSchema,
+  type SkillContext,
+} from "../src/modules/skills/index.js";
 
 const reference = {
   revision: z.uuid(),

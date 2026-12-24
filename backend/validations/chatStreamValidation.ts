@@ -1,5 +1,5 @@
 import { pageContextSchema, pageContextOf } from "./pageContext.js";
-import { skillContextSchema } from "./skillValidation.js";
+import { skillContextSchema } from "../src/modules/skills/index.js";
 import { z } from "zod";
 import { normalizeTimeZone } from "../utils/agentTimeContext.js";
 import { interactionSelectionSchema } from "./aiValidation.js";

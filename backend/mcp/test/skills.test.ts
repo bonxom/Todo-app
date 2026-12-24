@@ -10,10 +10,12 @@ import { createOrbitMcpServer } from "../server.js";
 import { createMcpRouter } from "../router.js";
 import User from "../../src/modules/users/user.model.js";
 import type { McpContext } from "../context.js";
-import type { SkillRegistry } from "../../skills/types.js";
+import type { SkillRegistry } from "../../src/modules/skills/index.js";
 
 const getRegistry = vi.hoisted(() => vi.fn());
-vi.mock("../../skills/registry.js", () => ({ getSkillRegistry: getRegistry }));
+vi.mock("../../src/modules/skills/registry.js", () => ({
+  getSkillRegistry: getRegistry,
+}));
 const document = Object.freeze({
   skillId: "task-management",
   document: "SKILL.md",

@@ -12,7 +12,7 @@ import { taskCommandService } from "../../src/modules/tasks/index.js";
 import { taskService } from "../../src/modules/tasks/index.js";
 import { categoryService } from "../../src/modules/categories/index.js";
 import { projectService } from "../../src/modules/projects/index.js";
-import { personalSkillService } from "../personalSkillService.js";
+import { personalSkillService } from "../../src/modules/skills/index.js";
 import type { McpContext } from "../../mcp/context.js";
 const taskId = "0123456789abcdef01234567";
 const dto = {
