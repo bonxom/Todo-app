@@ -1,12 +1,14 @@
 import "dotenv/config";
 import mongoose from "mongoose";
-import { connectDB } from "../config/db.js";
-import { notificationRepository } from "../repositories/notificationRepository.js";
-import { generateNotifications } from "../services/notificationGenerationService.js";
+import { connectDB } from "../src/shared/config/db.js";
+import {
+  initNotificationIndexes,
+  notificationGenerationService,
+} from "../src/modules/notifications/index.js";
 try {
   await connectDB();
-  await notificationRepository.initIndexes();
-  console.log(await generateNotifications());
+  await initNotificationIndexes();
+  console.log(await notificationGenerationService.generateNotifications());
 } catch {
   console.error("Notification generation failed");
   process.exitCode = 1;

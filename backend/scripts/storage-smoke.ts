@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
-import { objectStorage } from "../libs/objectStorage.js";
+import { objectStorage } from "../src/shared/libs/objectStorage.js";
 const key = `smoke/${randomUUID()}.txt`;
 const content = Buffer.from("TodoApp private storage roundtrip");
 try {

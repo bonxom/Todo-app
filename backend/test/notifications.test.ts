@@ -1,8 +1,8 @@
 import express from "express";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { requestContext } from "../error/requestContext.js";
-import { errorHandler } from "../error/index.js";
+import { requestContext } from "../src/shared/errors/requestContext.js";
+import { errorHandler } from "../src/shared/errors/index.js";
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   unreadCount: vi.fn(),
@@ -10,10 +10,10 @@ const mocks = vi.hoisted(() => ({
   markAllRead: vi.fn(),
   deleteAll: vi.fn(),
 }));
-vi.mock("../repositories/notificationRepository.js", () => ({
+vi.mock("../src/modules/notifications/notificationRepository.js", () => ({
   notificationRepository: mocks,
 }));
-vi.mock("../middlewares/auth.js", () => ({
+vi.mock("../src/modules/auth/index.js", () => ({
   protect: (
     req: express.Request,
     res: express.Response,
@@ -30,7 +30,7 @@ vi.mock("../middlewares/auth.js", () => ({
     next();
   },
 }));
-import router from "../routes/notificationRoute.js";
+import { notificationRouter as router } from "../src/modules/notifications/index.js";
 const app = express();
 app.use(requestContext);
 app.use(express.json());

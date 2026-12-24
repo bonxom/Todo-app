@@ -1,7 +1,7 @@
 import request from "supertest";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-vi.mock("../config/db.js", () => ({
+vi.mock("../src/shared/config/db.js", () => ({
   connectDB: vi.fn().mockResolvedValue({}),
 }));
 
@@ -16,8 +16,8 @@ beforeAll(() => {
 
 describe("application error integration", () => {
   it("keeps disabled MCP outside readiness and REST middleware", async () => {
-    const { default: app } = await import("../app.js");
-    const { connectDB } = await import("../config/db.js");
+    const { default: app } = await import("../src/app.js");
+    const { connectDB } = await import("../src/shared/config/db.js");
     vi.mocked(connectDB).mockClear();
     const response = await request(app)
       .post("/mcp")
@@ -27,7 +27,7 @@ describe("application error integration", () => {
     expect(connectDB).not.toHaveBeenCalled();
   });
   it("keeps the root success response unchanged", async () => {
-    const { default: app } = await import("../app.js");
+    const { default: app } = await import("../src/app.js");
     const response = await request(app).get("/");
 
     expect(response.status).toBe(200);
@@ -35,7 +35,7 @@ describe("application error integration", () => {
   });
 
   it("keeps the health success response unchanged", async () => {
-    const { default: app } = await import("../app.js");
+    const { default: app } = await import("../src/app.js");
     const response = await request(app).get("/healthz");
 
     expect(response.status).toBe(200);
@@ -43,7 +43,7 @@ describe("application error integration", () => {
   });
 
   it("returns the new error fields without an envelope or tracing fields", async () => {
-    const { default: app } = await import("../app.js");
+    const { default: app } = await import("../src/app.js");
     const response = await request(app).get("/route-that-does-not-exist");
 
     expect(response.status).toBe(404);
@@ -57,7 +57,7 @@ describe("application error integration", () => {
   });
 
   it("keeps authentication failures at HTTP 401 for the frontend refresh flow", async () => {
-    const { default: app } = await import("../app.js");
+    const { default: app } = await import("../src/app.js");
     const response = await request(app).get("/api/auth/me");
 
     expect(response.status).toBe(401);
@@ -66,7 +66,7 @@ describe("application error integration", () => {
   });
 
   it("returns the specific missing refresh-token error for an omitted body", async () => {
-    const { default: app } = await import("../app.js");
+    const { default: app } = await import("../src/app.js");
     const response = await request(app).post("/api/auth/refresh");
 
     expect(response.status).toBe(401);
@@ -74,7 +74,7 @@ describe("application error integration", () => {
   });
 
   it("keeps logout without a refresh-token body backward compatible", async () => {
-    const { default: app } = await import("../app.js");
+    const { default: app } = await import("../src/app.js");
     const response = await request(app).post("/api/auth/logout");
 
     expect(response.status).toBe(200);

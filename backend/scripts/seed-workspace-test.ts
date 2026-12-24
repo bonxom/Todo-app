@@ -37,13 +37,13 @@ const [
   { default: ChatTurn },
   { workspaceUiService },
 ] = await Promise.all([
-  import("../app.js"),
-  import("../services/authService.js"),
-  import("../models/Category.js"),
-  import("../models/Task.js"),
-  import("../models/Conversation.js"),
-  import("../models/ChatTurn.js"),
-  import("../services/A2UI/workspaceUiService.js"),
+  import("../src/app.js"),
+  import("../src/modules/auth/index.js"),
+  import("../src/modules/categories/category.model.js"),
+  import("../src/modules/tasks/task.model.js"),
+  import("../src/modules/chat/conversations/models/conversation.model.js"),
+  import("../src/modules/chat/streaming/models/ChatTurn.js"),
+  import("../src/modules/a2ui/index.js"),
 ]);
 await ensureAppReady();
 const password = "Workspace-Browser-Only#2026";

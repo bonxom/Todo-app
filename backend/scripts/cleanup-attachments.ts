@@ -1,8 +1,8 @@
 import "dotenv/config";
 import mongoose from "mongoose";
-import { connectDB } from "../config/db.js";
-import { readStorageConfig } from "../config/storage.js";
-import { attachmentService } from "../services/attachmentService.js";
+import { connectDB } from "../src/shared/config/db.js";
+import { readStorageConfig } from "../src/shared/config/storage.js";
+import { attachmentService } from "../src/modules/attachments/index.js";
 try {
   if (!readStorageConfig()) throw new Error("Configure MinIO before cleanup");
   await connectDB();

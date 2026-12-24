@@ -2,11 +2,11 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { writeFileSync, unlinkSync } from "node:fs";
 import jwt from "jsonwebtoken";
-import User from "../../models/User.js";
-import Category from "../../models/Category.js";
-import Conversation from "../../models/Conversation.js";
-import ChatTurn from "../../models/ChatTurn.js";
-import { getSkillRegistry } from "../../skills/registry.js";
+import User from "../../src/modules/users/user.model.js";
+import Category from "../../src/modules/categories/category.model.js";
+import Conversation from "../../src/modules/chat/conversations/models/conversation.model.js";
+import ChatTurn from "../../src/modules/chat/streaming/models/ChatTurn.js";
+import { getSkillRegistry } from "../../src/modules/skills/index.js";
 import {
   connectChatTestMongo,
   disconnectChatTestMongo,
@@ -1011,7 +1011,7 @@ export async function startBrowserHarness(): Promise<HarnessState> {
   }
 
   // Import app after env is configured
-  const { default: app, ensureAppReady } = await import("../../app.js");
+  const { default: app, ensureAppReady } = await import("../../src/app.js");
   await ensureAppReady();
 
   // Seed user and category

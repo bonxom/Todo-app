@@ -846,7 +846,7 @@ async function runEvaluationCli(): Promise<void> {
   }
 
   // Compute current active skill + runtime hash before loading or assessing
-  const { getSkillRegistry } = await import("../skills/registry.js");
+  const { getSkillRegistry } = await import("../src/modules/skills/index.js");
   const registry = await getSkillRegistry();
   const skillVersions = {
     conversation: registry.read("conversation").version,
@@ -861,46 +861,73 @@ async function runEvaluationCli(): Promise<void> {
         evaluateRunner: sha256File(fileURLToPath(import.meta.url)),
         skillVersions,
         agentService: sha256File(
-          path.join(backendRoot, "services/agentService.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/chat/agent/services/agentService.ts",
+          ),
         ),
         agentUiService: sha256File(
-          path.join(backendRoot, "services/agentUiService.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/chat/agent/services/agentUiService.ts",
+          ),
         ),
         suggestedReplyService: sha256File(
-          path.join(backendRoot, "services/agentSuggestedReplyService.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/chat/agent/services/agentSuggestedReplyService.ts",
+          ),
         ),
         conversationView: sha256File(
-          path.join(backendRoot, "utils/conversationView.ts"),
+          path.join(backendRoot, "src/modules/chat/utils/conversationView.ts"),
         ),
         compositionConfig: sha256File(
-          path.join(backendRoot, "config/A2UI/composition.ts"),
+          path.join(backendRoot, "src/modules/a2ui/config/composition.ts"),
         ),
         contextualTypes: sha256File(
-          path.join(backendRoot, "types/A2UI/IContextualUi.ts"),
+          path.join(backendRoot, "src/modules/a2ui/types/IContextualUi.ts"),
         ),
         contextualValidation: sha256File(
-          path.join(backendRoot, "validations/A2UI/contextualUiValidation.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/a2ui/validations/contextualUiValidation.ts",
+          ),
         ),
         contextualUiService: sha256File(
-          path.join(backendRoot, "services/A2UI/contextualUiService.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/a2ui/services/contextualUiService.ts",
+          ),
         ),
         contextualActionService: sha256File(
-          path.join(backendRoot, "services/A2UI/contextualActionService.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/a2ui/services/contextualActionService.ts",
+          ),
         ),
         contextualActionRepository: sha256File(
           path.join(
             backendRoot,
-            "repositories/A2UI/contextualActionRepository.ts",
+            "src/modules/a2ui/repositories/contextualActionRepository.ts",
           ),
         ),
         uiActionService: sha256File(
-          path.join(backendRoot, "services/A2UI/uiActionService.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/a2ui/services/uiActionService.ts",
+          ),
         ),
         uiPresentationService: sha256File(
-          path.join(backendRoot, "services/A2UI/uiPresentationService.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/a2ui/services/uiPresentationService.ts",
+          ),
         ),
         replyPresentationService: sha256File(
-          path.join(backendRoot, "services/replyPresentationService.ts"),
+          path.join(
+            backendRoot,
+            "src/modules/chat/reply/services/replyPresentationService.ts",
+          ),
         ),
       }),
     )
@@ -1047,16 +1074,16 @@ async function runEvaluationCli(): Promise<void> {
   ] = await Promise.all([
     import("jsonwebtoken"),
     import("../test/helpers/chatMongo.js"),
-    import("../app.js"),
-    import("../models/User.js"),
-    import("../models/Task.js"),
-    import("../models/Category.js"),
-    import("../models/Project.js"),
-    import("../models/Conversation.js"),
-    import("../models/ChatTurn.js"),
-    import("../repositories/chatTurnRepository.js"),
-    import("../services/chatRunService.js"),
-    import("../config/env.js"),
+    import("../src/app.js"),
+    import("../src/modules/users/user.model.js"),
+    import("../src/modules/tasks/task.model.js"),
+    import("../src/modules/categories/category.model.js"),
+    import("../src/modules/projects/project.model.js"),
+    import("../src/modules/chat/conversations/models/conversation.model.js"),
+    import("../src/modules/chat/streaming/models/ChatTurn.js"),
+    import("../src/modules/chat/streaming/repositories/chatTurnRepository.js"),
+    import("../src/modules/chat/streaming/services/chatRunService.js"),
+    import("../src/shared/config/env.js"),
   ]);
 
   let server: http.Server | null = null;
