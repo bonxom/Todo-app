@@ -9,7 +9,7 @@ import { runConversationTurn } from "../conversationTurnService.js";
 import type { ChatTurn } from "../../types/IChatTurn.js";
 import type { TurnSnapshot } from "../../types/IChatStream.js";
 import type { McpContext } from "../../mcp/context.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import { AppError } from "../../src/shared/errors/AppError.js";
 
 function deferred<T>() {

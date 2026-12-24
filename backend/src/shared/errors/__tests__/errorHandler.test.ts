@@ -10,7 +10,7 @@ import { z } from "zod";
 import { validate } from "../../middlewares/validate.js";
 import { idParamSchema } from "../../validations/commonValidation.js";
 import { AppError } from "../AppError.js";
-import { AUTH_ERROR } from "../../../../error/definitions/authErrors.js";
+import { AUTH_ERROR } from "../definitions/authErrors.js";
 import { COMMON_ERROR } from "../commonErrors.js";
 import { errorHandler } from "../errorHandler.js";
 import { notFoundHandler } from "../notFoundHandler.js";

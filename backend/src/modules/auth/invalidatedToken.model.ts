@@ -2,7 +2,7 @@ import mongoose, { Schema } from "mongoose";
 import {
   IInvalidatedTokenDocument,
   IInvalidatedTokenModel,
-} from "../types/IInvalidatedToken.js";
+} from "./auth.types.js";
 
 const invalidatedTokenSchema = new Schema<
   IInvalidatedTokenDocument,

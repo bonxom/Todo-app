@@ -7,7 +7,7 @@ import { projectService } from "../projectService.js";
 import { categoryService } from "../categoryService.js";
 import { taskCommandService } from "../taskCommandService.js";
 import { parseStoredReply } from "../../validations/replyValidation.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 
 const user = {
   _id: new mongoose.Types.ObjectId(),

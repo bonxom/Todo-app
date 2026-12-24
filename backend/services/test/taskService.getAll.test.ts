@@ -4,7 +4,7 @@ import { categoryRepository } from "../../repositories/categoryRepository.js";
 import { projectRepository } from "../../repositories/projectRepository.js";
 import { taskRepository } from "../../repositories/taskRepository.js";
 import { COMMON_ERROR } from "../../src/shared/errors/commonErrors.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import { taskService } from "../taskService.js";
 
 describe("taskService.getAll query boundaries", () => {

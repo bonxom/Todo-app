@@ -16,7 +16,7 @@ import {
 import aiRoutes from "../../routes/aiRoutes.js";
 import { errorHandler } from "../../src/shared/errors/errorHandler.js";
 import { requestContext } from "../../src/shared/errors/requestContext.js";
-import User from "../../models/User.js";
+import User from "../../src/modules/users/user.model.js";
 import UserSkill from "../../models/UserSkill.js";
 import UserSkillQuota from "../../models/UserSkillQuota.js";
 import { userSkillRepository } from "../../repositories/userSkillRepository.js";

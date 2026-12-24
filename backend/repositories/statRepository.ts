@@ -4,7 +4,7 @@ import type { Types } from "mongoose";
 import Task from "../models/Task.js";
 import Category from "../models/Category.js";
 import Project from "../models/Project.js";
-import type { IUserDocument } from "../types/IUser.js";
+import type { IUserDocument } from "../src/modules/users/index.js";
 import type { ITask } from "../types/ITask.js";
 import {
   ACTIVE_STATUSES,

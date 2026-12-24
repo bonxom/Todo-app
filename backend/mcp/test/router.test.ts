@@ -7,7 +7,7 @@ import request from "supertest";
 import jwt from "jsonwebtoken";
 import { Types } from "mongoose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import User from "../../models/User.js";
+import User from "../../src/modules/users/user.model.js";
 import { createMcpRouter } from "../router.js";
 import { readMcpConfig } from "../config.js";
 const secret = "mcp-test-access-secret",

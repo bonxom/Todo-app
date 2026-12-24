@@ -1,7 +1,7 @@
 import mongoose, { Schema } from "mongoose";
 import bcrypt from "bcryptjs";
-import { IUserDocument, IUserModel } from "../types/IUser.js";
-import { createDefaultCategories } from "../config/initialize.js";
+import { IUserDocument, IUserModel } from "./user.types.js";
+import { runUserCreatedHooks } from "./user.hooks.js";
 
 const userSchema = new Schema<IUserDocument, IUserModel>(
   {
@@ -37,10 +37,7 @@ userSchema.pre("save", async function () {
 userSchema.post("save", async function (doc: IUserDocument) {
   const wasNew = (this.$locals as Record<string, boolean | undefined>).wasNew;
   if (wasNew) {
-    await createDefaultCategories(
-      doc._id as mongoose.Types.ObjectId,
-      doc.email,
-    );
+    await runUserCreatedHooks(doc._id as mongoose.Types.ObjectId, doc.email);
   }
 });
 

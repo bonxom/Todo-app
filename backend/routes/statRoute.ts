@@ -3,7 +3,7 @@ import {
   getStats,
   getCompletedTasksByDate,
 } from "../controllers/statController.js";
-import { protect } from "../middlewares/auth.js";
+import { protect } from "../src/modules/auth/index.js";
 import { validate } from "../src/shared/middlewares/validate.js";
 import {
   completedTasksQuerySchema,

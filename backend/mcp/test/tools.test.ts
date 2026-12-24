@@ -4,9 +4,9 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createOrbitMcpServer } from "../server.js";
 import { categoryService } from "../../services/categoryService.js";
-import { authService } from "../../services/authService.js";
+import { authService } from "../../src/modules/auth/index.js";
 import { taskService } from "../../services/taskService.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 afterEach(() => vi.restoreAllMocks());
 it("discovers seven tools, rejects extra arguments, keeps concurrent contexts separate and sanitizes failures", async () => {
   const users = [0, 1].map(

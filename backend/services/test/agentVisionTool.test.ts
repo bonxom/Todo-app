@@ -25,7 +25,7 @@ vi.mock("../attachmentVisionService.js", () => ({
 import { agentService } from "../agentService.js";
 import type { McpContext } from "../../mcp/context.js";
 import type { AgentStreamHooks } from "../../types/IAgent.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import { createAgentBudget } from "../../utils/agentBudget.js";
 import { AppError } from "../../src/shared/errors/AppError.js";
 

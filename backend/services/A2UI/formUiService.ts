@@ -4,7 +4,7 @@ import {
   isUiFormsEnabled,
   isUiInteractiveEnabled,
 } from "../../config/A2UI/composition.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import {
   UI_INTERACTIVE_V2_CATALOG_ID,
   type CompiledFormButtonComponent,

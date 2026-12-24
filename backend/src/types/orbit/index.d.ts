@@ -1,4 +1,4 @@
-import { IUserDocument } from "../../../types/IUser.js";
+import type { IUserDocument } from "../../modules/users/index.js";
 
 declare global {
   namespace Express {

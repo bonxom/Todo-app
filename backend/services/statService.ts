@@ -7,7 +7,7 @@ import { DATE_KEY_PATTERN } from "../src/shared/constants/datePatterns.js";
 import { AppError } from "../src/shared/errors/AppError.js";
 import { COMMON_ERROR } from "../src/shared/errors/commonErrors.js";
 import { ITaskDocument } from "../types/ITask.js";
-import { IUserDocument } from "../types/IUser.js";
+import { IUserDocument } from "../src/modules/users/index.js";
 
 interface EntityPayload {
   _id: mongoose.Types.ObjectId;

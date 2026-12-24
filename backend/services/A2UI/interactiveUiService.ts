@@ -7,7 +7,7 @@ import {
   type UiActionBinding,
 } from "../../types/A2UI/IUiAction.js";
 import type { UiSurfaceEnvelope } from "../../types/A2UI/IUiSurface.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import {
   parseInteractiveSpec,
   parseInteractiveSurfaceEnvelope,

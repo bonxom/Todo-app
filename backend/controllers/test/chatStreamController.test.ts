@@ -13,7 +13,7 @@ import type { TurnSnapshot } from "../../types/IChatStream.js";
 import aiRoutes from "../../routes/aiRoutes.js";
 
 // Mock auth middleware to supply a fixed test user without DB lookups
-vi.mock("../../middlewares/auth.js", () => ({
+vi.mock("../../src/modules/auth/index.js", () => ({
   protect: (req: any, _res: any, next: any) => {
     const authHeader = req.headers.authorization;
     if (!authHeader) {

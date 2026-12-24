@@ -29,7 +29,7 @@ import {
   type ContextualSubmitInput,
 } from "../../types/A2UI/IContextualUi.js";
 import type { TaskCommandOutput } from "../../types/ITaskCommand.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import { storedContextualSurfaceSchema } from "../../validations/A2UI/contextualUiValidation.js";
 import { storedFormSurfaceSchema } from "../../validations/A2UI/formUiValidation.js";
 import { storedInteractiveSurfaceSchema } from "../../validations/A2UI/interactiveUiValidation.js";

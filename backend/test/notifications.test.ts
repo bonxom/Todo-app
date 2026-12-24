@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../repositories/notificationRepository.js", () => ({
   notificationRepository: mocks,
 }));
-vi.mock("../middlewares/auth.js", () => ({
+vi.mock("../src/modules/auth/index.js", () => ({
   protect: (
     req: express.Request,
     res: express.Response,

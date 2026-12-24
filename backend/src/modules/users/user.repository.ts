@@ -2,10 +2,10 @@ import {
   AgentDraft,
   AgentDraftRevision,
   DraftReceipt,
-} from "../models/AgentDraft.js";
+} from "../../../models/AgentDraft.js";
 import mongoose from "mongoose";
-import User from "../models/User.js";
-import { IUserDocument } from "../types/IUser.js";
+import User from "./user.model.js";
+import { IUserDocument } from "./user.types.js";
 
 export const userRepository = {
   findById(

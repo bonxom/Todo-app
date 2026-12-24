@@ -1048,7 +1048,7 @@ async function runEvaluationCli(): Promise<void> {
     import("jsonwebtoken"),
     import("../test/helpers/chatMongo.js"),
     import("../src/app.js"),
-    import("../models/User.js"),
+    import("../src/modules/users/user.model.js"),
     import("../models/Task.js"),
     import("../models/Category.js"),
     import("../models/Project.js"),

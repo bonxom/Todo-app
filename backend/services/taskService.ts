@@ -12,7 +12,7 @@ import { CATEGORY_ERROR } from "../error/definitions/categoryErrors.js";
 import { TASK_ERROR } from "../error/definitions/taskErrors.js";
 import { TASK_STATUSES } from "../src/shared/constants/taskStatus.js";
 import { ITaskDocument } from "../types/ITask.js";
-import { IUserDocument } from "../types/IUser.js";
+import { IUserDocument } from "../src/modules/users/index.js";
 import {
   DEFAULT_PAGE_NO,
   DEFAULT_PAGE_SIZE,

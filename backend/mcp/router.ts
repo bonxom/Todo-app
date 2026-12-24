@@ -1,5 +1,5 @@
 import express, { Router } from "express";
-import { protect } from "../middlewares/auth.js";
+import { protect } from "../src/modules/auth/index.js";
 import type { McpConfig } from "./config.js";
 import { createMcpContext } from "./context.js";
 import {

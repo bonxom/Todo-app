@@ -115,7 +115,7 @@ async function runServe(): Promise<void> {
     { UI_COMPOSITION_CATALOG_ID },
   ] = await Promise.all([
     import("../src/app.js"),
-    import("../services/authService.js"),
+    import("../src/modules/auth/index.js"),
     import("../models/Category.js"),
     import("../models/Project.js"),
     import("../models/Task.js"),

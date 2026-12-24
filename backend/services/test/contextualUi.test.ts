@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import mongoose from "mongoose";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import type { ContextualActionResolution } from "../../types/A2UI/IContextualUi.js";
 import {
   contextualUiService,

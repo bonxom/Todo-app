@@ -14,7 +14,7 @@ import {
 } from "vitest";
 import { webPushTransport } from "../../src/shared/config/webPush.js";
 import notificationRouter from "../../routes/notificationRoute.js";
-import User from "../../models/User.js";
+import User from "../../src/modules/users/user.model.js";
 import { errorHandler, requestContext } from "../../src/shared/errors/index.js";
 import { pushSubscriptionRepository } from "../../repositories/pushSubscriptionRepository.js";
 import { pushDispatchService } from "../pushDispatchService.js";

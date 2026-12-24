@@ -12,17 +12,18 @@ import {
   notFoundHandler,
   requestContext,
 } from "./shared/errors/index.js";
-import userRouter from "../routes/userRoute.js";
 import categoryRouter from "../routes/categoryRoute.js";
 import projectRouter from "../routes/projectRoute.js";
 import taskRouter from "../routes/taskRoute.js";
-import authRouter from "../routes/authRoute.js";
 import aiRouter from "../routes/aiRoutes.js";
 import notificationRouter from "../routes/notificationRoute.js";
 import statRouter from "../routes/statRoute.js";
 
 import { readMcpConfig } from "../mcp/config.js";
 import { createMcpRouter } from "../mcp/router.js";
+import { createUserRouter } from "./modules/users/index.js";
+import { authRouter, protect, authorize } from "./modules/auth/index.js";
+import { wireModules } from "./bootstrap.js";
 
 const app = express();
 
@@ -34,6 +35,7 @@ const ensureAppReady = async (): Promise<void> => {
   if (!startupPromise) {
     startupPromise = (async () => {
       validateServerEnv();
+      wireModules();
       await getSkillRegistry();
       await connectDB();
     })().catch((error: unknown) => {
@@ -69,7 +71,7 @@ app.get("/", (_req: Request, res: Response) => {
 });
 
 app.use("/api/auth", authRouter);
-app.use("/api/users", userRouter);
+app.use("/api/users", createUserRouter({ protect, authorize }));
 app.use("/api/categories", categoryRouter);
 app.use("/api/projects", projectRouter);
 app.use("/api/tasks", taskRouter);

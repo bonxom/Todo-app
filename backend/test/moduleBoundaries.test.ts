@@ -7,8 +7,9 @@ const backendRoot = path.resolve(import.meta.dirname, "..");
 
 // eslint-plugin-boundaries resolves every import to a path on disk before
 // classifying it; a target that does not exist on disk is silently skipped.
-// The scratch tree below gives each synthetic import a real on-disk target,
-// then is removed after the suite.
+// The scratch files below give each synthetic import a real on-disk target.
+// Files may already exist as real modules migrate in (Tasks 3-10): pre-existing
+// files are never overwritten and never removed by afterAll.
 const scratchFiles: Array<[string, string]> = [
   ["src/modules/users/index.ts", "export {};\n"],
   ["src/modules/tasks/index.ts", "export {};\n"],
@@ -18,23 +19,31 @@ const scratchFiles: Array<[string, string]> = [
   ["src/modules/chat/index.ts", "export {};\n"],
 ];
 
+const created: string[] = [];
+
 beforeAll(() => {
   for (const [rel, content] of scratchFiles) {
-    fs.mkdirSync(path.join(backendRoot, path.dirname(rel)), {
-      recursive: true,
-    });
-    fs.writeFileSync(path.join(backendRoot, rel), content);
+    const abs = path.join(backendRoot, rel);
+    if (fs.existsSync(abs)) continue;
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, content);
+    created.push(abs);
   }
 });
 
 afterAll(() => {
-  for (const [rel] of scratchFiles) {
-    fs.rmSync(path.join(backendRoot, rel), { force: true });
+  for (const abs of created) {
+    fs.rmSync(abs, { force: true });
+    let dir = path.dirname(abs);
+    while (dir.startsWith(path.join(backendRoot, "src", "modules"))) {
+      try {
+        fs.rmdirSync(dir);
+      } catch {
+        break;
+      }
+      dir = path.dirname(dir);
+    }
   }
-  fs.rmSync(path.join(backendRoot, "src/modules"), {
-    recursive: true,
-    force: true,
-  });
 });
 
 async function lintSnippet(code: string, relativePath: string) {

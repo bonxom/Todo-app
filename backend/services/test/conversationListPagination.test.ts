@@ -19,7 +19,7 @@ vi.mock("../../models/Conversation.js", () => ({
   },
 }));
 
-vi.mock("../../models/User.js", () => ({
+vi.mock("../../src/modules/users/user.model.js", () => ({
   default: {
     findById: mockUserFindById,
   },

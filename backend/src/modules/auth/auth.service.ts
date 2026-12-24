@@ -1,13 +1,12 @@
 import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
-import { userRepository } from "../repositories/userRepository.js";
-import { invalidatedTokenRepository } from "../repositories/invalidatedTokenRepository.js";
-import { AppError } from "../src/shared/errors/AppError.js";
-import { AUTH_ERROR } from "../error/definitions/authErrors.js";
-import { USER_ERROR } from "../error/definitions/userErrors.js";
-import { mapDatabaseError } from "../src/shared/errors/errorGuards.js";
-import { IUserDocument } from "../types/IUser.js";
+import { userQueries, USER_ERROR } from "../users/index.js";
+import type { IUserDocument } from "../users/index.js";
+import { invalidatedTokenRepository } from "./invalidatedToken.repository.js";
+import { AppError } from "../../shared/errors/AppError.js";
+import { AUTH_ERROR } from "./auth.errors.js";
+import { mapDatabaseError } from "../../shared/errors/errorGuards.js";
 
 interface JwtPayload {
   id: string;
@@ -57,12 +56,12 @@ export const authService = {
   async register(
     data: Record<string, unknown>,
   ): Promise<{ user: IUserDocument } & AuthTokens> {
-    const existing = await userRepository.findByEmail(data.email as string);
+    const existing = await userQueries.findByEmail(data.email as string);
     if (existing) throw new AppError(USER_ERROR.EMAIL_EXISTED);
 
     let user: IUserDocument;
     try {
-      user = await userRepository.create({
+      user = await userQueries.createUser({
         email: data.email,
         password: data.password,
         name: data.name,
@@ -84,7 +83,7 @@ export const authService = {
     email: string,
     password: string,
   ): Promise<{ user: IUserDocument } & AuthTokens> {
-    const user = await userRepository.findByEmailWithPassword(email);
+    const user = await userQueries.findByEmailWithPassword(email);
     if (!user) throw new AppError(AUTH_ERROR.INVALID_CREDENTIALS);
 
     const isMatch = await user.comparePassword(password);
@@ -132,7 +131,7 @@ export const authService = {
       throw new AppError(AUTH_ERROR.REFRESH_TOKEN_REVOKED);
     }
 
-    const user = await userRepository.findById(decoded.id);
+    const user = await userQueries.findById(decoded.id);
     if (!user) {
       throw new AppError(AUTH_ERROR.UNAUTHORIZED);
     }
@@ -160,7 +159,7 @@ export const authService = {
   async getMe(
     userId: mongoose.Types.ObjectId | string,
   ): Promise<IUserDocument> {
-    const user = await userRepository.findByIdPopulated(userId);
+    const user = await userQueries.findByIdPopulated(userId);
     if (!user) throw new AppError(USER_ERROR.NOT_FOUND);
     return user;
   },
@@ -170,7 +169,7 @@ export const authService = {
     currentPassword: string,
     newPassword: string,
   ): Promise<void> {
-    const user = await userRepository.findByIdWithPassword(userId);
+    const user = await userQueries.findByIdWithPassword(userId);
     if (!user) throw new AppError(USER_ERROR.NOT_FOUND);
 
     const isMatch = await user.comparePassword(currentPassword);
@@ -199,7 +198,7 @@ export const authService = {
 
     let user: IUserDocument | null;
     try {
-      user = await userRepository.updateById(userId, filtered);
+      user = await userQueries.updateById(userId, filtered);
     } catch (error: unknown) {
       throw mapDatabaseError(error, USER_ERROR.EMAIL_EXISTED);
     }
@@ -208,7 +207,7 @@ export const authService = {
   },
 
   async selfDelete(userId: mongoose.Types.ObjectId | string): Promise<void> {
-    const user = await userRepository.deleteById(userId);
+    const user = await userQueries.deleteById(userId);
     if (!user) throw new AppError(USER_ERROR.NOT_FOUND);
   },
 };

@@ -25,7 +25,7 @@ vi.mock("../../src/shared/config/env.js", () => ({
 
 import ChatTurn from "../../models/ChatTurn.js";
 import Conversation from "../../models/Conversation.js";
-import User from "../../models/User.js";
+import User from "../../src/modules/users/user.model.js";
 import aiRoutes from "../../routes/aiRoutes.js";
 import { requestContext, errorHandler } from "../../src/shared/errors/index.js";
 import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";

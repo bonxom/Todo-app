@@ -5,7 +5,7 @@ import Category from "../../models/Category.js";
 import Project from "../../models/Project.js";
 import Task from "../../models/Task.js";
 import Stat from "../../models/Stat.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import { statService } from "../statService.js";
 
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;

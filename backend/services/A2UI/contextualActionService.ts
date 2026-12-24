@@ -13,7 +13,7 @@ import {
   type ContextualActionScope,
 } from "../../repositories/A2UI/contextualActionRepository.js";
 import { taskCommandRepository } from "../../repositories/taskCommandRepository.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import type { UiCommandOrigin } from "../../types/ITaskCommand.js";
 import type {
   ContextualActionBinding,

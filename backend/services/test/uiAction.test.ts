@@ -7,7 +7,7 @@ import { UI_ACTION_ERROR } from "../../error/definitions/A2UI/uiActionErrors.js"
 import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
 import { conversationRepository } from "../../repositories/conversationRepository.js";
 import { taskCommandRepository } from "../../repositories/taskCommandRepository.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import { uiActionService } from "../A2UI/uiActionService.js";
 import { taskCommandService } from "../taskCommandService.js";
 

@@ -3,7 +3,7 @@ import { Types } from "mongoose";
 import { taskWriteService } from "../services/taskWriteService.js";
 import { write } from "../tools/shared/write.js";
 import { writeRepository } from "../repositories/writeRepository.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import type { McpContext } from "../context.js";
 const context: McpContext = {
   user: { _id: new Types.ObjectId(), role: "USER" } as IUserDocument,

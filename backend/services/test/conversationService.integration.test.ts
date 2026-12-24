@@ -25,7 +25,7 @@ vi.mock("../../src/shared/config/env.js", () => ({
 import aiRoutes from "../../routes/aiRoutes.js";
 import { errorHandler } from "../../src/shared/errors/errorHandler.js";
 import { requestContext } from "../../src/shared/errors/requestContext.js";
-import User from "../../models/User.js";
+import User from "../../src/modules/users/user.model.js";
 import Category from "../../models/Category.js";
 import Project from "../../models/Project.js";
 import Task from "../../models/Task.js";

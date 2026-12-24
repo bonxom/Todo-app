@@ -1,6 +1,6 @@
 import agentDraftRoutes from "./agentDraftRoutes.js";
 import express from "express";
-import { protect } from "../middlewares/auth.js";
+import { protect } from "../src/modules/auth/index.js";
 import { validate } from "../src/shared/middlewares/validate.js";
 import {
   createSkill,

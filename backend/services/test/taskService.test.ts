@@ -6,7 +6,7 @@ import { taskRepository } from "../../repositories/taskRepository.js";
 import { categoryRepository } from "../../repositories/categoryRepository.js";
 import { projectRepository } from "../../repositories/projectRepository.js";
 import { taskService } from "../taskService.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 
 describe("taskService.finish", () => {
   const userId = new mongoose.Types.ObjectId();

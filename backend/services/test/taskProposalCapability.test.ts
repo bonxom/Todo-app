@@ -1,7 +1,7 @@
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Types } from "mongoose";
-import User from "../../models/User.js";
+import User from "../../src/modules/users/user.model.js";
 import { isTaskProposalsEnabled } from "../../config/A2UI/a2ui.js";
 
 vi.mock("../../src/shared/config/db.js", () => ({

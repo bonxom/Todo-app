@@ -4,7 +4,7 @@ import { categoryRepository } from "../../repositories/categoryRepository.js";
 import { projectRepository } from "../../repositories/projectRepository.js";
 import { taskRepository } from "../../repositories/taskRepository.js";
 import { taskService } from "../taskService.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import { TASK_ERROR } from "../../error/definitions/taskErrors.js";
 afterEach(() => vi.restoreAllMocks());
 it("intersects ID with both access branches and hides absent/foreign rows", async () => {

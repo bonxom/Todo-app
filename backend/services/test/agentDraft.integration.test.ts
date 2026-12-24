@@ -2,7 +2,7 @@ import Task from "../../models/Task.js";
 import Category from "../../models/Category.js";
 import { conversationService } from "../conversationService.js";
 import { chatRunService } from "../chatRunService.js";
-import User from "../../models/User.js";
+import User from "../../src/modules/users/user.model.js";
 import Conversation from "../../models/Conversation.js";
 
 import ChatTurn from "../../models/ChatTurn.js";

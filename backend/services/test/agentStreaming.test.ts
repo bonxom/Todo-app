@@ -7,7 +7,7 @@ import type { ChatCompletionChunk } from "openai/resources/chat/completions.js";
 import { agentService } from "../agentService.js";
 import type { McpContext } from "../../mcp/context.js";
 import type { AgentMemory, AgentStreamHooks } from "../../types/IAgent.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import { AppError } from "../../src/shared/errors/AppError.js";
 import { AI_ERROR } from "../../error/definitions/aiErrors.js";
 

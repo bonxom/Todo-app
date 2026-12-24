@@ -9,7 +9,7 @@ import { COMMON_ERROR } from "../../src/shared/errors/commonErrors.js";
 import { TASK_ERROR } from "../../error/definitions/taskErrors.js";
 import { errorHandler } from "../../src/shared/errors/errorHandler.js";
 import { requestContext } from "../../src/shared/errors/requestContext.js";
-import User from "../../models/User.js";
+import User from "../../src/modules/users/user.model.js";
 import aiRoutes from "../../routes/aiRoutes.js";
 import { uiActionService } from "../../services/A2UI/uiActionService.js";
 

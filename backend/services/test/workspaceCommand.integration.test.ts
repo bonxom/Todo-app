@@ -17,12 +17,12 @@ import {
   McpWriteReceipt,
   taskCommandRepository,
 } from "../../repositories/taskCommandRepository.js";
-import User from "../../models/User.js";
+import User from "../../src/modules/users/user.model.js";
 import Category from "../../models/Category.js";
 import Project from "../../models/Project.js";
 import Task from "../../models/Task.js";
 import Stat from "../../models/Stat.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const user = {

@@ -1,7 +1,7 @@
 import type { ErrorDefinition } from "./ErrorDefinition.js";
 import { COMMON_ERROR } from "./commonErrors.js";
-import { AUTH_ERROR } from "../../../error/definitions/authErrors.js";
-import { USER_ERROR } from "../../../error/definitions/userErrors.js";
+import { AUTH_ERROR } from "./definitions/authErrors.js";
+import { USER_ERROR } from "./definitions/userErrors.js";
 import { CATEGORY_ERROR } from "../../../error/definitions/categoryErrors.js";
 import { PROJECT_ERROR } from "../../../error/definitions/projectErrors.js";
 import { TASK_ERROR } from "../../../error/definitions/taskErrors.js";

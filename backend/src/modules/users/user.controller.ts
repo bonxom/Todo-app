@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { userService } from "../services/userService.js";
+import { userService } from "./user.service.js";
 
 export const createUser = async (
   req: Request,

@@ -66,13 +66,13 @@ export default defineConfig([
         },
         {
           type: "module-users",
-          pattern: "src/modules/users/**",
+          pattern: "src/modules/@(users)/**",
           mode: "full",
           capture: ["moduleName"],
         },
         {
           type: "module-auth",
-          pattern: "src/modules/auth/**",
+          pattern: "src/modules/@(auth)/**",
           mode: "full",
           capture: ["moduleName"],
         },
@@ -84,7 +84,7 @@ export default defineConfig([
         },
         {
           type: "module-tasks",
-          pattern: "src/modules/tasks/**",
+          pattern: "src/modules/@(tasks)/**",
           mode: "full",
           capture: ["moduleName"],
         },

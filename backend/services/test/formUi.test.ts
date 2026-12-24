@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formUiService } from "../A2UI/formUiService.js";
 import { taskService } from "../taskService.js";
 import { taskCommandService } from "../taskCommandService.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 
 const validEditSpec = JSON.parse(
   readFileSync(

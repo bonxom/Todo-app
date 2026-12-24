@@ -1,4 +1,4 @@
-import type { IUserDocument } from "./IUser.js";
+import type { IUserDocument } from "../src/modules/users/user.types.js";
 import type { TaskDto } from "../validations/taskDtoValidation.js";
 
 export type TaskCommandOperation = "create" | "update" | "delete";

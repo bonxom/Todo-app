@@ -16,8 +16,8 @@ import { McpWriteReceipt } from "../../repositories/taskCommandRepository.js";
 import Category from "../../models/Category.js";
 import Stat from "../../models/Stat.js";
 import Task from "../../models/Task.js";
-import User from "../../models/User.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import User from "../../src/modules/users/user.model.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import type { UiCommandOrigin } from "../../types/ITaskCommand.js";
 import { taskCommandService } from "../taskCommandService.js";
 

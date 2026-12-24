@@ -8,7 +8,7 @@ import { mapDatabaseError } from "../src/shared/errors/errorGuards.js";
 import { PROJECT_STATUSES } from "../src/shared/constants/projectStatus.js";
 import { FINISHED_STATUSES } from "../src/shared/constants/taskStatus.js";
 import { IProjectDocument } from "../types/IProject.js";
-import { IUserDocument } from "../types/IUser.js";
+import { IUserDocument } from "../src/modules/users/index.js";
 
 interface ProjectSummary {
   totalTasks: number;

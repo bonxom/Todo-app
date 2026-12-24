@@ -22,7 +22,7 @@ import {
 } from "../controllers/chatStreamController.js";
 import { handleProposalAction } from "../controllers/A2UI/taskProposalController.js";
 import { handleUiAction } from "../controllers/A2UI/uiActionController.js";
-import { protect } from "../middlewares/auth.js";
+import { protect } from "../src/modules/auth/index.js";
 import { validate } from "../src/shared/middlewares/validate.js";
 import {
   taskOpeningSchema,

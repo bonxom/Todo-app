@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "../../src/shared/errors/AppError.js";
 import { TASK_ERROR } from "../../error/definitions/taskErrors.js";
 import { UI_INTERACTIVE_CATALOG_ID } from "../../types/A2UI/IUiAction.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import { interactiveUiService } from "../A2UI/interactiveUiService.js";
 import { taskCommandService } from "../taskCommandService.js";
 import { taskService } from "../taskService.js";

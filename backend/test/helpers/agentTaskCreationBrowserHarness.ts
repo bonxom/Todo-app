@@ -2,7 +2,7 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { writeFileSync, unlinkSync } from "node:fs";
 import jwt from "jsonwebtoken";
-import User from "../../models/User.js";
+import User from "../../src/modules/users/user.model.js";
 import Category from "../../models/Category.js";
 import Conversation from "../../models/Conversation.js";
 import ChatTurn from "../../models/ChatTurn.js";

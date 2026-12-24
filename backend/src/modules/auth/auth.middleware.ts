@@ -1,9 +1,9 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
-import User from "../models/User.js";
-import { AppError } from "../src/shared/errors/AppError.js";
-import { AUTH_ERROR } from "../error/definitions/authErrors.js";
+import { userQueries } from "../users/index.js";
+import { AppError } from "../../shared/errors/AppError.js";
+import { AUTH_ERROR } from "./auth.errors.js";
 
 interface JwtPayload {
   id: string;
@@ -46,7 +46,7 @@ export const protect = async (
     throw new AppError(AUTH_ERROR.TOKEN_INVALID);
   }
 
-  const user = await User.findById(decoded.id).select("-password");
+  const user = await userQueries.findUserByIdForAuth(decoded.id);
   if (!user) {
     throw new AppError(AUTH_ERROR.UNAUTHORIZED);
   }

@@ -8,9 +8,9 @@ import {
   updateInfo,
   logoutUser,
   selfDelete,
-} from "../controllers/authController.js";
-import { protect } from "../middlewares/auth.js";
-import { validate } from "../src/shared/middlewares/validate.js";
+} from "./auth.controller.js";
+import { protect } from "./auth.middleware.js";
+import { validate } from "../../shared/middlewares/validate.js";
 import {
   registerSchema,
   loginSchema,
@@ -18,7 +18,7 @@ import {
   refreshTokenSchema,
   logoutSchema,
   updateInfoSchema,
-} from "../validations/authValidation.js";
+} from "./auth.validation.js";
 
 const router = express.Router();
 

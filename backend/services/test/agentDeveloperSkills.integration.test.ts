@@ -22,7 +22,7 @@ vi.mock("../../src/shared/config/env.js", () => ({
 }));
 
 import ChatTurn from "../../models/ChatTurn.js";
-import User from "../../models/User.js";
+import User from "../../src/modules/users/user.model.js";
 import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
 import { chatStreamRepository } from "../../repositories/chatStreamRepository.js";
 import { getSkillRegistry } from "../../skills/registry.js";

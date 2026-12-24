@@ -1,7 +1,7 @@
 import { Router } from "express";
 import multer from "multer";
 import { z } from "zod";
-import { protect } from "../middlewares/auth.js";
+import { protect } from "../src/modules/auth/index.js";
 import { validate } from "../src/shared/middlewares/validate.js";
 import { attachmentService } from "../services/attachmentService.js";
 import {

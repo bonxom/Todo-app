@@ -17,7 +17,7 @@ import {
 import aiRoutes from "../../routes/aiRoutes.js";
 import { errorHandler } from "../../src/shared/errors/errorHandler.js";
 import { requestContext } from "../../src/shared/errors/requestContext.js";
-import User from "../../models/User.js";
+import User from "../../src/modules/users/user.model.js";
 import Category from "../../models/Category.js";
 import Stat from "../../models/Stat.js";
 import { taskService } from "../taskService.js";

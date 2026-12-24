@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { authService } from "../../../services/authService.js";
+import { authService } from "../../../src/modules/auth/index.js";
 import type { McpContext } from "../../context.js";
 import { id, date } from "../../models/common.js";
 import { annotations, read } from "../shared/common.js";

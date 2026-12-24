@@ -3,8 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import Task from "../../models/Task.js";
 import Category from "../../models/Category.js";
 import Project from "../../models/Project.js";
-import "../../models/User.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import "../../src/modules/users/user.model.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import { taskService } from "../taskService.js";
 
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;

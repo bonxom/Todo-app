@@ -10,7 +10,7 @@ import type {
   TaskPriorityValue,
   UiFormResult,
 } from "../../types/A2UI/IUiForm.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import { toTaskDto } from "../../utils/taskDto.js";
 import { TaskCommandError, taskCommandService } from "../taskCommandService.js";
 import { taskService } from "../taskService.js";

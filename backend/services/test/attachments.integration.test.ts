@@ -40,7 +40,7 @@ import { requestContext } from "../../src/shared/errors/requestContext.js";
 import { objectStorage } from "../../src/shared/libs/objectStorage.js";
 import aiRoutes from "../../routes/aiRoutes.js";
 import { errorHandler } from "../../src/shared/errors/errorHandler.js";
-import User from "../../models/User.js";
+import User from "../../src/modules/users/user.model.js";
 import Conversation from "../../models/Conversation.js";
 import ChatTurn from "../../models/ChatTurn.js";
 import Attachment from "../../models/Attachment.js";

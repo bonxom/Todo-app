@@ -9,7 +9,7 @@ import type {
   TaskCommandContext,
   UiCommandOrigin,
 } from "../../types/ITaskCommand.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import { statService } from "../statService.js";
 import { taskCommandService } from "../taskCommandService.js";
 import { taskService } from "../taskService.js";

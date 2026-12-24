@@ -1,12 +1,12 @@
 import mongoose from "mongoose";
 import { referenceId } from "../src/shared/utils/entitySerialization.js";
 import { categoryRepository } from "../repositories/categoryRepository.js";
-import { userRepository } from "../repositories/userRepository.js";
+import { userQueries } from "../src/modules/users/index.js";
 import { AppError } from "../src/shared/errors/AppError.js";
 import { CATEGORY_ERROR } from "../error/definitions/categoryErrors.js";
 import { mapDatabaseError } from "../src/shared/errors/errorGuards.js";
 import { ICategoryDocument } from "../types/ICategory.js";
-import { IUserDocument } from "../types/IUser.js";
+import { IUserDocument } from "../src/modules/users/index.js";
 
 const verifyOwnership = (
   category: ICategoryDocument,
@@ -37,7 +37,7 @@ export const categoryService = {
     } catch (error: unknown) {
       throw mapDatabaseError(error, CATEGORY_ERROR.NAME_EXISTED);
     }
-    await userRepository.addCategory(userId, category._id);
+    await userQueries.appendCategoryIds(userId, [category._id]);
     return category;
   },
 
@@ -99,7 +99,7 @@ export const categoryService = {
 
     verifyOwnership(category, user);
 
-    await userRepository.removeCategory(category.userId, id);
+    await userQueries.removeCategoryIds(category.userId, [id]);
     await categoryRepository.deleteById(id);
   },
 };

@@ -1,5 +1,5 @@
 import type { UiActionLocation } from "../../types/A2UI/IUiAction.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import type { WorkspaceView } from "../../validations/A2UI/workspaceUiValidation.js";
 import type { WorkspaceBatchResult } from "../workspaceCommandService.js";
 import { workspaceCommandService } from "../workspaceCommandService.js";

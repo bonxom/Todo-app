@@ -7,7 +7,7 @@ import { PROJECT_ERROR } from "../../error/definitions/projectErrors.js";
 import { UI_ACTION_ERROR } from "../../error/definitions/A2UI/uiActionErrors.js";
 import type { ICategoryDocument } from "../../types/ICategory.js";
 import type { PublicContextualActionBinding } from "../../types/IReplyBlock.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import type { PresentationUiNode } from "../../types/A2UI/IUiSurface.js";
 import {
   UI_CONTEXTUAL_LIMITS,

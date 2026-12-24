@@ -1,5 +1,5 @@
-import InvalidatedToken from "../models/InvalidatedToken.js";
-import { IInvalidatedTokenDocument } from "../types/IInvalidatedToken.js";
+import InvalidatedToken from "./invalidatedToken.model.js";
+import { IInvalidatedTokenDocument } from "./auth.types.js";
 
 export const invalidatedTokenRepository = {
   create(data: {

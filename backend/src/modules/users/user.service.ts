@@ -1,10 +1,10 @@
 import mongoose from "mongoose";
-import { userRepository } from "../repositories/userRepository.js";
-import { AppError } from "../src/shared/errors/AppError.js";
-import { USER_ERROR } from "../error/definitions/userErrors.js";
-import { mapDatabaseError } from "../src/shared/errors/errorGuards.js";
-import { IUserDocument } from "../types/IUser.js";
-import { UpdateUserInput } from "../validations/userValidation.js";
+import { userRepository } from "./user.repository.js";
+import { AppError } from "../../shared/errors/AppError.js";
+import { USER_ERROR } from "./user.errors.js";
+import { mapDatabaseError } from "../../shared/errors/errorGuards.js";
+import { IUserDocument } from "./user.types.js";
+import { UpdateUserInput } from "./user.validation.js";
 
 export const userService = {
   async create(data: Record<string, unknown>): Promise<IUserDocument> {

@@ -8,7 +8,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createOrbitMcpServer } from "../server.js";
 import { createMcpRouter } from "../router.js";
-import User from "../../models/User.js";
+import User from "../../src/modules/users/user.model.js";
 import type { McpContext } from "../context.js";
 import type { SkillRegistry } from "../../skills/types.js";
 

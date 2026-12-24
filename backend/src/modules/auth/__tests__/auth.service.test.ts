@@ -3,17 +3,16 @@ import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AppError } from "../../src/shared/errors/AppError.js";
-import { AUTH_ERROR } from "../../error/definitions/authErrors.js";
-import { errorHandler } from "../../src/shared/errors/errorHandler.js";
-import { requestContext } from "../../src/shared/errors/requestContext.js";
-import { protect, authorize } from "../../middlewares/auth.js";
-import User from "../../models/User.js";
-import { invalidatedTokenRepository } from "../../repositories/invalidatedTokenRepository.js";
-import { userRepository } from "../../repositories/userRepository.js";
-import type { IInvalidatedTokenDocument } from "../../types/IInvalidatedToken.js";
-import type { IUserDocument } from "../../types/IUser.js";
-import { authService } from "../authService.js";
+import { AppError } from "../../../shared/errors/AppError.js";
+import { AUTH_ERROR } from "../auth.errors.js";
+import { errorHandler } from "../../../shared/errors/errorHandler.js";
+import { requestContext } from "../../../shared/errors/requestContext.js";
+import { protect, authorize } from "../auth.middleware.js";
+import { invalidatedTokenRepository } from "../invalidatedToken.repository.js";
+import { userQueries } from "../../users/index.js";
+import type { IInvalidatedTokenDocument } from "../auth.types.js";
+import type { IUserDocument } from "../../users/index.js";
+import { authService } from "../auth.service.js";
 
 const ACCESS_SECRET = "test-access-secret";
 const REFRESH_SECRET = "test-refresh-secret";
@@ -86,9 +85,7 @@ describe("access-token authentication", () => {
 
   it("returns unauthorized when the token user no longer exists", async () => {
     const token = jwt.sign({ id: USER_ID }, ACCESS_SECRET, { expiresIn: "5m" });
-    vi.spyOn(User, "findById").mockReturnValue({
-      select: vi.fn().mockResolvedValue(null),
-    } as never);
+    vi.spyOn(userQueries, "findUserByIdForAuth").mockResolvedValue(null);
 
     const response = await request(createAuthApp())
       .get("/protected")
@@ -104,9 +101,9 @@ describe("access-token authentication", () => {
       message: "private database details",
       code: 123,
     });
-    vi.spyOn(User, "findById").mockReturnValue({
-      select: vi.fn().mockRejectedValue(databaseError),
-    } as never);
+    vi.spyOn(userQueries, "findUserByIdForAuth").mockRejectedValue(
+      databaseError,
+    );
 
     const response = await request(createAuthApp())
       .get("/protected")
@@ -143,7 +140,7 @@ describe("refresh-token service", () => {
       expiresIn: "7d",
     });
     vi.spyOn(invalidatedTokenRepository, "findByToken").mockResolvedValue(null);
-    vi.spyOn(userRepository, "findById").mockResolvedValue({} as IUserDocument);
+    vi.spyOn(userQueries, "findById").mockResolvedValue({} as IUserDocument);
     vi.spyOn(invalidatedTokenRepository, "create").mockResolvedValue(
       {} as IInvalidatedTokenDocument,
     );
@@ -207,7 +204,7 @@ describe("refresh-token service", () => {
       expiresIn: "5m",
     });
     vi.spyOn(invalidatedTokenRepository, "findByToken").mockResolvedValue(null);
-    vi.spyOn(userRepository, "findById").mockResolvedValue(null);
+    vi.spyOn(userQueries, "findById").mockResolvedValue(null);
 
     await expect(authService.refreshToken(token)).rejects.toMatchObject({
       code: AUTH_ERROR.UNAUTHORIZED.code,
@@ -219,7 +216,7 @@ describe("refresh-token service", () => {
       expiresIn: "5m",
     });
     vi.spyOn(invalidatedTokenRepository, "findByToken").mockResolvedValue(null);
-    vi.spyOn(userRepository, "findById").mockResolvedValue({} as IUserDocument);
+    vi.spyOn(userQueries, "findById").mockResolvedValue({} as IUserDocument);
     vi.spyOn(invalidatedTokenRepository, "create").mockRejectedValue({
       code: 11000,
     });

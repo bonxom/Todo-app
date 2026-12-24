@@ -15,7 +15,7 @@ import {
   claimFor,
   hasChatTestMongo,
 } from "../../test/helpers/chatMongo.js";
-import User from "../../models/User.js";
+import User from "../../src/modules/users/user.model.js";
 import ChatTurn from "../../models/ChatTurn.js";
 import { agentService } from "../agentService.js";
 import { chatRunService } from "../chatRunService.js";

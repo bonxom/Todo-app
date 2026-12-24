@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { normalizeTaskDateInput } from "../../src/shared/utils/dateTime.js";
 import { taskRepository } from "../../repositories/taskRepository.js";
 import { taskService } from "../taskService.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 
 afterEach(() => {
   vi.restoreAllMocks();

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 import type { UiSurfaceEnvelope } from "../../types/A2UI/IUiSurface.js";
 import { toTaskDto } from "../../utils/taskDto.js";
 import { toProjectDto } from "../../mcp/mapper/projectMapper.js";

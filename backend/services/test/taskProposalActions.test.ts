@@ -462,7 +462,7 @@ import jwt from "jsonwebtoken";
 import aiRoutes from "../../routes/aiRoutes.js";
 import { errorHandler } from "../../src/shared/errors/errorHandler.js";
 import { requestContext } from "../../src/shared/errors/requestContext.js";
-import User from "../../models/User.js";
+import User from "../../src/modules/users/user.model.js";
 
 describe("POST /api/ai/conversations/:conversationId/proposals/:proposalId/actions HTTP route", () => {
   const secret = "test-action-secret";

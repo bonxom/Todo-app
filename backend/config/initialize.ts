@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import User from "../models/User.js";
+import User from "../src/modules/users/user.model.js";
 import Category from "../models/Category.js";
 
 const initCategory: string[] = ["Work", "Personal", "Health", "Uncategorized"];

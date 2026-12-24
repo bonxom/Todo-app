@@ -10,7 +10,7 @@ import { chatTurnRepository } from "../../repositories/chatTurnRepository.js";
 import { uiPresentationService } from "../A2UI/uiPresentationService.js";
 import { runConversationTurn } from "../conversationTurnService.js";
 import type { ChatTurn } from "../../types/IChatTurn.js";
-import type { IUserDocument } from "../../types/IUser.js";
+import type { IUserDocument } from "../../src/modules/users/index.js";
 
 describe("Agent completion Web Push hooks", () => {
   const originalEnv = { ...process.env };
