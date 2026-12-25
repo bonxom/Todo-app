@@ -1,5 +1,6 @@
 import { readStorageConfig } from "./storage.js";
 import { validateWebSearchConfig } from "./webSearch.js";
+import { validateIntegrationsConfig } from "./integrations.js";
 import { getAiReasoningEffort } from "./aiReasoning.js";
 import type { CorsOptions } from "cors";
 import { AppError } from "../errors/AppError.js";
@@ -70,6 +71,7 @@ export const getServerConfig = (): ServerConfig => ({
 
 export const validateServerEnv = (): void => {
   readStorageConfig();
+  validateIntegrationsConfig();
   validateWebSearchConfig();
   getAiReasoningEffort();
   const missing: string[] = [];

@@ -10,6 +10,7 @@ import { MCP_ERROR } from "./definitions/mcpErrors.js";
 import { TASK_PROPOSAL_ERROR } from "./definitions/A2UI/taskProposalErrors.js";
 import { NOTIFICATION_ERROR } from "./definitions/notificationErrors.js";
 import { SKILL_ERROR } from "./definitions/skillErrors.js";
+import { INTEGRATION_ERROR } from "./definitions/integrationErrors.js";
 
 export const ERROR_DEFINITION_GROUPS = {
   COMMON_ERROR,
@@ -23,6 +24,7 @@ export const ERROR_DEFINITION_GROUPS = {
   TASK_PROPOSAL_ERROR,
   SKILL_ERROR,
   NOTIFICATION_ERROR,
+  INTEGRATION_ERROR,
 } as const satisfies Record<string, Record<string, ErrorDefinition>>;
 
 export {
@@ -37,4 +39,5 @@ export {
   TASK_PROPOSAL_ERROR,
   SKILL_ERROR,
   NOTIFICATION_ERROR,
+  INTEGRATION_ERROR,
 };
