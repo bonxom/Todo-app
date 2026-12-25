@@ -9,6 +9,7 @@ export interface IntegrationProviderConfig {
 export interface IntegrationsConfig {
   frontendUrl: string | null;
   publicApiUrl: string | null;
+  encryptionKey: Buffer | null;
   providers: {
     google: { configured: boolean };
     microsoft: { configured: boolean };
@@ -63,9 +64,11 @@ export function readIntegrationsConfig(
 ): IntegrationsConfig {
   const frontendUrl = trimOrNull(env.INTEGRATIONS_FRONTEND_URL);
   const publicApiUrl = trimOrNull(env.INTEGRATIONS_PUBLIC_API_URL);
-  const hasEncryptionKey = trimOrNull(env.INTEGRATIONS_ENCRYPTION_KEY) !== null;
+  const encryptionKeyRaw = trimOrNull(env.INTEGRATIONS_ENCRYPTION_KEY);
+  const encryptionKey =
+    encryptionKeyRaw !== null ? parseEncryptionKey(encryptionKeyRaw) : null;
   const baseConfigured =
-    hasEncryptionKey && publicApiUrl !== null && frontendUrl !== null;
+    encryptionKey !== null && publicApiUrl !== null && frontendUrl !== null;
 
   const google = readProviderConfig(
     env,
@@ -87,6 +90,7 @@ export function readIntegrationsConfig(
   return {
     frontendUrl,
     publicApiUrl,
+    encryptionKey,
     providers: {
       google: { configured: google !== null },
       microsoft: { configured: microsoft !== null },

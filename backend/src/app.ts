@@ -21,6 +21,7 @@ import { projectRouter } from "./modules/projects/index.js";
 import { taskRouter } from "./modules/tasks/index.js";
 import { statRouter } from "./modules/stats/index.js";
 import { notificationRouter } from "./modules/notifications/index.js";
+import { integrationsRouter } from "./modules/integrations/index.js";
 
 import { createMcpRouter, readMcpConfig } from "./modules/mcp/index.js";
 import { createUserRouter } from "./modules/users/index.js";
@@ -89,6 +90,7 @@ aiApiRouter.use(a2uiRouter);
 app.use("/api/ai", aiApiRouter);
 app.use("/api/stats", statRouter);
 app.use("/api/notifications", notificationRouter);
+app.use("/api/integrations", integrationsRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
