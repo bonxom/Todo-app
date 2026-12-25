@@ -85,11 +85,28 @@ The whole E2E collection includes suites with separate live fixtures; an A2 harn
 | Scope           | Variables and behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Backend startup | `MONGO_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ACCESS_EXPIRES_IN` (for example, `15m`), `JWT_REFRESH_EXPIRES_IN` (for example, `7d`), and `SALT_ROUNDS` (positive integer).                                                                                                                                                                                                                                                                                                          |
-| Backend options | `MONGO_NAME` selects the database. `ALLOWED_ORIGINS` accepts a comma-separated list that replaces the default REST CORS allowlist when supplied. `HOST` and `PORT` configure the standalone listener. `VERCEL` disables that listener when set. Chat UI capabilities are enabled when their feature flags are unset; explicit `false` disables a capability. Web search enables automatically when `BRAVE_SEARCH_API_KEY` is supplied, with an optional `WEB_SEARCH_ENABLED=false` opt-out. |
+| Backend options | `MONGO_NAME` selects the database. `ALLOWED_ORIGINS` accepts a comma-separated list that replaces the default REST CORS allowlist when supplied. `HOST` and `PORT` configure the standalone listener. `VERCEL` disables that listener when set. Chat UI capabilities are enabled when their feature flags are unset; explicit `false` disables a capability. Web search enables automatically when `BRAVE_SEARCH_API_KEY` is supplied, with an optional `WEB_SEARCH_ENABLED=false` opt-out. External MCP connectors (`GOOGLE_OAUTH_*`, `MICROSOFT_OAUTH_*`, `INTEGRATIONS_ENCRYPTION_KEY`, `INTEGRATIONS_PUBLIC_API_URL`, `INTEGRATIONS_FRONTEND_URL`) are optional; see [External MCP connectors](#external-mcp-connectors). |
 | AI provider     | Set `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL_NAME` for endpoints that invoke the AI provider.                                                                                                                                                                                                                                                                                                                                                                                             |
 | Frontend        | `VITE_SERVER_URL` sets the base URL. Leave it unset in Docker to use same-origin `/api/` requests. `VITE_API_DEBUG=true` enables verbose Axios logging.                                                                                                                                                                                                                                                                                                                                     |
 
 For feature-specific environment variables, follow the linked operational guide in the [documentation index](README.md). Use test credentials for local verification and keep real `.env` files out of Git.
+
+### External MCP connectors
+
+Optional. When unset, Orbit boots normally and `/api/integrations` reports `configured: false` for each provider; no OAuth credentials are required for `/healthz` or any other feature.
+
+| Env Var | Purpose | Validation |
+| --- | --- | --- |
+| `INTEGRATIONS_ENCRYPTION_KEY` | AES-256-GCM key for the per-user token vault. | Optional; when set must decode to exactly 32 bytes (64-char hex or base64), otherwise startup validation fails. |
+| `INTEGRATIONS_PUBLIC_API_URL` | Public backend base URL used to build OAuth `redirect_uri` values. | Optional; when set must be `https://` or `http://` on `localhost`/`127.0.0.1`. |
+| `INTEGRATIONS_FRONTEND_URL` | Frontend origin to redirect back to after OAuth callbacks. | Optional; when set must be a valid `http(s)` URL. |
+| `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` | Google Cloud OAuth 2.0 Web Client credentials (Gmail read-only). | Google is `configured: true` only when both are set together with `INTEGRATIONS_ENCRYPTION_KEY`, `INTEGRATIONS_PUBLIC_API_URL`, and `INTEGRATIONS_FRONTEND_URL`. |
+| `MICROSOFT_OAUTH_CLIENT_ID` / `MICROSOFT_OAUTH_CLIENT_SECRET` | Microsoft Entra ID App Registration credentials (Outlook Mail + Teams read-only). | Microsoft is `configured: true` only when both are set together with the three `INTEGRATIONS_*` vars above. |
+
+Redirect URIs to register in provider consoles:
+
+- Google: `${INTEGRATIONS_PUBLIC_API_URL}/api/integrations/google/callback`
+- Microsoft: `${INTEGRATIONS_PUBLIC_API_URL}/api/integrations/microsoft/callback`
 
 ### Web search
 

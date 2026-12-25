@@ -27,3 +27,5 @@ For upcoming message blocks, form controls and progressive delivery, follow the 
 Specs, plans, and reviews under [`superpowers/`](superpowers/) describe individual changes. Open the entries for the feature at hand and check their implementation status against the current code. [UI audits](ui-audit/) record observations and screenshots from specific reviews.
 
 When a change affects a documented convention, update the guide that owns it. Add an entry here when a new guide helps agents find the right context.
+
+External MCP connectors (Gmail, Outlook Mail, Microsoft Teams) are defined by the [external MCP connectors spec](superpowers/specs/2026-12-26-external-mcp-connectors-design.md) and [implementation plan](superpowers/plans/2026-12-26-external-mcp-connectors.md). Backend module boundaries and `/api/integrations` are documented in [backend architecture](architecture/backend.md); agent write-gating, history compaction, and localized tool steps are in [agent chat architecture](agent-chat-architecture.md); OAuth env vars are in [local development](development.md#external-mcp-connectors).
