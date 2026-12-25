@@ -4,6 +4,7 @@ import {
   BotMessageSquare,
   FolderKanban,
   Palette,
+  Plug,
   RotateCcw,
   UserCircle2,
 } from "lucide-react";
@@ -19,6 +20,7 @@ const SECTION_ITEMS: ReadonlyArray<{
   { id: "notifications", Icon: Bell },
   { id: "workspace", Icon: FolderKanban },
   { id: "agent", Icon: BotMessageSquare },
+  { id: "integrations", Icon: Plug },
 ];
 
 export interface SettingsNavProps {

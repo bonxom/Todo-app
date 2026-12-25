@@ -1,7 +1,12 @@
 export type SettingsVersion = "v1" | "v2";
 
 export type SettingsSectionId =
-  "profile" | "appearance" | "notifications" | "workspace" | "agent";
+  | "profile"
+  | "appearance"
+  | "notifications"
+  | "workspace"
+  | "agent"
+  | "integrations";
 
 export const SETTINGS_SECTION_IDS: readonly SettingsSectionId[] = [
   "profile",
@@ -9,6 +14,7 @@ export const SETTINGS_SECTION_IDS: readonly SettingsSectionId[] = [
   "notifications",
   "workspace",
   "agent",
+  "integrations",
 ] as const;
 
 export function isSettingsSectionId(

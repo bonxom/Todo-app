@@ -25,6 +25,10 @@
     "agent": {
       "label": "Trợ lý AI",
       "description": "Bong bóng chat, chế độ mở và kỹ năng"
+    },
+    "integrations": {
+      "label": "Tích hợp",
+      "description": "Gmail, Outlook Mail và Microsoft Teams"
     }
   },
   "profile": {
@@ -165,5 +169,79 @@
     "linksHeading": "Lối tắt nhanh",
     "openAgents": "Mở không gian Trợ lý AI",
     "manageSkills": "Quản lý Kỹ năng cá nhân"
+  },
+  "integrations": {
+    "heading": "Tài khoản đã kết nối",
+    "loading": "Đang tải tích hợp…",
+    "loadError": "Không thể tải tích hợp. Hãy thử lại.",
+    "retry": "Thử lại",
+    "connectError": "Không thể bắt đầu kết nối. Vui lòng thử lại.",
+    "toggleError": "Không thể cập nhật dịch vụ này. Vui lòng thử lại.",
+    "testSuccess": "Kết nối đang hoạt động tốt.",
+    "testError": "Kiểm tra kết nối thất bại. Hãy xem lại tài khoản hoặc kết nối lại.",
+    "testNeedsReauth": "Cần kết nối lại: tài khoản này phải đăng nhập lại.",
+    "disconnectError": "Không thể ngắt kết nối tài khoản này. Vui lòng thử lại.",
+    "accountUnknown": "Tài khoản đã kết nối",
+    "disconnectConfirmTitle": "Ngắt kết nối {{account}}?",
+    "disconnectConfirmBody": "Orbit sẽ xóa token đã lưu cho kết nối {{provider}} này và ngừng đọc dữ liệu của tài khoản.",
+    "securityHeading": "Chỉ đọc và bảo mật theo thiết kế",
+    "securityHint": "Các tích hợp V1 hoàn toàn chỉ đọc: Orbit không gửi email, không đăng tin Teams và không ghi dữ liệu trở lại các dịch vụ này. Token truy cập được mã hóa riêng cho từng người dùng, và Orbit luôn hỏi xác nhận trước khi tạo hoặc sửa công việc sau khi đọc nội dung bên ngoài.",
+    "status": {
+      "connected": "Đã kết nối",
+      "needsReauth": "Cần kết nối lại",
+      "error": "Lỗi kết nối"
+    },
+    "accountType": {
+      "personal": "Cá nhân",
+      "workSchool": "Công việc / Học tập",
+      "unknown": "Tài khoản"
+    },
+    "providers": {
+      "google": "Google",
+      "microsoft": "Microsoft",
+      "unknown": "nhà cung cấp"
+    },
+    "actions": {
+      "test": "Kiểm tra",
+      "testing": "Đang kiểm tra…",
+      "disconnect": "Ngắt kết nối",
+      "disconnecting": "Đang ngắt kết nối…",
+      "reconnect": "Kết nối lại",
+      "cancel": "Hủy"
+    },
+    "callback": {
+      "connected": "Đã kết nối {{provider}}. Chọn các dịch vụ chỉ đọc mà Orbit được phép dùng.",
+      "cancelled": "Đã hủy kết nối {{provider}}. Không có thay đổi nào.",
+      "invalidState": "Liên kết đăng nhập đã hết hạn hoặc đã được dùng. Hãy bắt đầu kết nối lại.",
+      "error": "Không thể hoàn tất kết nối {{provider}}. Vui lòng thử lại."
+    },
+    "google": {
+      "title": "Google (Gmail)",
+      "description": "Đọc thư và chuỗi thư Gmail khi bạn yêu cầu trong trò chuyện.",
+      "notConfigured": "Máy chủ chưa cấu hình Google OAuth.",
+      "disconnected": "Kết nối tài khoản Google để Orbit tìm kiếm và đọc thư Gmail của bạn (chỉ đọc).",
+      "connect": "Kết nối Google",
+      "connectedHint": "Orbit có thể đọc Gmail khi cần cho cuộc trò chuyện.",
+      "gmailToggle": "Gmail (chỉ đọc)",
+      "gmailHint": "Cho phép Orbit tìm kiếm và đọc thư Gmail khi được yêu cầu.",
+      "gmailMissingScope": "Chưa cấp quyền Gmail. Hãy kết nối lại để cho phép đọc Gmail."
+    },
+    "microsoft": {
+      "title": "Microsoft (Outlook & Teams)",
+      "description": "Đọc Outlook Mail và tin nhắn Microsoft Teams khi bạn yêu cầu trong trò chuyện.",
+      "notConfigured": "Máy chủ chưa cấu hình Microsoft OAuth.",
+      "disconnected": "Kết nối tài khoản Microsoft để Orbit đọc Outlook Mail và Microsoft Teams (chỉ đọc).",
+      "connectBoth": "Kết nối Outlook & Teams",
+      "connectOutlookOnly": "Chỉ kết nối Outlook",
+      "connectOptionsHint": "Chọn chỉ Outlook nếu tổ chức của bạn hạn chế quyền Teams.",
+      "outlookToggle": "Outlook Mail (chỉ đọc)",
+      "outlookHint": "Cho phép Orbit tìm kiếm và đọc thư Outlook Mail khi được yêu cầu.",
+      "outlookMissingScope": "Chưa cấp quyền Outlook Mail. Hãy kết nối lại để cho phép truy cập.",
+      "teamsToggle": "Microsoft Teams (trò chuyện & kênh, chỉ đọc)",
+      "teamsHint": "Cho phép Orbit liệt kê trò chuyện và kênh Teams và đọc tin nhắn.",
+      "teamsRequiresWorkSchool": "Teams yêu cầu tài khoản Microsoft 365 Công việc/Học tập. Tài khoản cá nhân chỉ dùng được Outlook Mail.",
+      "teamsMissingScope": "Chưa cấp quyền Teams. Hãy kết nối lại và cấp quyền Teams.",
+      "grantPermission": "Cấp quyền Teams"
+    }
   }
 }

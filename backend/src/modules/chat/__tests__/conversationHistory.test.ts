@@ -350,3 +350,111 @@ it("projects suggestedReplies in resultFor and final bot turnMessages only when 
     }
   }
 });
+
+it("compacts prior-turn external connector tool results to metadata stubs without raw bodies", () => {
+  const turns = [
+    {
+      messages: [
+        {
+          role: "user" as const,
+          content: "Summarize my latest emails and chat",
+        },
+        {
+          role: "assistant" as const,
+          tool_calls: [
+            {
+              id: "gmail-msg",
+              type: "function" as const,
+              function: {
+                name: "gmail_get_message",
+                arguments: '{"messageId":"m1"}',
+              },
+            },
+            {
+              id: "outlook-msg",
+              type: "function" as const,
+              function: {
+                name: "outlook_get_message",
+                arguments: '{"messageId":"o1"}',
+              },
+            },
+            {
+              id: "teams-chat",
+              type: "function" as const,
+              function: {
+                name: "teams_get_chat_messages",
+                arguments: '{"chatId":"c1"}',
+              },
+            },
+          ],
+        },
+        {
+          role: "tool" as const,
+          tool_call_id: "gmail-msg",
+          content: JSON.stringify({
+            source: "gmail",
+            untrustedExternalContent: true,
+            data: { id: "m1", body: "SECRET_GMAIL_BODY" },
+          }),
+        },
+        {
+          role: "tool" as const,
+          tool_call_id: "outlook-msg",
+          content: JSON.stringify({
+            source: "outlook",
+            untrustedExternalContent: true,
+            data: { id: "o1", body: "SECRET_OUTLOOK_BODY" },
+          }),
+        },
+        {
+          role: "tool" as const,
+          tool_call_id: "teams-chat",
+          content: JSON.stringify({
+            source: "teams",
+            untrustedExternalContent: true,
+            data: {
+              chatId: "c1",
+              messages: [{ id: "x1", body: "SECRET_TEAMS_BODY" }],
+            },
+          }),
+        },
+        { role: "assistant" as const, content: "Here is the summary." },
+      ],
+      status: "completed",
+    },
+  ];
+  const before = structuredClone(turns);
+  const history = prepareHistory(turns);
+
+  expect(history).toHaveLength(6);
+  expect(history[5]).toEqual({
+    role: "assistant",
+    content: "Here is the summary.",
+  });
+  const gmailStub = JSON.parse(history[2].content as string);
+  expect(gmailStub).toEqual({
+    compacted: true,
+    source: "gmail",
+    tool: "gmail_get_message",
+    summary:
+      "External content omitted from prior turn history; re-read if needed.",
+  });
+  expect(JSON.parse(history[3].content as string)).toEqual({
+    compacted: true,
+    source: "outlook",
+    tool: "outlook_get_message",
+    summary:
+      "External content omitted from prior turn history; re-read if needed.",
+  });
+  expect(JSON.parse(history[4].content as string)).toEqual({
+    compacted: true,
+    source: "teams",
+    tool: "teams_get_chat_messages",
+    summary:
+      "External content omitted from prior turn history; re-read if needed.",
+  });
+  expect(JSON.stringify(history)).not.toContain("SECRET_GMAIL_BODY");
+  expect(JSON.stringify(history)).not.toContain("SECRET_OUTLOOK_BODY");
+  expect(JSON.stringify(history)).not.toContain("SECRET_TEAMS_BODY");
+  expect(turns).toEqual(before);
+});

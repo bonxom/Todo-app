@@ -25,6 +25,10 @@
     "agent": {
       "label": "AI Assistant",
       "description": "Floating bubble, layout mode, and skills"
+    },
+    "integrations": {
+      "label": "Integrations",
+      "description": "Gmail, Outlook Mail, and Microsoft Teams"
     }
   },
   "profile": {
@@ -165,5 +169,79 @@
     "linksHeading": "Workspace shortcuts",
     "openAgents": "Open AI Assistant",
     "manageSkills": "Manage Personal Skills"
+  },
+  "integrations": {
+    "heading": "Connected accounts",
+    "loading": "Loading integrations…",
+    "loadError": "Could not load your integrations. Try again.",
+    "retry": "Retry",
+    "connectError": "Could not start the connection. Please try again.",
+    "toggleError": "Could not update this service. Please try again.",
+    "testSuccess": "Connection is healthy.",
+    "testError": "Connection test failed. Check the account or reconnect.",
+    "testNeedsReauth": "Reconnect required: this account needs to sign in again.",
+    "disconnectError": "Could not disconnect this account. Please try again.",
+    "accountUnknown": "Connected account",
+    "disconnectConfirmTitle": "Disconnect {{account}}?",
+    "disconnectConfirmBody": "Orbit will remove the stored tokens for this {{provider}} connection and stop reading its data.",
+    "securityHeading": "Read-only and private by design",
+    "securityHint": "V1 integrations are strictly read-only: Orbit never sends email, posts in Teams, or writes back to these services. Access tokens are encrypted per user, and Orbit always asks for confirmation before creating or modifying tasks after reading external messages.",
+    "status": {
+      "connected": "Connected",
+      "needsReauth": "Reconnect required",
+      "error": "Connection error"
+    },
+    "accountType": {
+      "personal": "Personal",
+      "workSchool": "Work / School",
+      "unknown": "Account"
+    },
+    "providers": {
+      "google": "Google",
+      "microsoft": "Microsoft",
+      "unknown": "the provider"
+    },
+    "actions": {
+      "test": "Test",
+      "testing": "Testing…",
+      "disconnect": "Disconnect",
+      "disconnecting": "Disconnecting…",
+      "reconnect": "Reconnect",
+      "cancel": "Cancel"
+    },
+    "callback": {
+      "connected": "{{provider}} is connected. Choose which read-only services Orbit may use.",
+      "cancelled": "{{provider}} connection was cancelled. No changes were made.",
+      "invalidState": "The sign-in link expired or was already used. Start the connection again.",
+      "error": "Could not complete the {{provider}} connection. Please try again."
+    },
+    "google": {
+      "title": "Google (Gmail)",
+      "description": "Read Gmail messages and threads when you ask in chat.",
+      "notConfigured": "Google OAuth is not configured on this server yet.",
+      "disconnected": "Connect a Google account to let Orbit search and read your Gmail messages (read-only).",
+      "connect": "Connect Google",
+      "connectedHint": "Orbit can read your Gmail when relevant to a conversation.",
+      "gmailToggle": "Gmail (read-only)",
+      "gmailHint": "Allow Orbit to search and read Gmail messages on demand.",
+      "gmailMissingScope": "Gmail permission was not granted. Reconnect to allow read-only Gmail access."
+    },
+    "microsoft": {
+      "title": "Microsoft (Outlook & Teams)",
+      "description": "Read Outlook Mail and Microsoft Teams messages when you ask in chat.",
+      "notConfigured": "Microsoft OAuth is not configured on this server yet.",
+      "disconnected": "Connect a Microsoft account to let Orbit read Outlook Mail and Microsoft Teams (read-only).",
+      "connectBoth": "Connect Outlook & Teams",
+      "connectOutlookOnly": "Connect Outlook only",
+      "connectOptionsHint": "Choose Outlook only if your organization restricts Teams access.",
+      "outlookToggle": "Outlook Mail (read-only)",
+      "outlookHint": "Allow Orbit to search and read Outlook Mail messages on demand.",
+      "outlookMissingScope": "Outlook Mail permission was not granted. Reconnect to allow access.",
+      "teamsToggle": "Microsoft Teams (chats & channels, read-only)",
+      "teamsHint": "Allow Orbit to list Teams chats and channels and read their messages.",
+      "teamsRequiresWorkSchool": "Teams requires a Microsoft 365 Work/School account. Personal accounts can use Outlook Mail only.",
+      "teamsMissingScope": "Teams permission was not granted. Reconnect and grant Teams access.",
+      "grantPermission": "Grant Teams permission"
+    }
   }
 }

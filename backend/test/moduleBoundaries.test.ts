@@ -17,6 +17,8 @@ const scratchFiles: Array<[string, string]> = [
   ["src/modules/stats/stat.service.ts", "export {};\n"],
   ["src/modules/projects/project.service.ts", "export {};\n"],
   ["src/modules/chat/index.ts", "export {};\n"],
+  ["src/modules/chat/chat.service.ts", "export {};\n"],
+  ["src/modules/integrations/index.ts", "export {};\n"],
 ];
 
 const created: string[] = [];
@@ -106,6 +108,40 @@ describe("backend module boundaries (ESLint)", () => {
     );
     expect(
       a2uiToChat.some(
+        (m) => m.ruleId === "boundaries/element-types" && m.severity === 2,
+      ),
+    ).toBe(true);
+  });
+
+  it("blocks integrations (L4) from deep-importing chat internal files", async () => {
+    const messages = await lintSnippet(
+      `import { chatService } from "../../chat/chat.service.js";\nexport const x = chatService;\n`,
+      "src/modules/integrations/services/foo.ts",
+    );
+    expect(
+      messages.some(
+        (m) => m.ruleId === "boundaries/entry-point" && m.severity === 2,
+      ),
+    ).toBe(true);
+  });
+
+  it("allows chat -> integrations/index.js", async () => {
+    const messages = await lintSnippet(
+      `import { integrationsIndex } from "../integrations/index.js";\nexport const x = integrationsIndex;\n`,
+      "src/modules/chat/agent/services/foo.ts",
+    );
+    expect(
+      messages.filter((m) => m.ruleId?.startsWith("boundaries/")),
+    ).toHaveLength(0);
+  });
+
+  it("blocks integrations (L4) from importing mcp", async () => {
+    const messages = await lintSnippet(
+      `import { mcpIndex } from "../../mcp/index.js";\nexport const x = mcpIndex;\n`,
+      "src/modules/integrations/services/foo.ts",
+    );
+    expect(
+      messages.some(
         (m) => m.ruleId === "boundaries/element-types" && m.severity === 2,
       ),
     ).toBe(true);

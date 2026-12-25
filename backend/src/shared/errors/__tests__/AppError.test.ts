@@ -60,7 +60,12 @@ describe("error definitions", () => {
 
   it("uses the domain namespace declared by each group", () => {
     for (const [groupName, group] of Object.entries(ERROR_DEFINITION_GROUPS)) {
-      const namespace = groupName.replace("_ERROR", "");
+      // INTEGRATION_ERROR codes use the INT_ abbreviation mandated by the
+      // external MCP connectors spec (INT_0001..INT_0009).
+      const namespace =
+        groupName === "INTEGRATION_ERROR"
+          ? "INT"
+          : groupName.replace("_ERROR", "");
       for (const definition of Object.values(group)) {
         expect(definition.code.startsWith(`${namespace}_`)).toBe(true);
       }

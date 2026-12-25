@@ -1,6 +1,17 @@
 import type { AgentInteraction } from "../types/IAgent.js";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.js";
 import type { ProposalResolution } from "../../a2ui/index.js";
+import { isExternalConnectorTool } from "../../integrations/index.js";
+
+const COMPACTED_EXTERNAL_SUMMARY =
+  "External content omitted from prior turn history; re-read if needed.";
+
+function externalSourceForTool(tool: string): string {
+  const prefixed = /^ext_([a-z0-9]+)__/.exec(tool);
+  if (prefixed) return prefixed[1];
+  const [source] = tool.split("_");
+  return source || "external";
+}
 
 export function findProposalToolCall(messages: ChatCompletionMessageParam[]) {
   const proposalCalls = new Set(
@@ -95,6 +106,7 @@ export function prepareHistory(
     // newest first
     if (turn.status === "awaiting_user") continue;
     const loaderCallIds = new Set<string>();
+    const externalCallMeta = new Map<string, string>();
     for (const message of turn.messages) {
       if (message.role === "assistant" && message.tool_calls) {
         for (const call of message.tool_calls) {
@@ -106,10 +118,30 @@ export function prepareHistory(
           ) {
             loaderCallIds.add(call.id);
           }
+          if (
+            call.type === "function" &&
+            isExternalConnectorTool(call.function.name)
+          ) {
+            externalCallMeta.set(call.id, call.function.name);
+          }
         }
       }
     }
     const messages = turn.messages.map((message) => {
+      if (message.role === "tool") {
+        const externalTool = externalCallMeta.get(message.tool_call_id);
+        if (externalTool) {
+          return {
+            ...message,
+            content: JSON.stringify({
+              compacted: true,
+              source: externalSourceForTool(externalTool),
+              tool: externalTool,
+              summary: COMPACTED_EXTERNAL_SUMMARY,
+            }),
+          };
+        }
+      }
       if (
         message.role === "tool" &&
         loaderCallIds.has(message.tool_call_id) &&

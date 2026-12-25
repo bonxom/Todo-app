@@ -1,6 +1,6 @@
 # Backend architecture
 
-Read this for changes in `backend/` or changes to an API or data contract. Orbit's backend runs on Node 22 with Express 5, TypeScript, Mongoose, Zod, and an OpenAI-compatible SDK. The backend is a **modular monolith**: all code lives under `backend/src/`, domain logic is partitioned into twelve modules, and a lint-enforced DAG keeps modules from importing each other in cycles.
+Read this for changes in `backend/` or changes to an API or data contract. Orbit's backend runs on Node 22 with Express 5, TypeScript, Mongoose, Zod, and an OpenAI-compatible SDK. The backend is a **modular monolith**: all code lives under `backend/src/`, domain logic is partitioned into thirteen modules, and a lint-enforced DAG keeps modules from importing each other in cycles.
 
 ## 1. Directory layout
 
@@ -47,6 +47,7 @@ backend/
 | `a2ui` | Interactive UI surfaces, forms, workspace views, task proposals/actions, and the a2ui-chat port. |
 | `chat` | AI chat conversations, streaming runs and recovery, agent loop, reply presentation, and adapters into a2ui/skills/attachments. |
 | `mcp` | MCP transport/server, tools, resources, routes, write receipts, and the USER-only MCP access policy. |
+| `integrations` | Per-user external OAuth connectors (Gmail, Outlook Mail, Microsoft Teams): PKCE OAuth flow, encrypted token vault, in-process read-only MCP drivers, and the `McpConnectorHub` federation layer consumed by `chat`. |
 
 ### Public barrel contract
 
@@ -83,7 +84,7 @@ Module dependencies are acyclic and layered. A module may import only from layer
 | L1 | `module-users` | `users` | `shared`, `users` |
 | L2 | `module-auth`, `module-layer2` | `auth`; `categories`, `projects` | `auth`: `shared`, `users`, `auth`. `categories`/`projects`: `shared`, `users`, `auth`, same module only (`categories` and `projects` cannot import each other) |
 | L3 | `module-tasks` | `tasks` | `shared`, `users`, `auth`, `categories`, `projects`, `tasks` |
-| L4 | `module-layer4` | `stats`, `notifications`, `attachments`, `skills`, `a2ui` | `shared`, `users`, `auth`, `categories`, `projects`, `tasks`, same layer-4 module only |
+| L4 | `module-layer4` | `stats`, `notifications`, `attachments`, `skills`, `a2ui`, `integrations` | `shared`, `users`, `auth`, `categories`, `projects`, `tasks`, same layer-4 module only |
 | L5 | `module-layer5` | `chat` | `shared`, `users`, `auth`, `categories`, `projects`, `tasks`, all L4 modules, `chat`, `mcp` |
 | L6 | `module-mcp` | `mcp` | `shared`, `users`, `auth`, `categories`, `projects`, `tasks`, all L4 modules, `mcp` |
 | Composition | `app` | `src/app.ts`, `src/server.ts`, `src/bootstrap.ts`, `src/workers/**`, `src/types/**` | everything (`shared`, `app`, and every module) |
@@ -101,6 +102,7 @@ All inversion points are wired idempotently by `wireModules()` in [`src/bootstra
 | `createUserRouter({ protect, authorize })` | `users` (`user.routes.ts`) | `auth`'s `protect`/`authorize` | `users` (L1) cannot import `auth` (L2); `app.ts` passes auth's middleware into the factory. |
 | `registerUserCreatedHook(createDefaultCategories)` | `users` (`user.hooks.ts`) | `categories` (`createDefaultCategories`) | `users` (L1) cannot import `categories` (L2). The user model's post-save hook invokes registered hooks. |
 | `registerUserDeletedHook(cleanupAgentDraftsForUser)` | `users` (`user.hooks.ts`) | `skills` (`cleanupAgentDraftsForUser`) | `users` (L1) cannot import `skills` (L4). `user.repository.deleteById` runs hooks inside the delete transaction. |
+| `registerUserDeletedHook(cleanupIntegrationsForUser)` | `users` (`user.hooks.ts`) | `integrations` (`cleanupIntegrationsForUser`) | `users` (L1) cannot import `integrations` (L4). Deletes the user's `ExternalConnection` and `OAuthAttempt` records inside the same delete transaction. |
 | `ProjectTaskReadPort` / `projectTaskReadAdapter` | `projects` (`project.ports.ts`) | `tasks` (`projectTaskReadAdapter` in `task.queries.ts`) | `projects` (L2) cannot import `tasks` (L3); project summaries and completion eligibility need task aggregates. |
 | `A2uiChatPort` / `a2uiChatAdapter` | `a2ui` (`a2ui.ports.ts`) | `chat` (`a2uiChatAdapter.ts`) | `a2ui` (L4) cannot import `chat` (L5); UI actions need conversation/turn/surface persistence. |
 | `SkillChatPort` / `skillChatAdapter` | `skills` (`skill.ports.ts`) | `chat` (`skillChatAdapter.ts`) | `skills` (L4) cannot import `chat` (L5); drafts open chat conversations and check active turns. |
@@ -124,7 +126,7 @@ Each port exposes a typed interface plus `configure<Port>()`/`get<Port>()` helpe
 
 [`backend/eslint.config.js`](../../backend/eslint.config.js) enables `eslint-plugin-boundaries` for `src/**/*.ts` (the config file and the resolver are ignored as non-TS).
 
-- **Element types:** `shared` (`src/shared/**`), `app` (`src/*.ts`, `src/workers/**`, `src/types/**`), `module-users`, `module-auth`, `module-layer2` (`categories|projects`), `module-tasks`, `module-layer4` (`stats|notifications|attachments|skills|a2ui`), `module-layer5` (`chat`), `module-mcp`. Each module element captures `moduleName` for same-module allowances.
+- **Element types:** `shared` (`src/shared/**`), `app` (`src/*.ts`, `src/workers/**`, `src/types/**`), `module-users`, `module-auth`, `module-layer2` (`categories|projects`), `module-tasks`, `module-layer4` (`stats|notifications|attachments|skills|a2ui|integrations`), `module-layer5` (`chat`), `module-mcp`. Each module element captures `moduleName` for same-module allowances.
 - **`boundaries/entry-point`:** default `disallow`; `shared` and `app` may import any file; a module may import any file in its **own** module; all cross-module imports must land on `index.{ts,js}`.
 - **`boundaries/element-types`:** default `disallow`, with the DAG matrix from §3 (self, lower layers and — for `chat`/`app` — `mcp` are allowed; `shared` only imports `shared`; reverse edges such as `projects -> tasks` or `a2ui -> chat` are errors).
 - **Test exemption:** `src/modules/**/__tests__/**/*.ts` turns off `boundaries/entry-point` and `boundaries/element-types`, because module tests are integration harnesses that exercise app/bootstrap and cross-module fixtures. Production module source still follows the boundaries, and `backend/test/` is outside the `src/**/*.ts` boundaries scope.
@@ -135,7 +137,8 @@ Each port exposes a typed interface plus `configure<Port>()`/`get<Port>()` helpe
 
 - [`src/server.ts`](../../backend/src/server.ts) loads dotenv, reads MCP config, validates server configuration, and — unless `VERCEL` is set — calls `ensureAppReady()`, recovers interrupted chat runs (`recoverInterruptedRuns(instanceId)`), starts listening, and handles `SIGTERM`/`SIGINT` by closing the server and draining `chatRunService.shutdown(10_000)`.
 - [`src/app.ts`](../../backend/src/app.ts) exports the Express app and memoized `ensureAppReady()`. Readiness validates config, runs `wireModules()`, loads the skill registry (`getSkillRegistry()`), and connects MongoDB; a failed attempt clears the promise so the next request retries. `/healthz` returns `{ ok: true }` or `503 SERVICE_UNAVAILABLE`, and a readiness middleware guards every route after it.
-- Route mounts: `/mcp` is mounted first (before CORS/body parsing) via `createMcpRouter(readMcpConfig(process.env), ensureAppReady)` and has its own transport/access policy. REST routes mount under `/api/auth`, `/api/users` (via `createUserRouter({ protect, authorize })`), `/api/categories`, `/api/projects`, `/api/tasks`, `/api/ai`, `/api/stats`, and `/api/notifications`, followed by `notFoundHandler` and `errorHandler`.
+- Route mounts: `/mcp` is mounted first (before CORS/body parsing) via `createMcpRouter(readMcpConfig(process.env), ensureAppReady)` and has its own transport/access policy. REST routes mount under `/api/auth`, `/api/users` (via `createUserRouter({ protect, authorize })`), `/api/categories`, `/api/projects`, `/api/tasks`, `/api/ai`, `/api/stats`, `/api/notifications`, and `/api/integrations`, followed by `notFoundHandler` and `errorHandler`.
+- `/api/integrations` is the `integrations` module router (`Cache-Control: no-store`). It exposes provider configuration and connections (`GET /`), OAuth start/callback (`POST /:provider/connect`, public `GET /:provider/callback`), per-service toggles (`PATCH /:connectionId/services`), connection test (`POST /:connectionId/test`), and disconnect (`DELETE /:connectionId`). Every non-callback route requires `protect` and enforces per-user ownership. The public callback completes the PKCE exchange, upserts the encrypted `ExternalConnection`, and redirects to the allowlisted Settings `returnPath` with `integrationStatus`/`provider` query parameters.
 - `/api/ai` is a single flat router that sets `Cache-Control: no-store` and then mounts module routers in order: `attachmentRouter` -> `skillRouter` -> `chatRouter` -> `a2uiRouter`. The order is load-bearing because the routers contribute overlapping `/api/ai` paths; keep it when adding AI routes. The test helper [`backend/test/helpers/aiApiRouter.ts`](../../backend/test/helpers/aiApiRouter.ts) mirrors this composition.
 - [`src/workers/notificationWorker.ts`](../../backend/src/workers/notificationWorker.ts) connects MongoDB, initializes notification/push indexes, and runs `runNotificationWorkerLoop` with abort on `SIGTERM`/`SIGINT`.
 
@@ -161,5 +164,6 @@ Each port exposes a typed interface plus `configure<Port>()`/`get<Port>()` helpe
 - **Statistics.** Tasks are the source of truth. The summary aggregates readable tasks by status, local event day and category. Active overdue and high-priority counts cover all pages. Neither reads nor task commands update legacy Stat documents.
 - **Calendar days.** Stats, completed-task detail and today’s deadlines accept an optional IANA `timeZone` query parameter (UTC by default). Daily dates encode the local day key at UTC midnight. Clients send explicit offsets for task times. Unzoned input uses UTC. Day ranges include local midnight up to but excluding the next midnight.
 - **Token rotation.** Access and refresh tokens use separate secrets. Used refresh tokens are recorded through the [`InvalidatedToken` model](../../backend/src/modules/auth/invalidatedToken.model.ts) and cannot be reused.
+- **Integration ownership and tokens.** `ExternalConnection` documents are scoped by `userId`; every REST read/mutation checks ownership and public DTOs never project encrypted tokens or raw provider payloads. Tokens are encrypted with AES-256-GCM bound to `orbit:integration:v1:${userId}:${provider}:${purpose}` AAD. V1 connectors are strictly read-only, and `/mcp` never exposes `gmail_*`, `outlook_*`, or `teams_*` tools. Optional OAuth env vars are documented in [local development](../development.md#external-mcp-connectors).
 
 For chat and agent tools, continue with [agent chat architecture](../agent-chat-architecture.md). For runtime settings, see [local development](../development.md).
