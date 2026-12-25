@@ -18,7 +18,9 @@ describe("tokenVault (AES-256-GCM)", () => {
     const first = encryptSecret("ya29.secret-token", aad, key);
     const second = encryptSecret("ya29.secret-token", aad, key);
 
-    expect(first).toMatch(/^v1:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$/);
+    expect(first).toMatch(
+      /^v1:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$/,
+    );
     expect(first).not.toBe(second);
     expect(decryptSecret(first, aad, key)).toBe("ya29.secret-token");
     expect(decryptSecret(second, aad, key)).toBe("ya29.secret-token");

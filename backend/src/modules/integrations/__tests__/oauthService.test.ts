@@ -115,7 +115,8 @@ function createFakeConnectionRepo() {
     async upsertBuiltinOAuth(input) {
       const userId = String(input.userId);
       const existing = [...docs.values()].find(
-        (doc) => String(doc.userId) === userId && doc.provider === input.provider,
+        (doc) =>
+          String(doc.userId) === userId && doc.provider === input.provider,
       );
       const now = new Date();
       if (existing) {

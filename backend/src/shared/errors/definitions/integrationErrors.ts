@@ -23,7 +23,8 @@ export const INTEGRATION_ERROR = {
   },
   SERVICE_UNAVAILABLE: {
     code: "INT_0005",
-    message: "This integration service is unavailable on the connected account.",
+    message:
+      "This integration service is unavailable on the connected account.",
     statusCode: 400,
   },
   OAUTH_STATE_INVALID: {

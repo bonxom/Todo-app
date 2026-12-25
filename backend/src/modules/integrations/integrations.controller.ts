@@ -14,10 +14,7 @@ export async function listConnections(
   res.json(await oauthService.listConnections(String(req.user!._id)));
 }
 
-export async function startConnect(
-  req: Request,
-  res: Response,
-): Promise<void> {
+export async function startConnect(req: Request, res: Response): Promise<void> {
   const { provider } = req.validatedParams as unknown as ProviderParam;
   const body = req.validatedBody as unknown as ConnectBody;
   res.json(
@@ -71,8 +68,7 @@ export async function testConnection(
   req: Request,
   res: Response,
 ): Promise<void> {
-  const { connectionId } =
-    req.validatedParams as unknown as ConnectionIdParam;
+  const { connectionId } = req.validatedParams as unknown as ConnectionIdParam;
   res.json(
     await oauthService.testConnection({
       userId: String(req.user!._id),
@@ -85,8 +81,7 @@ export async function disconnectConnection(
   req: Request,
   res: Response,
 ): Promise<void> {
-  const { connectionId } =
-    req.validatedParams as unknown as ConnectionIdParam;
+  const { connectionId } = req.validatedParams as unknown as ConnectionIdParam;
   res.json(
     await oauthService.disconnect({
       userId: String(req.user!._id),

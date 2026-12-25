@@ -98,9 +98,10 @@ export const externalConnectionRepository = {
     const id = toObjectId(connectionId);
     const owner = toObjectId(userId);
     if (!id || !owner) return null;
-    return ExternalConnection.findOne({ _id: id, userId: owner }).lean<
-      ExternalConnectionDoc
-    >();
+    return ExternalConnection.findOne({
+      _id: id,
+      userId: owner,
+    }).lean<ExternalConnectionDoc>();
   },
 
   async findByUserAndProvider(
@@ -109,9 +110,10 @@ export const externalConnectionRepository = {
   ): Promise<ExternalConnectionDoc | null> {
     const owner = toObjectId(userId);
     if (!owner) return null;
-    return ExternalConnection.findOne({ userId: owner, provider }).lean<
-      ExternalConnectionDoc
-    >();
+    return ExternalConnection.findOne({
+      userId: owner,
+      provider,
+    }).lean<ExternalConnectionDoc>();
   },
 
   async upsertBuiltinOAuth(

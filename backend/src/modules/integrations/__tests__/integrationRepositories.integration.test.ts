@@ -90,11 +90,7 @@ describe.skipIf(!hasChatTestMongo())("integration repositories", () => {
       ),
     ).toBeNull();
     expect(
-      await oauthAttemptRepository.consumeAtomic(
-        "hash-expired",
-        "google",
-        now,
-      ),
+      await oauthAttemptRepository.consumeAtomic("hash-expired", "google", now),
     ).toBeNull();
 
     await oauthAttemptRepository.create({
@@ -212,10 +208,7 @@ describe.skipIf(!hasChatTestMongo())("integration repositories", () => {
       ),
     ).not.toBeNull();
     expect(
-      await externalConnectionRepository.findByIdForUser(
-        id,
-        userA.toString(),
-      ),
+      await externalConnectionRepository.findByIdForUser(id, userA.toString()),
     ).toBeNull();
   });
 

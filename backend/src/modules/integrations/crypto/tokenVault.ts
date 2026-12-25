@@ -2,9 +2,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 export { parseEncryptionKey } from "../../../shared/config/integrations.js";
 
 export type TokenVaultPurpose =
-  | "access_token"
-  | "refresh_token"
-  | "oauth_attempt";
+  "access_token" | "refresh_token" | "oauth_attempt";
 
 export interface TokenVaultAad {
   userId: string;

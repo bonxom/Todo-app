@@ -134,14 +134,10 @@ export function validateIntegrationsConfig(
     try {
       parsed = new URL(frontendUrl);
     } catch {
-      throw new Error(
-        "INTEGRATIONS_FRONTEND_URL must be a valid http(s) URL.",
-      );
+      throw new Error("INTEGRATIONS_FRONTEND_URL must be a valid http(s) URL.");
     }
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      throw new Error(
-        "INTEGRATIONS_FRONTEND_URL must be a valid http(s) URL.",
-      );
+      throw new Error("INTEGRATIONS_FRONTEND_URL must be a valid http(s) URL.");
     }
   }
 }

@@ -320,8 +320,11 @@ function buildRedirectUrl(
   return url.toString();
 }
 
-export function toConnectionDto(doc: ExternalConnectionDoc): ExternalConnectionDto {
-  const services: Partial<Record<ExternalServiceKey, ExternalServiceState>> = {};
+export function toConnectionDto(
+  doc: ExternalConnectionDoc,
+): ExternalConnectionDto {
+  const services: Partial<Record<ExternalServiceKey, ExternalServiceState>> =
+    {};
   for (const key of SERVICE_KEYS) {
     const state = doc.services?.[key];
     if (state) {
@@ -349,9 +352,7 @@ export function toConnectionDto(doc: ExternalConnectionDoc): ExternalConnectionD
   };
 }
 
-export function createOAuthService(
-  deps: OAuthServiceDeps = {},
-): OAuthService {
+export function createOAuthService(deps: OAuthServiceDeps = {}): OAuthService {
   const getConfig = deps.config ?? (() => readIntegrationsConfig());
   const connectionRepo =
     deps.repos?.externalConnections ?? externalConnectionRepository;
@@ -412,7 +413,9 @@ export function createOAuthService(
       };
     },
 
-    async startConnect(input: ConnectInput): Promise<{ authorizationUrl: string }> {
+    async startConnect(
+      input: ConnectInput,
+    ): Promise<{ authorizationUrl: string }> {
       const { provider } = input;
       if (provider !== "google" && provider !== "microsoft") {
         throw new AppError(INTEGRATION_ERROR.INVALID_PROVIDER);
@@ -458,7 +461,9 @@ export function createOAuthService(
       return { authorizationUrl };
     },
 
-    async handleCallback(input: CallbackInput): Promise<{ redirectUrl: string }> {
+    async handleCallback(
+      input: CallbackInput,
+    ): Promise<{ redirectUrl: string }> {
       const { provider } = input;
       if (provider !== "google" && provider !== "microsoft") {
         throw new AppError(INTEGRATION_ERROR.INVALID_PROVIDER);

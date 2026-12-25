@@ -18,7 +18,10 @@ const makeConfig = () => {
     MICROSOFT_OAUTH_CLIENT_ID: "ms-client",
     MICROSOFT_OAUTH_CLIENT_SECRET: "ms-secret",
   };
-  return { key: Buffer.from(env.INTEGRATIONS_ENCRYPTION_KEY, "base64"), config: readIntegrationsConfig(env) };
+  return {
+    key: Buffer.from(env.INTEGRATIONS_ENCRYPTION_KEY, "base64"),
+    config: readIntegrationsConfig(env),
+  };
 };
 
 function createFakeRepo(doc: ExternalConnectionDoc) {

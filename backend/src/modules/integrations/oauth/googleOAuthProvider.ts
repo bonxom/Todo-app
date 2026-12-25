@@ -55,7 +55,9 @@ export interface GoogleProfile {
 
 export interface GoogleOAuthProvider {
   buildAuthorizationUrl(input: GoogleAuthorizationUrlInput): string;
-  exchangeCode(input: GoogleExchangeCodeInput): Promise<GoogleTokenExchangeResult>;
+  exchangeCode(
+    input: GoogleExchangeCodeInput,
+  ): Promise<GoogleTokenExchangeResult>;
   fetchProfile(input: { accessToken: string }): Promise<GoogleProfile>;
   revoke(input: { tokenOrClientId: string }): Promise<void>;
 }
@@ -159,9 +161,7 @@ export function createGoogleOAuthProvider(
       };
     },
 
-    async fetchProfile(input: {
-      accessToken: string;
-    }): Promise<GoogleProfile> {
+    async fetchProfile(input: { accessToken: string }): Promise<GoogleProfile> {
       let response: Response;
       try {
         response = await fetchImpl(GOOGLE_USERINFO_URL, {
@@ -210,5 +210,3 @@ export function createGoogleOAuthProvider(
     },
   };
 }
-
-
