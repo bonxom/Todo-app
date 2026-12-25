@@ -177,7 +177,7 @@ export function SettingsFeedbackBanner({
   message,
 }: {
   version: SettingsVersion;
-  tone: "success" | "error";
+  tone: "success" | "error" | "info";
   message: string;
 }) {
   if (!message) return null;
@@ -187,9 +187,13 @@ export function SettingsFeedbackBanner({
       ? isV2
         ? "border-[color-mix(in_srgb,var(--v2-success)_35%,transparent)] bg-[color-mix(in_srgb,var(--v2-success)_12%,var(--v2-surface-solid))] text-[var(--v2-ink)]"
         : "border-[color-mix(in_srgb,var(--color-success)_35%,var(--color-line))] bg-[var(--color-success-soft)] text-[var(--color-success)]"
-      : isV2
-        ? "border-[rgb(190_68_62_/_35%)] bg-[rgb(190_68_62_/_12%)] text-[var(--v2-ink)]"
-        : "border-[color-mix(in_srgb,var(--color-danger)_35%,var(--color-line))] bg-[var(--color-danger-soft)] text-[var(--color-danger)]";
+      : tone === "info"
+        ? isV2
+          ? "border-[color-mix(in_srgb,var(--v2-accent)_30%,transparent)] bg-[color-mix(in_srgb,var(--v2-accent)_10%,var(--v2-surface-solid))] text-[var(--v2-ink)]"
+          : "border-[color-mix(in_srgb,var(--color-accent)_30%,var(--color-line))] bg-[var(--color-accent-soft)] text-[var(--color-text)]"
+        : isV2
+          ? "border-[rgb(190_68_62_/_35%)] bg-[rgb(190_68_62_/_12%)] text-[var(--v2-ink)]"
+          : "border-[color-mix(in_srgb,var(--color-danger)_35%,var(--color-line))] bg-[var(--color-danger-soft)] text-[var(--color-danger)]";
 
   return (
     <p

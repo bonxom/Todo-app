@@ -556,6 +556,56 @@
       "succeeded": "Đã chuẩn bị lựa chọn",
       "failed": "Chuẩn bị lựa chọn không thành công"
     },
+    "gmail_search_messages": {
+      "running": "Đang tìm kiếm Gmail",
+      "succeeded": "Đã tìm kiếm Gmail",
+      "failed": "Tìm kiếm Gmail không thành công"
+    },
+    "gmail_get_message": {
+      "running": "Đang đọc thư Gmail",
+      "succeeded": "Đã đọc thư Gmail",
+      "failed": "Đọc thư Gmail không thành công"
+    },
+    "gmail_get_thread": {
+      "running": "Đang đọc chuỗi thư Gmail",
+      "succeeded": "Đã đọc chuỗi thư Gmail",
+      "failed": "Đọc chuỗi thư Gmail không thành công"
+    },
+    "outlook_search_messages": {
+      "running": "Đang tìm kiếm Outlook Mail",
+      "succeeded": "Đã tìm kiếm Outlook Mail",
+      "failed": "Tìm kiếm Outlook Mail không thành công"
+    },
+    "outlook_get_message": {
+      "running": "Đang đọc thư Outlook",
+      "succeeded": "Đã đọc thư Outlook",
+      "failed": "Đọc thư Outlook không thành công"
+    },
+    "outlook_get_thread": {
+      "running": "Đang đọc chuỗi thư Outlook",
+      "succeeded": "Đã đọc chuỗi thư Outlook",
+      "failed": "Đọc chuỗi thư Outlook không thành công"
+    },
+    "teams_list_chats": {
+      "running": "Đang liệt kê trò chuyện Teams",
+      "succeeded": "Đã liệt kê trò chuyện Teams",
+      "failed": "Liệt kê trò chuyện Teams không thành công"
+    },
+    "teams_get_chat_messages": {
+      "running": "Đang đọc tin nhắn Teams",
+      "succeeded": "Đã đọc tin nhắn Teams",
+      "failed": "Đọc tin nhắn Teams không thành công"
+    },
+    "teams_list_channels": {
+      "running": "Đang liệt kê kênh Teams",
+      "succeeded": "Đã liệt kê kênh Teams",
+      "failed": "Liệt kê kênh Teams không thành công"
+    },
+    "teams_get_channel_messages": {
+      "running": "Đang đọc tin nhắn kênh Teams",
+      "succeeded": "Đã đọc tin nhắn kênh Teams",
+      "failed": "Đọc tin nhắn kênh Teams không thành công"
+    },
     "default": {
       "running": "Đang xử lý tác vụ",
       "succeeded": "Đã hoàn thành tác vụ",

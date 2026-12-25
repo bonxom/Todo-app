@@ -69,6 +69,16 @@ const KNOWN_TOOL_KEY_MAP: Record<string, string> = {
   list_skills: "skill",
   read_skill: "skill",
   grill_user: "grill_user",
+  gmail_search_messages: "gmail_search_messages",
+  gmail_get_message: "gmail_get_message",
+  gmail_get_thread: "gmail_get_thread",
+  outlook_search_messages: "outlook_search_messages",
+  outlook_get_message: "outlook_get_message",
+  outlook_get_thread: "outlook_get_thread",
+  teams_list_chats: "teams_list_chats",
+  teams_get_chat_messages: "teams_get_chat_messages",
+  teams_list_channels: "teams_list_channels",
+  teams_get_channel_messages: "teams_get_channel_messages",
 };
 
 export interface FormattedToolStep {

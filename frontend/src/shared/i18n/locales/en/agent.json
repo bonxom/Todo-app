@@ -556,6 +556,56 @@
       "succeeded": "Prepared options",
       "failed": "Failed to prepare options"
     },
+    "gmail_search_messages": {
+      "running": "Searching Gmail",
+      "succeeded": "Searched Gmail",
+      "failed": "Failed to search Gmail"
+    },
+    "gmail_get_message": {
+      "running": "Reading Gmail message",
+      "succeeded": "Read Gmail message",
+      "failed": "Failed to read Gmail message"
+    },
+    "gmail_get_thread": {
+      "running": "Reading Gmail thread",
+      "succeeded": "Read Gmail thread",
+      "failed": "Failed to read Gmail thread"
+    },
+    "outlook_search_messages": {
+      "running": "Searching Outlook Mail",
+      "succeeded": "Searched Outlook Mail",
+      "failed": "Failed to search Outlook Mail"
+    },
+    "outlook_get_message": {
+      "running": "Reading Outlook message",
+      "succeeded": "Read Outlook message",
+      "failed": "Failed to read Outlook message"
+    },
+    "outlook_get_thread": {
+      "running": "Reading Outlook thread",
+      "succeeded": "Read Outlook thread",
+      "failed": "Failed to read Outlook thread"
+    },
+    "teams_list_chats": {
+      "running": "Listing Teams chats",
+      "succeeded": "Listed Teams chats",
+      "failed": "Failed to list Teams chats"
+    },
+    "teams_get_chat_messages": {
+      "running": "Reading Teams chat messages",
+      "succeeded": "Read Teams chat messages",
+      "failed": "Failed to read Teams chat messages"
+    },
+    "teams_list_channels": {
+      "running": "Listing Teams channels",
+      "succeeded": "Listed Teams channels",
+      "failed": "Failed to list Teams channels"
+    },
+    "teams_get_channel_messages": {
+      "running": "Reading Teams channel messages",
+      "succeeded": "Read Teams channel messages",
+      "failed": "Failed to read Teams channel messages"
+    },
     "default": {
       "running": "Processing action",
       "succeeded": "Completed action",

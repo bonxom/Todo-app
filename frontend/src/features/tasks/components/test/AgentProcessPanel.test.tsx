@@ -211,6 +211,77 @@ describe("AgentProcessPanel", () => {
     ).toBeInTheDocument();
   });
 
+  it("renders friendly localized step labels for external Gmail, Outlook, and Teams tools", async () => {
+    await i18n.changeLanguage("en");
+    const user = userEvent.setup();
+    render(
+      <AgentProcessPanel
+        toolProgress={[
+          {
+            toolCallId: "ext-1",
+            toolName: "gmail_search_messages",
+            status: "started",
+            order: 1,
+          },
+          {
+            toolCallId: "ext-2",
+            toolName: "outlook_get_message",
+            status: "succeeded",
+            order: 2,
+          },
+          {
+            toolCallId: "ext-3",
+            toolName: "teams_list_chats",
+            status: "failed",
+            order: 3,
+          },
+        ]}
+      />,
+    );
+
+    await user.click(screen.getByTestId("agent-process-toggle"));
+    expect(screen.getByTestId("tool-progress-ext-1")).toHaveTextContent(
+      "Searching Gmail",
+    );
+    expect(screen.getByTestId("tool-progress-ext-2")).toHaveTextContent(
+      "Read Outlook message",
+    );
+    expect(screen.getByTestId("tool-progress-ext-3")).toHaveTextContent(
+      "Failed to list Teams chats",
+    );
+  });
+
+  it("renders localized Vietnamese labels for external tools", async () => {
+    await i18n.changeLanguage("vi");
+    const user = userEvent.setup();
+    render(
+      <AgentProcessPanel
+        toolProgress={[
+          {
+            toolCallId: "ext-vi-1",
+            toolName: "gmail_search_messages",
+            status: "succeeded",
+            order: 1,
+          },
+          {
+            toolCallId: "ext-vi-2",
+            toolName: "teams_get_channel_messages",
+            status: "started",
+            order: 2,
+          },
+        ]}
+      />,
+    );
+
+    await user.click(screen.getByTestId("agent-process-toggle"));
+    expect(screen.getByTestId("tool-progress-ext-vi-1")).toHaveTextContent(
+      "Đã tìm kiếm Gmail",
+    );
+    expect(screen.getByTestId("tool-progress-ext-vi-2")).toHaveTextContent(
+      "Đang đọc tin nhắn kênh Teams",
+    );
+  });
+
   it("does not show Completed when all steps succeeded but turn failed, timed out, or interrupted", async () => {
     await i18n.changeLanguage("en");
     const user = userEvent.setup();

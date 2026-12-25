@@ -15,6 +15,7 @@ import AppearanceSettingsSection from "./components/AppearanceSettingsSection";
 import NotificationsSettingsSection from "./components/NotificationsSettingsSection";
 import WorkspaceSettingsSection from "./components/WorkspaceSettingsSection";
 import AgentSettingsSection from "./components/AgentSettingsSection";
+import IntegrationsSettingsSection from "./components/IntegrationsSettingsSection";
 import { SettingsFeedbackBanner } from "./components/SettingsPrimitives";
 import {
   settingsSecondaryButtonClass,
@@ -43,6 +44,9 @@ export default function SettingsWorkspace({
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
+        next.delete("integrationStatus");
+        next.delete("provider");
+        next.delete("reason");
         if (section === "profile") {
           next.delete("section");
         } else {
@@ -142,6 +146,9 @@ export default function SettingsWorkspace({
           )}
           {activeSection === "agent" && (
             <AgentSettingsSection version={version} />
+          )}
+          {activeSection === "integrations" && (
+            <IntegrationsSettingsSection version={version} />
           )}
         </div>
       </div>
