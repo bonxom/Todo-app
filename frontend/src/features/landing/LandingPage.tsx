@@ -462,9 +462,23 @@ export default function LandingPage() {
           </a>
         </div>
         <div className="mt-5 flex flex-col justify-between gap-3 text-[0.78rem] text-[var(--lv2-muted)] sm:flex-row sm:items-center">
-          <span>
-            © {new Date().getFullYear()} {t("landingV2.footer.copyright")}
-          </span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span>
+              © {new Date().getFullYear()} {t("landingV2.footer.copyright")}
+            </span>
+            <Link
+              to="/privacy"
+              className="font-semibold text-[var(--lv2-muted)] transition-colors hover:text-[var(--lv2-accent)]"
+            >
+              {t("legal.privacyPolicy", { ns: "common" })}
+            </Link>
+            <Link
+              to="/terms"
+              className="font-semibold text-[var(--lv2-muted)] transition-colors hover:text-[var(--lv2-accent)]"
+            >
+              {t("legal.termsOfService", { ns: "common" })}
+            </Link>
+          </div>
           {renderBackToV1Button("inline-flex self-start sm:self-auto")}
         </div>
       </footer>

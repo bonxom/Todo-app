@@ -832,6 +832,32 @@ export default function IntegrationsSettingsSection({
             >
               {t("integrations.securityHint")}
             </p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1.5 text-xs">
+              <a
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`font-semibold hover:underline ${
+                  version === "v2"
+                    ? "text-[var(--v2-accent)]"
+                    : "text-[var(--color-accent)]"
+                }`}
+              >
+                {t("legal.privacyPolicy", { ns: "common" })}
+              </a>
+              <a
+                href="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`font-semibold hover:underline ${
+                  version === "v2"
+                    ? "text-[var(--v2-accent)]"
+                    : "text-[var(--color-accent)]"
+                }`}
+              >
+                {t("legal.termsOfService", { ns: "common" })}
+              </a>
+            </div>
           </div>
         </div>
       </SettingsCard>

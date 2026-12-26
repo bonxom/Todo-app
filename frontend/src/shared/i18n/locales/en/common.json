@@ -4,6 +4,10 @@
     "tryV2": "Try V2",
     "backToV1": "Back to V1"
   },
+  "legal": {
+    "privacyPolicy": "Privacy Policy",
+    "termsOfService": "Terms of Service"
+  },
   "navigation": {
     "calendar": "Calendar",
     "todos": "Todos",

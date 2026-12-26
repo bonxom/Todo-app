@@ -12,6 +12,8 @@ import enV2 from "./locales/en/v2.json";
 import viV2 from "./locales/vi/v2.json";
 import enSettings from "./locales/en/settings.json";
 import viSettings from "./locales/vi/settings.json";
+import enLegal from "./locales/en/legal.json";
+import viLegal from "./locales/vi/legal.json";
 
 export type Language = "en" | "vi";
 const storageKey = "orbit.language";
@@ -46,6 +48,7 @@ void i18n.use(initReactI18next).init({
       agent: enAgent,
       v2: enV2,
       settings: enSettings,
+      legal: enLegal,
     },
     vi: {
       common: viCommon,
@@ -54,6 +57,7 @@ void i18n.use(initReactI18next).init({
       agent: viAgent,
       v2: viV2,
       settings: viSettings,
+      legal: viLegal,
     },
   },
   lng: getSavedLanguage(),

@@ -11,8 +11,10 @@ import { statisticsRoutes } from "../features/statistics/routes";
 import { settingsRoutes } from "../features/settings/routes";
 import { errorRoutes } from "../features/errors/routes";
 import { v2Routes } from "../features/v2/routes";
+import { legalRoutes } from "../features/legal/routes";
 
 export const routes: RouteObject[] = [
+  ...legalRoutes,
   {
     path: "/ui-demo",
     lazy: async () => ({
