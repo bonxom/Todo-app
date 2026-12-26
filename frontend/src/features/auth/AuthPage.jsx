@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import AuthLayout from "./components/AuthLayout";
 import LoginForm from "./components/LoginForm";
 import RegisterForm from "./components/RegisterForm";
@@ -129,6 +129,22 @@ const AuthPage = () => {
         ) : (
           <RegisterForm onSubmit={handleRegisterSubmit} isLoading={isLoading} />
         )}
+
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-1 text-xs text-[var(--color-text-muted)]">
+          <Link
+            to="/privacy"
+            className="text-[var(--color-text-muted)] hover:text-[var(--color-accent)]"
+          >
+            {t("legal.privacyPolicy", { ns: "common" })}
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link
+            to="/terms"
+            className="text-[var(--color-text-muted)] hover:text-[var(--color-accent)]"
+          >
+            {t("legal.termsOfService", { ns: "common" })}
+          </Link>
+        </div>
       </div>
     </AuthLayout>
   );

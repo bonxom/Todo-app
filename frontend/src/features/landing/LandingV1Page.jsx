@@ -546,6 +546,20 @@ export default function LandingV1Page() {
             <span>
               © {new Date().getFullYear()} {t("orbitMakeSpaceForWhatMatters")}
             </span>
+            <span className="inline-flex items-center gap-3">
+              <Link
+                to="/privacy"
+                className="text-[var(--color-text-muted)] hover:text-[var(--color-accent)]"
+              >
+                {t("legal.privacyPolicy", { ns: "common" })}
+              </Link>
+              <Link
+                to="/terms"
+                className="text-[var(--color-text-muted)] hover:text-[var(--color-accent)]"
+              >
+                {t("legal.termsOfService", { ns: "common" })}
+              </Link>
+            </span>
             <span>
               {t("madeForHumansWithALotOnTheirMinds")}{" "}
               <span className="footer-star text-[var(--color-accent)] text-[16px] align-middle ml-[7px]">

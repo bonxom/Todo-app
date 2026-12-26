@@ -1,0 +1,105 @@
+{
+  "eyebrow": "Orbit Legal",
+  "privacyTitle": "Privacy Policy",
+  "termsTitle": "Terms of Service",
+  "effectiveLabel": "Effective date",
+  "effectiveDate": "December 26, 2026",
+  "serviceUrlLabel": "Application URL",
+  "serviceUrl": "https://orbit-todo.click",
+  "switchToPrivacy": "Privacy Policy",
+  "switchToTerms": "Terms of Service",
+  "backHome": "Back to Orbit",
+  "openWorkspace": "Open Workspace",
+  "tableOfContents": "On this page",
+  "privacy": {
+    "subtitle": "How Orbit (https://orbit-todo.click) collects, uses, protects, and lets you control your workspace data and optional Google and Microsoft integrations.",
+    "sections": {
+      "overview": {
+        "title": "1. Overview & Scope",
+        "body": "This Privacy Policy explains how Orbit (available at https://orbit-todo.click) handles personal information when you create an account, manage tasks, projects, calendars, and personal skills, interact with the Orbit AI Assistant, or optionally connect third-party services such as Google Gmail, Microsoft Outlook Mail, and Microsoft Teams."
+      },
+      "dataCollected": {
+        "title": "2. Information We Collect",
+        "intro": "We collect only the information needed to provide and secure your Orbit workspace:",
+        "itemAccount": "Account information: your name, email address, date of birth (if provided), authentication credentials (stored as salted password hashes), and session tokens.",
+        "itemWorkspace": "Workspace content: tasks, categories, projects, calendar schedules, personal skills, chat conversations, and files or images you explicitly upload to Orbit.",
+        "itemNotifications": "Notification preferences: browser Web Push subscription endpoints and notification delivery settings when you opt in.",
+        "itemExternal": "Optional external integrations: when you choose to connect Google or Microsoft in Settings → Integrations, Orbit stores your verified account identifier, display name, email address, account type, granted read-only OAuth scopes, and encrypted OAuth tokens."
+      },
+      "externalIntegrations": {
+        "title": "3. Google Gmail, Microsoft Outlook & Microsoft Teams Data",
+        "intro": "Connecting external accounts is completely optional and controlled per user in Settings → Integrations. In V1, all external connections operate on a strictly read-only, on-demand basis:",
+        "itemGoogleScopes": "Google (Gmail): Orbit requests openid, email, profile, and https://www.googleapis.com/auth/gmail.readonly. Orbit cannot send, reply to, draft, archive, or delete emails on your behalf.",
+        "itemMicrosoftScopes": "Microsoft (Outlook Mail & Microsoft Teams): Orbit requests openid, profile, email, offline_access, User.Read, and Mail.Read, and (for Microsoft 365 Work/School accounts when enabled) Chat.Read, Team.ReadBasic.All, Channel.ReadBasic.All, and ChannelMessage.Read.All. Orbit cannot send emails or Teams messages on your behalf.",
+        "itemOnDemand": "On-demand retrieval only: Orbit fetches emails or Teams messages only when you actively ask the Orbit AI Assistant to search, list, or summarize them during a chat turn. Orbit does not run background polling or maintain a permanent mirror of your inbox or Teams history.",
+        "itemCompaction": "History minimization: after a chat turn completes, raw external message payloads from prior tool calls are compacted to short metadata stubs so full email or Teams bodies are not re-sent across unrelated future turns."
+      },
+      "googleLimitedUse": {
+        "title": "4. Google API Services User Data Policy (Limited Use)",
+        "body": "Orbit's use and transfer to any other app of information received from Google APIs strictly adheres to the Google API Services User Data Policy, including the Limited Use requirements.",
+        "itemNoSale": "We never sell, rent, or use Google Workspace or Gmail data for advertising or marketing.",
+        "itemNoTraining": "We do not use data obtained through Google Workspace or Gmail APIs to develop, improve, or train generalized AI or machine learning models.",
+        "itemAiProcessing": "External message excerpts retrieved at your request are transmitted only to the configured AI inference provider to generate your requested summary or task suggestions within that turn and are not shared with unrelated third parties."
+      },
+      "security": {
+        "title": "5. Data Storage, Security & Safeguards",
+        "itemEncryption": "OAuth access and refresh tokens are encrypted at rest using AES-256-GCM with per-user, per-provider authenticated additional data (AAD) so credentials are cryptographically isolated per Orbit account.",
+        "itemIsolation": "Every workspace and integration endpoint enforces strict per-user authentication and ownership checks. External connector tools are never exposed on Orbit's external MCP endpoint.",
+        "itemPromptInjection": "Prompt-injection write-gate: external email and Teams content is sanitized and treated as untrusted data. Whenever Orbit reads external content during a turn, any resulting task, project, or category write requires your explicit confirmation before changes are saved."
+      },
+      "controls": {
+        "title": "6. Your Controls, Revocation & Account Deletion",
+        "itemToggle": "Service toggles: you can independently enable or disable Gmail, Outlook Mail, or Microsoft Teams at any time in Settings → Integrations.",
+        "itemDisconnect": "Disconnect & revoke: clicking Disconnect in Settings → Integrations deletes your stored connection and encrypted tokens from Orbit and submits a best-effort revocation request to the provider. You can also revoke access directly in your Google Account (myaccount.google.com/permissions) or Microsoft Account (myapps.microsoft.com / account.live.com/consent/Manage).",
+        "itemDeletion": "Account deletion: deleting your Orbit account removes your workspace records, active OAuth attempts, and stored external connections."
+      },
+      "contact": {
+        "title": "7. Policy Updates & Contact",
+        "body": "We may update this Privacy Policy as Orbit evolves. The effective date at the top of this page reflects the latest revision. For privacy questions, data deletion requests, or security concerns regarding Orbit (https://orbit-todo.click), please reach out through our project support channel at https://github.com/bonxom/TodoApp/issues."
+      }
+    }
+  },
+  "terms": {
+    "subtitle": "The terms governing your use of Orbit (https://orbit-todo.click), its AI Assistant, and optional Google and Microsoft integrations.",
+    "sections": {
+      "acceptance": {
+        "title": "1. Acceptance of Terms",
+        "body": "By accessing or using Orbit at https://orbit-todo.click, you agree to these Terms of Service and our Privacy Policy. If you are using Orbit with a work or school account, you represent that you have authority to connect your account under your organization's policies."
+      },
+      "service": {
+        "title": "2. Description of the Service",
+        "body": "Orbit is a personal productivity and workspace web application providing task, project, category, calendar, statistics, notification, personal skill, and AI Assistant features, along with optional read-only integrations for Google Gmail, Microsoft Outlook Mail, and Microsoft Teams."
+      },
+      "accounts": {
+        "title": "3. Accounts & Security",
+        "itemAccurate": "You are responsible for maintaining the confidentiality of your login credentials and for all activity occurring under your Orbit account.",
+        "itemUnauthorized": "You must notify us promptly if you suspect unauthorized access to your account or connected integrations."
+      },
+      "aiAssistant": {
+        "title": "4. AI Assistant & Human Confirmation",
+        "body": "The Orbit AI Assistant can summarize information and propose tasks or workspace updates. AI-generated summaries, dates, and task proposals may occasionally be incomplete or inaccurate. You remain responsible for reviewing and confirming proposals and previews before applying changes to your workspace."
+      },
+      "thirdParty": {
+        "title": "5. Third-Party Integrations (Google & Microsoft)",
+        "itemReadOnly": "Optional Google (Gmail) and Microsoft (Outlook Mail and Teams) connections are authorized by you through OAuth 2.0 and operate in read-only mode in V1.",
+        "itemAvailability": "Feature availability depends on the connected provider and account type (for example, Microsoft Teams APIs require a supported Microsoft 365 Work or School account and tenant permissions, whereas Outlook Mail supports both personal and organizational accounts).",
+        "itemProviderTerms": "Your use of Google and Microsoft services through Orbit remains subject to Google's and Microsoft's respective terms of service and acceptable use policies. You may disconnect any integration at any time in Settings → Integrations."
+      },
+      "acceptableUse": {
+        "title": "6. Acceptable Use",
+        "intro": "You agree not to misuse Orbit. In particular, you will not:",
+        "itemAbuse": "Attempt to bypass authentication, per-user ownership checks, rate limits, or security controls.",
+        "itemIllegal": "Use Orbit or its integrations to process unlawful content, infringe intellectual property rights, or access accounts without authorization.",
+        "itemDisrupt": "Interfere with the availability, integrity, or security of Orbit or connected third-party APIs."
+      },
+      "disclaimer": {
+        "title": "7. Availability, Disclaimers & Limitation of Liability",
+        "body": "Orbit is provided on an \"as is\" and \"as available\" basis without warranties of any kind, whether express or implied. To the fullest extent permitted by law, Orbit and its maintainers shall not be liable for indirect, incidental, special, consequential, or punitive damages, or for service interruptions caused by third-party providers including Google, Microsoft, or AI inference APIs."
+      },
+      "termination": {
+        "title": "8. Termination, Changes & Contact",
+        "body": "You may stop using Orbit, disconnect integrations, or delete your account at any time. We may suspend or terminate access that violates these Terms or threatens system security. We may update these Terms from time to time by posting a revised version at https://orbit-todo.click/terms. Questions about these Terms can be submitted via https://github.com/bonxom/TodoApp/issues."
+      }
+    }
+  }
+}

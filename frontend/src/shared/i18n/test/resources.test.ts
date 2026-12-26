@@ -19,7 +19,13 @@ function flatten(
 }
 
 describe("translation resource contracts", () => {
-  for (const namespace of ["common", "workspace", "account", "agent"]) {
+  for (const namespace of [
+    "common",
+    "workspace",
+    "account",
+    "agent",
+    "legal",
+  ]) {
     it(`${namespace} provides matching keys and interpolation variables`, () => {
       const english = flatten(
         bundles[`../locales/en/${namespace}.json`].default,

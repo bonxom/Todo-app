@@ -1,0 +1,105 @@
+{
+  "eyebrow": "Pháp lý Orbit",
+  "privacyTitle": "Chính sách Quyền riêng tư",
+  "termsTitle": "Điều khoản Dịch vụ",
+  "effectiveLabel": "Ngày hiệu lực",
+  "effectiveDate": "26 tháng 12, 2026",
+  "serviceUrlLabel": "Địa chỉ ứng dụng",
+  "serviceUrl": "https://orbit-todo.click",
+  "switchToPrivacy": "Chính sách Quyền riêng tư",
+  "switchToTerms": "Điều khoản Dịch vụ",
+  "backHome": "Quay lại Orbit",
+  "openWorkspace": "Mở không gian làm việc",
+  "tableOfContents": "Mục lục",
+  "privacy": {
+    "subtitle": "Cách Orbit (https://orbit-todo.click) thu thập, sử dụng, bảo vệ và trao quyền kiểm soát dữ liệu không gian làm việc cũng như các kết nối tùy chọn tới Google và Microsoft.",
+    "sections": {
+      "overview": {
+        "title": "1. Tổng quan & Phạm vi áp dụng",
+        "body": "Chính sách Quyền riêng tư này giải thích cách Orbit (tại https://orbit-todo.click) xử lý thông tin cá nhân khi bạn tạo tài khoản, quản lý công việc, dự án, lịch và kỹ năng cá nhân, trò chuyện với Trợ lý AI Orbit, hoặc chủ động kết nối các dịch vụ bên thứ ba như Google Gmail, Microsoft Outlook Mail và Microsoft Teams."
+      },
+      "dataCollected": {
+        "title": "2. Thông tin chúng tôi thu thập",
+        "intro": "Chúng tôi chỉ thu thập dữ liệu cần thiết để cung cấp và bảo mật không gian làm việc Orbit của bạn:",
+        "itemAccount": "Thông tin tài khoản: tên hiển thị, địa chỉ email, ngày sinh (nếu cung cấp), thông tin xác thực (mật khẩu lưu dưới dạng mã băm có salt) và token phiên đăng nhập.",
+        "itemWorkspace": "Nội dung không gian làm việc: công việc, danh mục, dự án, lịch biểu, kỹ năng cá nhân, lịch sử hội thoại AI và tệp/hình ảnh bạn chủ động tải lên Orbit.",
+        "itemNotifications": "Tùy chọn thông báo: endpoint Web Push của trình duyệt và cài đặt nhắc hạn khi bạn chủ động bật thông báo.",
+        "itemExternal": "Tích hợp ngoài (tùy chọn): khi bạn kết nối Google hoặc Microsoft trong Cài đặt → Tích hợp, Orbit lưu mã định danh tài khoản đã xác minh, tên hiển thị, email, loại tài khoản, danh sách quyền OAuth chỉ đọc đã cấp và OAuth token đã mã hóa."
+      },
+      "externalIntegrations": {
+        "title": "3. Dữ liệu từ Google Gmail, Microsoft Outlook & Microsoft Teams",
+        "intro": "Việc kết nối tài khoản bên ngoài là hoàn toàn tùy chọn và được tách biệt theo từng người dùng trong Cài đặt → Tích hợp. Ở phiên bản V1, mọi kết nối ngoài hoạt động tuyệt đối ở chế độ chỉ đọc theo yêu cầu:",
+        "itemGoogleScopes": "Google (Gmail): Orbit yêu cầu quyền openid, email, profile và https://www.googleapis.com/auth/gmail.readonly. Orbit không thể gửi, trả lời, tạo nháp, lưu trữ hoặc xóa email thay bạn.",
+        "itemMicrosoftScopes": "Microsoft (Outlook Mail & Microsoft Teams): Orbit yêu cầu quyền openid, profile, email, offline_access, User.Read và Mail.Read, cùng (đối với tài khoản Microsoft 365 Work/School khi được bật) Chat.Read, Team.ReadBasic.All, Channel.ReadBasic.All và ChannelMessage.Read.All. Orbit không thể gửi email hay nhắn tin Teams thay bạn.",
+        "itemOnDemand": "Chỉ đọc theo yêu cầu (on-demand): Orbit chỉ truy xuất email hoặc tin nhắn Teams khi bạn chủ động yêu cầu Trợ lý AI tìm kiếm, liệt kê hoặc tóm tắt trong lượt chat hiện tại. Orbit không quét nền tự động và không sao chép lưu trữ toàn bộ hộp thư hay lịch sử Teams của bạn.",
+        "itemCompaction": "Tối giản lịch sử hội thoại: sau khi lượt chat kết thúc, dữ liệu nội dung thô đọc từ nguồn ngoài ở các lượt trước được nén thành metadata rút gọn để không gửi lại toàn bộ nội dung email hoặc Teams ở các lượt trò chuyện không liên quan về sau."
+      },
+      "googleLimitedUse": {
+        "title": "4. Chính sách dữ liệu người dùng Google API Services (Limited Use)",
+        "body": "Việc Orbit sử dụng và chuyển giao thông tin nhận được từ Google APIs cho bất kỳ ứng dụng nào khác tuân thủ nghiêm ngặt Chính sách Dữ liệu Người dùng của Google API Services (Google API Services User Data Policy), bao gồm các yêu cầu về Giới hạn Sử dụng (Limited Use).",
+        "itemNoSale": "Chúng tôi tuyệt đối không bán, cho thuê hoặc sử dụng dữ liệu Google Workspace hay Gmail cho mục đích quảng cáo hoặc tiếp thị.",
+        "itemNoTraining": "Chúng tôi không sử dụng dữ liệu thu được từ Google Workspace hoặc Gmail APIs để phát triển, cải thiện hoặc huấn luyện các mô hình AI/học máy tổng quát.",
+        "itemAiProcessing": "Các trích đoạn nội dung ngoài được truy xuất theo yêu cầu của bạn chỉ được chuyển tới nhà cung cấp suy luận AI đã cấu hình nhằm tạo bản tóm tắt hoặc đề xuất công việc ngay trong lượt chat đó và không chia sẻ cho bên thứ ba không liên quan."
+      },
+      "security": {
+        "title": "5. Lưu trữ dữ liệu, Bảo mật & Cơ chế bảo vệ",
+        "itemEncryption": "Access token và refresh token OAuth được mã hóa khi lưu trữ bằng chuẩn AES-256-GCM kèm dữ liệu xác thực bổ sung (AAD) gắn riêng theo từng tài khoản Orbit và nhà cung cấp để cô lập khóa mật mã giữa các người dùng.",
+        "itemIsolation": "Mọi API không gian làm việc và tích hợp đều kiểm tra xác thực và quyền sở hữu chặt chẽ theo từng người dùng. Các tool tích hợp ngoài tuyệt đối không được mở ra trên endpoint MCP bên ngoài của Orbit.",
+        "itemPromptInjection": "Cổng xác nhận chống prompt injection: nội dung email và Teams luôn được làm sạch và coi là dữ liệu ngoài không đáng tin cậy. Khi Orbit đọc dữ liệu ngoài trong một lượt chat, mọi thao tác tạo/sửa/xóa công việc, dự án hoặc danh mục sau đó đều bắt buộc có xác nhận trực tiếp của bạn trước khi lưu."
+      },
+      "controls": {
+        "title": "6. Quyền kiểm soát, Thu hồi quyền & Xóa tài khoản",
+        "itemToggle": "Bật/tắt từng dịch vụ: bạn có thể bật hoặc tắt độc lập Gmail, Outlook Mail hoặc Microsoft Teams bất cứ lúc nào tại Cài đặt → Tích hợp.",
+        "itemDisconnect": "Ngắt kết nối & thu hồi: khi bấm Ngắt kết nối trong Cài đặt → Tích hợp, Orbit sẽ xóa kết nối cùng toàn bộ token mã hóa và gửi yêu cầu thu hồi token tới nhà cung cấp. Bạn cũng có thể thu hồi quyền trực tiếp tại Tài khoản Google (myaccount.google.com/permissions) hoặc Tài khoản Microsoft (myapps.microsoft.com / account.live.com/consent/Manage).",
+        "itemDeletion": "Xóa tài khoản: khi xóa tài khoản Orbit, toàn bộ dữ liệu không gian làm việc, phiên OAuth tạm và các kết nối tích hợp đã lưu của bạn sẽ được xóa sạch."
+      },
+      "contact": {
+        "title": "7. Cập nhật chính sách & Liên hệ",
+        "body": "Chúng tôi có thể cập nhật Chính sách Quyền riêng tư này khi Orbit phát triển thêm tính năng mới. Ngày hiệu lực ở đầu trang phản ánh phiên bản mới nhất. Nếu bạn có câu hỏi về quyền riêng tư, yêu cầu xóa dữ liệu hoặc phản ánh bảo mật liên quan đến Orbit (https://orbit-todo.click), vui lòng liên hệ qua kênh hỗ trợ dự án tại https://github.com/bonxom/TodoApp/issues."
+      }
+    }
+  },
+  "terms": {
+    "subtitle": "Các điều khoản điều chỉnh việc bạn sử dụng Orbit (https://orbit-todo.click), Trợ lý AI và các tích hợp tùy chọn với Google và Microsoft.",
+    "sections": {
+      "acceptance": {
+        "title": "1. Chấp nhận điều khoản",
+        "body": "Khi truy cập hoặc sử dụng Orbit tại https://orbit-todo.click, bạn đồng ý với Điều khoản Dịch vụ này và Chính sách Quyền riêng tư của chúng tôi. Nếu bạn sử dụng Orbit với tài khoản công việc hoặc trường học, bạn xác nhận mình có quyền kết nối tài khoản theo chính sách của tổ chức."
+      },
+      "service": {
+        "title": "2. Mô tả dịch vụ",
+        "body": "Orbit là ứng dụng web quản lý công việc và năng suất cá nhân cung cấp các tính năng công việc, dự án, danh mục, lịch, thống kê, thông báo, kỹ năng cá nhân và Trợ lý AI, cùng các tích hợp chỉ đọc tùy chọn cho Google Gmail, Microsoft Outlook Mail và Microsoft Teams."
+      },
+      "accounts": {
+        "title": "3. Tài khoản & Bảo mật",
+        "itemAccurate": "Bạn chịu trách nhiệm bảo mật thông tin đăng nhập của mình và mọi hoạt động phát sinh dưới tài khoản Orbit của bạn.",
+        "itemUnauthorized": "Vui lòng thông báo kịp thời cho chúng tôi nếu bạn nghi ngờ tài khoản hoặc tích hợp đã kết nối bị truy cập trái phép."
+      },
+      "aiAssistant": {
+        "title": "4. Trợ lý AI & Xác nhận của người dùng",
+        "body": "Trợ lý AI Orbit có thể tóm tắt thông tin và đề xuất tạo hoặc cập nhật công việc. Các bản tóm tắt, ngày giờ và đề xuất do AI tạo ra đôi khi có thể chưa đầy đủ hoặc thiếu chính xác. Bạn chịu trách nhiệm kiểm tra và xác nhận các đề xuất hoặc bản xem trước trước khi áp dụng thay đổi vào không gian làm việc."
+      },
+      "thirdParty": {
+        "title": "5. Tích hợp bên thứ ba (Google & Microsoft)",
+        "itemReadOnly": "Các kết nối tùy chọn với Google (Gmail) và Microsoft (Outlook Mail và Teams) do bạn chủ động ủy quyền qua OAuth 2.0 và hoạt động ở chế độ chỉ đọc trong phiên bản V1.",
+        "itemAvailability": "Khả năng khả dụng của từng dịch vụ phụ thuộc vào nhà cung cấp và loại tài khoản đã kết nối (ví dụ: Microsoft Teams API yêu cầu tài khoản Microsoft 365 Work/School được hỗ trợ và quyền từ tổ chức, trong khi Outlook Mail hỗ trợ cả tài khoản cá nhân lẫn tổ chức).",
+        "itemProviderTerms": "Việc sử dụng dịch vụ Google và Microsoft thông qua Orbit vẫn chịu sự điều chỉnh của điều khoản dịch vụ và chính sách sử dụng tương ứng của Google và Microsoft. Bạn có thể ngắt kết nối bất kỳ lúc nào trong Cài đặt → Tích hợp."
+      },
+      "acceptableUse": {
+        "title": "6. Sử dụng hợp lệ",
+        "intro": "Bạn đồng ý không lạm dụng Orbit. Cụ thể, bạn sẽ không:",
+        "itemAbuse": "Tìm cách vượt qua cơ chế xác thực, kiểm tra quyền sở hữu theo người dùng, giới hạn tốc độ hoặc các lớp bảo vệ an toàn.",
+        "itemIllegal": "Sử dụng Orbit hoặc các tích hợp để xử lý nội dung trái pháp luật, xâm phạm quyền sở hữu trí tuệ hoặc truy cập tài khoản khi chưa được phép.",
+        "itemDisrupt": "Gây cản trở tới tính sẵn sàng, tính toàn vẹn hoặc bảo mật của Orbit hay các API bên thứ ba được kết nối."
+      },
+      "disclaimer": {
+        "title": "7. Tính sẵn sàng, Miễn trừ & Giới hạn trách nhiệm",
+        "body": "Orbit được cung cấp theo hiện trạng (\"as is\") và tùy theo khả năng sẵn sàng (\"as available\") mà không có bất kỳ bảo đảm minh thị hay ngụ ý nào. Trong phạm vi tối đa pháp luật cho phép, Orbit và đội ngũ phát triển không chịu trách nhiệm đối với các thiệt hại gián tiếp, ngẫu nhiên, đặc biệt hoặc phát sinh, cũng như sự gián đoạn từ các nhà cung cấp bên thứ ba bao gồm Google, Microsoft hoặc API suy luận AI."
+      },
+      "termination": {
+        "title": "8. Chấm dứt, Thay đổi & Liên hệ",
+        "body": "Bạn có thể ngừng sử dụng Orbit, ngắt kết nối các tích hợp hoặc xóa tài khoản bất cứ lúc nào. Chúng tôi có thể tạm ngừng hoặc chấm dứt quyền truy cập nếu phát hiện vi phạm Điều khoản này hoặc đe dọa an toàn hệ thống. Chúng tôi có thể cập nhật Điều khoản theo thời gian bằng cách đăng tải bản mới tại https://orbit-todo.click/terms. Mọi thắc mắc về Điều khoản vui lòng gửi qua https://github.com/bonxom/TodoApp/issues."
+      }
+    }
+  }
+}
