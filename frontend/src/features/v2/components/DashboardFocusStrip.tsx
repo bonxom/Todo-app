@@ -35,8 +35,8 @@ function CompletionRing({ stats }: { stats: Stat }) {
       >
         <defs>
           <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
-            <stop stopColor="var(--dashboard-start)" />
-            <stop offset="1" stopColor="var(--dashboard-end)" />
+            <stop stopColor="var(--v2-action-start)" />
+            <stop offset="1" stopColor="var(--v2-action-end)" />
           </linearGradient>
         </defs>
         <circle cx="50" cy="50" r="44" stroke="var(--v2-border)" />

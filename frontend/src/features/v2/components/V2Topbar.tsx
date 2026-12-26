@@ -1,11 +1,21 @@
 import type { Ref } from "react";
 import NotificationBell from "@/features/notifications/components/NotificationBell";
 import { useTranslation } from "react-i18next";
-import { useLocation } from "react-router-dom";
+import { matchPath, useLocation } from "react-router-dom";
 import { ChevronRight, Sun, Moon } from "lucide-react";
 import { getLocale, setLanguage } from "@/shared/i18n";
 import { useTheme } from "@/shared/theme/theme";
 import VersionSwitcher from "@/shared/components/VersionSwitcher";
+
+const sectionLabels: Readonly<Record<string, string>> = {
+  "/v2/dashboard": "dashboard",
+  "/v2/calendar": "calendar",
+  "/v2/statistics": "statistics",
+  "/v2/notifications": "common:notifications.title",
+  "/v2/settings": "settingsTitle",
+  "/v2/agents": "agents",
+  "/v2/agents/skills": "skillsTab",
+};
 
 export interface V2TopbarProps {
   assistantSlotRef?: Ref<HTMLDivElement>;
@@ -14,18 +24,13 @@ export interface V2TopbarProps {
 export default function V2Topbar({ assistantSlotRef }: V2TopbarProps) {
   const { t, i18n } = useTranslation(["v2", "common"]);
   const { theme, setTheme } = useTheme();
-  const location = useLocation();
-  const sectionTitle = location.pathname.startsWith("/v2/notifications")
-    ? t("common:notifications.title")
-    : location.pathname.startsWith("/v2/settings")
-      ? t("v2:settingsTitle")
-      : location.pathname.startsWith("/v2/agents")
-        ? t("v2:agents")
-        : location.pathname.startsWith("/v2/calendar")
-          ? t("v2:calendar")
-          : location.pathname.startsWith("/v2/statistics")
-            ? t("v2:statistics")
-            : t("v2:dashboard");
+  const { pathname } = useLocation();
+  const sectionTitle = t(
+    sectionLabels[pathname.replace(/\/+$/, "").toLowerCase()] ??
+      (matchPath("/v2/agents/skills/:skillId", pathname)
+        ? "skillsTab"
+        : "notFoundTitle"),
+  );
 
   const isDark = theme === "dark";
   const formattedDate = new Intl.DateTimeFormat(getLocale(), {

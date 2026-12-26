@@ -113,12 +113,12 @@ export default function LandingPage() {
         {t("skipToMainContent")}
       </a>
 
-      {/* Floating Liquid Glass Header */}
+      {/* Reserve the expanded height so compacting the bar cannot reverse the scroll direction. */}
       <header
         data-scrolled={isScrolled ? "true" : "false"}
         data-hidden={headerHidden ? "true" : "false"}
         onFocusCapture={() => setIsHidden(false)}
-        className="landing-v2-header sticky top-0 z-40"
+        className="landing-v2-header sticky top-0 z-40 min-h-[76px] sm:min-h-20"
       >
         <div className="landing-v2-container">
           <div className="landing-v2-navbar relative flex items-center justify-between gap-3 px-3.5 sm:px-5">
@@ -303,7 +303,7 @@ export default function LandingPage() {
             className="landing-v2-3d-shell relative mx-auto mt-12 max-w-[1120px] [perspective:1600px] sm:mt-14"
             {...heroTilt}
           >
-            <div className="landing-v2-hero-prism landing-v2-glass relative rounded-[28px] p-2.5 sm:rounded-[32px] sm:p-4">
+            <div className="landing-v2-hero-prism landing-v2-glass relative rounded-[28px] p-2.5 sm:rounded-[32px] sm:p-4 before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-linear-to-br before:from-white/25 before:via-transparent before:to-[var(--lv2-accent-soft)]">
               <div
                 className="landing-v2-glare pointer-events-none absolute inset-0 z-20 rounded-[inherit]"
                 aria-hidden="true"

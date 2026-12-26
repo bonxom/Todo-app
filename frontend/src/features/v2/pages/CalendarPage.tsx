@@ -330,7 +330,7 @@ export default function CalendarPage() {
   const newTaskButton = (
     <button
       type="button"
-      className="v2-btn v2-btn-primary v2-calendar-new-btn shrink-0 [@media(max-width:639px)]:min-w-[36px] [@media(max-width:639px)]:px-[9px] [&:hover]:filter-[brightness(1.08)]"
+      className="v2-btn v2-btn-primary v2-calendar-new-btn min-w-11 shrink-0 hover:brightness-105"
       onClick={openNewTask}
       aria-label={t("newTask")}
     >
@@ -432,7 +432,10 @@ export default function CalendarPage() {
                   <ChevronRight size={15} aria-hidden="true" />
                 </button>
               </div>
-              <h2 aria-live="polite" className="truncate min-w-0">
+              <h2
+                aria-live="polite"
+                className="min-w-0 text-balance leading-tight max-sm:text-right"
+              >
                 {periodLabel}
               </h2>
               <span className="v2-calendar-count inline-flex items-center gap-[5px] rounded-[var(--v2-radius-pill)] [border:1px_solid_var(--v2-border)] [background:var(--v2-input-fill)] px-[9px] py-[3px] text-[var(--v2-muted)] text-[11px] font-medium [font-variant-numeric:tabular-nums] whitespace-nowrap [@media(max-width:639px)]:hidden">

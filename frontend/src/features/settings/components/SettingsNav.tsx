@@ -45,7 +45,7 @@ export default function SettingsNav({
 
   return (
     <nav aria-label={t("navLabel")} className={containerClass}>
-      <div className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-1">
         {SECTION_ITEMS.map(({ id, Icon }) => {
           const isActive = activeSection === id;
           const activeClass = isV2
@@ -63,7 +63,7 @@ export default function SettingsNav({
               data-active={isActive}
               aria-current={isActive ? "true" : undefined}
               onClick={() => onSelectSection(id)}
-              className={`flex min-h-[44px] shrink-0 items-center gap-3 rounded-[14px] border px-3.5 py-2.5 text-left cursor-pointer transition-colors duration-150 lg:w-full ${
+              className={`flex min-h-11 min-w-0 items-center gap-2 rounded-[14px] border p-2 text-left cursor-pointer transition-colors duration-150 sm:gap-3 sm:px-3.5 sm:py-2.5 ${
                 isActive ? activeClass : idleClass
               }`}
             >
@@ -74,7 +74,7 @@ export default function SettingsNav({
                 aria-hidden="true"
               />
               <span className="min-w-0 flex-1">
-                <span className="block whitespace-nowrap lg:whitespace-normal text-sm font-semibold leading-tight">
+                <span className="block wrap-anywhere text-[13px] font-semibold leading-tight sm:text-sm">
                   {t(`sections.${id}.label`)}
                 </span>
                 <span

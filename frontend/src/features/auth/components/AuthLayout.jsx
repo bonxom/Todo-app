@@ -9,7 +9,7 @@ const AuthLayout = ({ children, mode = "login" }) => {
   const isRegister = mode === "register";
 
   return (
-    <main className="auth-page-shell min-h-screen [background:var(--color-canvas)] text-[var(--color-text)] p-[clamp(1rem,3vw,2rem)] [@media(max-width:640px)]:p-[1rem]">
+    <main className="auth-page-shell ui-depth-canvas min-h-dvh text-[var(--color-text)] p-[clamp(1rem,3vw,2rem)] max-sm:p-4">
       <a
         className="skip-link fixed top-[0.75rem] left-[0.75rem] z-1000 [border:1px_solid_var(--color-line)]
         rounded-[var(--radius-md)] [background:var(--color-surface)] [box-shadow:var(--shadow-sm)]
@@ -43,7 +43,7 @@ const AuthLayout = ({ children, mode = "login" }) => {
         <section className="auth-shell grid flex-1 overflow-hidden grid-cols-[minmax(18rem,0.88fr)_minmax(22rem,1.12fr)] [@media(max-width:900px)]:grid-cols-[1fr] ui-section-card">
           <aside
             className="auth-aside flex min-w-[0] flex-col items-center justify-center gap-[clamp(1.5rem,4vw,2.75rem)]
-            [border-right:1px_solid_var(--color-line)] [background:#ffffff00] p-[clamp(1.25rem,3vw,2rem)] text-center
+            border-r border-[var(--color-line)] bg-linear-to-br from-[var(--color-accent-soft)] to-transparent p-[clamp(1.25rem,3vw,2rem)] text-center
             [&_h1]:m-[0] [&_h1]:text-[var(--color-text)] [&_h1]:text-[clamp(2rem,3.5vw,2.75rem)] [&_h1]:[font-weight:720]
             [&_h1]:[letter-spacing:-0.04em] [&_h1]:[line-height:0.98] [&_h1]:text-balance
             [@media(max-width:900px)]:[border-right:0]
@@ -56,7 +56,7 @@ const AuthLayout = ({ children, mode = "login" }) => {
                 : t("welcomeBackToYourWorkspace")}
             </h1>
             <video
-              className="auth-aside-video block w-[min(100%,22rem)] max-h-[20rem] object-contain [@media(max-width:900px)]:w-[min(100%,18rem)] [@media(max-width:900px)]:max-h-[14rem]"
+              className="auth-aside-video block w-[min(100%,22rem)] max-h-80 object-contain max-[901px]:hidden motion-reduce:hidden"
               autoPlay
               loop
               muted

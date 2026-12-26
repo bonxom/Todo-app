@@ -123,20 +123,9 @@ export const formatMonthLabel = (currentDate) =>
 export const formatWeekLabel = (currentDate) => {
   const weekStart = getStartOfWeek(currentDate);
   const weekEnd = addDays(weekStart, 6);
-  const startLabel = weekStart.toLocaleDateString(getLocale(), {
+  return new Intl.DateTimeFormat(getLocale(), {
     month: "short",
     day: "numeric",
-  });
-  const endLabel = weekEnd.toLocaleDateString(getLocale(), {
-    month: weekStart.getMonth() === weekEnd.getMonth() ? undefined : "short",
-    day: "numeric",
-    year:
-      weekStart.getFullYear() === weekEnd.getFullYear() ? undefined : "numeric",
-  });
-  const yearLabel =
-    weekStart.getFullYear() === weekEnd.getFullYear()
-      ? weekEnd.getFullYear()
-      : `${weekStart.getFullYear()} / ${weekEnd.getFullYear()}`;
-
-  return `${startLabel} - ${endLabel}, ${yearLabel}`;
+    year: "numeric",
+  }).formatRange(weekStart, weekEnd);
 };

@@ -73,7 +73,7 @@ export default function SettingsWorkspace({
       data-testid={isV2 ? "v2-settings-page" : "v1-settings-page"}
       className={
         isV2
-          ? "flex flex-col gap-6"
+          ? "mx-auto flex max-w-[1200px] flex-col gap-4"
           : "ui-page-shell mx-auto flex flex-col gap-6"
       }
     >
@@ -120,7 +120,7 @@ export default function SettingsWorkspace({
         />
       )}
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start">
         <SettingsNav
           version={version}
           activeSection={activeSection}

@@ -6,7 +6,6 @@ import {
   AlertCircle,
   XCircle,
 } from "lucide-react";
-import { useTheme } from "@/shared/theme/theme";
 import GlassPanel from "../GlassPanel";
 import { completionRate } from "./statisticsModel";
 import type { Stat } from "@/shared/types/domain";
@@ -17,8 +16,6 @@ export interface StatisticsOverviewProps {
 
 export default function StatisticsOverview({ stats }: StatisticsOverviewProps) {
   const { t, i18n } = useTranslation("v2");
-  const { theme } = useTheme();
-  const isDark = theme === "dark";
   const locale = i18n.language || "en";
   const rate = completionRate(stats);
 
@@ -28,35 +25,35 @@ export default function StatisticsOverview({ stats }: StatisticsOverviewProps) {
       label: t("total"),
       value: (stats.totalTasks || 0).toLocaleString(locale),
       icon: ListTodo,
-      color: "var(--v2-accent)",
+      color: "var(--a2ui-status-total)",
     },
     {
       key: "completed",
       label: t("completed"),
       value: (stats.completedTasks || 0).toLocaleString(locale),
       icon: CheckCircle2,
-      color: "var(--v2-success)",
+      color: "var(--a2ui-status-completed)",
     },
     {
       key: "inProgress",
       label: t("inProgress"),
       value: (stats.inProgressTasks || 0).toLocaleString(locale),
       icon: Clock,
-      color: "var(--v2-warning)",
+      color: "var(--a2ui-status-in-progress)",
     },
     {
       key: "pending",
       label: t("pending"),
       value: (stats.pendingTasks || 0).toLocaleString(locale),
       icon: AlertCircle,
-      color: "var(--v2-muted)",
+      color: "var(--a2ui-status-pending)",
     },
     {
       key: "givenUp",
       label: t("givenUp"),
       value: (stats.givenUpTasks || 0).toLocaleString(locale),
       icon: XCircle,
-      color: isDark ? "#f87171" : "#c0392b",
+      color: "var(--a2ui-status-given-up)",
     },
   ];
 
@@ -65,17 +62,17 @@ export default function StatisticsOverview({ stats }: StatisticsOverviewProps) {
       aria-label={t("statisticsPage.allTimeOverview")}
       className="v2-statistics-overview flex flex-col gap-[1rem]"
     >
-      <div className="v2-statistics-metric-grid grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-[0.75rem]">
+      <div className="v2-statistics-metric-grid grid grid-cols-2 gap-3 @min-[740px]:grid-cols-5">
         {metrics.map((metric) => {
           const Icon = metric.icon;
           return (
             <GlassPanel
               key={metric.key}
               className="v2-summary-item items-center relative [@media(max-width:767px)]:[&_p]:[letter-spacing:0.2px]
-                v2-statistics-metric-card flex-row min-w-[0] [@media(max-width:600px)]:[&:last-child]:col-[1_/_-1]"
+                v2-statistics-metric-card flex-row min-w-0 last:col-span-full @min-[740px]:last:col-span-1"
             >
               <div className="min-w-0">
-                <p className="v2-statistics-metric-label text-[0.75rem] [font-weight:600] uppercase [letter-spacing:0.05em] text-[var(--v2-muted)]">
+                <p className="v2-statistics-metric-label text-[13px] font-medium leading-snug text-[var(--v2-muted)]">
                   {metric.label}
                 </p>
                 <span className="v2-statistics-metric-value text-[1.875rem] [font-weight:700] text-[var(--v2-ink)] [font-variant-numeric:tabular-nums] [line-height:1.1] [letter-spacing:-0.02em] mt-1.5 block">
@@ -84,7 +81,7 @@ export default function StatisticsOverview({ stats }: StatisticsOverviewProps) {
               </div>
               <div
                 className="v2-summary-icon w-[44px] h-[44px] [border:1px_solid_var(--v2-border)] rounded-[50%] grid place-items-center
-                  [background:var(--v2-shell-fill)] [@media(max-width:767px)]:[display:none] shrink-0"
+                  bg-[color-mix(in_srgb,currentColor_9%,transparent)] @max-[960px]:hidden shrink-0"
                 style={{ color: metric.color }}
               >
                 <Icon size={22} aria-hidden="true" />

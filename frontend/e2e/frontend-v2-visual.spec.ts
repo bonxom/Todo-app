@@ -35,9 +35,20 @@ test.describe("Frontend V2 Liquid Glass Visual & Responsive Contracts", () => {
         });
         expect(hasOverflow).toBe(false);
 
-        // Version switcher must remain visible
-        const switcher = page.getByRole("button", { name: /Back to V1/i });
-        await expect(switcher).toBeVisible();
+        if (vp.width < 768) {
+          await page
+            .locator('.v2-mobile-bottom-nav a[href="/v2/settings"]')
+            .click();
+          await page.getByTestId("settings-tab-appearance").click();
+          const classic = page.getByRole("button", { name: /Classic \(V1\)/ });
+          await expect(classic).toBeVisible();
+          await classic.click();
+          await expect(page.getByTestId("v1-settings-page")).toBeVisible();
+        } else {
+          await expect(
+            page.getByRole("button", { name: /Back to V1/i }),
+          ).toBeVisible();
+        }
       });
     }
   }
@@ -54,8 +65,6 @@ test.describe("Frontend V2 Liquid Glass Visual & Responsive Contracts", () => {
 
     await page.goto("/v2/dashboard");
 
-    // Vietnamese switcher and headings
-    await expect(page.getByRole("button", { name: "Về V1" })).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Công việc", exact: true }),
     ).toBeVisible();
@@ -67,6 +76,11 @@ test.describe("Frontend V2 Liquid Glass Visual & Responsive Contracts", () => {
       );
     });
     expect(hasOverflow).toBe(false);
+    await page.locator('.v2-mobile-bottom-nav a[href="/v2/settings"]').click();
+    await page.getByTestId("settings-tab-appearance").click();
+    await expect(
+      page.getByRole("button", { name: /Cổ điển \(V1\)/ }),
+    ).toBeVisible();
   });
 
   test("V1 -> V2 -> V1 round trip preserves V1 styling without leakage", async ({

@@ -54,44 +54,45 @@ export default function NotificationsPage({
     <div
       className={`ui-page-shell mx-auto notifications-page [&_header_p]:text-[13px] [&_header_p]:text-[var(--color-text-muted)] max-w-[1000px]${version === "v2" ? " v2-notifications-page [--color-text:var(--v2-ink)] [--color-text-muted:var(--v2-muted)] [--color-accent:var(--v2-accent)] [--color-accent-soft:color-mix(_in_srgb,var(--v2-accent)_10%,var(--v2-surface-solid)_)] [--color-surface:var(--v2-surface-solid)] [--color-surface-muted:var(--v2-shell-fill)] [--color-line:var(--v2-border)] [--color-danger-soft:rgb(171_60_53_/_9%)] max-w-none p-[0] [&_:focus-visible]:[outline:2px_solid_var(--v2-accent)] [&_:focus-visible]:outline-offset-[3px] [&_.ui-page-title]:[font-family:var(--v2-font-heading)] [@media(forced-colors:active)]:[&_.notification-history]:[backdrop-filter:none]" : ""}`}
     >
-      <header className="ui-workspace-heading flex items-center justify-between">
-        <div>
-          <h1 className="ui-page-title m-[0] text-[var(--color-text)] [font-weight:650] text-balance">
-            {t("notifications.title")}
-          </h1>
-          <p>{t("notifications.subtitle")}</p>
-        </div>
+      <header className={version === "v2" ? "sr-only" : "ui-workspace-heading"}>
+        <h1 className="ui-page-title m-0 text-[var(--color-text)] font-semibold">
+          {t("notifications.title")}
+        </h1>
+        <p>{t("notifications.subtitle")}</p>
       </header>
-      <NotificationBulkActions
-        disabled={busy}
-        hasItems={(totalCount ?? 0) > 0}
-        hasUnread={(count.data?.count ?? 0) > 0}
-        onMarkAll={() => all.mutateAsync()}
-        onDeleteAll={async () => {
-          const result = await remove.mutateAsync();
-          setPageNo(1);
-          return result;
-        }}
-      />
-      <div
-        className="notification-filters flex gap-[8px] m-[20px_0] [&_button]:p-[8px_18px] [&_button]:rounded-[20px] [&_button[aria-pressed=true]]:[background:var(--color-accent-soft)]"
-        aria-label={t("notifications.filter")}
-      >
-        {(["all", "unread"] as const).map((value) => (
-          <button
-            key={value}
-            ref={value === "unread" ? unreadFilter : undefined}
-            type="button"
-            className="ui-focus-ring"
-            aria-pressed={filter === value}
-            onClick={() => {
-              setFilter(value);
-              setPageNo(1);
-            }}
-          >
-            {t(`notifications.${value}`)}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="group"
+          className="notification-filters flex gap-2 [&_button]:min-h-11 [&_button]:rounded-full [&_button]:px-4 [&_button[aria-pressed=true]]:bg-[var(--color-accent-soft)]"
+          aria-label={t("notifications.filter")}
+        >
+          {(["all", "unread"] as const).map((value) => (
+            <button
+              key={value}
+              ref={value === "unread" ? unreadFilter : undefined}
+              type="button"
+              className="ui-focus-ring"
+              aria-pressed={filter === value}
+              onClick={() => {
+                setFilter(value);
+                setPageNo(1);
+              }}
+            >
+              {t(`notifications.${value}`)}
+            </button>
+          ))}
+        </div>
+        <NotificationBulkActions
+          disabled={busy}
+          hasItems={(totalCount ?? 0) > 0}
+          hasUnread={(count.data?.count ?? 0) > 0}
+          onMarkAll={() => all.mutateAsync()}
+          onDeleteAll={async () => {
+            const result = await remove.mutateAsync();
+            setPageNo(1);
+            return result;
+          }}
+        />
       </div>
       {(read.isError || all.isError || remove.isError) && (
         <p

@@ -300,9 +300,7 @@ export default function StatisticsTrend({ dailyStats }: StatisticsTrendProps) {
               type="button"
               onClick={() => handlePresetClick(preset)}
               aria-pressed={activePreset === preset}
-              className="v2-statistics-preset-btn p-[0.4rem_0.85rem] rounded-[0.5rem] [border:1px_solid_var(--v2-border)]
-                cursor-pointer [&[aria-pressed=true]]:border-[var(--v2-accent,#14675f)]
-                [@media(max-width:600px)]:px-[0.4rem] [@media(max-width:600px)]:min-h-[40px]"
+              className="v2-statistics-preset-btn min-h-11 cursor-pointer rounded-[var(--v2-radius-control)] border border-[var(--v2-border)] px-3 py-1.5 aria-pressed:border-transparent max-sm:px-1"
             >
               {t("statisticsPage.daysPreset", { count: preset })}
             </button>

@@ -60,7 +60,7 @@ export default function LandingV1Page() {
   return (
     <div
       data-testid="landing-v1-page"
-      className="landing-page"
+      className="landing-page ui-depth-canvas"
       data-motion={motionPaused ? "paused" : "playing"}
     >
       <a
@@ -104,6 +104,9 @@ export default function LandingV1Page() {
             <Link className="mobile-sign-in" to="/login">
               {t("signInCasedSignin")}
             </Link>
+            <Link className="mobile-sign-in" to="/register">
+              {t("getStarted")}
+            </Link>
             <button
               type="button"
               onClick={() => {
@@ -141,7 +144,7 @@ export default function LandingV1Page() {
               className="landing-button inline-flex items-center justify-center rounded-[var(--radius-md)]
               [transition:transform_0.2s,background_0.2s,box-shadow_0.2s] [&_svg]:[transition:transform_0.2s]
               [&:hover]:[box-shadow:var(--shadow-sm)] button-dark [background:var(--color-primary,var(--color-accent))]
-              [&:hover]:[background:var(--color-primary-hover,var(--color-accent-strong))] nav-cta"
+              [&:hover]:[background:var(--color-primary-hover,var(--color-accent-strong))] nav-cta max-[481px]:hidden"
               to="/register"
             >
               {t("getStarted")}
