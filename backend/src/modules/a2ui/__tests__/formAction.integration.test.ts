@@ -23,6 +23,7 @@ import { interactiveUiService } from "../services/interactiveUiService.js";
 import { uiActionService } from "../services/uiActionService.js";
 import { statService } from "../../stats/index.js";
 import { taskCommandService } from "../../tasks/index.js";
+import { wireModules } from "../../../bootstrap.js";
 
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const dbName = `orbit_form_action_test_${process.pid}_${Date.now()}`;
@@ -39,6 +40,7 @@ describe.skipIf(!uri)(
       if (!uri || !/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\/$/.test(uri)) {
         throw new Error("Use a disposable loopback MongoDB URI ending in /");
       }
+      wireModules();
       await mongoose.connect(uri, { dbName, serverSelectionTimeoutMS: 5000 });
       await User.collection.insertMany(
         [userA, userB].map((u, i) => ({
