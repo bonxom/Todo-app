@@ -187,9 +187,10 @@ export default function OrbitDemo() {
 
   return (
     <div
-      className="od-app [--od-bg:#111827] [--od-sidebar:#0d1421] [--od-surface:#172131] [--od-line:#2a3546]
-      [--od-muted:#9caec3] [--od-text:#eef2f6] [--od-blue:#456b8c] [--od-indigo:#6065b4] [--od-cyan:#22c5db]
-      min-h-screen [background:var(--od-bg)] text-[var(--od-text)] text-[14px] [line-height:1.5]
+      className="od-app [--od-bg:#0c2233] [--od-sidebar:#0c1d2b] [--od-surface:#142f3d] [--od-line:#355565]
+      [--od-muted:#adc5c8] [--od-text:#eef2f6] [--od-blue:#456b8c] [--od-indigo:#6065b4] [--od-cyan:#34cde4]
+      min-h-screen bg-[var(--od-bg)] bg-[radial-gradient(ellipse_at_85%_0%,rgb(8_123_131_/_40%),transparent_55%),radial-gradient(ellipse_at_15%_70%,rgb(24_117_77_/_25%),transparent_48%)]
+      text-[var(--od-text)] text-[14px] [line-height:1.5]
       [&_button]:[-webkit-tap-highlight-color:transparent] [&_button]:cursor-pointer
       [&_a]:[-webkit-tap-highlight-color:transparent] [&_input]:[-webkit-tap-highlight-color:transparent]
       [&_input]:[color-scheme:dark] [&_select]:[-webkit-tap-highlight-color:transparent]

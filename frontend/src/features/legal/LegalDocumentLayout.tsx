@@ -120,8 +120,8 @@ export default function LegalDocumentLayout({
       </header>
 
       <main className="landing-v2-container relative z-10 py-10 sm:py-14">
-        <div className="mx-auto max-w-4xl space-y-8">
-          <header className="landing-v2-glass rounded-[28px] p-6 sm:p-10">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
+          <header className="landing-v2-glass col-span-full rounded-[28px] p-6 sm:p-10">
             <p className="landing-v2-eyebrow">
               <span className="landing-v2-dot" aria-hidden="true" />
               {t("eyebrow", { ns: "legal" })}
@@ -183,17 +183,17 @@ export default function LegalDocumentLayout({
 
           <nav
             aria-label={t("tableOfContents", { ns: "legal" })}
-            className="landing-v2-glass-subtle rounded-[22px] p-5 sm:p-6"
+            className="landing-v2-glass-subtle rounded-[22px] p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto"
           >
             <p className="m-0 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--lv2-muted)]">
               {t("tableOfContents", { ns: "legal" })}
             </p>
-            <ul className="mt-3 grid gap-2 pl-0 list-none sm:grid-cols-2">
+            <ul className="mt-3 grid list-none gap-x-3 pl-0 sm:grid-cols-2 lg:grid-cols-1">
               {sections.map((section) => (
                 <li key={section.id}>
                   <a
                     href={`#${section.id}`}
-                    className="inline-flex min-h-[36px] items-center text-[0.88rem] font-medium text-[var(--lv2-ink)] hover:text-[var(--lv2-accent)]"
+                    className="flex min-h-11 items-center rounded-xl px-2 text-sm font-medium text-[var(--lv2-ink)] hover:bg-[var(--lv2-pill-hover)] hover:text-[var(--lv2-accent)]"
                   >
                     {section.title}
                   </a>
@@ -202,7 +202,7 @@ export default function LegalDocumentLayout({
             </ul>
           </nav>
 
-          <article className="landing-v2-glass rounded-[28px] p-6 sm:p-10">
+          <article className="landing-v2-glass min-w-0 wrap-anywhere rounded-[28px] p-6 sm:p-10">
             <div className="space-y-9">
               {sections.map((section) => (
                 <section
@@ -239,7 +239,7 @@ export default function LegalDocumentLayout({
       </main>
 
       <footer className="landing-v2-container relative z-10 pb-10 pt-2">
-        <div className="mx-auto flex max-w-4xl flex-col justify-between gap-3 border-t border-[var(--lv2-border)] pt-6 text-[0.82rem] text-[var(--lv2-muted)] sm:flex-row sm:items-center">
+        <div className="mx-auto flex max-w-6xl flex-col justify-between gap-3 border-t border-[var(--lv2-border)] pt-6 text-[0.82rem] text-[var(--lv2-muted)] sm:flex-row sm:items-center">
           <span>© {new Date().getFullYear()} Orbit</span>
           <div className="flex flex-wrap items-center gap-4">
             <Link

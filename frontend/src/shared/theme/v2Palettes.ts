@@ -42,7 +42,7 @@ export const V2_PALETTES: readonly V2PaletteDefinition[] = [
         accentSoft: "#b7e4d2",
       },
       dark: {
-        canvas: "#102126",
+        canvas: "#0c2233",
         surface: "#1c3439",
         accent: "#a3e4ce",
         accentSoft: "#276853",

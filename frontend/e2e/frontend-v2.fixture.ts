@@ -143,6 +143,10 @@ export async function installV2Fixture(
       });
     }
 
+    if (path === "/api/ai/drafts") {
+      return route.fulfill({ json: { data: { items: [], next: null } } });
+    }
+
     // Agent / AI fallback
     if (path.startsWith("/api/ai/")) {
       return route.fulfill({

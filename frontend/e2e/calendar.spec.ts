@@ -527,7 +527,10 @@ test("compact Week supports date selection, drag move and Ctrl-drag copy", async
     name: `Edit ${title}`,
     exact: true,
   });
-  const days = page.locator(".calendar-days > .calendar-day");
+  // The fixture task is due today. Dropping onto Sunday is a no-op on Sundays.
+  const days = page.locator(
+    '.calendar-days > .calendar-day[data-today="false"]',
+  );
   const target = days.first();
   const move = page.waitForRequest(
     (req) => req.method() === "PUT" && req.url().includes("/api/tasks/1"),

@@ -9,16 +9,12 @@ export default function V2AgentTabs() {
 
   return (
     <nav
-      className="v2-agent-tabs inline-flex gap-[5px] p-[5px] [border:1px_solid_var(--v2-border)] rounded-[var(--v2-radius-pill)]"
+      className="v2-agent-tabs inline-flex gap-1 p-1 border border-[var(--v2-glass-border)] rounded-[var(--v2-radius-pill)] shadow-[var(--v2-shadow-sm)] max-sm:w-full"
       aria-label={t("agents")}
     >
       <Link
         to="/v2/agents"
-        className="v2-agent-tab inline-flex items-center gap-[7px] min-h-[36px] p-[7px_14px] rounded-[var(--v2-radius-pill)]
-          [transition:color_140ms_ease,background_140ms_ease] [&[data-active=true]]:[background:var(--v2-input-fill)]
-          [&[data-active=true]]:[box-shadow:var(--v2-shadow-sm)]
-          [@media(prefers-reduced-motion:reduce)]:[transition:none] [@media(max-width:899px)]:flex-1
-          [@media(max-width:899px)]:justify-center"
+        className="v2-agent-tab inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3.5 transition-colors data-[active=true]:bg-[var(--v2-input-fill)] max-[900px]:flex-1"
         data-active={!onSkills}
         aria-current={onSkills ? undefined : "page"}
       >
@@ -27,11 +23,7 @@ export default function V2AgentTabs() {
       </Link>
       <Link
         to="/v2/agents/skills"
-        className="v2-agent-tab inline-flex items-center gap-[7px] min-h-[36px] p-[7px_14px] rounded-[var(--v2-radius-pill)]
-          [transition:color_140ms_ease,background_140ms_ease] [&[data-active=true]]:[background:var(--v2-input-fill)]
-          [&[data-active=true]]:[box-shadow:var(--v2-shadow-sm)]
-          [@media(prefers-reduced-motion:reduce)]:[transition:none] [@media(max-width:899px)]:flex-1
-          [@media(max-width:899px)]:justify-center"
+        className="v2-agent-tab inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3.5 transition-colors data-[active=true]:bg-[var(--v2-input-fill)] max-[900px]:flex-1"
         data-active={onSkills}
         aria-current={onSkills ? "page" : undefined}
       >

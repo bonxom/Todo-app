@@ -93,7 +93,7 @@ const ErrorPage = ({
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-gradient-to-tr from-blue-200/30 to-indigo-200/30 blur-3xl rounded-full pointer-events-none" />
       <div className="absolute bottom-10 right-10 w-72 h-72 bg-gradient-to-br from-amber-200/20 to-rose-200/20 blur-3xl rounded-full pointer-events-none" />
 
-      <main className="max-w-2xl w-full bg-[var(--color-surface)] border border-[var(--color-line)] rounded-[var(--radius-2xl)] shadow-lg overflow-hidden relative z-10">
+      <main className="ui-depth-canvas relative z-10 w-full max-w-2xl overflow-hidden rounded-3xl border border-[var(--color-line)] shadow-[var(--shadow-lg)]">
         {/* Header Accent Line */}
         <div
           className={`h-1.5 w-full bg-gradient-to-r ${config.accentColor}`}

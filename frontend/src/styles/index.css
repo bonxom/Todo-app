@@ -483,8 +483,34 @@ a {
   @apply m-[0] text-[0.95rem];
 }
 
+.ui-depth-canvas {
+  @apply bg-[var(--color-canvas)] bg-[radial-gradient(ellipse_at_85%_0%,color-mix(in_srgb,var(--color-accent)_16%,transparent),transparent_55%),radial-gradient(ellipse_at_0%_68%,color-mix(in_srgb,var(--color-success)_11%,transparent),transparent_48%)] bg-no-repeat bg-[size:100%_100vh];
+}
+
 .ui-section-card {
-  @apply [background:var(--color-surface)] [border:1px_solid_var(--color-line)] rounded-[var(--radius-lg)] [box-shadow:none];
+  @apply bg-[var(--color-surface)] [border:1px_solid_var(--color-line)] rounded-[var(--radius-lg)] [box-shadow:var(--shadow-xs)];
+}
+
+.ui-workspace-layout,
+.auth-page-shell,
+.landing-page:not(.landing-v2) {
+  --radius-lg: 18px;
+  --radius-2xl: 24px;
+}
+
+@media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
+  @supports (backdrop-filter: blur(1px)) {
+    .ui-workspace-layout :is(.ui-shell-sidebar, .ui-topbar),
+    .landing-page .landing-navbar {
+      @apply bg-[color-mix(in_srgb,var(--color-surface)_84%,transparent)] backdrop-blur-xl backdrop-saturate-150;
+    }
+
+    .ui-workspace-layout .ui-section-card:not(.ui-section-card--muted),
+    .auth-page-shell .auth-shell,
+    .landing-page .feature-card {
+      @apply bg-[linear-gradient(135deg,var(--color-surface),color-mix(in_srgb,var(--color-surface)_84%,transparent))] [box-shadow:var(--shadow-sm),inset_0_1px_0_color-mix(in_srgb,var(--color-text)_6%,transparent)];
+    }
+  }
 }
 
 .ui-section-card--muted {
@@ -499,6 +525,10 @@ a {
 
 .ui-btn-primary {
   @apply [background:var(--color-primary,var(--color-accent))] [border:1px_solid_var(--color-primary,var(--color-accent))] text-[var(--color-primary-text,#fff)];
+}
+
+:is(.ui-workspace-layout, .auth-page-shell) .ui-btn-primary {
+  @apply bg-linear-to-br from-[var(--color-primary,var(--color-accent))] to-[var(--color-primary-hover,var(--color-accent-strong))] shadow-sm hover:brightness-105;
 }
 
 .ui-btn-primary:hover {
@@ -1543,7 +1573,7 @@ textarea.ui-input {
 /* Use the application's original theme. Brand colors live in the original SVG. */
 
 .landing-page {
-  @apply text-[var(--color-text)] [background:var(--color-canvas)] [font-family:var(--font-sans)] overflow-x-clip;
+  @apply text-[var(--color-text)] bg-[var(--color-canvas)] [font-family:var(--font-sans)] overflow-x-clip;
 }
 
 .landing-page a {
@@ -4572,8 +4602,8 @@ body:has(.calendar-timeline-event[data-resizing="true"])
   @apply p-[16px_20px];
 }
 
-.notifications-page > .notification-bulk-actions {
-  @apply p-[0_0_16px];
+.notifications-page .notification-bulk-actions {
+  @apply min-w-0 p-0 border-0;
 }
 
 .notification-action-buttons button {
@@ -4719,7 +4749,13 @@ body:has(.calendar-timeline-event[data-resizing="true"])
 }
 
 .od-primary {
-  @apply text-[#0d2430] text-[12px]! [font-weight:650]!;
+  @apply min-h-11 rounded-xl bg-linear-to-br from-[#52e3b0] to-[var(--od-cyan)] text-[#0d2430] text-[12px]! [font-weight:650]! hover:brightness-105;
+}
+
+.od-day-strip,
+.od-project-tile,
+.od-focus {
+  @apply rounded-2xl border-[var(--od-line)] bg-[var(--od-surface)] shadow-[inset_0_1px_0_rgb(255_255_255_/_12%),0_16px_40px_-24px_rgb(0_0_0_/_40%)];
 }
 
 .od-day-strip {
@@ -5077,11 +5113,11 @@ body:has(.calendar-timeline-event[data-resizing="true"])
 }
 
 .v2-statistics-progress-fill {
-  @apply [background:linear-gradient(90deg,var(--v2-progress-start,var(--v2-accent)),var(--v2-progress-end,#2dd4bf))] [transition:width_0.6s_cubic-bezier(0.16,1,0.3,1)] [box-shadow:0_0_10px_color-mix(in_srgb,var(--v2-accent)_30%,transparent)];
+  @apply [background:linear-gradient(90deg,var(--v2-action-start),var(--v2-action-end))] [transition:width_0.6s_cubic-bezier(0.16,1,0.3,1)] [box-shadow:0_0_10px_color-mix(in_srgb,var(--v2-accent)_30%,transparent)];
 }
 
 [data-theme="dark"] .v2-statistics-progress-fill {
-  @apply [background:linear-gradient(90deg,var(--v2-progress-start,#14675f),var(--v2-progress-end,#2dd4bf))] [box-shadow:0_0_12px_color-mix(in_srgb,var(--v2-progress-end,#2dd4bf)_45%,transparent)];
+  @apply [box-shadow:0_0_12px_color-mix(in_srgb,var(--v2-action-end)_45%,transparent)];
 }
 
 /* Trend Panel */
@@ -5500,8 +5536,11 @@ body:has(.calendar-timeline-event[data-resizing="true"])
   @apply [background:var(--v2-accent)] text-[var(--v2-accent-ink)] border-transparent [box-shadow:0_6px_16px_-8px_var(--v2-accent),inset_0_1px_0_rgb(255_255_255_/_20%)];
 }
 
-.v2-btn-primary:hover {
-  @apply [background:var(--v2-accent)];
+@media (forced-colors: none) {
+  .v2-app .v2-btn-primary,
+  .v2-app .v2-statistics-preset-btn[aria-pressed="true"] {
+    @apply bg-linear-to-br from-[var(--v2-action-start)] to-[var(--v2-action-end)];
+  }
 }
 
 .v2-new-task {
@@ -5916,7 +5955,7 @@ body:has(.calendar-timeline-event[data-resizing="true"])
 }
 
 .v2-agent-tab[data-active="true"] {
-  @apply text-[var(--v2-accent)];
+  @apply font-semibold text-[var(--v2-accent)] [box-shadow:inset_0_0_0_1px_color-mix(in_srgb,var(--v2-accent)_18%,transparent),var(--v2-shadow-sm)];
 }
 
 /* ---------- Skills library ---------- */
@@ -6073,7 +6112,7 @@ body:has(.calendar-timeline-event[data-resizing="true"])
 }
 
 .v2-calendar-new-btn {
-  @apply min-h-[36px] px-[13px] py-[6px] text-[12px] font-semibold;
+  @apply px-3.5 py-2 font-semibold;
 }
 
 .v2-calendar-views {
@@ -6609,37 +6648,11 @@ body:has(.calendar-timeline-event[data-resizing="true"])
 }
 
 .v2-dashboard {
-  --dashboard-start: var(--v2-accent);
-  --dashboard-end: color-mix(
-    in srgb,
-    var(--v2-accent) 80%,
-    var(--v2-progress-end)
-  );
   @apply gap-4;
 }
 
-:root[data-v2-palette="mint"] .v2-app:has(.v2-dashboard) {
-  --v2-bg-glow-1: rgb(117 222 202 / 45%);
-  --v2-bg-glow-2: rgb(125 201 244 / 42%);
-}
-
-:root[data-v2-palette="mint"] .v2-dashboard {
-  --dashboard-start: #087566;
-  --dashboard-end: #066d86;
-}
-
-:root[data-theme="dark"][data-v2-palette="mint"] .v2-app:has(.v2-dashboard) {
-  --v2-canvas: #0c2233;
-  --v2-bg-glow-1: rgb(8 123 131 / 52%);
-  --v2-bg-glow-2: rgb(24 117 77 / 48%);
-}
-
-:root[data-theme="dark"][data-v2-palette="mint"] .v2-dashboard {
-  --dashboard-start: #52e3b0;
-  --dashboard-end: #34cde4;
-}
-
-.v2-dashboard .v2-summary-item {
+.v2-dashboard .v2-summary-item,
+.v2-statistics .v2-summary-item {
   @apply min-h-0 gap-2 px-3.5 py-3 sm:px-5 sm:py-4;
 }
 
@@ -6647,10 +6660,6 @@ body:has(.calendar-timeline-event[data-resizing="true"])
   .v2-focus-strip .v2-btn {
     @apply gap-1.5 px-2 py-1.5;
   }
-}
-
-.v2-dashboard .v2-create-task {
-  @apply bg-linear-to-br from-[var(--dashboard-start)] to-[var(--dashboard-end)];
 }
 
 .v2-dashboard .v2-task-row .v2-status[data-status="in-progress"] {
@@ -7046,7 +7055,7 @@ body:has(.calendar-timeline-event[data-resizing="true"])
 }
 
 .v2-notifications-page .notification-filters button {
-  @apply min-h-[36px] px-[16px] py-[6px] rounded-[var(--v2-radius-pill)] border border-transparent text-[13px] [font-weight:550] text-[var(--v2-muted)] [transition:background_150ms_ease,color_150ms_ease,box-shadow_150ms_ease];
+  @apply min-h-11 px-4 py-1.5 rounded-[var(--v2-radius-pill)] border border-transparent text-[13px] [font-weight:550] text-[var(--v2-muted)] [transition:background_150ms_ease,color_150ms_ease,box-shadow_150ms_ease];
 }
 
 .v2-notifications-page .notification-filters button[aria-pressed="true"] {
@@ -7103,6 +7112,8 @@ body:has(.calendar-timeline-event[data-resizing="true"])
   .v2-app .v2-topbar .v2-btn,
   .v2-app .v2-topbar .v2-assistant-trigger,
   .v2-app .v2-glass-pill,
+  .v2-notifications-page .notification-filters,
+  .v2-notifications-page .notification-history,
   .v2-notification-overlay .notification-panel {
     @apply [background:var(--v2-surface-solid)] [backdrop-filter:none] [-webkit-backdrop-filter:none];
   }
@@ -8138,7 +8149,12 @@ body:has(.calendar-timeline-event[data-resizing="true"])
   (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
 ) {
   .landing-v2-navbar {
-    background: var(--lv2-shell-fill);
+    background: linear-gradient(
+      115deg,
+      var(--lv2-glass-fill),
+      var(--lv2-shell-fill) 55%,
+      color-mix(in srgb, var(--lv2-accent) 12%, var(--lv2-glass-fill))
+    );
     backdrop-filter: blur(22px) saturate(160%);
     -webkit-backdrop-filter: blur(22px) saturate(160%);
   }

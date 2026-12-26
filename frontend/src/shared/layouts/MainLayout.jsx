@@ -84,7 +84,7 @@ const MainLayout = ({ children = null, assistant = null }) => {
       />
 
       <main
-        className="ui-main-shell min-h-screen [background:var(--color-canvas)] [transition:margin-left_220ms_ease] [@media(max-width:1023px)]:[transition:none]"
+        className="ui-main-shell ui-depth-canvas min-h-screen [transition:margin-left_220ms_ease] [@media(max-width:1023px)]:[transition:none]"
         style={{
           marginLeft: isDesktop ? "var(--sidebar-w)" : 0,
           paddingTop: "var(--topbar-height)",
