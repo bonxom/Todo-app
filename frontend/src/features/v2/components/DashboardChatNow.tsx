@@ -48,9 +48,9 @@ export default function DashboardChatNow({
       data-testid="v2-dashboard-chat-now"
       data-zooming={busy ? "true" : "false"}
       aria-label={t("chatNowTitle")}
-      className="v2-chat-now relative overflow-hidden p-4 sm:p-5"
+      className="v2-chat-now relative overflow-hidden p-3 sm:px-5"
     >
-      <div className="flex flex-col gap-3.5">
+      <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="relative shrink-0">
@@ -66,9 +66,6 @@ export default function DashboardChatNow({
               <h2 className="text-base font-bold tracking-tight text-[var(--v2-ink)] truncate">
                 {t("chatNowTitle")}
               </h2>
-              <p className="hidden sm:block text-xs text-[var(--v2-muted)] truncate">
-                {t("chatNowSubtitle")}
-              </p>
             </div>
           </div>
 
@@ -81,7 +78,7 @@ export default function DashboardChatNow({
                   type="button"
                   disabled={busy}
                   onClick={() => onSend(starter.prompt)}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--v2-border)] bg-[var(--v2-shell-fill)] px-3 py-1.5 text-xs font-medium text-[var(--v2-ink)] whitespace-nowrap transition-colors hover:border-[var(--v2-accent)] hover:bg-[var(--v2-input-fill)] cursor-pointer"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[var(--v2-border)] bg-[var(--v2-shell-fill)] px-3 py-1.5 text-xs font-medium text-[var(--v2-ink)] whitespace-nowrap transition-colors hover:border-[var(--v2-accent)] hover:bg-[var(--v2-input-fill)] cursor-pointer"
                 >
                   <Icon
                     size={13}

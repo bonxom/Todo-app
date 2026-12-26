@@ -1,0 +1,8 @@
+# Dashboard V2 — Liquid Glass Depth
+
+Option 1 in `design-options/orbit-dashboard-styles.html` is the visual reference. A person opening `/v2/dashboard` needs to see the work behind the counts. The previous first row started at 872 px on a 1600 × 825 display. Keep the first row fully visible without scrolling at 1440 × 825 with the dock closed. Keep the existing shell, settings, project scope, chat handoff and task actions. No new API, dependency, storage, automatic chat or V1 changes.
+
+- Present total, in progress, completed and overdue on four compact glass surfaces. Use the existing heading/body fonts, numeric alignment, labelled status colors and a blue-green canvas with a mint-to-cyan action gradient in the default dark palette. Preserve other palette choices and opaque fallbacks.
+- Pair today's focus actions with one labelled ring. Use the global `Stat` and the Statistics completion calculation, not the current page or a fictional weekly denominator. Show 0% for an empty workspace; no ring or false zero for unavailable statistics. Keep loading and errors distinct. Refresh must not blank usable content.
+- Make both status filters and AI actions visible without a horizontal carousel. Keep the task toolbar grouped and chat before projects. When a focus filter is applied and the task panel is below the visible area, take the user to the results; do not jump on a wide desktop where the rows are already visible. Avoid duplicate progress bars, badges and introductory text.
+- EN/VI light and dark, including 320–390 px phones and 768 px tablets: wrap labels, keep 44 px action targets, keyboard focus and no document overflow. Verify with Playwright fixtures and a disposable local account through OMP Relay. Do not write to production.

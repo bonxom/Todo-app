@@ -1,6 +1,8 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, Clock, ListChecks, Sparkles } from "lucide-react";
+import { Clock, ListChecks, Sparkles } from "lucide-react";
 import GlassPanel from "./GlassPanel";
+import { completionRate } from "./statistics/statisticsModel";
 import type { Stat, TaskStatus } from "@/shared/types/domain";
 
 export interface DashboardFocusStripProps {
@@ -13,6 +15,48 @@ export interface DashboardFocusStripProps {
   onQuickChatSend: (prompt: string) => void;
 }
 
+function CompletionRing({ stats }: { stats: Stat }) {
+  const { t } = useTranslation("v2");
+  const gradient = useId();
+  const rate = completionRate(stats);
+  return (
+    <div
+      role="progressbar"
+      aria-label={t("statisticsPage.allTimeCompletionRate")}
+      aria-valuenow={rate}
+      className="relative grid size-16 shrink-0 place-items-center text-sm font-bold tabular-nums [@container_workspace_(min-width:680px)]:size-24 [@container_workspace_(min-width:680px)]:text-xl"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 100 100"
+        className="absolute inset-0 size-full -rotate-90"
+        fill="none"
+        strokeWidth="9"
+      >
+        <defs>
+          <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
+            <stop stopColor="var(--dashboard-start)" />
+            <stop offset="1" stopColor="var(--dashboard-end)" />
+          </linearGradient>
+        </defs>
+        <circle cx="50" cy="50" r="44" stroke="var(--v2-border)" />
+        {rate > 0 && (
+          <circle
+            cx="50"
+            cy="50"
+            r="44"
+            pathLength="100"
+            stroke={`url(#${gradient})`}
+            strokeLinecap="round"
+            strokeDasharray={`${rate} 100`}
+          />
+        )}
+      </svg>
+      {rate}%
+    </div>
+  );
+}
+
 export default function DashboardFocusStrip({
   stats,
   busy,
@@ -23,146 +67,91 @@ export default function DashboardFocusStrip({
   onQuickChatSend,
 }: DashboardFocusStripProps) {
   const { t } = useTranslation("v2");
-  const inProgressCount = stats?.inProgressTasks ?? 0;
-  const pendingCount = stats?.pendingTasks ?? 0;
+  const filters = [
+    {
+      status: "in-progress",
+      label: "focusBucketActiveAction",
+      count: stats?.inProgressTasks,
+      icon: Clock,
+    },
+    {
+      status: "pending",
+      label: "focusBucketPendingAction",
+      count: stats?.pendingTasks,
+      icon: ListChecks,
+    },
+  ] as const;
 
   return (
     <GlassPanel
       as="section"
       data-testid="v2-dashboard-focus"
       aria-label={t("todayFocusTitle")}
-      className="v2-focus-strip flex flex-col gap-3.5 p-4 sm:p-5"
+      className="v2-focus-strip grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-3 p-3 sm:px-5 sm:py-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-base font-bold tracking-tight text-[var(--v2-ink)]">
-            {t("todayFocusTitle")}
-          </h2>
-          <p className="mt-0.5 hidden sm:block text-xs text-[var(--v2-muted)]">
-            {t("todayFocusSubtitle")}
+      <div>
+        <h2 className="text-lg font-bold tracking-tight">
+          {t("todayFocusTitle")}
+        </h2>
+        {stats && (
+          <p className="mt-0.5 text-sm text-[var(--v2-muted)]">
+            {t("focusBucketOverdueDesc", {
+              overdue: overdueCount,
+              high: highPriorityCount,
+            })}
           </p>
+        )}
+      </div>
+      {stats && (
+        <div className="flex flex-col-reverse items-center gap-1 [@container_workspace_(min-width:680px)]:row-span-2 [@container_workspace_(min-width:680px)]:flex-row [@container_workspace_(min-width:680px)]:gap-4 [@container_workspace_(min-width:680px)]:border-l [@container_workspace_(min-width:680px)]:border-[var(--v2-border)] [@container_workspace_(min-width:680px)]:px-6">
+          <div>
+            <div className="text-xs font-semibold sm:text-sm">
+              {t("completionRateLabel")}
+            </div>
+            <div className="mt-1 hidden text-sm text-[var(--v2-muted)] tabular-nums [@container_workspace_(min-width:680px)]:block">
+              {stats.completedTasks} / {stats.totalTasks}
+            </div>
+          </div>
+          <CompletionRing stats={stats} />
         </div>
+      )}
+      <div className="col-span-full grid grid-cols-2 gap-2 [@container_workspace_(min-width:480px)]:flex [@container_workspace_(min-width:480px)]:flex-wrap [@container_workspace_(min-width:680px)]:col-span-1">
+        {filters.map(({ status, label, count, icon: Icon }) => {
+          const active = activeStatus === status;
+          return (
+            <button
+              key={status}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onSelectStatus(active ? "" : status)}
+              className={`v2-btn ${active ? "v2-btn-primary" : ""}`}
+            >
+              <Icon size={16} className="shrink-0" aria-hidden="true" />
+              <span>
+                {active ? t("focusResetFilter") : t(label)}
+                {!active && count !== undefined && ` (${count})`}
+              </span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onQuickChatSend(t("focusBucketOverduePrompt"))}
+          className="v2-btn"
+        >
+          <Sparkles size={15} className="shrink-0" aria-hidden="true" />
+          {t("focusBucketOverdueAction")}
+        </button>
         <button
           type="button"
           disabled={busy}
           onClick={() => onQuickChatSend(t("askAiPlanTodayPrompt"))}
-          className="v2-btn v2-glass-pill text-xs font-semibold"
+          className="v2-btn"
         >
-          <Sparkles
-            size={15}
-            className="text-[var(--v2-accent)]"
-            aria-hidden="true"
-          />
-          <span>{t("askAiPlanToday")}</span>
+          <Sparkles size={15} className="shrink-0" aria-hidden="true" />
+          {t("askAiPlanToday")}
         </button>
-      </div>
-
-      <div className="v2-mobile-hscroll flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 -mx-1 px-1 md:grid md:grid-cols-3 md:overflow-visible md:pb-0 md:mx-0 md:px-0">
-        {/* Bucket 1: Overdue & High Priority */}
-        <article className="min-w-[82%] sm:min-w-[62%] md:min-w-0 snap-start flex flex-col justify-between gap-2.5 rounded-2xl border border-[var(--v2-border)] bg-[var(--v2-input-fill)] p-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--v2-warning)_16%,transparent)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--v2-warning)]">
-              <AlertTriangle size={12} aria-hidden="true" />
-              {t("focusBucketOverdueBadge")}
-            </span>
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-[var(--v2-ink)]">
-              {t("focusBucketOverdueTitle")}
-            </h3>
-            <p className="mt-0.5 text-xs text-[var(--v2-muted)]">
-              {t("focusBucketOverdueDesc", {
-                overdue: overdueCount,
-                high: highPriorityCount,
-              })}
-            </p>
-          </div>
-          <div className="flex justify-end pt-1">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => onQuickChatSend(t("focusBucketOverduePrompt"))}
-              className="v2-btn min-h-[32px] px-3 py-1 text-xs font-semibold"
-            >
-              <Sparkles size={13} aria-hidden="true" />
-              <span>{t("focusBucketOverdueAction")}</span>
-            </button>
-          </div>
-        </article>
-
-        {/* Bucket 2: In Progress Now */}
-        <article className="min-w-[82%] sm:min-w-[62%] md:min-w-0 snap-start flex flex-col justify-between gap-2.5 rounded-2xl border border-[var(--v2-border)] bg-[var(--v2-input-fill)] p-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--v2-accent)_15%,transparent)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--v2-accent)]">
-              <Clock size={12} aria-hidden="true" />
-              {t("focusBucketActiveBadge")}
-            </span>
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-[var(--v2-ink)]">
-              {t("focusBucketActiveTitle")}
-            </h3>
-            <p className="mt-0.5 text-xs text-[var(--v2-muted)]">
-              {t("focusBucketActiveDesc", { count: inProgressCount })}
-            </p>
-          </div>
-          <div className="flex justify-end pt-1">
-            <button
-              type="button"
-              aria-pressed={activeStatus === "in-progress"}
-              onClick={() =>
-                onSelectStatus(
-                  activeStatus === "in-progress" ? "" : "in-progress",
-                )
-              }
-              className={`v2-btn min-h-[32px] px-3 py-1 text-xs font-semibold ${
-                activeStatus === "in-progress" ? "v2-btn-primary" : ""
-              }`}
-            >
-              <span>
-                {activeStatus === "in-progress"
-                  ? t("focusResetFilter")
-                  : t("focusBucketActiveAction")}
-              </span>
-            </button>
-          </div>
-        </article>
-
-        {/* Bucket 3: Pending Queue */}
-        <article className="min-w-[82%] sm:min-w-[62%] md:min-w-0 snap-start flex flex-col justify-between gap-2.5 rounded-2xl border border-[var(--v2-border)] bg-[var(--v2-input-fill)] p-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--v2-success)_15%,transparent)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--v2-success)]">
-              <ListChecks size={12} aria-hidden="true" />
-              {t("focusBucketPendingBadge")}
-            </span>
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-[var(--v2-ink)]">
-              {t("focusBucketPendingTitle")}
-            </h3>
-            <p className="mt-0.5 text-xs text-[var(--v2-muted)]">
-              {t("focusBucketPendingDesc", { count: pendingCount })}
-            </p>
-          </div>
-          <div className="flex justify-end pt-1">
-            <button
-              type="button"
-              aria-pressed={activeStatus === "pending"}
-              onClick={() =>
-                onSelectStatus(activeStatus === "pending" ? "" : "pending")
-              }
-              className={`v2-btn min-h-[32px] px-3 py-1 text-xs font-semibold ${
-                activeStatus === "pending" ? "v2-btn-primary" : ""
-              }`}
-            >
-              <span>
-                {activeStatus === "pending"
-                  ? t("focusResetFilter")
-                  : t("focusBucketPendingAction")}
-              </span>
-            </button>
-          </div>
-        </article>
       </div>
     </GlassPanel>
   );

@@ -6609,7 +6609,52 @@ body:has(.calendar-timeline-event[data-resizing="true"])
 }
 
 .v2-dashboard {
-  @apply gap-[24px];
+  --dashboard-start: var(--v2-accent);
+  --dashboard-end: color-mix(
+    in srgb,
+    var(--v2-accent) 80%,
+    var(--v2-progress-end)
+  );
+  @apply gap-4;
+}
+
+:root[data-v2-palette="mint"] .v2-app:has(.v2-dashboard) {
+  --v2-bg-glow-1: rgb(117 222 202 / 45%);
+  --v2-bg-glow-2: rgb(125 201 244 / 42%);
+}
+
+:root[data-v2-palette="mint"] .v2-dashboard {
+  --dashboard-start: #087566;
+  --dashboard-end: #066d86;
+}
+
+:root[data-theme="dark"][data-v2-palette="mint"] .v2-app:has(.v2-dashboard) {
+  --v2-canvas: #0c2233;
+  --v2-bg-glow-1: rgb(8 123 131 / 52%);
+  --v2-bg-glow-2: rgb(24 117 77 / 48%);
+}
+
+:root[data-theme="dark"][data-v2-palette="mint"] .v2-dashboard {
+  --dashboard-start: #52e3b0;
+  --dashboard-end: #34cde4;
+}
+
+.v2-dashboard .v2-summary-item {
+  @apply min-h-0 gap-2 px-3.5 py-3 sm:px-5 sm:py-4;
+}
+
+@container workspace (max-width: 479px) {
+  .v2-focus-strip .v2-btn {
+    @apply gap-1.5 px-2 py-1.5;
+  }
+}
+
+.v2-dashboard .v2-create-task {
+  @apply bg-linear-to-br from-[var(--dashboard-start)] to-[var(--dashboard-end)];
+}
+
+.v2-dashboard .v2-task-row .v2-status[data-status="in-progress"] {
+  @apply text-[var(--a2ui-status-in-progress)] bg-[color-mix(in_srgb,var(--a2ui-status-in-progress)_10%,transparent)];
 }
 
 .v2-summary-item {

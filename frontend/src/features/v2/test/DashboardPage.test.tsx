@@ -111,6 +111,10 @@ describe("DashboardPage integration", () => {
       expect(screen.getByText("18")).toBeInTheDocument(); // Completed
     });
 
+    expect(
+      screen.getByRole("progressbar", { name: "All-time completion rate" }),
+    ).toHaveAttribute("aria-valuenow", "43");
+
     // Task items
     expect(screen.getByText("Task #1")).toBeInTheDocument();
     expect(screen.getByText("Task #10")).toBeInTheDocument();
@@ -138,6 +142,20 @@ describe("DashboardPage integration", () => {
       const zeros = screen.getAllByText("0");
       expect(zeros.length).toBeGreaterThanOrEqual(3);
     });
+    expect(screen.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "0",
+    );
+  });
+
+  it("keeps tasks usable without inventing progress when statistics fail", async () => {
+    vi.mocked(statService.getUserStats).mockRejectedValue(new Error("Offline"));
+    vi.mocked(taskService.getAllTasks).mockResolvedValue(mockTasksPage1);
+    renderWithProviders(<DashboardPage />);
+
+    expect(await screen.findByText("Failed to load statistics.")).toBeVisible();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(await screen.findByText("Task #1")).toBeVisible();
   });
 
   it("submits search with Enter and resets page to 1", async () => {

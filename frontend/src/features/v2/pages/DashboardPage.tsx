@@ -23,6 +23,7 @@ export default function DashboardPage() {
   const { t: tWorkspace } = useTranslation("workspace");
   const navigate = useNavigate();
   const agentSession = useContext(AgentSessionContext);
+  const taskPanel = useRef<HTMLElement>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [showCreateProject, setShowCreateProject] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -161,7 +162,6 @@ export default function DashboardPage() {
         isLoading={statsQuery.isLoading}
         isError={statsQuery.isError}
         overdueCount={focusMetrics.overdueCount}
-        highPriorityCount={focusMetrics.highPriorityCount}
       />
 
       {/* Row 2: Today's Focus Strip */}
@@ -170,7 +170,18 @@ export default function DashboardPage() {
         overdueCount={focusMetrics.overdueCount}
         highPriorityCount={focusMetrics.highPriorityCount}
         activeStatus={status}
-        onSelectStatus={setStatus}
+        onSelectStatus={(next) => {
+          setStatus(next);
+          const panel = taskPanel.current;
+          // On stacked layouts the toolbar and results are below the fold.
+          if (
+            panel &&
+            panel.getBoundingClientRect().top >= window.innerHeight
+          ) {
+            panel.focus({ preventScroll: true });
+            panel.scrollIntoView({ block: "start" });
+          }
+        }}
         busy={busy}
         onQuickChatSend={handleQuickChatSend}
       />
@@ -197,7 +208,12 @@ export default function DashboardPage() {
           onCreateProject={() => setShowCreateProject(true)}
         />
 
-        <section className="v2-workspace-panel min-w-0 overflow-hidden">
+        <section
+          ref={taskPanel}
+          aria-label={t("tasks")}
+          tabIndex={-1}
+          className="v2-workspace-panel min-w-0 scroll-mt-4 overflow-hidden"
+        >
           {/* Toolbar */}
           <TaskToolbar
             searchDraft={searchDraft}
