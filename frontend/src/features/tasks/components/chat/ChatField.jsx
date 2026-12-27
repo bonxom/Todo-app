@@ -128,9 +128,12 @@ const ChatMessageItem = memo(function ChatMessageItem({
       ))}
     </div>
   );
-  const timestamp = (!isStreamingMessage || hasVisibleBody) && (
+  const hasAttachments = Boolean(conversationId && message.attachments?.length);
+  const timestamp = (!isStreamingMessage ||
+    hasVisibleBody ||
+    hasAttachments) && (
     <time
-      className="chat-message-time block opacity-[0.75]"
+      className={`chat-message-time block opacity-[0.8] ${isUser ? "text-right" : ""}`}
       dateTime={message.timestamp}
       title={formatDateTime(message.timestamp)}
     >
@@ -175,110 +178,25 @@ const ChatMessageItem = memo(function ChatMessageItem({
           {t("orbitAgent")}
         </p>
       )}
-      <div
-        className={`chat-message min-w-0 ${
-          openReply
-            ? "chat-message--bot col-span-2 row-start-2 w-full max-w-full! text-base sm:col-span-1 sm:col-start-2 sm:max-w-[min(100%,88ch)]!"
-            : isUser
-              ? "chat-message--user rounded-2xl rounded-br-sm border px-4 py-3"
-              : "chat-message--bot w-fit rounded-2xl rounded-bl-sm border px-4 py-3"
-        }`}
-        style={
-          isUser
-            ? USER_MESSAGE_STYLE
-            : openReply
-              ? undefined
-              : BOT_MESSAGE_STYLE
-        }
-      >
-        {processPanel}
-        {hasVisibleBody && (
-          <div
-            className={`whitespace-pre-wrap ${
-              openReply
-                ? "wrap-anywhere text-[15px] leading-relaxed [&>h1]:text-[19px] [&>h2]:text-[17px] [&>:is(h3,h4,ol,ul)]:[font-size:inherit] [&>:is(ol,ul)]:[line-height:inherit]"
-                : wideTranscript
-                  ? "wrap-anywhere text-[15px] leading-normal"
-                  : "text-sm break-words"
-            }`}
-          >
-            {hasA2ui && companionText && (
-              <div className="mb-3">
-                <MarkdownText text={companionText} />
-              </div>
-            )}
-            {hasCanonicalReply ? (
-              <>
-                <ReplyBlocks
-                  reply={message.reply}
-                  turnId={message.turnId}
-                  conversationId={conversationId}
-                  disabled={Boolean(
-                    disabled ||
-                    isIncompleteTurnStatus(message.turnStatus) ||
-                    isStreamingMessage,
-                  )}
-                  onDirtyChange={setProposalDirty}
-                  uiActionOutcomes={message.uiActionOutcomes}
-                  isHistorical={Boolean(message.isHistorical)}
-                />
-                {isStreamingMessage && message.text?.trim() && (
-                  <div className="mt-3">
-                    <MarkdownText text={message.text} />
-                  </div>
-                )}
-                {replyRetryBanner && (
-                  <div className="mt-3">{replyRetryBanner}</div>
-                )}
-              </>
-            ) : message.replyLoadFailed ? (
-              <div className="flex flex-col gap-2">
-                {message.text && <MarkdownText text={message.text} />}
-                {replyRetryBanner}
-              </div>
-            ) : message.surface ? (
-              <UiSurfaceMessage
-                key={`${conversationId}:${message.proposal?.id ?? message.surface.a2ui?.surfaceId ?? message.id}`}
-                surface={message.surface}
-                conversationId={conversationId}
-                turnId={message.turnId}
-                actionBindings={message.actionBindings}
-                uiActionOutcomes={message.uiActionOutcomes}
-                proposalEnvelope={
-                  message.proposal
-                    ? {
-                        proposal: message.proposal,
-                        text: message.text,
-                        a2ui: message.a2ui,
-                        surface: message.surface,
-                      }
-                    : undefined
-                }
-                onDirtyChange={setProposalDirty}
-                isHistorical={Boolean(message.isHistorical)}
-                disabled={Boolean(
-                  disabled || isIncompleteTurnStatus(message.turnStatus),
-                )}
-              />
-            ) : message.proposal ? (
-              <TaskProposalMessage
-                key={`${conversationId}:${message.proposal.id}`}
-                envelope={{
-                  proposal: message.proposal,
-                  text: message.text,
-                  a2ui: message.a2ui,
-                }}
-                onDirtyChange={setProposalDirty}
-                disabled={disabled}
-              />
-            ) : message.interaction ? (
-              <InteractionCard
-                interaction={message.interaction}
-                disabled
-                embedded
-              />
-            ) : (
-              <>
+      {isUser && hasAttachments ? (
+        <div className="chat-user-stack flex min-w-0 max-w-[calc(100%_-_36px)] flex-col items-end gap-1.5">
+          <AttachmentList
+            conversationId={conversationId}
+            files={message.attachments}
+            align="end"
+          />
+          {hasVisibleBody ? (
+            <div
+              className="chat-message chat-message--user min-w-0 w-fit max-w-full rounded-2xl rounded-br-sm border px-4 py-3"
+              style={USER_MESSAGE_STYLE}
+            >
+              <div
+                className={`whitespace-pre-wrap ${
+                  wideTranscript
+                    ? "wrap-anywhere text-[15px] leading-normal"
+                    : "text-sm break-words"
+                }`}
+              >
                 {(() => {
                   const match = message.text?.match(
                     /^\[(?:Skill|Tool):\s*([a-zA-Z0-9_-]+)\]\s*([\s\S]*)$/,
@@ -290,11 +208,7 @@ const ChatMessageItem = memo(function ChatMessageItem({
                           <ToolBadge
                             tool={match[1]}
                             size="sm"
-                            className={
-                              isUser
-                                ? "bg-white/20 border-white/40 text-inherit"
-                                : ""
-                            }
+                            className="bg-white/20 border-white/40 text-inherit"
                           />
                         </div>
                         <MarkdownText text={match[2]} />
@@ -303,53 +217,195 @@ const ChatMessageItem = memo(function ChatMessageItem({
                   }
                   return <MarkdownText text={message.text} />;
                 })()}
-              </>
-            )}
-          </div>
-        )}
-        {!isUser && (message.skillDraft || message.skillDraftRef) && (
-          <SkillDraftCard
-            reference={message.skillDraftRef}
-            draft={message.skillDraft}
-          />
-        )}
-        {skillsRead}
-        {isIncompleteTurnStatus(message.turnStatus) && (
-          <ChatRunStatus
-            run={null}
-            status={message.turnStatus}
-            terminalReason={message.terminalReason}
-            hasRetainedContent={Boolean(hasVisibleBody)}
-            hasRetainedUiLock={Boolean(
-              hasA2ui ||
-              message.reply?.blocks?.some((block) => block.kind === "ui"),
-            )}
-            activities={message.activities}
-            toolProgress={message.toolProgress}
-            replyLoadFailed={message.replyLoadFailed}
-            canRetryTurn={Boolean(
-              isLatestMessage &&
-              !isUser &&
-              !disabled &&
-              !isStreamingMessage &&
-              Boolean(message.turnId) &&
-              Boolean(onRetryTurn),
-            )}
-            onRetryReply={onRetryReply}
-            onRetryTurn={
-              message.turnId && onRetryTurn
-                ? () => onRetryTurn(message.turnId)
-                : undefined
-            }
-            onReload={onReload}
-          />
-        )}
-        <AttachmentList
-          conversationId={conversationId}
-          files={message.attachments}
-        />
-        {timestamp}
-      </div>
+              </div>
+              {timestamp}
+            </div>
+          ) : (
+            <div className="text-[var(--v2-muted,var(--color-text-muted))]">
+              {timestamp}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div
+          className={`chat-message min-w-0 ${
+            openReply
+              ? "chat-message--bot col-span-2 row-start-2 w-full max-w-full! text-base sm:col-span-1 sm:col-start-2 sm:max-w-[min(100%,88ch)]!"
+              : isUser
+                ? "chat-message--user rounded-2xl rounded-br-sm border px-4 py-3"
+                : "chat-message--bot w-fit rounded-2xl rounded-bl-sm border px-4 py-3"
+          }`}
+          style={
+            isUser
+              ? USER_MESSAGE_STYLE
+              : openReply
+                ? undefined
+                : BOT_MESSAGE_STYLE
+          }
+        >
+          {processPanel}
+          {hasVisibleBody && (
+            <div
+              className={`whitespace-pre-wrap ${
+                openReply
+                  ? "wrap-anywhere text-[15px] leading-relaxed [&>h1]:text-[19px] [&>h2]:text-[17px] [&>:is(h3,h4,ol,ul)]:[font-size:inherit] [&>:is(ol,ul)]:[line-height:inherit]"
+                  : wideTranscript
+                    ? "wrap-anywhere text-[15px] leading-normal"
+                    : "text-sm break-words"
+              }`}
+            >
+              {hasA2ui && companionText && (
+                <div className="mb-3">
+                  <MarkdownText text={companionText} />
+                </div>
+              )}
+              {hasCanonicalReply ? (
+                <>
+                  <ReplyBlocks
+                    reply={message.reply}
+                    turnId={message.turnId}
+                    conversationId={conversationId}
+                    disabled={Boolean(
+                      disabled ||
+                      isIncompleteTurnStatus(message.turnStatus) ||
+                      isStreamingMessage,
+                    )}
+                    onDirtyChange={setProposalDirty}
+                    uiActionOutcomes={message.uiActionOutcomes}
+                    isHistorical={Boolean(message.isHistorical)}
+                  />
+                  {isStreamingMessage && message.text?.trim() && (
+                    <div className="mt-3">
+                      <MarkdownText text={message.text} />
+                    </div>
+                  )}
+                  {replyRetryBanner && (
+                    <div className="mt-3">{replyRetryBanner}</div>
+                  )}
+                </>
+              ) : message.replyLoadFailed ? (
+                <div className="flex flex-col gap-2">
+                  {message.text && <MarkdownText text={message.text} />}
+                  {replyRetryBanner}
+                </div>
+              ) : message.surface ? (
+                <UiSurfaceMessage
+                  key={`${conversationId}:${message.proposal?.id ?? message.surface.a2ui?.surfaceId ?? message.id}`}
+                  surface={message.surface}
+                  conversationId={conversationId}
+                  turnId={message.turnId}
+                  actionBindings={message.actionBindings}
+                  uiActionOutcomes={message.uiActionOutcomes}
+                  proposalEnvelope={
+                    message.proposal
+                      ? {
+                          proposal: message.proposal,
+                          text: message.text,
+                          a2ui: message.a2ui,
+                          surface: message.surface,
+                        }
+                      : undefined
+                  }
+                  onDirtyChange={setProposalDirty}
+                  isHistorical={Boolean(message.isHistorical)}
+                  disabled={Boolean(
+                    disabled || isIncompleteTurnStatus(message.turnStatus),
+                  )}
+                />
+              ) : message.proposal ? (
+                <TaskProposalMessage
+                  key={`${conversationId}:${message.proposal.id}`}
+                  envelope={{
+                    proposal: message.proposal,
+                    text: message.text,
+                    a2ui: message.a2ui,
+                  }}
+                  onDirtyChange={setProposalDirty}
+                  disabled={disabled}
+                />
+              ) : message.interaction ? (
+                <InteractionCard
+                  interaction={message.interaction}
+                  disabled
+                  embedded
+                />
+              ) : (
+                <>
+                  {(() => {
+                    const match = message.text?.match(
+                      /^\[(?:Skill|Tool):\s*([a-zA-Z0-9_-]+)\]\s*([\s\S]*)$/,
+                    );
+                    if (match) {
+                      return (
+                        <>
+                          <div className="mb-1.5">
+                            <ToolBadge
+                              tool={match[1]}
+                              size="sm"
+                              className={
+                                isUser
+                                  ? "bg-white/20 border-white/40 text-inherit"
+                                  : ""
+                              }
+                            />
+                          </div>
+                          <MarkdownText text={match[2]} />
+                        </>
+                      );
+                    }
+                    return <MarkdownText text={message.text} />;
+                  })()}
+                </>
+              )}
+            </div>
+          )}
+          {!isUser && (message.skillDraft || message.skillDraftRef) && (
+            <SkillDraftCard
+              reference={message.skillDraftRef}
+              draft={message.skillDraft}
+            />
+          )}
+          {skillsRead}
+          {isIncompleteTurnStatus(message.turnStatus) && (
+            <ChatRunStatus
+              run={null}
+              status={message.turnStatus}
+              terminalReason={message.terminalReason}
+              hasRetainedContent={Boolean(hasVisibleBody)}
+              hasRetainedUiLock={Boolean(
+                hasA2ui ||
+                message.reply?.blocks?.some((block) => block.kind === "ui"),
+              )}
+              activities={message.activities}
+              toolProgress={message.toolProgress}
+              replyLoadFailed={message.replyLoadFailed}
+              canRetryTurn={Boolean(
+                isLatestMessage &&
+                !isUser &&
+                !disabled &&
+                !isStreamingMessage &&
+                Boolean(message.turnId) &&
+                Boolean(onRetryTurn),
+              )}
+              onRetryReply={onRetryReply}
+              onRetryTurn={
+                message.turnId && onRetryTurn
+                  ? () => onRetryTurn(message.turnId)
+                  : undefined
+              }
+              onReload={onReload}
+            />
+          )}
+          {!isUser && (
+            <AttachmentList
+              conversationId={conversationId}
+              files={message.attachments}
+              align="start"
+            />
+          )}
+          {timestamp}
+        </div>
+      )}
       {suggestedReplies?.replies?.length ? (
         <div
           className={
