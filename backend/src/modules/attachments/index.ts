@@ -13,3 +13,23 @@ export {
 export { decodeFilename, type UploadedFile } from "./attachmentFile.utils.js";
 export { ATTACHMENT_ERROR } from "./attachment.errors.js";
 export type { AttachmentView } from "./attachment.types.js";
+export {
+  documentUnit,
+  documentUnits,
+  failure,
+  type Cursor,
+  type DocumentRequest,
+  type DocumentSource,
+  type DocumentUnit,
+  type Failure,
+  type FailureCode,
+  type ReadArgs,
+  type SearchArgs,
+  type SourceUnit,
+  type WindowItem,
+  type WindowResult,
+} from "./documents/contract.js";
+export {
+  createDocumentSession,
+  type DocumentSession,
+} from "./documentSession.js";

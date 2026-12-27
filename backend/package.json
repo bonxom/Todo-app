@@ -49,6 +49,7 @@
     "@modelcontextprotocol/sdk": "1.32.1",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
+    "csv-parse": "7.0.3",
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
@@ -57,6 +58,7 @@
     "morgan": "^1.10.1",
     "multer": "^2.0.2",
     "openai": "^6.49.0",
+    "pdfjs-dist": "6.5.438",
     "web-push": "^4.0.0",
     "zod": "^4.3.5"
   }
