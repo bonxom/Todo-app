@@ -7,8 +7,8 @@ import {
   ChartNoAxesCombined,
   LayoutDashboard,
   LogOut,
-  Orbit,
 } from "lucide-react";
+import OrbitMark from "@/shared/components/OrbitMark";
 import { useLogoutMutation } from "@/features/auth/api/authMutations";
 import { useAuthStore } from "@/stores/useAuthStore";
 
@@ -100,17 +100,19 @@ export default function V2Sidebar({
       >
         <Link
           to="/v2/dashboard"
-          className={`v2-brand flex items-center [letter-spacing:-1px] [text-decoration:none] ${
+          className={`v2-brand flex min-h-11 min-w-11 items-center [letter-spacing:-1px] [text-decoration:none] ${
             collapsed ? "justify-center p-0" : "justify-start p-[0_6px]"
           }`}
           aria-label="Orbit"
           title="Orbit"
         >
           <span
-            className="v2-brand-symbol grid place-items-center text-[var(--v2-accent)] [background:var(--v2-shell-fill)]
-            [box-shadow:var(--v2-shadow-md)] [border:1px_solid_var(--v2-glass-border)] [&_svg]:w-[24px] shrink-0"
+            className="v2-brand-symbol grid shrink-0 place-items-center border border-[var(--v2-glass-border)] bg-[var(--v2-shell-fill)] shadow-[var(--v2-shadow-md)]
+              [--orbit-start:var(--v2-action-start)] [--orbit-end:var(--v2-action-end)]
+              [--orbit-highlight:color-mix(in_srgb,var(--v2-action-end)_55%,var(--v2-progress-end))]
+              [@media(prefers-reduced-transparency:reduce)]:bg-[var(--v2-surface-solid)] forced-colors:[&_stop]:[stop-color:LinkText]"
           >
-            <Orbit size={28} strokeWidth={1.5} />
+            <OrbitMark className="size-8" />
           </span>
           <span
             className={

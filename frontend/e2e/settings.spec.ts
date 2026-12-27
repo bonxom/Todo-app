@@ -297,6 +297,45 @@ test.describe("Settings Page & V2 Ocean Palette", () => {
     await expect(profileLink).toHaveAttribute("data-active", "true");
   });
 
+  test("Orbit brand follows all four palettes in both modes without changing the mark", async ({
+    page,
+  }) => {
+    await installSettingsFixture(page);
+    await page.goto("/v2/settings?section=appearance");
+    const home = page.getByRole("link", { name: "Orbit", exact: true });
+    const mark = home.locator("svg.orbit-mark");
+    await expect(mark).toBeVisible();
+    await expect(mark).toHaveAttribute("aria-hidden", "true");
+    const colors = new Set<string>();
+    for (const theme of ["Light", "Dark"]) {
+      await page.getByRole("button", { name: theme, exact: true }).click();
+      for (const palette of ["mint", "ocean", "golden", "crimson"]) {
+        await page.getByTestId(`v2-palette-option-${palette}`).click();
+        await expect(page.locator("html")).toHaveAttribute(
+          "data-v2-palette",
+          palette,
+        );
+        const stops = await mark
+          .locator("linearGradient stop")
+          .evaluateAll((elements) =>
+            elements.map((stop) => getComputedStyle(stop).stopColor),
+          );
+        expect(new Set(stops).size).toBeGreaterThan(1);
+        colors.add(stops.join(","));
+      }
+    }
+    expect(colors.size).toBe(8);
+    await page.locator(".v2-skip-link").press("Tab");
+    await expect(home).toBeFocused();
+    await expect(page.locator(".v2-sidebar-desktop")).toHaveAttribute(
+      "data-collapsed",
+      "false",
+    );
+    await expect(mark).toBeVisible();
+    await home.press("Enter");
+    await expect(page).toHaveURL(/\/v2\/dashboard$/);
+  });
+
   test("V2 Ocean palette switches tokens in Light & Dark modes and persists on reload", async ({
     page,
   }) => {
