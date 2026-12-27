@@ -172,6 +172,86 @@ describe("agentService streaming integration", () => {
   });
 });
 
+it("streams 20 tool rounds before a final-only synthesis request", async () => {
+  // Top-level test: the describe's beforeEach reset does not run here, so drop
+  // any call recorded by earlier tests before queueing this turn's responses.
+  createMock.mockReset();
+  const read = vi.spyOn(categoryService, "getAll").mockResolvedValue([]);
+  function toolRound(id: string) {
+    return (async function* () {
+      yield streamChunk({
+        tool_calls: [
+          {
+            index: 0,
+            id,
+            type: "function",
+            function: { name: "orbit_list_categories", arguments: "{}" },
+          },
+        ],
+      });
+      yield streamChunk({}, "tool_calls");
+    })();
+  }
+  for (let i = 1; i <= 20; i++) {
+    createMock.mockResolvedValueOnce(toolRound(`r${i}`));
+  }
+  createMock.mockResolvedValueOnce(
+    (async function* () {
+      yield streamChunk({ content: "Done" }, "stop");
+    })(),
+  );
+  const events: Array<{ type: string; payload: Record<string, unknown> }> = [];
+  try {
+    await expect(
+      agentService.chatWithMcp(
+        "Read",
+        {
+          user: {
+            _id: "507f1f77bcf86cd799439011",
+            role: "USER",
+          } as unknown as IUserDocument,
+          requestId: "req-stream-20-rounds",
+        },
+        {
+          turnId: "turn-stream-20-rounds",
+          stream: {
+            signal: new AbortController().signal,
+            emit: async (event) => {
+              events.push(
+                event as { type: string; payload: Record<string, unknown> },
+              );
+            },
+          },
+        },
+      ),
+    ).resolves.toBe("Done");
+    expect(read).toHaveBeenCalledTimes(20);
+    expect(createMock).toHaveBeenCalledTimes(21);
+    expect(
+      createMock.mock.calls.slice(0, 20).every(([p]) => p.stream === true),
+    ).toBe(true);
+    expect(
+      createMock.mock.calls
+        .slice(0, 20)
+        .every(([p]) => p.tool_choice === "auto"),
+    ).toBe(true);
+    expect(createMock.mock.calls[20][0]).toMatchObject({ tool_choice: "none" });
+    expect(createMock.mock.calls[20][0].messages.at(-1)).toMatchObject({
+      role: "tool",
+      tool_call_id: "r20",
+    });
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "assistant.delta",
+        payload: expect.objectContaining({ text: "Done" }),
+      }),
+    );
+  } finally {
+    vi.restoreAllMocks();
+    createMock.mockReset();
+  }
+});
+
 it("emits failed tool progress for an MCP error result", async () => {
   vi.spyOn(categoryService, "getAll").mockRejectedValue(
     new Error("database offline"),

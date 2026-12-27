@@ -4,6 +4,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { z } from "zod";
+import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.js";
 
 const completionCreate = vi.hoisted(() => vi.fn());
 const resolveUserIntegrationContextMock = vi.hoisted(() => vi.fn());
@@ -31,6 +32,7 @@ vi.mock("../../integrations/index.js", async (importOriginal) => {
 });
 
 import { agentService } from "../agent/services/agentService.js";
+import { prepareHistory } from "../utils/agentMessages.js";
 import {
   createOrbitMcpServer,
   taskWriteService,
@@ -52,7 +54,7 @@ const context = {
 
 const call = (id: string, name: string, args: unknown = {}) => ({
   id,
-  type: "function",
+  type: "function" as const,
   function: { name, arguments: JSON.stringify(args) },
 });
 
@@ -341,6 +343,100 @@ describe("agent external connector integration", () => {
           message.role === "tool" && message.tool_call_id === "outlook-1",
       ),
     ).toBe(true);
+  });
+
+  it("compacts document receipts while preserving external and skill history stubs", () => {
+    const attachmentId = "74d41021-c164-4250-b262-3d93dba7ebcf";
+    const turns: Array<{
+      status?: string;
+      messages: ChatCompletionMessageParam[];
+    }> = [
+      {
+        status: "completed",
+        messages: [
+          { role: "user" as const, content: "Check email and contract" },
+          {
+            role: "assistant" as const,
+            tool_calls: [
+              call("gmail-1", "gmail_search_messages", { query: "invoice" }),
+              call("doc-1", "search_attachment", {
+                attachmentId,
+                query: "PRIVATE_DOC_QUERY",
+              }),
+              call("skill-1", "load_skill", { skillId: "conversation" }),
+            ],
+          },
+          {
+            role: "tool" as const,
+            tool_call_id: "gmail-1",
+            content: JSON.stringify({
+              source: "gmail",
+              data: { body: "SECRET_EXTERNAL_BODY" },
+            }),
+          },
+          {
+            role: "tool" as const,
+            tool_call_id: "doc-1",
+            content: JSON.stringify({
+              ok: true,
+              attachmentId,
+              unit: "page",
+              items: [{ text: "SECRET_DOC_BODY" }],
+            }),
+          },
+          {
+            role: "tool" as const,
+            tool_call_id: "skill-1",
+            content: JSON.stringify({
+              skillId: "conversation",
+              document: "SKILL.md",
+              version: "v1",
+              text: "SECRET_SKILL_TEXT",
+            }),
+          },
+          { role: "assistant" as const, content: "Done" },
+        ],
+      },
+    ];
+    const before = structuredClone(turns);
+    const history = prepareHistory(turns);
+    expect(history).toHaveLength(6);
+    expect(JSON.parse(history[2].content as string)).toEqual({
+      compacted: true,
+      source: "gmail",
+      tool: "gmail_search_messages",
+      summary:
+        "External content omitted from prior turn history; re-read if needed.",
+    });
+    const documentReceipt = JSON.parse(history[3].content as string);
+    expect(documentReceipt).toMatchObject({
+      compacted: true,
+      tool: "search_attachment",
+      attachmentId,
+      status: "succeeded",
+      unit: "page",
+    });
+    expect(documentReceipt.summary).toMatch(/re-?read/i);
+    expect(JSON.parse(history[4].content as string)).toMatchObject({
+      skillId: "conversation",
+      document: "SKILL.md",
+      version: "v1",
+      previouslyLoaded: true,
+      validForCurrentTurn: false,
+    });
+    const assistant = history[1];
+    const documentCall =
+      assistant.role === "assistant"
+        ? assistant.tool_calls?.find((entry) => entry.id === "doc-1")
+        : undefined;
+    expect(
+      documentCall?.type === "function"
+        ? JSON.parse(documentCall.function.arguments)
+        : undefined,
+    ).toEqual({ attachmentId });
+    expect(JSON.stringify(history)).not.toContain("SECRET_");
+    expect(JSON.stringify(history)).not.toContain("PRIVATE_DOC_QUERY");
+    expect(turns).toEqual(before);
   });
 
   it("never advertises gmail, outlook, or teams tools on the Orbit MCP server", async () => {

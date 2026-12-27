@@ -1,5 +1,99 @@
 import { expect, it } from "vitest";
+import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.js";
 import { prepareHistory } from "../utils/agentMessages.js";
+
+const DOCUMENT_ID = "74d41021-c164-4250-b262-3d93dba7ebcf";
+const RECEIPT_KEYS: Record<string, true> = {
+  compacted: true,
+  tool: true,
+  attachmentId: true,
+  status: true,
+  unit: true,
+  start: true,
+  end: true,
+  cursor: true,
+  code: true,
+  summary: true,
+};
+type ToolMessage = Extract<ChatCompletionMessageParam, { role: "tool" }>;
+type ToolCall = {
+  id: string;
+  type: "function";
+  function: { name: string; arguments: string };
+};
+type CompactFn = (
+  messages: ChatCompletionMessageParam[],
+) => ChatCompletionMessageParam[];
+
+async function compactDocumentMessages(messages: ChatCompletionMessageParam[]) {
+  // Task 6 export is absent in this RED wave; keep the missing API explicit.
+  const module: unknown = await import("../utils/agentMessages.js");
+  const candidate =
+    module && typeof module === "object" && "compactDocumentMessages" in module
+      ? module.compactDocumentMessages
+      : undefined;
+  if (typeof candidate !== "function") {
+    throw new Error("compactDocumentMessages export is missing");
+  }
+  return (candidate as CompactFn)(messages);
+}
+
+const call = (id: string, name: string, args: unknown = {}): ToolCall => ({
+  id,
+  type: "function",
+  function: {
+    name,
+    arguments: typeof args === "string" ? args : JSON.stringify(args),
+  },
+});
+const assistant = (...tool_calls: ToolCall[]) => ({
+  role: "assistant" as const,
+  tool_calls,
+});
+const tool = (id: string, content: unknown) => ({
+  role: "tool" as const,
+  tool_call_id: id,
+  content: typeof content === "string" ? content : JSON.stringify(content),
+});
+const docWindow = (overrides: Record<string, unknown> = {}) => ({
+  ok: true,
+  attachmentId: DOCUMENT_ID,
+  name: "contract.pdf",
+  unit: "page",
+  items: [{ unit: 1, offset: 0, text: "PRIVATE_BODY", partial: false }],
+  ...overrides,
+});
+const toolMessages = (messages: ChatCompletionMessageParam[]) =>
+  messages.filter((m): m is ToolMessage => m.role === "tool");
+const argsOf = (
+  messages: ChatCompletionMessageParam[],
+  id: string,
+): unknown => {
+  for (const m of messages) {
+    for (const c of m.role === "assistant" ? (m.tool_calls ?? []) : []) {
+      if (c.id === id && c.type === "function") {
+        return JSON.parse(c.function.arguments);
+      }
+    }
+  }
+  throw new Error(`Missing tool call ${id}`);
+};
+function expectReceipt(
+  messages: ChatCompletionMessageParam[],
+  id: string,
+  expected: Record<string, unknown>,
+) {
+  const message = toolMessages(messages).find((m) => m.tool_call_id === id);
+  expect(message, `receipt for ${id}`).toBeDefined();
+  const receipt = JSON.parse(message!.content as string) as Record<
+    string,
+    unknown
+  >;
+  expect(receipt).toMatchObject({ compacted: true, ...expected });
+  expect(Object.keys(receipt).every((key) => RECEIPT_KEYS[key])).toBe(true);
+  expect(receipt.summary).toMatch(/re-?read/i);
+  return receipt;
+}
 it("bounds context by whole turns and restores chronological order", () => {
   const result = prepareHistory([
     {
@@ -457,4 +551,302 @@ it("compacts prior-turn external connector tool results to metadata stubs withou
   expect(JSON.stringify(history)).not.toContain("SECRET_OUTLOOK_BODY");
   expect(JSON.stringify(history)).not.toContain("SECRET_TEAMS_BODY");
   expect(turns).toEqual(before);
+});
+
+it("compacts document search/read calls and results to safe receipts idempotently", async () => {
+  const messages: ChatCompletionMessageParam[] = [
+    assistant(
+      call("q", "search_attachment", { query: "PRIVATE_QUERY" }),
+      call("r", "read_attachment", {
+        attachmentId: DOCUMENT_ID,
+        start: 3,
+        end: 5,
+        query: "PRIVATE_QUERY",
+        path: "/PRIVATE/path",
+      }),
+      call("bad", "read_attachment", '{"attachmentId":"PRIVATE_BROKEN'),
+      call("arr", "search_attachment", '["PRIVATE_ARRAY"]'),
+      call("s", "search_attachment", {
+        attachmentId: DOCUMENT_ID,
+        query: "PRIVATE_QUERY",
+        cursor: { unit: 4, offset: 0 },
+        userId: "PRIVATE_USER",
+      }),
+    ),
+    tool("q", { items: [{ text: "PRIVATE_BODY" }] }),
+    tool("r", docWindow()),
+    tool("s", docWindow({ unit: "line" })),
+  ];
+  const before = structuredClone(messages);
+  const compact = await compactDocumentMessages(messages);
+  expect(JSON.stringify(compact)).not.toContain("PRIVATE_");
+  expect(argsOf(compact, "q")).toEqual({});
+  expect(argsOf(compact, "bad")).toEqual({});
+  expect(argsOf(compact, "arr")).toEqual({});
+  expect(argsOf(compact, "r")).toEqual({
+    attachmentId: DOCUMENT_ID,
+    start: 3,
+    end: 5,
+  });
+  expect(argsOf(compact, "s")).toEqual({
+    attachmentId: DOCUMENT_ID,
+    cursor: { unit: 4, offset: 0 },
+  });
+  expectReceipt(compact, "q", { tool: "search_attachment" });
+  expectReceipt(compact, "r", {
+    tool: "read_attachment",
+    attachmentId: DOCUMENT_ID,
+    status: "succeeded",
+    unit: "page",
+    start: 3,
+    end: 5,
+  });
+  expect(await compactDocumentMessages(compact)).toEqual(compact);
+  expect(messages).toEqual(before);
+});
+
+it("preserves pending document calls and redacts error results to codes", async () => {
+  const messages: ChatCompletionMessageParam[] = [
+    assistant(
+      call("ok", "search_attachment", {
+        attachmentId: DOCUMENT_ID,
+        query: "PRIVATE_QUERY",
+      }),
+      call("pending", "read_attachment", {
+        attachmentId: DOCUMENT_ID,
+        start: 2,
+        end: 4,
+      }),
+      call("denied", "search_attachment", {
+        attachmentId: DOCUMENT_ID,
+        query: "PRIVATE_QUERY",
+      }),
+      call("raw", "read_attachment", { attachmentId: DOCUMENT_ID }),
+    ),
+    tool("ok", docWindow({ unit: "line" })),
+    tool("denied", {
+      ok: false,
+      code: "ATTACHMENT_NOT_FOUND",
+      message: "PRIVATE_ERROR_MESSAGE",
+      objectKey: "PRIVATE_OBJECT_KEY",
+    }),
+    tool("raw", "PRIVATE_RAW_PARSER_OUTPUT"),
+  ];
+  const compact = await compactDocumentMessages(messages);
+  expect(compact).toHaveLength(4);
+  expect(toolMessages(compact).map((m) => m.tool_call_id)).toEqual([
+    "ok",
+    "denied",
+    "raw",
+  ]);
+  expect(argsOf(compact, "pending")).toEqual({
+    attachmentId: DOCUMENT_ID,
+    start: 2,
+    end: 4,
+  });
+  const denied = expectReceipt(compact, "denied", {
+    tool: "search_attachment",
+    attachmentId: DOCUMENT_ID,
+    status: "failed",
+    code: "ATTACHMENT_NOT_FOUND",
+  });
+  expect(denied).not.toHaveProperty("message");
+  expect(denied).not.toHaveProperty("objectKey");
+  expectReceipt(compact, "raw", { tool: "read_attachment", status: "failed" });
+  expect(JSON.stringify(compact)).not.toContain("PRIVATE_");
+});
+
+it("applies document, skill and external compaction together in prepared history", () => {
+  const turns = [
+    {
+      status: "completed",
+      messages: [
+        { role: "user" as const, content: "Summarize invoice and contract" },
+        assistant(
+          call("skill-1", "load_skill", { skillId: "conversation" }),
+          call("gmail-1", "gmail_search_messages", {
+            query: "gmail query",
+          }),
+          call("doc-search", "search_attachment", {
+            attachmentId: DOCUMENT_ID,
+            query: "PRIVATE_DOC_QUERY",
+          }),
+          call("doc-read", "read_attachment", {
+            attachmentId: DOCUMENT_ID,
+            start: 1,
+            end: 2,
+          }),
+        ),
+        tool("gmail-1", {
+          source: "gmail",
+          untrustedExternalContent: true,
+          data: { body: "PRIVATE_GMAIL_BODY" },
+        }),
+        tool("skill-1", {
+          skillId: "conversation",
+          document: "SKILL.md",
+          version: "v1",
+          text: "PRIVATE_SKILL_TEXT",
+        }),
+        tool("doc-read", {
+          ok: false,
+          code: "ATTACHMENT_NOT_FOUND",
+          message: "PRIVATE_DOC_ERROR",
+        }),
+        tool("doc-search", docWindow()),
+        { role: "assistant" as const, content: "Done" },
+      ],
+    },
+  ];
+  const before = structuredClone(turns);
+  const history = prepareHistory(turns);
+  expect(history).toHaveLength(7);
+  expect(argsOf(history, "gmail-1")).toEqual({ query: "gmail query" });
+  expect(JSON.parse(toolMessages(history)[0].content as string)).toEqual({
+    compacted: true,
+    source: "gmail",
+    tool: "gmail_search_messages",
+    summary:
+      "External content omitted from prior turn history; re-read if needed.",
+  });
+  expect(JSON.parse(toolMessages(history)[1].content as string)).toMatchObject({
+    skillId: "conversation",
+    document: "SKILL.md",
+    version: "v1",
+    previouslyLoaded: true,
+    validForCurrentTurn: false,
+  });
+  expectReceipt(history, "doc-search", {
+    tool: "search_attachment",
+    attachmentId: DOCUMENT_ID,
+    status: "succeeded",
+    unit: "page",
+  });
+  expectReceipt(history, "doc-read", {
+    tool: "read_attachment",
+    attachmentId: DOCUMENT_ID,
+    status: "failed",
+    code: "ATTACHMENT_NOT_FOUND",
+  });
+  expect(argsOf(history, "doc-search")).toEqual({ attachmentId: DOCUMENT_ID });
+  expect(argsOf(history, "doc-read")).toEqual({
+    attachmentId: DOCUMENT_ID,
+    start: 1,
+    end: 2,
+  });
+  expect(JSON.stringify(history)).not.toContain("PRIVATE_");
+  expect(turns).toEqual(before);
+});
+
+it("compacts large legacy payloads before cutoff and in preserveNewest history", async () => {
+  const legacyTurns = [
+    {
+      status: "completed",
+      messages: [{ role: "user" as const, content: "Follow up" }],
+    },
+    {
+      status: "completed",
+      messages: [
+        { role: "user" as const, content: "Read the contract" },
+        assistant(
+          call("legacy", "read_attachment", {
+            attachmentId: DOCUMENT_ID,
+            start: 1,
+            end: 100,
+          }),
+        ),
+        tool(
+          "legacy",
+          docWindow({
+            items: [
+              {
+                unit: 1,
+                offset: 0,
+                text: `PRIVATE_LEGACY_${"x".repeat(70_000)}`,
+                partial: false,
+              },
+            ],
+          }),
+        ),
+        { role: "assistant" as const, content: "Deadline is 14 May." },
+      ],
+    },
+  ];
+  const legacyBefore = structuredClone(legacyTurns);
+  const direct = await compactDocumentMessages(legacyTurns[1].messages);
+  expect(JSON.stringify(direct).length).toBeLessThan(2_000);
+  const legacyHistory = prepareHistory(legacyTurns);
+  expect(legacyHistory).toHaveLength(5);
+  expectReceipt(legacyHistory, "legacy", {
+    tool: "read_attachment",
+    attachmentId: DOCUMENT_ID,
+    status: "succeeded",
+    unit: "page",
+    start: 1,
+    end: 100,
+  });
+  expect(JSON.stringify(legacyHistory)).not.toContain("PRIVATE_LEGACY_");
+  expect(legacyTurns).toEqual(legacyBefore);
+
+  const giantSummary = "Summary detail. ".repeat(5_000);
+  const proposalTurns = [
+    {
+      status: "completed",
+      messages: [
+        { role: "user" as const, content: "Review contract and propose" },
+        assistant(
+          call("search", "search_attachment", {
+            attachmentId: DOCUMENT_ID,
+            query: "PRIVATE_QUERY",
+          }),
+          call("read", "read_attachment", {
+            attachmentId: DOCUMENT_ID,
+            start: 2,
+            end: 3,
+          }),
+        ),
+        tool("search", docWindow({ unit: "line" })),
+        tool("read", docWindow({ unit: "line" })),
+        assistant(call("propose-1", "propose_tasks", { items: [] })),
+        tool("propose-1", {
+          status: "created",
+          proposalId: "proposal-1",
+          createdTasks: [],
+        }),
+        { role: "assistant" as const, content: giantSummary },
+      ],
+    },
+    {
+      status: "completed",
+      messages: [{ role: "user" as const, content: "Earlier question" }],
+    },
+  ];
+  const proposalBefore = structuredClone(proposalTurns);
+  const proposalHistory = prepareHistory(proposalTurns, true);
+  expect(proposalHistory).toHaveLength(7);
+  expectReceipt(proposalHistory, "search", {
+    tool: "search_attachment",
+    status: "succeeded",
+    unit: "line",
+  });
+  expectReceipt(proposalHistory, "read", {
+    tool: "read_attachment",
+    status: "succeeded",
+    unit: "line",
+    start: 2,
+    end: 3,
+  });
+  expect(argsOf(proposalHistory, "search")).toEqual({
+    attachmentId: DOCUMENT_ID,
+  });
+  expect(proposalHistory[4]).toMatchObject({
+    role: "assistant",
+    tool_calls: [expect.objectContaining({ id: "propose-1" })],
+  });
+  expect(proposalHistory[6]).toEqual({
+    role: "assistant",
+    content: giantSummary,
+  });
+  expect(JSON.stringify(proposalHistory)).not.toContain("PRIVATE_");
+  expect(proposalTurns).toEqual(proposalBefore);
 });

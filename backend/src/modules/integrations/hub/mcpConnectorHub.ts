@@ -32,6 +32,8 @@ const RESERVED_INTERNAL_TOOL_NAMES: Record<string, true> = {
   present_workspace_actions: true,
   emit_reply_block: true,
   update_reply_surface: true,
+  read_attachment: true,
+  search_attachment: true,
 };
 
 export const EXTERNAL_CONNECTOR_TOOL_NAMES: ReadonlySet<string> = new Set([

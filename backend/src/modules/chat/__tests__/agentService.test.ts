@@ -20,6 +20,7 @@ import { categoryService } from "../../categories/index.js";
 import { projectService } from "../../projects/index.js";
 import type { McpContext } from "../../mcp/index.js";
 import { agentService } from "../agent/services/agentService.js";
+import { createAgentBudget } from "../utils/agentBudget.js";
 
 describe("in-memory MCP chat", () => {
   afterEach(() => {
@@ -295,12 +296,12 @@ describe("agent mode runner", () => {
     expect(write).not.toHaveBeenCalled();
     expect(completionCreate).toHaveBeenCalledOnce();
   });
-  it("lets the model summarize after the final tool round instead of interrupting it", async () => {
+  it("lets the model summarize after 19 reads and one final-round write", async () => {
     const write = vi
       .spyOn(taskWriteService, "create")
       .mockResolvedValue({ task: {} } as never);
     vi.spyOn(categoryService, "getAll").mockResolvedValue([]);
-    for (let i = 0; i < 4; i++)
+    for (let i = 0; i < 19; i++)
       completionCreate.mockResolvedValueOnce(
         response(call(`read-${i}`, "orbit_list_categories", {})),
       );
@@ -313,8 +314,156 @@ describe("agent mode runner", () => {
       await agentService.chatWithMcp("Create", askContext, { mode: "auto" }),
     ).toBe("Done");
     expect(write).toHaveBeenCalledOnce();
-    expect(completionCreate.mock.calls[5][0].tool_choice).toBe("none");
-    expect(completionCreate.mock.calls[5][0].messages.at(-1).role).toBe("tool");
+    expect(completionCreate).toHaveBeenCalledTimes(21);
+    expect(completionCreate.mock.calls[20][0].tool_choice).toBe("none");
+    expect(completionCreate.mock.calls[20][0].messages.at(-1).role).toBe(
+      "tool",
+    );
+  });
+  it("allows 20 tool rounds before a final-only synthesis request", async () => {
+    vi.spyOn(categoryService, "getAll").mockResolvedValue([]);
+    for (let i = 1; i <= 20; i++) {
+      completionCreate.mockResolvedValueOnce(
+        response(call(`r${i}`, "orbit_list_categories", {})),
+      );
+    }
+    completionCreate.mockResolvedValueOnce(done);
+    expect(await agentService.chatWithMcp("Read", askContext)).toBe("Done");
+    expect(completionCreate).toHaveBeenCalledTimes(21);
+    expect(
+      completionCreate.mock.calls
+        .slice(0, 20)
+        .every(([p]) => p.tool_choice === "auto"),
+    ).toBe(true);
+    expect(completionCreate.mock.calls[20][0]).toMatchObject({
+      tool_choice: "none",
+    });
+    expect(completionCreate.mock.calls[20][0].messages.at(-1)).toMatchObject({
+      role: "tool",
+      tool_call_id: "r20",
+    });
+  });
+  it("rejects native tool leakage on the final-only request before checkpointing it", async () => {
+    vi.spyOn(categoryService, "getAll").mockResolvedValue([]);
+    const checkpoints: ChatCompletionMessageParam[][] = [];
+    for (let i = 1; i <= 20; i++) {
+      completionCreate.mockResolvedValueOnce(
+        response(call(`r${i}`, "orbit_list_categories", {})),
+      );
+    }
+    completionCreate.mockResolvedValueOnce(
+      response(call("leaked", "orbit_list_categories", {})),
+    );
+    await expect(
+      agentService.chatWithMcp("Read", askContext, {
+        checkpoint: async (messages) => {
+          checkpoints.push(structuredClone(messages));
+        },
+      }),
+    ).rejects.toMatchObject({ code: "AI_0005" });
+    expect(completionCreate).toHaveBeenCalledTimes(21);
+    expect(JSON.stringify(checkpoints)).not.toContain('"id":"leaked"');
+  });
+  it("finishes early on a plain answer without another provider round", async () => {
+    completionCreate.mockResolvedValueOnce({
+      choices: [{ message: { role: "assistant", content: "Early answer" } }],
+    });
+    await expect(agentService.chatWithMcp("Read", askContext)).resolves.toBe(
+      "Early answer",
+    );
+    expect(completionCreate).toHaveBeenCalledTimes(1);
+  });
+  it("returns a terminal menu from the final tool round", async () => {
+    vi.spyOn(categoryService, "getAll").mockResolvedValue([]);
+    const menu = {
+      question: "Which?",
+      options: [
+        { id: "a", label: "A" },
+        { id: "b", label: "B" },
+      ],
+    };
+    for (let i = 1; i <= 19; i++) {
+      completionCreate.mockResolvedValueOnce(
+        response(call(`r${i}`, "orbit_list_categories", {})),
+      );
+    }
+    completionCreate.mockResolvedValueOnce(
+      response(call("menu", "grill_user", menu)),
+    );
+    await expect(
+      agentService.chatWithMcp("Read", askContext, { mode: "ask" }),
+    ).resolves.toMatchObject({ interaction: { question: menu.question } });
+    expect(completionCreate).toHaveBeenCalledTimes(20);
+  });
+  it("runs attempt 40 and rejects attempt 41 in a two-call batch", async () => {
+    const read = vi.spyOn(categoryService, "getAll").mockResolvedValue([]);
+    for (let round = 1; round <= 18; round++) {
+      completionCreate.mockResolvedValueOnce(
+        response(
+          call(`r${round}a`, "orbit_list_categories", {}),
+          call(`r${round}b`, "orbit_list_categories", {}),
+        ),
+      );
+    }
+    completionCreate.mockResolvedValueOnce(
+      response(
+        call("r19a", "orbit_list_categories", {}),
+        call("r19b", "orbit_list_categories", {}),
+        call("r19c", "orbit_list_categories", {}),
+      ),
+    );
+    completionCreate.mockResolvedValueOnce(
+      response(
+        call("r20a", "orbit_list_categories", {}),
+        call("r20b", "orbit_list_categories", {}),
+      ),
+    );
+    completionCreate.mockResolvedValueOnce(done);
+    await expect(agentService.chatWithMcp("Read", askContext)).resolves.toBe(
+      "Done",
+    );
+    expect(read).toHaveBeenCalledTimes(40);
+    const finalMessages = completionCreate.mock.calls[20][0].messages as Array<{
+      role: string;
+      content?: string;
+    }>;
+    const results = finalMessages
+      .filter((message) => message.role === "tool")
+      .map((message) => JSON.parse(message.content ?? "{}"));
+    expect(
+      results.filter(
+        (result: { code?: string }) =>
+          result.code === "TOOL_CALL_LIMIT_EXCEEDED",
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        code: "TOOL_CALL_LIMIT_EXCEEDED",
+        executed: false,
+      }),
+    ]);
+    expect(
+      results.filter((result: { isError?: boolean }) => result.isError),
+    ).toHaveLength(1);
+  });
+  it("forces final-only synthesis when only 12,000 ms remain", async () => {
+    vi.spyOn(categoryService, "getAll").mockResolvedValue([]);
+    let now = 0;
+    const budget = createAgentBudget(() => now, 50_000);
+    completionCreate.mockImplementationOnce(async () => {
+      now = 38_000;
+      return response(call("r1", "orbit_list_categories", {}));
+    });
+    completionCreate.mockResolvedValueOnce(done);
+    await expect(
+      agentService.chatWithMcp("Read", askContext, { budget }),
+    ).resolves.toBe("Done");
+    expect(completionCreate).toHaveBeenCalledTimes(2);
+    expect(completionCreate.mock.calls[1][0]).toMatchObject({
+      tool_choice: "none",
+    });
+    expect(completionCreate.mock.calls[1][1]).toMatchObject({
+      timeout: 10_000,
+    });
   });
   it("closes remaining calls after displaying a menu and rejects duplicate option IDs", () => {
     const messages = [

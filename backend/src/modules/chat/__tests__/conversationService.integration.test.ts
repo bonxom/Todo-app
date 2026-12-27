@@ -6,6 +6,7 @@ import request from "supertest";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
+import { Readable } from "node:stream";
 import {
   beforeAll,
   afterAll,
@@ -16,23 +17,43 @@ import {
   vi,
 } from "vitest";
 const completion = vi.hoisted(() => vi.fn());
+const objects = new Map<string, Buffer>();
 vi.mock("../../../shared/libs/aiClient.js", () => ({
   getAiClient: () => ({ chat: { completions: { create: completion } } }),
 }));
 vi.mock("../../../shared/config/env.js", () => ({
   getAiModel: () => "test-model",
 }));
+vi.mock("../../../shared/libs/objectStorage.js", async (importOriginal) =>
+  process.env.ORBIT_TEST_LIVE_STORAGE === "true"
+    ? importOriginal()
+    : {
+        objectStorage: {
+          put: async (key: string, data: Buffer) => {
+            objects.set(key, Buffer.from(data));
+          },
+          get: async (key: string) => Readable.from(objects.get(key)!),
+          remove: async (key: string) => {
+            objects.delete(key);
+          },
+        },
+      },
+);
 import { createAiApiRouter } from "../../../../test/helpers/aiApiRouter.js";
 import { errorHandler } from "../../../shared/errors/errorHandler.js";
+import { objectStorage } from "../../../shared/libs/objectStorage.js";
 import { requestContext } from "../../../shared/errors/requestContext.js";
 import User from "../../users/user.model.js";
 import Category from "../../categories/category.model.js";
+import { configureProjectTaskReadPort } from "../../projects/index.js";
 import Project from "../../projects/project.model.js";
+import { projectTaskReadAdapter } from "../../tasks/index.js";
 import Task from "../../tasks/task.model.js";
 import Stat from "../../stats/stat.model.js";
 import Conversation from "../conversations/models/conversation.model.js";
 import ChatTurn from "../streaming/models/ChatTurn.js";
 import TaskProposal from "../../a2ui/models/TaskProposal.js";
+import Attachment from "../../attachments/attachment.model.js";
 import {
   McpWriteReceipt,
   writeRepository,
@@ -92,6 +113,16 @@ async function create() {
   );
   return id;
 }
+const uploadAttachment = (
+  conversationId: string,
+  name: string,
+  data: Buffer | string,
+  user = 0,
+) =>
+  request(app)
+    .post(`/api/ai/conversations/${conversationId}/attachments`)
+    .set("Authorization", token(user))
+    .attach("file", Buffer.isBuffer(data) ? data : Buffer.from(data), name);
 
 describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
   beforeAll(async () => {
@@ -99,6 +130,7 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
       throw new Error("Use disposable loopback MongoDB");
     vi.stubEnv("JWT_SECRET", secret);
     vi.stubEnv("A2UI_TASK_PROPOSALS_ENABLED", "false");
+    configureProjectTaskReadPort(projectTaskReadAdapter);
     await mongoose.connect(uri, {
       dbName: `orbit_memory_test_${process.pid}_${Date.now()}`,
     });
@@ -129,6 +161,8 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
     vi.restoreAllMocks();
   });
   afterAll(async () => {
+    for (const item of await Attachment.find().lean())
+      await objectStorage.remove(item.objectKey);
     await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
     vi.unstubAllEnvs();
@@ -2467,6 +2501,124 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
     const stillPending = await get(`conversations/${convPending}`);
     expect(stillPending.body.data.interaction?.id).toBe(pendingId);
     expect(stillPending.body.data.interaction?.status).toBe("pending");
+  });
+
+  it("binds private documents, exposes metadata and live excerpts, and persists only safe receipts", async () => {
+    const conversationId = await create();
+    const searchSentinel = "NEEDLE_PRIVATE_7F3A";
+    const bodySentinel = "BODY_PRIVATE_9C2D";
+    const uploaded = await uploadAttachment(
+      conversationId,
+      "contract.txt",
+      `Deadline: ${searchSentinel}\nBody: ${bodySentinel}`,
+    );
+    expect(uploaded.status).toBe(201);
+    const file = uploaded.body.data;
+    expect(file).toMatchObject({
+      name: "contract.txt",
+      mimeType: "text/plain",
+    });
+
+    type ProviderPayload = {
+      messages: Array<{ role?: string; content?: string }>;
+      tools?: Array<{ function?: { name?: string } }>;
+    };
+    const providerPayloads: ProviderPayload[] = [];
+    completion
+      .mockImplementationOnce(async (payload: ProviderPayload) => {
+        providerPayloads.push(payload);
+        return tool("search_attachment", {
+          attachmentId: file.id,
+          query: searchSentinel,
+        });
+      })
+      .mockImplementationOnce(async (payload: ProviderPayload) => {
+        providerPayloads.push(payload);
+        const toolContents = payload.messages
+          .filter((message) => message.role === "tool")
+          .map((message) => message.content ?? "");
+        expect(
+          toolContents.some((content) => content.includes(searchSentinel)),
+        ).toBe(true);
+        return tool("read_attachment", {
+          attachmentId: file.id,
+          start: 1,
+          end: 2,
+        });
+      })
+      .mockImplementationOnce(async (payload: ProviderPayload) => {
+        providerPayloads.push(payload);
+        expect(JSON.stringify(payload.messages)).toContain(bodySentinel);
+        return answer("The private deadline was found.");
+      });
+
+    const logs: string[] = [];
+    for (const method of ["log", "info", "warn", "error"] as const) {
+      vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
+        logs.push(
+          args
+            .map((arg) => (typeof arg === "string" ? arg : JSON.stringify(arg)))
+            .join(" "),
+        );
+      });
+    }
+
+    const requestId = randomUUID();
+    const result = await post("chat-mcp", {
+      conversationId,
+      requestId,
+      userInput: "Read the note and tell me the deadline",
+      attachmentIds: [file.id],
+      mode: "auto",
+    });
+    expect(result.status).toBe(200);
+    expect(result.body.status).toBe("completed");
+    expect(result.body.data).toBe("The private deadline was found.");
+    expect(providerPayloads).toHaveLength(3);
+
+    const exposedTools = (providerPayloads[0].tools ?? []).map(
+      (entry) => entry.function?.name,
+    );
+    expect(exposedTools).toEqual(
+      expect.arrayContaining(["read_attachment", "search_attachment"]),
+    );
+    const firstUser = [...providerPayloads[0].messages]
+      .reverse()
+      .find((message) => message.role === "user");
+    expect(firstUser?.content).toEqual(expect.stringContaining(file.id));
+    expect(firstUser?.content).toEqual(expect.stringContaining("contract.txt"));
+    expect(firstUser?.content).toEqual(
+      expect.stringContaining('"kind":"document"'),
+    );
+    expect(firstUser?.content).toEqual(
+      expect.stringContaining('"unit":"line"'),
+    );
+
+    expect((await Attachment.findById(file.id))?.state).toBe("attached");
+    const turn = await ChatTurn.findOne({ conversationId, requestId }).lean();
+    expect(turn?.status).toBe("completed");
+    const persisted = JSON.stringify(turn?.messages ?? []);
+    expect(persisted).not.toContain(searchSentinel);
+    expect(persisted).not.toContain(bodySentinel);
+    expect(persisted).toContain(file.id);
+    expect(JSON.stringify(turn?.toolProgress ?? [])).not.toContain(
+      searchSentinel,
+    );
+    expect(JSON.stringify(turn?.toolProgress ?? [])).not.toContain(
+      bodySentinel,
+    );
+    expect(JSON.stringify(turn?.activities ?? [])).not.toContain(
+      searchSentinel,
+    );
+    expect(JSON.stringify(turn?.activities ?? [])).not.toContain(bodySentinel);
+    expect(logs.join("\n")).not.toContain(searchSentinel);
+    expect(logs.join("\n")).not.toContain(bodySentinel);
+
+    const history = await get(`conversations/${conversationId}`);
+    expect(history.status).toBe(200);
+    expect(JSON.stringify(history.body)).not.toContain(searchSentinel);
+    expect(JSON.stringify(history.body)).not.toContain(bodySentinel);
+    expect(history.body.data.messages[0].attachments).toEqual([file]);
   });
 
   it("handles concurrent selection vs superseding text in two tabs with exactly one winner", async () => {

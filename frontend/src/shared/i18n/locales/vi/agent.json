@@ -218,7 +218,7 @@
   "unableToDisplayTheInteractiveInterface": "Không thể hiển thị giao diện tương tác.",
   "reload": "Tải lại",
   "selectedAttachments": "Tệp đính kèm đã chọn",
-  "addAMessageToSendImagesAreAnalyzedOnceSoTheAssistantCanUseTheirDescriptionsOtherFilesAreStoredForReference": "Thêm tin nhắn để gửi. Trợ lý có thể tự phân tích hình ảnh đính kèm khi cần. Các tệp khác được lưu để tham khảo.",
+  "attachmentMessageHint": "Thêm tin nhắn để gửi. Trợ lý có thể phân tích ảnh, đọc và tìm trong tệp TXT, Markdown, CSV và PDF có lớp chữ.",
   "loading": "Đang tải…",
   "unableToLoadTheFile": "Không thể tải tệp.",
   "messageAttachments": "Tệp đính kèm tin nhắn",
@@ -540,6 +540,16 @@
       "running": "Đang tạo khối nội dung",
       "succeeded": "Đã thêm khối nội dung",
       "failed": "Tạo khối nội dung không thành công"
+    },
+    "read_attachment": {
+      "running": "Đang đọc tệp đính kèm",
+      "succeeded": "Đã đọc tệp đính kèm",
+      "failed": "Không đọc được tệp đính kèm"
+    },
+    "search_attachment": {
+      "running": "Đang tìm trong tệp",
+      "succeeded": "Đã tìm trong tệp",
+      "failed": "Không tìm kiếm được trong tệp"
     },
     "analyze_image": {
       "running": "Đang phân tích hình ảnh",

@@ -32,6 +32,15 @@ describe("agent execution budget", () => {
     expect(budget.providerTimeoutMs(false)).toBe(0);
     expect(createAgentBudget(() => 0, 1_000).providerTimeoutMs(true)).toBe(0);
   });
+  it("forces final-only mode when exactly 12,000 ms remain", () => {
+    let now = 0;
+    const budget = createAgentBudget(() => now, 50_000);
+    now = 38_000;
+    expect(budget.remainingMs()).toBe(12_000);
+    expect(budget.canStartAction()).toBe(false);
+    expect(budget.providerTimeoutMs(false)).toBe(0);
+    expect(budget.providerTimeoutMs(true)).toBe(10_000);
+  });
   it("always returns integer values for timeouts even with high-resolution floating point timestamps", () => {
     let now = 123.456789;
     const budget = createAgentBudget(() => now);

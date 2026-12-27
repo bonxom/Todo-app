@@ -350,4 +350,160 @@ describe.skipIf(!uri)("chat attachments HTTP + Mongo transactions", () => {
       .send("missing boundary");
     expect(response.status).toBe(400);
   });
+  it("projects recent attached documents newest-first for one owner and conversation", async () => {
+    const id = await conversation();
+    const other = await conversation();
+    await Attachment.create({
+      _id: randomUUID(),
+      userId: users[1],
+      conversationId: id,
+      objectKey: "foreign/owner",
+      name: "foreign.txt",
+      mimeType: "text/plain",
+      size: 1,
+      state: "attached",
+    });
+    const ids: string[] = [];
+    for (const name of ["a.txt", "b.md", "c.csv", "photo.png"]) {
+      const data = name.endsWith(".png")
+        ? Buffer.from(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
+            "base64",
+          )
+        : Buffer.from(name.endsWith(".csv") ? "h,v\n" : "notes");
+      const uploaded = await upload(id, 0, name, data);
+      expect(uploaded.status).toBe(201);
+      ids.push(uploaded.body.data.id);
+    }
+    const unused = (await upload(id, 0, "unused.txt")).body.data;
+    await mongoose.connection.transaction((session) =>
+      attachmentService.bind(String(users[0]), id, ids, session),
+    );
+    for (const [index, idValue] of ids.entries())
+      await Attachment.updateOne(
+        { _id: idValue },
+        {
+          $set: {
+            updatedAt: new Date(Date.UTC(2026, 0, 1, 0, index)),
+          },
+        },
+        { timestamps: false },
+      );
+    const unusedOther = (await upload(other, 0, "other-conversation.txt")).body
+      .data;
+    await mongoose.connection.transaction((session) =>
+      attachmentService.bind(
+        String(users[0]),
+        other,
+        [unusedOther.id],
+        session,
+      ),
+    );
+
+    // Dynamic import keeps the missing Task 2 export explicit in the RED wave.
+    const module = (await import("../index.js")) as unknown as {
+      attachmentQueries: {
+        recentDocuments(
+          userId: string,
+          conversationId: string,
+          excludeIds: string[],
+          limit: number,
+        ): Promise<
+          { id: string; name: string; mimeType: string; size: number }[]
+        >;
+      };
+    };
+    const recent = await module.attachmentQueries.recentDocuments(
+      String(users[0]),
+      id,
+      [ids[0]],
+      8,
+    );
+    expect(recent.map((file) => file.name)).toEqual(["c.csv", "b.md"]);
+    expect(recent.every((file) => file.mimeType !== "image/png")).toBe(true);
+    expect(JSON.stringify(recent)).not.toContain("objectKey");
+    expect(
+      recent.some(
+        (file) => file.id === unused.id || file.id === unusedOther.id,
+      ),
+    ).toBe(false);
+    expect(
+      await module.attachmentQueries.recentDocuments(
+        String(users[0]),
+        other,
+        [],
+        8,
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        id: unusedOther.id,
+        name: "other-conversation.txt",
+      }),
+    ]);
+    expect(
+      await module.attachmentQueries.recentDocuments(
+        String(users[1]),
+        id,
+        [],
+        8,
+      ),
+    ).toEqual([expect.objectContaining({ name: "foreign.txt" })]);
+    await Attachment.deleteOne({ _id: unusedOther.id });
+  });
+  it("denies a bound attachment to other conversations and owners without opening storage", async () => {
+    const id = await conversation();
+    const other = await conversation();
+    const file = (await upload(id)).body.data;
+    await mongoose.connection.transaction((session) =>
+      attachmentService.bind(String(users[0]), id, [file.id], session),
+    );
+    // Dynamic import keeps the missing Task 5 export explicit in the RED wave.
+    const module = (await import("../index.js")) as unknown as {
+      createDocumentSession(
+        userId: string,
+        conversationId: string,
+      ): {
+        run(
+          request: {
+            tool: "read_attachment";
+            args: { attachmentId: string; start?: number; end?: number };
+          },
+          signal: AbortSignal,
+        ): Promise<{ ok: boolean; code?: string }>;
+        close(): Promise<void>;
+      };
+    };
+    const getSpy = vi.spyOn(objectStorage, "get");
+    const request = {
+      tool: "read_attachment",
+      args: { attachmentId: file.id, start: 1, end: 1 },
+    } as const;
+    const signal = new AbortController().signal;
+    const allowed = module.createDocumentSession(String(users[0]), id);
+    const wrongConversation = module.createDocumentSession(
+      String(users[0]),
+      other,
+    );
+    const wrongOwner = module.createDocumentSession(String(users[1]), id);
+    try {
+      expect(await allowed.run(request, signal)).toMatchObject({
+        ok: true,
+        items: [expect.objectContaining({ text: "private notes" })],
+      });
+      expect(getSpy).toHaveBeenCalledTimes(1);
+      expect(await wrongConversation.run(request, signal)).toMatchObject({
+        ok: false,
+        code: "ATTACHMENT_NOT_FOUND",
+      });
+      expect(await wrongOwner.run(request, signal)).toMatchObject({
+        ok: false,
+        code: "ATTACHMENT_NOT_FOUND",
+      });
+      expect(getSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      await allowed.close();
+      await wrongConversation.close();
+      await wrongOwner.close();
+    }
+  });
 });

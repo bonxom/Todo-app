@@ -218,7 +218,7 @@
   "unableToDisplayTheInteractiveInterface": "Unable to display the interactive interface.",
   "reload": "Reload",
   "selectedAttachments": "Selected attachments",
-  "addAMessageToSendImagesAreAnalyzedOnceSoTheAssistantCanUseTheirDescriptionsOtherFilesAreStoredForReference": "Add a message to send. The assistant can analyze attached images on demand. Other files are stored for reference.",
+  "attachmentMessageHint": "Add a message to send. The assistant can analyze images and read or search TXT, Markdown, CSV and PDFs with text.",
   "loading": "Loading…",
   "unableToLoadTheFile": "Unable to load the file.",
   "messageAttachments": "Message attachments",
@@ -540,6 +540,16 @@
       "running": "Preparing reply block",
       "succeeded": "Prepared reply block",
       "failed": "Failed to prepare reply block"
+    },
+    "read_attachment": {
+      "running": "Reading attachment",
+      "succeeded": "Read attachment",
+      "failed": "Failed to read attachment"
+    },
+    "search_attachment": {
+      "running": "Searching attachment",
+      "succeeded": "Searched attachment",
+      "failed": "Failed to search attachment"
     },
     "analyze_image": {
       "running": "Analyzing image",

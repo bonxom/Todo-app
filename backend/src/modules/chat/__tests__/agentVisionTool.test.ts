@@ -15,12 +15,16 @@ vi.mock("../../../shared/libs/aiClient.js", () => ({
 vi.mock("../../../shared/config/env.js", () => ({
   getAiModel: () => "test-agent-model",
 }));
-vi.mock("../../attachments/attachmentVisionService.js", () => ({
-  attachmentVisionService: {
-    analyzeImage: analyzeImageMock,
-    formatAttachmentMetadata: vi.fn(),
-  },
-}));
+vi.mock("../../attachments/index.js", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    attachmentVisionService: {
+      analyzeImage: analyzeImageMock,
+      formatAttachmentMetadata: vi.fn(),
+    },
+  };
+});
 
 import { agentService } from "../agent/services/agentService.js";
 import type { McpContext } from "../../mcp/index.js";
@@ -121,6 +125,8 @@ describe("agentService analyze_image internal tool", () => {
       }>
     ).map((t) => t.function.name);
     expect(sentTools).not.toContain("analyze_image");
+    expect(sentTools).not.toContain("read_attachment");
+    expect(sentTools).not.toContain("search_attachment");
     expect(analyzeImageMock).not.toHaveBeenCalled();
 
     const secondRoundMessages = createMock.mock.calls[1][0].messages as Array<{
@@ -237,6 +243,61 @@ describe("agentService analyze_image internal tool", () => {
     );
     expect(JSON.stringify(checkpoints)).not.toContain("data:image/");
     expect(JSON.stringify(checkpoints)).not.toContain("base64");
+  });
+
+  it("keeps document attachment tools hidden for image-only turns", async () => {
+    createMock
+      .mockResolvedValueOnce({
+        choices: [
+          {
+            message: {
+              role: "assistant",
+              content: null,
+              tool_calls: [
+                {
+                  id: "call_doc_on_image",
+                  type: "function",
+                  function: {
+                    name: "read_attachment",
+                    arguments: JSON.stringify({ attachmentId: IMG_1 }),
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        choices: [
+          {
+            message: { role: "assistant", content: "Đây là ảnh." },
+          },
+        ],
+      });
+
+    const reply = await agentService.chatWithMcp("Đọc tệp này", fakeContext, {
+      conversationId: "conv-image-only",
+      hasConversationImages: true,
+    });
+
+    expect(reply).toBe("Đây là ảnh.");
+    const sentTools = (
+      createMock.mock.calls[0][0].tools as Array<{
+        function: { name: string };
+      }>
+    ).map((tool) => tool.function.name);
+    expect(sentTools).toContain("analyze_image");
+    expect(sentTools).not.toContain("read_attachment");
+    expect(sentTools).not.toContain("search_attachment");
+    const toolReply = createMock.mock.calls[1][0].messages.find(
+      (message: { role: string; tool_call_id?: string }) =>
+        message.role === "tool" && message.tool_call_id === "call_doc_on_image",
+    );
+    expect(JSON.parse(toolReply.content)).toMatchObject({
+      isError: true,
+      code: "TOOL_NOT_ALLOWED",
+      executed: false,
+    });
   });
 
   it("allows analyze_image in legacy task_proposal turns before propose_tasks", async () => {

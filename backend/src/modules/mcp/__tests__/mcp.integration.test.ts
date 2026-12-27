@@ -222,6 +222,29 @@ describe.skipIf(!uri)("MCP HTTP + MongoDB integration", () => {
     expect(JSON.stringify(tasks)).not.toContain("private-");
     expect(JSON.stringify(task)).not.toContain("userId");
   });
+  it("P2-11: private document tools stay off public MCP and direct calls are rejected", async () => {
+    const client = await connect("a");
+    const names = (await client.listTools()).tools.map((tool) => tool.name);
+    expect(names).not.toContain("read_attachment");
+    expect(names).not.toContain("search_attachment");
+    const attachmentId = "74d41021-c164-4250-b262-3d93dba7ebcf";
+    for (const [name, args] of [
+      ["read_attachment", { attachmentId }],
+      ["search_attachment", { attachmentId, query: "deadline" }],
+    ] as const) {
+      await expect(
+        client.callTool({ name, arguments: args }),
+      ).resolves.toMatchObject({
+        isError: true,
+        content: [
+          {
+            type: "text",
+            text: expect.stringContaining(`Tool ${name} not found`),
+          },
+        ],
+      });
+    }
+  });
   it("P2-05: simultaneous authenticated A/B requests keep data and count isolated", async () => {
     const results = await Promise.all(
       (["a", "b"] as const).map((who) =>
