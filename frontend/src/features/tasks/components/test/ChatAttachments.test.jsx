@@ -26,9 +26,13 @@ describe("chat attachments", () => {
         revokeObjectURL: vi.fn(),
       }),
     );
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     files.get.mockResolvedValue(new Blob(["image"], { type: "image/png" }));
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
   it("selects and removes files, requires text, and passes files to send", async () => {
     const user = userEvent.setup();
     const send = vi.fn().mockResolvedValue(true);
@@ -123,5 +127,183 @@ describe("chat attachments", () => {
     );
     await user.click(screen.getByRole("button", { name: "Retry message" }));
     expect(send).toHaveBeenCalledWith();
+  });
+
+  it("renders user document attachments detached above the user bubble with formatted metadata and stable loading state", async () => {
+    const user = userEvent.setup();
+    let resolveDownload;
+    files.get.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveDownload = resolve;
+        }),
+    );
+
+    const { container } = render(
+      <ChatField
+        chat={chat}
+        onSendMessage={vi.fn()}
+        messages={[
+          {
+            id: "doc-msg",
+            sender: "user",
+            text: "Tóm tắt đi",
+            timestamp: new Date().toISOString(),
+            attachments: [
+              {
+                id: "pdf-1",
+                name: "Formal_Verification_GioiThieu.pdf",
+                size: 369 * 1024,
+                mimeType: "application/pdf",
+              },
+              {
+                id: "pdf-2",
+                name: "Large_Report_Final.pdf",
+                size: Math.round(2.4 * 1024 * 1024),
+                mimeType: "application/pdf",
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    const userBubble = container.querySelector(".chat-message--user");
+    const attachmentList = screen.getByRole("list", {
+      name: "Message attachments",
+    });
+
+    expect(userBubble).not.toBeNull();
+    // Option A: attachments live outside/above the user text bubble
+    expect(userBubble.contains(attachmentList)).toBe(false);
+    expect(
+      attachmentList.compareDocumentPosition(userBubble) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    const firstButton = screen.getByRole("button", {
+      name: "Download Formal_Verification_GioiThieu.pdf",
+    });
+    expect(firstButton).not.toHaveClass("underline");
+    expect(firstButton).toHaveTextContent("Formal_Verification_GioiThieu.pdf");
+    expect(firstButton).toHaveTextContent("PDF · 369 KB");
+
+    const secondButton = screen.getByRole("button", {
+      name: "Download Large_Report_Final.pdf",
+    });
+    expect(secondButton).toHaveTextContent("PDF · 2.4 MB");
+
+    await user.click(firstButton);
+    // Keep filename visible during download (no layout-shifting text swap)
+    expect(firstButton).toBeDisabled();
+    expect(firstButton).toHaveTextContent("Formal_Verification_GioiThieu.pdf");
+
+    resolveDownload(new Blob(["%PDF"], { type: "application/pdf" }));
+    await waitFor(() => expect(firstButton).not.toBeDisabled());
+  });
+
+  it("opens an accessible image lightbox on click, closes on Escape, and separates image gallery from PDF cards", async () => {
+    const user = userEvent.setup();
+    render(
+      <ChatField
+        chat={chat}
+        onSendMessage={vi.fn()}
+        messages={[
+          {
+            id: "mixed-msg",
+            sender: "user",
+            text: "Compare these",
+            timestamp: new Date().toISOString(),
+            attachments: [
+              {
+                id: "img-1",
+                name: "diagram_one.png",
+                size: 512 * 1024,
+                mimeType: "image/png",
+              },
+              {
+                id: "img-2",
+                name: "diagram_two.png",
+                size: 310 * 1024,
+                mimeType: "image/png",
+              },
+              {
+                id: "pdf-3",
+                name: "spec.pdf",
+                size: 120 * 1024,
+                mimeType: "application/pdf",
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    const imgOne = await screen.findByRole("img", { name: "diagram_one.png" });
+    expect(imgOne).toHaveAttribute("src", "blob:private-image");
+    expect(
+      await screen.findByRole("img", { name: "diagram_two.png" }),
+    ).toBeVisible();
+
+    const previewBtn = screen.getByRole("button", {
+      name: "Preview diagram_one.png",
+    });
+    await user.click(previewBtn);
+
+    const dialog = screen.getByRole("dialog", { name: "Image preview" });
+    expect(dialog).toBeVisible();
+    expect(dialog).toHaveTextContent("diagram_one.png");
+    expect(dialog).toHaveTextContent("PNG · 512 KB");
+
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Image preview" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(previewBtn).toHaveFocus();
+
+    // Document card is still downloadable alongside the image gallery
+    expect(
+      screen.getByRole("button", { name: "Download spec.pdf" }),
+    ).toHaveTextContent("PDF · 120 KB");
+  });
+
+  it("shows an error alert and retry action when a private image fails to load", async () => {
+    const user = userEvent.setup();
+    files.get
+      .mockRejectedValueOnce(new Error("Network error"))
+      .mockResolvedValueOnce(new Blob(["image"], { type: "image/png" }));
+
+    render(
+      <ChatField
+        chat={chat}
+        onSendMessage={vi.fn()}
+        messages={[
+          {
+            id: "broken-img-msg",
+            sender: "user",
+            text: "Check this",
+            timestamp: new Date().toISOString(),
+            attachments: [
+              {
+                id: "img-fail",
+                name: "broken.png",
+                size: 2048,
+                mimeType: "image/png",
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Unable to load the file.",
+    );
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("img", { name: "broken.png" }),
+    ).toHaveAttribute("src", "blob:private-image");
   });
 });

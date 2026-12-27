@@ -1172,7 +1172,7 @@ textarea.ui-input {
 }
 
 .chat-message-time {
-  @apply mt-[8px] text-[10px];
+  @apply mt-[8px] text-[11px];
 }
 
 .chat-welcome {
@@ -7249,7 +7249,7 @@ body:has(.calendar-timeline-event[data-resizing="true"])
 }
 
 .v2-assistant-panel .chat-message-time {
-  @apply mt-[6px] text-[10px];
+  @apply mt-[6px] text-[11px];
 }
 
 .v2-assistant-panel .chat-welcome {
@@ -7474,6 +7474,10 @@ body:has(.calendar-timeline-event[data-resizing="true"])
 
   .v2-agents .chat-message-row--user > .chat-avatar {
     @apply [display:none];
+  }
+
+  .v2-agents .chat-message-row--user > .chat-user-stack {
+    @apply max-w-full;
   }
 
   .v2-agents .chat-message--user {
