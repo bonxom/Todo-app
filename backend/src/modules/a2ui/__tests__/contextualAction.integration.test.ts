@@ -312,12 +312,13 @@ describe.skipIf(!uri)(
         userA,
       );
       const editLoc = await persistTurnWithSurface(userA, editStored);
+      const deadlineDate = `${new Date().getUTCFullYear() + 1}-12-20`;
       const dueRes = await uiActionService.execute(
         editLoc,
         {
           requestId: randomUUID(),
           actionId: editStored.actionBindings[0].id,
-          values: { deadline: "2026-12-20T15:30:00+07:00" },
+          values: { deadline: `${deadlineDate}T15:30:00+07:00` },
           baseUpdatedAt: createdUpdatedAt,
         },
         userA,
@@ -327,7 +328,7 @@ describe.skipIf(!uri)(
       ).result.results[0].resource.updatedAt;
       const reloadedAfterDue = await Task.findById(createdTaskId).lean();
       expect(reloadedAfterDue?.dueDate?.toISOString()).toBe(
-        "2026-12-20T08:30:00.000Z",
+        `${deadlineDate}T08:30:00.000Z`,
       );
       expect(reloadedAfterDue?.title).toBe("Ship A6");
 
@@ -659,7 +660,7 @@ describe.skipIf(!uri)(
           },
           userB,
         ),
-      ).rejects.toMatchObject({ code: "AI_0006", statusCode: 404 });
+      ).rejects.toMatchObject({ code: "UI_ACTION_0001", statusCode: 404 });
 
       // ADMIN role rejected
       await expect(

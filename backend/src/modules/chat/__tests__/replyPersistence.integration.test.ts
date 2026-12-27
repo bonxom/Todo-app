@@ -10,6 +10,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { wireModules } from "../../../bootstrap.js";
 import Category from "../../categories/category.model.js";
 import ChatTurn from "../streaming/models/ChatTurn.js";
 import Conversation from "../conversations/models/conversation.model.js";
@@ -38,6 +39,7 @@ describe.skipIf(!uri)(
   "replyPersistence MongoDB replica-set integration",
   () => {
     beforeAll(async () => {
+      wireModules();
       if (!uri || !/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\/$/.test(uri)) {
         throw new Error("Use a disposable loopback MongoDB URI ending in /");
       }
