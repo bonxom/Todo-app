@@ -122,6 +122,8 @@
   "reviewSkillChanges": "Xem thay đổi",
   "undoSkillAI": "Hoàn tác chỉnh sửa AI",
   "openSkillDraft": "Mở thành kỹ năng mới",
+  "previewSkillDraft": "Xem",
+  "hideSkillDraft": "Ẩn",
   "appliedSkillDraft": "Đã cập nhật bản nháp",
   "staleSkillDraft": "Bản nháp đã thay đổi. Xem đề xuất trong chat.",
   "beforeSkill": "Trước",

@@ -306,4 +306,52 @@ describe("chat attachments", () => {
       await screen.findByRole("img", { name: "broken.png" }),
     ).toHaveAttribute("src", "blob:private-image");
   });
+
+  it("embeds selected attachments inside the centered composer with live image thumbnails and formatted file sizes", async () => {
+    const user = userEvent.setup();
+    const { container, unmount } = render(
+      <ChatField
+        messages={[]}
+        onSendMessage={vi.fn()}
+        chat={chat}
+        workspaceComposer
+        startHeading="What can I help you with?"
+      />,
+    );
+
+    const pdf = new File([new Uint8Array(819 * 1024)], "Intent-aligned.pdf", {
+      type: "application/pdf",
+    });
+    const png = new File([new Uint8Array(691 * 1024)], "image.png", {
+      type: "image/png",
+    });
+
+    await user.upload(screen.getByLabelText("Choose files"), [pdf, png]);
+
+    const composer = container.querySelector(".chat-composer");
+    const selectedList = screen.getByRole("list", {
+      name: "Selected attachments",
+    });
+    expect(composer).not.toBeNull();
+    // Option P-A: selected attachment tray lives inside the centered composer shell
+    expect(composer.contains(selectedList)).toBe(true);
+
+    // PDF mini-card shows formatted type + size
+    expect(screen.getByText("Intent-aligned.pdf")).toBeVisible();
+    expect(screen.getByText("PDF · 819 KB")).toBeVisible();
+
+    // Image renders a live thumbnail preview using object URL
+    const thumb = screen.getByTestId("attachment-composer-thumb");
+    expect(thumb).toBeVisible();
+    expect(thumb).toHaveAttribute("src", "blob:private-image");
+
+    // Removing the image revokes its preview blob URL
+    await user.click(screen.getByRole("button", { name: "Remove image.png" }));
+    expect(
+      screen.queryByTestId("attachment-composer-thumb"),
+    ).not.toBeInTheDocument();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:private-image");
+
+    unmount();
+  });
 });
