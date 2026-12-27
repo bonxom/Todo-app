@@ -4,6 +4,94 @@ import userEvent from "@testing-library/user-event";
 import i18n from "@/shared/i18n";
 import AgentProcessPanel from "../chat/AgentProcessPanel";
 
+const documentToolLabelCases = [
+  {
+    locale: "en",
+    toolName: "read_attachment",
+    status: "started",
+    expected: "Reading attachment",
+  },
+  {
+    locale: "vi",
+    toolName: "read_attachment",
+    status: "started",
+    expected: "Đang đọc tệp đính kèm",
+  },
+  {
+    locale: "en",
+    toolName: "read_attachment",
+    status: "succeeded",
+    expected: "Read attachment",
+  },
+  {
+    locale: "vi",
+    toolName: "read_attachment",
+    status: "succeeded",
+    expected: "Đã đọc tệp đính kèm",
+  },
+  {
+    locale: "en",
+    toolName: "read_attachment",
+    status: "failed",
+    expected: "Failed to read attachment",
+  },
+  {
+    locale: "vi",
+    toolName: "read_attachment",
+    status: "failed",
+    expected: "Không đọc được tệp đính kèm",
+  },
+  {
+    locale: "en",
+    toolName: "search_attachment",
+    status: "started",
+    expected: "Searching attachment",
+  },
+  {
+    locale: "vi",
+    toolName: "search_attachment",
+    status: "started",
+    expected: "Đang tìm trong tệp",
+  },
+  {
+    locale: "en",
+    toolName: "search_attachment",
+    status: "succeeded",
+    expected: "Searched attachment",
+  },
+  {
+    locale: "vi",
+    toolName: "search_attachment",
+    status: "succeeded",
+    expected: "Đã tìm trong tệp",
+  },
+  {
+    locale: "en",
+    toolName: "search_attachment",
+    status: "failed",
+    expected: "Failed to search attachment",
+  },
+  {
+    locale: "vi",
+    toolName: "search_attachment",
+    status: "failed",
+    expected: "Không tìm kiếm được trong tệp",
+  },
+] as const;
+
+const defaultToolFallbackLabels = {
+  en: {
+    started: "Processing action",
+    succeeded: "Completed action",
+    failed: "Action failed",
+  },
+  vi: {
+    started: "Đang xử lý tác vụ",
+    succeeded: "Đã hoàn thành tác vụ",
+    failed: "Xử lý tác vụ không thành công",
+  },
+} as const;
+
 describe("AgentProcessPanel", () => {
   afterEach(async () => {
     await i18n.changeLanguage("en");
@@ -210,6 +298,44 @@ describe("AgentProcessPanel", () => {
       container.querySelector(".agent-process-icon--success"),
     ).toBeInTheDocument();
   });
+
+  it.each(documentToolLabelCases)(
+    "localizes $toolName $status in $locale without raw fallback labels",
+    async ({ locale, toolName, status, expected }) => {
+      await i18n.changeLanguage(locale);
+      const user = userEvent.setup();
+      const rawLabel = `PRIVATE_RAW_LABEL_${toolName}`;
+      const rawSummary = `PRIVATE_RAW_SUMMARY_${toolName}`;
+      const { container } = render(
+        <AgentProcessPanel
+          toolProgress={[
+            {
+              toolCallId: "doc",
+              toolName,
+              label: rawLabel,
+              summary: rawSummary,
+              status,
+              order: 1,
+            },
+          ]}
+        />,
+      );
+
+      await user.click(screen.getByTestId("agent-process-toggle"));
+
+      const step = screen.getByTestId("tool-progress-doc");
+      expect(step.textContent).toBe(expected);
+      expect(container).not.toHaveTextContent(rawLabel);
+      expect(container).not.toHaveTextContent(rawSummary);
+      expect(container).not.toHaveTextContent(toolName);
+      expect(step).not.toHaveTextContent(
+        defaultToolFallbackLabels[locale][status],
+      );
+      expect(
+        screen.queryByText(defaultToolFallbackLabels[locale][status]),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it("renders friendly localized step labels for external Gmail, Outlook, and Teams tools", async () => {
     await i18n.changeLanguage("en");

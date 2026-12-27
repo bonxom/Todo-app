@@ -41,9 +41,7 @@ export default function AttachmentComposer({
         ))}
       </ul>
       <p className="text-xs text-[var(--color-text-muted)]">
-        {t(
-          "addAMessageToSendImagesAreAnalyzedOnceSoTheAssistantCanUseTheirDescriptionsOtherFilesAreStoredForReference",
-        )}
+        {t("attachmentMessageHint")}
       </p>
     </div>
   );

@@ -64,6 +64,8 @@ const KNOWN_TOOL_KEY_MAP: Record<string, string> = {
   propose_tasks: "propose_tasks",
   present_ui: "present_ui",
   analyze_image: "analyze_image",
+  read_attachment: "read_attachment",
+  search_attachment: "search_attachment",
   load_skill: "skill",
   read_skill_document: "skill",
   list_skills: "skill",
