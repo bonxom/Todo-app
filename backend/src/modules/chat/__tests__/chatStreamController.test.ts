@@ -378,4 +378,115 @@ describe("chatStreamController HTTP API", () => {
       expect(res.text).toContain("event: turn.finished\n");
     });
   });
+
+  describe("POST /conversations/:conversationId/turns/:turnId/edit", () => {
+    it("returns 401 when unauthenticated", async () => {
+      const res = await request(app)
+        .post(`/api/ai/conversations/${conversationId}/turns/${turnId}/edit`)
+        .send({
+          userInput: "Edited prompt",
+          requestId,
+        });
+      expect(res.status).toBe(401);
+    });
+
+    it("returns 400 when userInput is blank", async () => {
+      const res = await request(app)
+        .post(`/api/ai/conversations/${conversationId}/turns/${turnId}/edit`)
+        .set("Authorization", authHeader)
+        .send({
+          userInput: "   ",
+          requestId,
+        });
+      expect(res.status).toBe(400);
+    });
+
+    it("returns 202 when editing a turn starts a new processing turn", async () => {
+      const snapshot: TurnSnapshot = {
+        turnId: "new-turn-id",
+        conversationId,
+        requestId,
+        status: "processing",
+        partialResponse: "",
+        lastEventSeq: 1,
+        toolProgress: [],
+        deadlineAt: new Date().toISOString(),
+      };
+
+      const editSpy = vi
+        .spyOn(conversationService, "editStreamTurn")
+        .mockResolvedValue({
+          snapshot,
+          isNew: true,
+        });
+
+      const res = await request(app)
+        .post(`/api/ai/conversations/${conversationId}/turns/${turnId}/edit`)
+        .set("Authorization", authHeader)
+        .send({
+          userInput: "Tóm tắt ngắn gọn hơn",
+          requestId,
+          mode: "auto",
+        });
+
+      expect(res.status).toBe(202);
+      expect(editSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          conversationId,
+          turnId,
+          requestId,
+          userInput: "Tóm tắt ngắn gọn hơn",
+          mode: "auto",
+        }),
+        expect.objectContaining({ scopes: ["tasks:write"] }),
+      );
+      expect(res.body).toEqual({ data: snapshot });
+    });
+
+    it("returns 200 on idempotent replay for an already completed edited turn", async () => {
+      const snapshot: TurnSnapshot = {
+        turnId: "new-turn-id",
+        conversationId,
+        requestId,
+        status: "completed",
+        partialResponse: "Đã tóm tắt xong",
+        lastEventSeq: 4,
+        toolProgress: [],
+        deadlineAt: new Date().toISOString(),
+      };
+
+      vi.spyOn(conversationService, "editStreamTurn").mockResolvedValue({
+        snapshot,
+        isNew: false,
+      });
+
+      const res = await request(app)
+        .post(`/api/ai/conversations/${conversationId}/turns/${turnId}/edit`)
+        .set("Authorization", authHeader)
+        .send({
+          userInput: "Tóm tắt ngắn gọn hơn",
+          requestId,
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ data: snapshot });
+    });
+
+    it("returns 409 when the conversation is busy or turn cannot be edited", async () => {
+      vi.spyOn(conversationService, "editStreamTurn").mockRejectedValue(
+        new AppError(AI_ERROR.CONVERSATION_BUSY),
+      );
+
+      const res = await request(app)
+        .post(`/api/ai/conversations/${conversationId}/turns/${turnId}/edit`)
+        .set("Authorization", authHeader)
+        .send({
+          userInput: "Edited prompt",
+          requestId,
+        });
+
+      expect(res.status).toBe(409);
+      expect(res.body.code).toBe(AI_ERROR.CONVERSATION_BUSY.code);
+    });
+  });
 });

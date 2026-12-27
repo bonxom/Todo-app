@@ -7,6 +7,7 @@ import { chatEventStreamService } from "../streaming/services/chatEventStreamSer
 import { AppError } from "../../../shared/errors/AppError.js";
 import { AI_ERROR } from "../../../shared/errors/definitions/aiErrors.js";
 import type {
+  EditChatTurnBody,
   RetryChatTurnBody,
   StartChatTurnBody,
 } from "../validations/chatStreamValidation.js";
@@ -105,6 +106,36 @@ export const retryChatTurn = async (
         conversationId,
         turnId,
         requestId: body.requestId,
+        timeZone: body.timeZone,
+      },
+      createMcpContext(req, ["tasks:write"]),
+    );
+
+    const isPending =
+      snapshot.status === "processing" || snapshot.status === "stopping";
+    res.status(isPending ? 202 : 200).json({ data: snapshot });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const editChatTurn = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const conversationId = String(req.params.conversationId);
+    const turnId = String(req.params.turnId);
+    const body = req.validatedBody as EditChatTurnBody;
+
+    const { snapshot } = await conversationService.editStreamTurn(
+      {
+        conversationId,
+        turnId,
+        requestId: body.requestId,
+        userInput: body.userInput,
+        mode: body.mode,
         timeZone: body.timeZone,
       },
       createMcpContext(req, ["tasks:write"]),

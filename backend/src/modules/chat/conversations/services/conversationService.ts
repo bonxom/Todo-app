@@ -530,6 +530,44 @@ export const conversationService = {
     return { snapshot, isNew: claimed };
   },
 
+  async editStreamTurn(
+    input: {
+      conversationId: string;
+      turnId: string;
+      requestId: string;
+      userInput: string;
+      mode?: AgentMode;
+      timeZone?: string;
+    },
+    context: McpContext,
+  ): Promise<{ snapshot: TurnSnapshot; isNew: boolean }> {
+    const userId = String(context.user._id);
+    const { turn, claimed } = await chatTurnRepository.claimEdit(
+      userId,
+      input.conversationId,
+      input.turnId,
+      {
+        requestId: input.requestId,
+        userInput: input.userInput,
+        mode: input.mode,
+        timeZone: input.timeZone,
+      },
+    );
+    const turnObject =
+      turn && typeof turn === "object" && "toObject" in turn
+        ? (turn as { toObject(): ChatTurn }).toObject()
+        : (turn as ChatTurn);
+    if (claimed) {
+      chatRunService.start(turnObject, context);
+    }
+    const snapshot = await chatStreamRepository.getSnapshot(
+      userId,
+      input.conversationId,
+      turnObject._id,
+    );
+    return { snapshot, isNew: claimed };
+  },
+
   async send(
     input: {
       conversationId: string;
