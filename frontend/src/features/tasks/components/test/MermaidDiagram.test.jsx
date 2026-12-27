@@ -137,4 +137,59 @@ describe("MermaidDiagram", () => {
     });
     expect(document.activeElement).toBe(expandBtn);
   });
+
+  it("uses a single header with SVG download, floating zoom pill supporting zoom out, and Orbit soft mindmap palette", async () => {
+    const createObjectURL = vi.fn(() => "blob:diagram-svg");
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, { createObjectURL, revokeObjectURL }),
+    );
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+
+    try {
+      render(
+        <MermaidDiagram
+          code={"mindmap\n  root((Formal Verification))\n    Lean"}
+        />,
+      );
+      await screen.findByTestId("mock-svg");
+
+      // Second toolbar helper text is removed
+      expect(
+        screen.queryByText(/zoom in for a closer look/i),
+      ).not.toBeInTheDocument();
+
+      // Zoom out below 100% works in the floating pill
+      const zoomOut = screen.getByRole("button", { name: "Zoom out diagram" });
+      expect(zoomOut).not.toBeDisabled();
+      fireEvent.click(zoomOut);
+      expect(
+        screen.getByRole("button", { name: "Reset diagram zoom" }),
+      ).toHaveTextContent("75%");
+
+      // Harmonized mindmap scale palette is passed to mermaid.initialize
+      expect(mermaid.initialize).toHaveBeenCalledWith(
+        expect.objectContaining({
+          themeVariables: expect.objectContaining({
+            cScale0: expect.any(String),
+            cScale1: expect.any(String),
+            cScaleLabel0: expect.any(String),
+            cScaleLabel1: expect.any(String),
+          }),
+        }),
+      );
+
+      // Download SVG button triggers blob download
+      const downloadBtn = screen.getByRole("button", { name: /download svg/i });
+      fireEvent.click(downloadBtn);
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      clickSpy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
 });

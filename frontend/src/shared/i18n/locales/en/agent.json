@@ -265,6 +265,8 @@
   "copied": "Copied",
   "copyCode": "Copy code",
   "copy": "Copy",
+  "copyLink": "Copy link",
+  "linkCopied": "Link copied",
   "htmlPreview": "HTML preview",
   "htmlIsTooLargeToPreview128KibLimitYouCanStillCopyTheCode": "HTML is too large to preview (128 KiB limit). You can still copy the code.",
   "htmlDocument": "HTML document",

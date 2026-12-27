@@ -1,23 +1,124 @@
-import { memo } from "react";
+import { memo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Check, Copy, ExternalLink } from "lucide-react";
 import CodeBlock from "./CodeBlock";
 import HtmlPreview from "./HtmlPreview";
 import MermaidDiagram from "./MermaidDiagram";
 import SvgPreview from "./SvgPreview";
 import { safeExternalUrl } from "./safeExternalUrl";
+
+function splitTrailingUrlPunctuation(raw) {
+  let candidate = raw;
+  let trailing = "";
+
+  while (candidate.length > 0) {
+    const last = candidate[candidate.length - 1];
+    if (/[.,;:!?]/.test(last)) {
+      trailing = last + trailing;
+      candidate = candidate.slice(0, -1);
+      continue;
+    }
+    if (last === ")") {
+      const opens = (candidate.match(/\(/g) || []).length;
+      const closes = (candidate.match(/\)/g) || []).length;
+      if (closes > opens) {
+        trailing = last + trailing;
+        candidate = candidate.slice(0, -1);
+        continue;
+      }
+    }
+    if (last === "]") {
+      const opens = (candidate.match(/\[/g) || []).length;
+      const closes = (candidate.match(/\]/g) || []).length;
+      if (closes > opens) {
+        trailing = last + trailing;
+        candidate = candidate.slice(0, -1);
+        continue;
+      }
+    }
+    if (last === "}") {
+      const opens = (candidate.match(/\{/g) || []).length;
+      const closes = (candidate.match(/\}/g) || []).length;
+      if (closes > opens) {
+        trailing = last + trailing;
+        candidate = candidate.slice(0, -1);
+        continue;
+      }
+    }
+    break;
+  }
+
+  return { candidate, trailing };
+}
+
+function BareUrlLink({ href }) {
+  const { t } = useTranslation("agent");
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(href);
+      } else {
+        const textarea = document.createElement("textarea");
+        textarea.value = href;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Ignore copy error
+    }
+  };
+
+  return (
+    <span className="inline break-words">
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline break-all font-medium text-[var(--md-link-color,var(--v2-accent,var(--color-accent-strong)))]! underline decoration-current/40 underline-offset-2 transition-colors hover:decoration-current"
+      >
+        <span>{href}</span>
+        <ExternalLink
+          className="ml-1 inline-block size-3.5 align-[-0.15em] opacity-75"
+          aria-hidden="true"
+        />
+      </a>
+      <button
+        type="button"
+        onClick={handleCopy}
+        aria-label={copied ? t("linkCopied") : t("copyLink")}
+        title={copied ? t("linkCopied") : t("copyLink")}
+        className="ui-focus-ring ml-1 inline-flex size-6 cursor-pointer items-center justify-center rounded-md align-[-0.25em] text-[var(--md-copy-color,var(--v2-muted,var(--color-text-muted)))]! transition-colors hover:bg-[var(--color-accent-soft)] hover:text-[var(--md-link-color,var(--v2-accent,var(--color-accent-strong)))]!"
+      >
+        {copied ? (
+          <Check className="size-3.5 text-emerald-500" aria-hidden="true" />
+        ) : (
+          <Copy className="size-3.5" aria-hidden="true" />
+        )}
+      </button>
+    </span>
+  );
+}
+
 const MarkdownText = ({ text }) => {
   if (!text) return null;
 
-  // Parse inline markdown formatting: code, bold, italic
+  // Parse inline markdown formatting: code, markdown links, bare URLs, bold, italic
   const parseMarkdown = (rawText) => {
     if (!rawText) return rawText;
     const parts = [];
     let lastIndex = 0;
     let key = 0;
 
-    // Match only the link opener; scan its destination without backtracking.
+    // Match inline code, link openers, bare http(s) URLs, bold, and italic.
     // Excluding nested '[' prevents rescanning long runs of unmatched openers.
     const tokenRegex =
-      /(?:`([^`]+)`|\[([^[\]]+)\]\(|\*\*([^*]+)\*\*|\*([^*]+)\*|_([^_]+)_)/g;
+      /(?:`([^`]+)`|\[([^[\]]+)\]\(|(https?:\/\/[^\s<>]+)|\*\*([^*]+)\*\*|\*([^*]+)\*|_([^_]+)_)/g;
     let match;
 
     while ((match = tokenRegex.exec(rawText)) !== null) {
@@ -32,7 +133,7 @@ const MarkdownText = ({ text }) => {
         parts.push(
           <code
             key={key++}
-            className="rounded bg-[var(--color-surface-muted)] px-1.5 py-0.5 font-mono text-xs text-[var(--color-accent-strong)] border border-[var(--color-line)]"
+            className="rounded border border-[var(--color-line)] bg-[var(--color-surface-muted)] px-1.5 py-0.5 font-mono text-xs text-[var(--color-accent-strong)]"
           >
             {match[1]}
           </code>,
@@ -62,9 +163,13 @@ const MarkdownText = ({ text }) => {
               href={safeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[var(--color-accent-strong)] underline hover:text-[var(--color-accent)] inline-flex items-center gap-0.5"
+              className="inline-flex items-center gap-0.5 font-medium text-[var(--md-link-color,var(--v2-accent,var(--color-accent-strong)))]! underline decoration-current/40 underline-offset-2 transition-colors hover:decoration-current"
             >
-              {match[2]}
+              <span>{match[2]}</span>
+              <ExternalLink
+                className="size-3 shrink-0 opacity-70"
+                aria-hidden="true"
+              />
             </a>,
           );
         } else {
@@ -75,24 +180,36 @@ const MarkdownText = ({ text }) => {
           );
         }
       } else if (match[3] !== undefined) {
+        // Bare external URL: https://... or http://...
+        const { candidate, trailing } = splitTrailingUrlPunctuation(match[3]);
+        const safeUrl = safeExternalUrl(candidate);
+        if (safeUrl) {
+          parts.push(<BareUrlLink key={key++} href={safeUrl} />);
+          if (trailing) {
+            parts.push(<span key={key++}>{trailing}</span>);
+          }
+        } else {
+          parts.push(<span key={key++}>{match[3]}</span>);
+        }
+      } else if (match[4] !== undefined) {
         // Bold
         parts.push(
           <strong key={key++} className="font-semibold">
-            {match[3]}
+            {match[4]}
           </strong>,
         );
-      } else if (match[4] !== undefined) {
+      } else if (match[5] !== undefined) {
         // Italic with *
         parts.push(
           <em key={key++} className="italic">
-            {match[4]}
+            {match[5]}
           </em>,
         );
-      } else if (match[5] !== undefined) {
+      } else if (match[6] !== undefined) {
         // Italic with _
         parts.push(
           <em key={key++} className="italic">
-            {match[5]}
+            {match[6]}
           </em>,
         );
       }
@@ -116,12 +233,40 @@ const MarkdownText = ({ text }) => {
       .split(/(?<!\\)\|/)
       .map((cell) => cell.trim().replace(/\\\|/g, "|"));
 
+  const isTableAt = (pos) => {
+    const line = lines[pos];
+    if (!line || !line.includes("|")) return false;
+    const headers = splitRow(line);
+    const separator = splitRow(lines[pos + 1] ?? "");
+    return (
+      separator.length === headers.length &&
+      separator.every((cell) => /^:?-{3,}:?$/.test(cell))
+    );
+  };
+
+  const isBlockStart = (pos) => {
+    const line = lines[pos];
+    if (line === undefined || !line.trim()) return true;
+    if (/^```\w*/.test(line)) return true;
+    if (/^#{1,4}\s+.+$/.test(line)) return true;
+    if (/^>\s?/.test(line)) return true;
+    if (/^[-*]\s+.+$/.test(line)) return true;
+    if (/^\d+\.\s+.+$/.test(line)) return true;
+    if (isTableAt(pos)) return true;
+    return false;
+  };
+
   const blocks = [];
   let blockKey = 0;
   let index = 0;
 
   while (index < lines.length) {
     const currentLine = lines[index];
+
+    if (!currentLine.trim()) {
+      index++;
+      continue;
+    }
 
     // 1. Fenced Code Block: ```[lang]
     const codeBlockMatch = currentLine.match(/^```(\w*)/);
@@ -178,13 +323,9 @@ const MarkdownText = ({ text }) => {
     }
 
     // 2. Markdown Table
-    const headers = splitRow(currentLine);
-    const separator = splitRow(lines[index + 1] ?? "");
-    if (
-      currentLine.includes("|") &&
-      separator.length === headers.length &&
-      separator.every((cell) => /^:?-{3,}:?$/.test(cell))
-    ) {
+    if (isTableAt(index)) {
+      const headers = splitRow(currentLine);
+      const separator = splitRow(lines[index + 1] ?? "");
       const tableKey = blockKey++;
       const alignments = separator.map((cell) =>
         cell.endsWith(":")
@@ -314,7 +455,7 @@ const MarkdownText = ({ text }) => {
       blocks.push(
         <blockquote
           key={blockKey++}
-          className="my-1.5 border-l-2 border-[var(--color-accent)] pl-2.5 italic text-[var(--color-text-muted)]"
+          className="my-2 border-l-2 border-[var(--color-accent)] pl-3 italic text-[var(--color-text-muted)]"
         >
           {quoteLines.map((qLine, qIdx) => (
             <span key={qIdx}>
@@ -338,10 +479,12 @@ const MarkdownText = ({ text }) => {
       blocks.push(
         <ul
           key={blockKey++}
-          className="my-1.5 ml-4 list-disc space-y-0.5 text-sm"
+          className="my-2 ml-4 min-w-0 list-disc space-y-1 break-words text-sm"
         >
           {items.map((item, itemIdx) => (
-            <li key={itemIdx}>{parseMarkdown(item)}</li>
+            <li key={itemIdx} className="min-w-0 break-words">
+              {parseMarkdown(item)}
+            </li>
           ))}
         </ul>,
       );
@@ -359,24 +502,37 @@ const MarkdownText = ({ text }) => {
       blocks.push(
         <ol
           key={blockKey++}
-          className="my-1.5 ml-4 list-decimal space-y-0.5 text-sm"
+          className="my-2 ml-4 min-w-0 list-decimal space-y-1 break-words text-sm"
         >
           {items.map((item, itemIdx) => (
-            <li key={itemIdx}>{parseMarkdown(item)}</li>
+            <li key={itemIdx} className="min-w-0 break-words">
+              {parseMarkdown(item)}
+            </li>
           ))}
         </ol>,
       );
       continue;
     }
 
-    // 6. Regular text line
+    // 6. Regular paragraph: group consecutive plain lines until blank line or next block
+    const paraLines = [];
+    while (index < lines.length && !isBlockStart(index)) {
+      paraLines.push(lines[index]);
+      index++;
+    }
     blocks.push(
-      <span key={blockKey++}>
-        {parseMarkdown(currentLine)}
-        {index < lines.length - 1 && <br />}
-      </span>,
+      <p
+        key={blockKey++}
+        className="my-2 min-w-0 break-words first:mt-0 last:mb-0"
+      >
+        {paraLines.map((pLine, pIdx) => (
+          <span key={pIdx}>
+            {parseMarkdown(pLine)}
+            {pIdx < paraLines.length - 1 && <br />}
+          </span>
+        ))}
+      </p>,
     );
-    index++;
   }
 
   return <>{blocks}</>;

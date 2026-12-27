@@ -9,6 +9,7 @@ import {
   Check,
   Code,
   Copy,
+  Download,
   Eye,
   Maximize2,
   Minus,
@@ -39,6 +40,10 @@ function readToken(styles, names, fallback) {
 }
 
 function buildOrbitThemeConfig(hostEl, isDark) {
+  const effectiveDark =
+    isDark ||
+    (typeof document !== "undefined" &&
+      document.documentElement.getAttribute("data-theme") === "dark");
   const styles =
     typeof window !== "undefined" && typeof getComputedStyle === "function"
       ? getComputedStyle(hostEl ?? document.documentElement)
@@ -52,28 +57,103 @@ function buildOrbitThemeConfig(hostEl, isDark) {
   const ink = readToken(
     styles,
     ["--v2-ink", "--color-text"],
-    isDark ? "#eef2f6" : "#1f2328",
+    effectiveDark ? "#eef2f6" : "#1f2328",
   );
   const surface = readToken(
     styles,
     ["--v2-surface-solid", "--color-surface"],
-    isDark ? "#172131" : "#ffffff",
+    effectiveDark ? "#172131" : "#ffffff",
   );
   const surfaceMuted = readToken(
     styles,
     ["--v2-surface-subtle", "--color-surface-muted"],
-    isDark ? "#1e2c40" : "#f1f3f5",
+    effectiveDark ? "#1e2c40" : "#f1f3f5",
   );
   const border = readToken(
     styles,
     ["--v2-border", "--color-line"],
-    isDark ? "#344459" : "#d9dee5",
+    effectiveDark ? "#344459" : "#d9dee5",
   );
   const accent = readToken(
     styles,
     ["--v2-accent", "--color-accent"],
-    isDark ? "#80b4d4" : "#456b8c",
+    effectiveDark ? "#80b4d4" : "#456b8c",
   );
+  const accentInk = readToken(
+    styles,
+    ["--v2-accent-ink", "--chat-user-text"],
+    effectiveDark ? "#0f172a" : "#ffffff",
+  );
+
+  const mindmapScale = effectiveDark
+    ? {
+        cScale0: "#1e4b45",
+        cScale1: "#173452",
+        cScale2: "#14383b",
+        cScale3: "#26254a",
+        cScale4: "#3b2f19",
+        cScale5: "#3f212d",
+        cScale6: "#1c2f42",
+        cScale7: "#183a2c",
+        cScaleLabel0: ink,
+        cScaleLabel1: ink,
+        cScaleLabel2: ink,
+        cScaleLabel3: ink,
+        cScaleLabel4: ink,
+        cScaleLabel5: ink,
+        cScaleLabel6: ink,
+        cScaleLabel7: ink,
+        cScalePeer0: accent,
+        cScalePeer1: "#3b72a8",
+        cScalePeer2: "#2e8480",
+        cScalePeer3: "#6b63b8",
+        cScalePeer4: "#9c7a38",
+        cScalePeer5: "#a85673",
+        cScalePeer6: "#4e6985",
+        cScalePeer7: "#3b8766",
+        cScaleInv0: accent,
+        cScaleInv1: "#3b72a8",
+        cScaleInv2: "#2e8480",
+        cScaleInv3: "#6b63b8",
+        cScaleInv4: "#9c7a38",
+        cScaleInv5: "#a85673",
+        cScaleInv6: "#4e6985",
+        cScaleInv7: "#3b8766",
+      }
+    : {
+        cScale0: accent,
+        cScale1: "#e0ecff",
+        cScale2: "#dff4f0",
+        cScale3: "#ede9fe",
+        cScale4: "#fef3dc",
+        cScale5: "#fce7ec",
+        cScale6: "#e8eef5",
+        cScale7: "#e6f4ea",
+        cScaleLabel0: accentInk,
+        cScaleLabel1: ink,
+        cScaleLabel2: ink,
+        cScaleLabel3: ink,
+        cScaleLabel4: ink,
+        cScaleLabel5: ink,
+        cScaleLabel6: ink,
+        cScaleLabel7: ink,
+        cScalePeer0: accent,
+        cScalePeer1: "#93b8f3",
+        cScalePeer2: "#85cfc1",
+        cScalePeer3: "#b7a8f5",
+        cScalePeer4: "#e7c076",
+        cScalePeer5: "#eba4b6",
+        cScalePeer6: "#aebfd2",
+        cScalePeer7: "#8ec8a3",
+        cScaleInv0: accent,
+        cScaleInv1: "#93b8f3",
+        cScaleInv2: "#85cfc1",
+        cScaleInv3: "#b7a8f5",
+        cScaleInv4: "#e7c076",
+        cScaleInv5: "#eba4b6",
+        cScaleInv6: "#aebfd2",
+        cScaleInv7: "#8ec8a3",
+      };
 
   return {
     startOnLoad: false,
@@ -81,7 +161,7 @@ function buildOrbitThemeConfig(hostEl, isDark) {
     securityLevel: "strict",
     fontFamily,
     themeVariables: {
-      darkMode: isDark,
+      darkMode: effectiveDark,
       background: "transparent",
       fontFamily,
       primaryColor: surface,
@@ -110,6 +190,7 @@ function buildOrbitThemeConfig(hostEl, isDark) {
       noteBkgColor: surfaceMuted,
       noteTextColor: ink,
       noteBorderColor: accent,
+      ...mindmapScale,
     },
   };
 }
@@ -200,6 +281,23 @@ const MermaidDiagram = ({ code }) => {
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Ignore copy error
+    }
+  };
+
+  const handleDownloadSvg = () => {
+    if (!svg) return;
+    try {
+      const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "orbit-diagram.svg";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      // Ignore download error
     }
   };
 
@@ -375,13 +473,14 @@ const MermaidDiagram = ({ code }) => {
       }
       trapDialogTab(e);
     };
+    const expandTrigger = expandButtonRef.current;
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       clearTimeout(timer);
       document.body.style.overflow = originalOverflow;
       document.removeEventListener("keydown", handleKeyDown);
-      if (expandButtonRef.current?.isConnected) {
-        expandButtonRef.current.focus();
+      if (expandTrigger?.isConnected) {
+        expandTrigger.focus();
       }
     };
   }, [isExpanded, closeExpanded, trapDialogTab]);
@@ -462,8 +561,8 @@ const MermaidDiagram = ({ code }) => {
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-[11px] lowercase text-[var(--v2-muted,var(--color-text-muted))]">
+          <div className="flex items-center gap-1.5">
+            <span className="hidden font-mono text-[11px] lowercase text-[var(--v2-muted,var(--color-text-muted))] sm:inline">
               mermaid
             </span>
             <button
@@ -489,6 +588,18 @@ const MermaidDiagram = ({ code }) => {
                 </>
               )}
             </button>
+            {!rendering && !error && svg && (
+              <button
+                type="button"
+                onClick={handleDownloadSvg}
+                aria-label={t("downloadSvg")}
+                title={t("downloadSvg")}
+                className="ui-focus-ring flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors hover:bg-[var(--color-line)] hover:text-[var(--v2-ink,var(--color-text))]"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">SVG</span>
+              </button>
+            )}
             {!expandedMode && !error ? (
               <button
                 ref={expandButtonRef}
@@ -509,7 +620,7 @@ const MermaidDiagram = ({ code }) => {
                 type="button"
                 onClick={closeExpanded}
                 aria-label={t("closeExpandedDiagram")}
-                className="ui-focus-ring inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-md border border-[var(--v2-border,var(--color-line))] bg-[var(--v2-surface-solid,var(--color-surface))] px-2.5 py-1 text-xs font-medium text-[var(--v2-ink,var(--color-text))] hover:bg-[var(--color-surface-muted)]"
+                className="ui-focus-ring inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-md border border-[var(--v2-border,var(--color-line))] bg-[var(--v2-surface-solid,var(--color-surface))] px-2.5 py-1 text-xs font-medium text-[var(--v2-ink,var(--color-text))]! hover:bg-[var(--color-surface-muted)]"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t("close")}</span>
@@ -518,78 +629,76 @@ const MermaidDiagram = ({ code }) => {
           </div>
         </div>
 
-        {activeTab === "diagram" && !rendering && !error && (
-          <div
-            className="chat-diagram-zoom flex items-center gap-[4px] border-b border-[var(--v2-border,var(--color-line))] px-2.5 py-1.5
-            [&_>_span]:mr-auto [&_>_span]:text-[10px] [&_>_span]:text-[var(--v2-muted,var(--color-text-muted))] [&_button]:grid
-            [&_button]:h-[30px] [&_button]:min-w-[30px] [&_button]:cursor-pointer [&_button]:place-items-center
-            [&_button]:rounded-[6px] [&_button]:px-[5px]
-            [&_button:hover:not(:disabled)]:[background:var(--color-surface-muted)] [&_button:disabled]:opacity-[0.4]"
-          >
-            <span>{t("zoomInForACloserLook")}</span>
-            <button
-              type="button"
-              aria-label={t("zoomOutDiagram")}
-              title={t("zoomOut")}
-              disabled={activeZoom <= 100}
-              onClick={() =>
-                setActiveZoom((value) => Math.max(100, value - 25))
-              }
-            >
-              <Minus size={14} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              aria-label={t("resetDiagramZoom")}
-              title={t("fitToView")}
-              onClick={() => setActiveZoom(100)}
-            >
-              {activeZoom}%
-            </button>
-            <button
-              type="button"
-              aria-label={t("zoomInDiagram")}
-              title={t("zoomIn")}
-              disabled={activeZoom >= 200}
-              onClick={() =>
-                setActiveZoom((value) => Math.min(200, value + 25))
-              }
-            >
-              <Plus size={14} aria-hidden="true" />
-            </button>
-          </div>
-        )}
-
         {activeTab === "diagram" ? (
           <div
-            ref={expandedMode ? expandedCanvasRef : inlineCanvasRef}
-            data-testid={
-              expandedMode
-                ? "mermaid-diagram-expanded-canvas"
-                : "mermaid-diagram-canvas"
-            }
-            className={`chat-diagram-canvas overflow-auto [background:var(--v2-surface-subtle,var(--color-canvas))] p-3 ${
-              expandedMode
-                ? "min-h-0 flex-1"
-                : "min-h-[140px] max-h-[min(420px,55dvh)]"
+            className={`relative flex min-w-0 flex-col ${
+              expandedMode ? "min-h-0 flex-1" : ""
             }`}
           >
-            {rendering ? (
-              <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
-                <div className="h-3 w-3 rounded-full border-2 border-[var(--color-accent)] border-t-transparent motion-safe:animate-spin" />
-                <span>{t("renderingDiagram")}</span>
+            <div
+              ref={expandedMode ? expandedCanvasRef : inlineCanvasRef}
+              data-testid={
+                expandedMode
+                  ? "mermaid-diagram-expanded-canvas"
+                  : "mermaid-diagram-canvas"
+              }
+              className={`chat-diagram-canvas overflow-auto [background:var(--v2-surface-subtle,var(--color-canvas))] p-3 pb-12 ${
+                expandedMode
+                  ? "min-h-0 flex-1"
+                  : "min-h-[140px] max-h-[min(420px,55dvh)]"
+              }`}
+            >
+              {rendering ? (
+                <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
+                  <div className="h-3 w-3 rounded-full border-2 border-[var(--color-accent)] border-t-transparent motion-safe:animate-spin" />
+                  <span>{t("renderingDiagram")}</span>
+                </div>
+              ) : error ? (
+                <div className="flex flex-col items-center gap-1.5 text-center text-xs text-amber-600 dark:text-amber-400">
+                  <AlertCircle className="h-4 w-4" aria-hidden="true" />
+                  <span>{t("unableToRenderTheDiagramYouCanViewTheCode")}</span>
+                </div>
+              ) : (
+                <div
+                  style={scaledStyle}
+                  className="mx-auto flex items-center justify-center [&>svg]:h-full [&>svg]:w-full"
+                  dangerouslySetInnerHTML={{ __html: svg }}
+                />
+              )}
+            </div>
+            {!rendering && !error && (
+              <div className="chat-diagram-zoom absolute right-3 bottom-3 z-10 inline-flex items-center gap-0.5 rounded-xl border border-[var(--v2-border,var(--color-line))] bg-[var(--v2-glass-fill,var(--color-surface))] p-1 text-xs text-[var(--v2-ink,var(--color-text))] shadow-[var(--v2-shadow-sm,var(--shadow-xs))] backdrop-blur-md [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none [&_button]:grid [&_button]:h-7 [&_button]:min-w-7 [&_button]:cursor-pointer [&_button]:place-items-center [&_button]:rounded-lg [&_button]:px-1.5 [&_button]:font-medium [&_button:hover:not(:disabled)]:bg-[var(--color-accent-soft)] [&_button:hover:not(:disabled)]:text-[var(--v2-accent,var(--color-accent-strong))]! [&_button:disabled]:opacity-40">
+                <button
+                  type="button"
+                  aria-label={t("zoomOutDiagram")}
+                  title={t("zoomOut")}
+                  disabled={activeZoom <= 50}
+                  onClick={() =>
+                    setActiveZoom((value) => Math.max(50, value - 25))
+                  }
+                >
+                  <Minus size={14} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={t("resetDiagramZoom")}
+                  title={t("fitToView")}
+                  onClick={() => setActiveZoom(100)}
+                >
+                  {activeZoom}%
+                </button>
+                <button
+                  type="button"
+                  aria-label={t("zoomInDiagram")}
+                  title={t("zoomIn")}
+                  disabled={activeZoom >= 200}
+                  onClick={() =>
+                    setActiveZoom((value) => Math.min(200, value + 25))
+                  }
+                >
+                  <Plus size={14} aria-hidden="true" />
+                </button>
               </div>
-            ) : error ? (
-              <div className="flex flex-col items-center gap-1.5 text-center text-xs text-amber-600 dark:text-amber-400">
-                <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                <span>{t("unableToRenderTheDiagramYouCanViewTheCode")}</span>
-              </div>
-            ) : (
-              <div
-                style={scaledStyle}
-                className="mx-auto flex items-center justify-center [&>svg]:h-full [&>svg]:w-full"
-                dangerouslySetInnerHTML={{ __html: svg }}
-              />
             )}
           </div>
         ) : (

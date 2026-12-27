@@ -192,10 +192,64 @@ it("does not render link syntax inside inline code or fenced code blocks", () =>
   render(
     <MarkdownText
       text={
-        "Inline: `[Docs](https://example.org)`\n\n```text\n[Fenced](https://example.org)\n```"
+        "Inline: `[Docs](https://example.org)` and `https://code.example.org/raw`\n\n```text\n[Fenced](https://example.org)\nhttps://fenced.example.org\n```"
       }
     />,
   );
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
   expect(screen.getByText("[Docs](https://example.org)").tagName).toBe("CODE");
+  expect(screen.getByText("https://code.example.org/raw").tagName).toBe("CODE");
+});
+
+it("autolinks safe bare URLs with trailing punctuation trimmed, balanced parens kept, and a quick-copy button", () => {
+  render(
+    <MarkdownText
+      text={
+        "Lời mời:\nhttps://github.com/TuLa-1031/alones-harness/invitations.\n\nXem (https://en.wikipedia.org/wiki/React_(software)), hoặc https://user:pass@example.com/secret"
+      }
+    />,
+  );
+
+  const inviteLink = screen.getByRole("link", {
+    name: "https://github.com/TuLa-1031/alones-harness/invitations",
+  });
+  expect(inviteLink).toHaveAttribute(
+    "href",
+    "https://github.com/TuLa-1031/alones-harness/invitations",
+  );
+  expect(inviteLink).toHaveAttribute("target", "_blank");
+  expect(inviteLink).toHaveAttribute("rel", "noopener noreferrer");
+
+  const wikiLink = screen.getByRole("link", {
+    name: "https://en.wikipedia.org/wiki/React_(software)",
+  });
+  expect(wikiLink).toHaveAttribute(
+    "href",
+    "https://en.wikipedia.org/wiki/React_(software)",
+  );
+
+  // Unsafe credentialed bare URL must remain plain text
+  expect(
+    screen.queryByRole("link", {
+      name: /user:pass@example\.com/,
+    }),
+  ).not.toBeInTheDocument();
+
+  // Quick-copy buttons exist for the 2 safe bare URLs
+  expect(screen.getAllByRole("button", { name: /copy link/i })).toHaveLength(2);
+});
+
+it("groups consecutive plain text lines into semantic paragraph elements", () => {
+  const { container } = render(
+    <MarkdownText
+      text={
+        "First paragraph line 1\nFirst paragraph line 2\n\nSecond paragraph"
+      }
+    />,
+  );
+  const paragraphs = container.querySelectorAll("p");
+  expect(paragraphs).toHaveLength(2);
+  expect(paragraphs[0]).toHaveTextContent("First paragraph line 1");
+  expect(paragraphs[0]).toHaveTextContent("First paragraph line 2");
+  expect(paragraphs[1]).toHaveTextContent("Second paragraph");
 });
