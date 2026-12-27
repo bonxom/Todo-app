@@ -1209,27 +1209,6 @@ const ChatField = ({
         <div ref={messagesEndRef} />
       </div>
 
-      <AttachmentComposer
-        files={files}
-        disabled={disabled || submitting}
-        onRemove={(index) => {
-          setFiles((current) => current.filter((_, i) => i !== index));
-          setFileError(null);
-        }}
-      />
-      {(fileError || chat?.uploadError) && (
-        <p role="alert" className="px-4 pb-2 text-sm text-red-600">
-          {fileError || chat.uploadError}
-        </p>
-      )}
-      {chat?.uploadProgress && (
-        <p
-          role="status"
-          className="px-4 pb-2 text-xs text-[var(--color-text-muted)]"
-        >
-          {chat.uploadProgress}
-        </p>
-      )}
       <input
         ref={fileInputRef}
         type="file"
@@ -1250,27 +1229,53 @@ const ChatField = ({
         disabled={disabled || submitting}
         onChange={chooseFiles}
       />
-      {selectedTool && (
-        <div className="shrink-0 px-3 sm:px-4 py-1.5 flex items-center">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] px-2.5 py-1 shadow-xs text-xs animate-in fade-in duration-150">
-            <span className="text-[11px] font-medium text-[var(--color-text-muted)] select-none">
-              {t("skillsLabel")}
-            </span>
-            <ToolBadge
-              tool={selectedTool}
-              size="sm"
-              onRemove={() => {
-                setSelectedTool(null);
-                textareaRef.current?.focus();
-              }}
-            />
-          </div>
-        </div>
-      )}
 
       <div
         className={`chat-composer relative shrink-0 ${workspaceComposer ? "agent-workspace-composer mx-auto w-full" : ""} ${startHeading ? "max-w-[760px]" : ""} [&_>_.chat-error]:shrink-0 [&_>_.chat-error]:mb-[10px] ${waitingForAnswer ? "chat-composer--answer flex flex-col min-h-[0]" : ""}`}
       >
+        <AttachmentComposer
+          files={files}
+          disabled={disabled || submitting}
+          embedded={workspaceComposer}
+          showHint={!workspaceComposer}
+          onRemove={(index) => {
+            setFiles((current) => current.filter((_, i) => i !== index));
+            setFileError(null);
+          }}
+        />
+        {(fileError || chat?.uploadError) && (
+          <p
+            role="alert"
+            className="px-2 pb-2 text-sm text-[var(--color-danger)]"
+          >
+            {fileError || chat.uploadError}
+          </p>
+        )}
+        {chat?.uploadProgress && (
+          <p
+            role="status"
+            className="px-2 pb-2 text-xs text-[var(--v2-muted,var(--color-text-muted))]"
+          >
+            {chat.uploadProgress}
+          </p>
+        )}
+        {selectedTool && (
+          <div className="flex shrink-0 items-center px-1.5 pb-2">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--v2-border,var(--color-line))] bg-[var(--v2-surface-solid,var(--color-surface))] px-2.5 py-1 text-xs shadow-xs animate-in fade-in duration-150">
+              <span className="text-[11px] font-medium text-[var(--v2-muted,var(--color-text-muted))] select-none">
+                {t("skillsLabel")}
+              </span>
+              <ToolBadge
+                tool={selectedTool}
+                size="sm"
+                onRemove={() => {
+                  setSelectedTool(null);
+                  textareaRef.current?.focus();
+                }}
+              />
+            </div>
+          </div>
+        )}
         {chat?.error && (
           <div
             className="chat-error [border:1px_solid_var(--color-danger)] [background:var(--color-danger-soft)]
@@ -1531,6 +1536,13 @@ const ChatField = ({
           </button>
         </form>
       </div>
+      {workspaceComposer && files.length > 0 && (
+        <p
+          className={`mx-auto mt-1.5 w-full px-2 text-xs text-[var(--v2-muted,var(--color-text-muted))] ${startHeading ? "max-w-[760px]" : ""}`}
+        >
+          {t("attachmentMessageHint")}
+        </p>
+      )}
       {starters && (
         <div className="v2-agent-starters-wrap mt-3 mb-auto px-0.5 pb-2 md:mt-4 md:pb-8">
           {starters}

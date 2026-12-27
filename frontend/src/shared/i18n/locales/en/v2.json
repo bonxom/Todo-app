@@ -122,6 +122,8 @@
   "reviewSkillChanges": "Review changes",
   "undoSkillAI": "Undo AI changes",
   "openSkillDraft": "Open as new skill",
+  "previewSkillDraft": "Preview",
+  "hideSkillDraft": "Hide",
   "appliedSkillDraft": "Draft applied",
   "staleSkillDraft": "The draft changed. Review the suggestion in chat.",
   "beforeSkill": "Before",
