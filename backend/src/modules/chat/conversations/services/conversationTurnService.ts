@@ -4,6 +4,8 @@ import { pageContextOf } from "../../validations/pageContext.js";
 import {
   attachmentQueries,
   attachmentVisionService,
+  documentUnit,
+  type AttachmentView,
 } from "../../../attachments/index.js";
 import { createAgentTimeContext } from "../../utils/agentTimeContext.js";
 import { createAgentBudget } from "../../utils/agentBudget.js";
@@ -50,6 +52,9 @@ import type { TurnOutcome, TurnSnapshot } from "../../types/IChatStream.js";
 import { publicInteraction } from "../../utils/conversationView.js";
 import { projectQueries } from "../../../projects/index.js";
 import type { TurnExecution } from "../../streaming/services/chatRunService.js";
+
+const HISTORY_WINDOW = 20;
+const MAX_EARLIER_DOCUMENTS = 8;
 
 export async function runConversationTurn(
   turn: ChatTurn,
@@ -183,7 +188,7 @@ export async function runConversationTurn(
       String(context.user._id),
       turn.conversationId,
       turn.sequence,
-      20,
+      HISTORY_WINDOW,
     );
     const resolution = turn.proposalResolution;
     const source = resolution
@@ -223,17 +228,71 @@ export async function runConversationTurn(
     const hasImageAttachment = (files?: ChatTurn["attachments"]) =>
       (files ?? []).some((file) => file.mimeType.startsWith("image/"));
     const attachments = turn.attachments ?? [];
-    const attachmentContext =
-      attachmentVisionService.formatAttachmentMetadata(attachments);
+    const userId = String(context.user._id);
+    const currentIds = new Set(attachments.map((file) => file.id));
+    const currentDocumentIds = Array.from(
+      new Set(
+        attachments
+          .filter((file) => documentUnit(file.mimeType))
+          .map((file) => file.id),
+      ),
+    );
+    const earlierDocuments: AttachmentView[] = [];
+    const seenEarlierIds = new Set<string>();
+    const includeEarlierDocument = (file: AttachmentView) => {
+      if (earlierDocuments.length >= MAX_EARLIER_DOCUMENTS) return;
+      if (currentIds.has(file.id) || seenEarlierIds.has(file.id)) return;
+      if (!documentUnit(file.mimeType)) return;
+      seenEarlierIds.add(file.id);
+      earlierDocuments.push(file);
+    };
+    for (const prev of previous) {
+      for (const file of prev.attachments ?? []) includeEarlierDocument(file);
+      if (earlierDocuments.length >= MAX_EARLIER_DOCUMENTS) break;
+    }
+    const fallbackDocuments: AttachmentView[] = [];
+    if (
+      previous.length === HISTORY_WINDOW &&
+      earlierDocuments.length < MAX_EARLIER_DOCUMENTS
+    ) {
+      const recentDocuments = await attachmentQueries.recentDocuments(
+        userId,
+        turn.conversationId,
+        Array.from(
+          new Set([...currentIds, ...earlierDocuments.map((file) => file.id)]),
+        ),
+        MAX_EARLIER_DOCUMENTS - earlierDocuments.length,
+      );
+      for (const file of recentDocuments) {
+        const before = earlierDocuments.length;
+        includeEarlierDocument(file);
+        if (earlierDocuments.length > before) fallbackDocuments.push(file);
+      }
+    }
+    const metadataPrevious = fallbackDocuments.length
+      ? [
+          ...previous,
+          ...fallbackDocuments.map((file) => ({ attachments: [file] })),
+        ]
+      : previous;
+    const attachmentContext = attachmentVisionService.formatAttachmentMetadata(
+      attachments,
+      metadataPrevious,
+    );
+    const documentAttachmentIds = Array.from(
+      new Set([
+        ...currentDocumentIds,
+        ...earlierDocuments.map((file) => file.id),
+      ]),
+    );
     const hasConversationImages =
       hasImageAttachment(attachments) ||
       previous.some((prev) => hasImageAttachment(prev.attachments)) ||
-      (previous.length >= 20 &&
+      (previous.length >= HISTORY_WINDOW &&
         (await attachmentQueries.hasAttachedImage(
-          String(context.user._id),
+          userId,
           turn.conversationId,
         )));
-    const userId = String(context.user._id);
     const [confirmedProposals, cancelledProposals, uiActionOutcomes] =
       await Promise.all([
         taskProposalStore.findRecentConfirmed(userId, turn.conversationId),
@@ -266,6 +325,7 @@ export async function runConversationTurn(
         conversationId: turn.conversationId,
         hasConversationImages,
         attachmentContext,
+        documentAttachmentIds,
         turnId: turn._id,
         stream: execution
           ? {
@@ -306,6 +366,17 @@ export async function runConversationTurn(
         uiActionOutcomes,
         history,
         proposalResolution: resolution,
+        documentProposalGuard:
+          source?.messages.some(
+            (message) =>
+              message.role === "assistant" &&
+              message.tool_calls?.some(
+                (call) =>
+                  call.type === "function" &&
+                  (call.function.name === "read_attachment" ||
+                    call.function.name === "search_attachment"),
+              ),
+          ) ?? false,
         answeredClarification:
           selectedInteraction?.kind === "clarification" &&
           selectedInteraction.status === "answered"

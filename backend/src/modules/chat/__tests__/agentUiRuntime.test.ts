@@ -67,12 +67,12 @@ const toolResults = (messages: ChatCompletionMessageParam[]) =>
     .map((m) => JSON.parse(m.content as string));
 
 describe("agentUiRuntime", () => {
-  it("rejects a leaked proposal on round six before checkpointing it", async () => {
+  it("rejects a leaked proposal on round 21 before checkpointing it", async () => {
     const readCategories = vi
       .spyOn(categoryService, "getAll")
       .mockResolvedValue([]);
     const checkpoints: ChatCompletionMessageParam[][] = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 20; i++) {
       completionCreate.mockResolvedValueOnce(
         response(call(`read-${i}`, "orbit_list_categories")),
       );
@@ -96,9 +96,9 @@ describe("agentUiRuntime", () => {
         },
       }),
     ).rejects.toMatchObject({ code: "AI_0005" });
-    expect(completionCreate).toHaveBeenCalledTimes(6);
-    expect(completionCreate.mock.calls[5][0].tool_choice).toBe("none");
-    expect(readCategories).toHaveBeenCalledTimes(5);
+    expect(completionCreate).toHaveBeenCalledTimes(21);
+    expect(completionCreate.mock.calls[20][0].tool_choice).toBe("none");
+    expect(readCategories).toHaveBeenCalledTimes(20);
     expect(JSON.stringify(checkpoints)).not.toContain("DSML");
     expect(JSON.stringify(checkpoints)).not.toContain('"name":"propose_tasks"');
   });
@@ -375,7 +375,7 @@ describe("agentUiRuntime", () => {
     completionCreate.mockResolvedValueOnce(
       response(call("load-1", "load_skill", { skillId: "ui-composition" })),
     );
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 19; i++) {
       completionCreate.mockResolvedValueOnce(
         response(
           call(`bad-ui-${i}`, "present_ui", {

@@ -61,6 +61,7 @@ export interface AgentMemory {
   conversationId?: string;
   hasConversationImages?: boolean;
   attachmentContext?: string;
+  documentAttachmentIds?: string[];
   budget?: AgentBudget;
   mode?: AgentMode;
   intent?: ProposalIntent;
@@ -82,6 +83,7 @@ export interface AgentMemory {
   cancelledProposals?: CancelledProposalContext[];
   uiActionOutcomes?: UiActionOutcome[];
   proposalResolution?: ProposalResolution;
+  documentProposalGuard?: boolean;
   replyUpdateReceipts?: Record<
     string,
     import("./IReplyBlock.js").ReplyUpdateReceipt

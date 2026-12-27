@@ -242,6 +242,8 @@ describe("McpConnectorHub", () => {
       { name: "orbit_get_me" },
       { name: "load_skill" },
       { name: "propose_tasks" },
+      { name: "read_attachment" },
+      { name: "search_attachment" },
       { name: "safe_read" },
     ]);
     const hub = createMcpConnectorHub({
@@ -258,6 +260,19 @@ describe("McpConnectorHub", () => {
       expect(hub.getToolMeta("orbit_get_me")?.driverId).toBe("orbit");
       expect(hub.getToolMeta("load_skill")).toBeUndefined();
       expect(hub.getToolMeta("propose_tasks")).toBeUndefined();
+      expect(hub.getToolMeta("read_attachment")).toBeUndefined();
+      expect(hub.getToolMeta("search_attachment")).toBeUndefined();
+      for (const reserved of ["read_attachment", "search_attachment"]) {
+        const denied = await hub.callTool(
+          reserved,
+          { attachmentId: "74d41021-c164-4250-b262-3d93dba7ebcf" },
+          { remainingMs: 20_000 },
+        );
+        expect(denied.isError).toBe(true);
+        expect(jsonOf(denied)).toMatchObject({
+          error: expect.objectContaining({ code: "CONNECTOR_NOT_FOUND" }),
+        });
+      }
 
       const result = await hub.callTool(
         "orbit_get_me",
