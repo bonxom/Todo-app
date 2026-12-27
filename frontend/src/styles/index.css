@@ -1490,6 +1490,22 @@ textarea.ui-input {
   @apply max-w-[calc(100%_-_36px)];
 }
 
+.chat-message--user {
+  --md-link-color: currentColor;
+  --md-copy-color: currentColor;
+}
+
+.chat-diagram-canvas svg .mindmap-node .node-line-0,
+.chat-diagram-canvas svg .mindmap-node .node-line-1,
+.chat-diagram-canvas svg .mindmap-node .node-line-2,
+.chat-diagram-canvas svg .mindmap-node .node-line-3,
+.chat-diagram-canvas svg .mindmap-node .node-line-4,
+.chat-diagram-canvas svg .mindmap-node .node-line-5,
+.chat-diagram-canvas svg .mindmap-node .node-line-6,
+.chat-diagram-canvas svg .mindmap-node .node-line-7 {
+  stroke-opacity: 0.35;
+}
+
 /* Authentication */
 
 .auth-home-link {

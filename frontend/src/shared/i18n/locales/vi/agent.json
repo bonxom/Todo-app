@@ -265,6 +265,8 @@
   "copied": "Đã sao chép",
   "copyCode": "Sao chép mã",
   "copy": "Sao chép",
+  "copyLink": "Sao chép liên kết",
+  "linkCopied": "Đã sao chép liên kết",
   "htmlPreview": "Xem trước HTML",
   "htmlIsTooLargeToPreview128KibLimitYouCanStillCopyTheCode": "HTML quá lớn để xem trước (giới hạn 128 KiB). Bạn vẫn có thể sao chép mã.",
   "htmlDocument": "Tài liệu HTML",
