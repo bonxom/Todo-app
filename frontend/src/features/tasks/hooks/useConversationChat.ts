@@ -123,7 +123,9 @@ export function useConversationChat(options?: ConversationChatOptions) {
     const exists = session.messages.some(
       (m) =>
         m.id === targetMsg.id ||
-        (Boolean(targetMsg.turnId) && m.turnId === targetMsg.turnId) ||
+        (m.sender === targetMsg.sender &&
+          Boolean(targetMsg.turnId) &&
+          m.turnId === targetMsg.turnId) ||
         (Boolean(targetMsg.interaction?.id) &&
           m.interaction?.id === targetMsg.interaction?.id),
     );
@@ -525,6 +527,20 @@ export function useConversationChat(options?: ConversationChatOptions) {
         const snapshot = await startTurnMutation.mutateAsync(payload);
         if (!isCurrent()) return false;
         applyAdmissionAcknowledgement();
+        if (payload.requestId && snapshot.turnId) {
+          const acceptedRequestId = payload.requestId;
+          setMessages((previous) =>
+            previous.map((m) =>
+              m.id === acceptedRequestId && m.sender === "user"
+                ? {
+                    ...m,
+                    id: `${snapshot.turnId}:user`,
+                    turnId: snapshot.turnId,
+                  }
+                : m,
+            ),
+          );
+        }
         session.setActiveRun(snapshot);
         setPending(null);
         if (
@@ -691,11 +707,17 @@ export function useConversationChat(options?: ConversationChatOptions) {
           previous
             .filter(
               (m) =>
-                m.id !== `${failedTurnId}:bot` && m.turnId !== failedTurnId,
+                m.id !== `${failedTurnId}:bot` &&
+                !(m.sender !== "user" && m.turnId === failedTurnId),
             )
             .map((m) =>
-              m.id === `${failedTurnId}:user`
-                ? { ...m, id: `${snapshot.turnId}:user` }
+              m.id === `${failedTurnId}:user` ||
+              (m.sender === "user" && m.turnId === failedTurnId)
+                ? {
+                    ...m,
+                    id: `${snapshot.turnId}:user`,
+                    turnId: snapshot.turnId,
+                  }
                 : m,
             ),
         );
@@ -723,6 +745,118 @@ export function useConversationChat(options?: ConversationChatOptions) {
       }
     },
     [busy, setSending, sending, runStream.isStreaming],
+  );
+
+  const editTurn = useCallback(
+    async (
+      targetTurnId: string,
+      nextText: string,
+    ): Promise<{ ok: boolean; error?: string }> => {
+      const trimmed = nextText.trim();
+      const current = sessionRef.current;
+      const cid = current.conversationId;
+      if (
+        !cid ||
+        !targetTurnId ||
+        !trimmed ||
+        busy.current ||
+        current.loading ||
+        sending ||
+        Boolean(current.pending) ||
+        runStream.isStreaming
+      ) {
+        return { ok: false };
+      }
+
+      const previousMessages = current.messages;
+      const targetIndex = previousMessages.findIndex(
+        (m) =>
+          m.sender === "user" &&
+          (m.turnId === targetTurnId || m.id === `${targetTurnId}:user`),
+      );
+      if (targetIndex === -1) {
+        return { ok: false };
+      }
+
+      const targetMessage = previousMessages[targetIndex];
+      const requestId = generateUUID();
+      const startRevision = useAuthStore.getState().sessionRevision;
+
+      busy.current = true;
+      setSending(true);
+      current.setError(null);
+      setReplyBindingState(null);
+      setQuestionChanged(false);
+      lastCompletedMessageRef.current = null;
+
+      const optimisticMessages = [
+        ...previousMessages.slice(0, targetIndex),
+        {
+          ...targetMessage,
+          text: trimmed,
+          timestamp: new Date().toISOString(),
+        },
+      ];
+      current.setMessages(optimisticMessages);
+
+      try {
+        const snapshot = await chatStreamService.editTurn(cid, targetTurnId, {
+          requestId,
+          userInput: trimmed,
+          mode: current.mode,
+        });
+        if (
+          useAuthStore.getState().sessionRevision !== startRevision ||
+          sessionRef.current.conversationId !== cid
+        ) {
+          return { ok: false };
+        }
+        sessionRef.current.setMessages((msgs) =>
+          msgs.map((m, idx) =>
+            idx === targetIndex && m.sender === "user"
+              ? {
+                  ...m,
+                  id: `${snapshot.turnId}:user`,
+                  turnId: snapshot.turnId,
+                  text: trimmed,
+                }
+              : m,
+          ),
+        );
+        sessionRef.current.setActiveRun(snapshot);
+        if (
+          [
+            "completed",
+            "failed",
+            "cancelled",
+            "timed_out",
+            "interrupted",
+          ].includes(snapshot.status)
+        ) {
+          await sessionRef.current.load(cid);
+        }
+        return { ok: true };
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Unable to edit message. Please try again.";
+        if (
+          useAuthStore.getState().sessionRevision === startRevision &&
+          sessionRef.current.conversationId === cid
+        ) {
+          sessionRef.current.setMessages(previousMessages);
+          if (err instanceof ApiError && err.status === 409) {
+            void sessionRef.current.load(cid).catch(() => {});
+          }
+        }
+        return { ok: false, error: message };
+      } finally {
+        busy.current = false;
+        setSending(false);
+      }
+    },
+    [busy, setSending, sending, runStream.isStreaming, setReplyBindingState],
   );
 
   const locked =
@@ -772,6 +906,7 @@ export function useConversationChat(options?: ConversationChatOptions) {
     send,
     answer,
     retryTurn,
+    editTurn,
     reload: () => {
       setReplyBindingState(null);
       setQuestionChanged(false);

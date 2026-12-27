@@ -16,6 +16,7 @@ import {
   streamChatEvents,
   cancelChatTurn,
   retryChatTurn,
+  editChatTurn,
 } from "./controllers/chatStreamController.js";
 import { protect } from "../auth/index.js";
 import { validate } from "../../shared/middlewares/validate.js";
@@ -37,6 +38,7 @@ import {
   chatEventsParamsSchema,
   cancelChatTurnParamsSchema,
   retryChatTurnBodySchema,
+  editChatTurnBodySchema,
 } from "./validations/chatStreamValidation.js";
 
 const router = express.Router();
@@ -144,6 +146,16 @@ router.post(
     body: retryChatTurnBodySchema,
   }),
   retryChatTurn,
+);
+
+router.post(
+  "/conversations/:conversationId/turns/:turnId/edit",
+  protect,
+  validate({
+    params: chatTurnParamsSchema,
+    body: editChatTurnBodySchema,
+  }),
+  editChatTurn,
 );
 
 export default router;

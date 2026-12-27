@@ -29,6 +29,22 @@ function makeTurn(overrides: Partial<ChatTurn> = {}): ChatTurn {
 }
 
 describe("turnMessages", () => {
+  it("projects turnId on user messages so clients can target user turns for editing", () => {
+    const turn = makeTurn({
+      _id: "turn-editable-1",
+      userInput: "Summarize this PDF",
+    });
+
+    const messages = turnMessages(turn);
+    const user = messages.find((m) => m.sender === "user") as
+      { id: string; turnId?: string; text?: string } | undefined;
+
+    expect(user).toBeDefined();
+    expect(user?.id).toBe("turn-editable-1:user");
+    expect(user?.turnId).toBe("turn-editable-1");
+    expect(user?.text).toBe("Summarize this PDF");
+  });
+
   it("includes persisted toolProgress on completed bot messages", () => {
     const turn = makeTurn({
       toolProgress: [

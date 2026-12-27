@@ -549,6 +549,222 @@ export const chatTurnRepository = {
       throw error;
     }
   },
+  async claimEdit(
+    userId: string,
+    conversationId: string,
+    targetTurnId: string,
+    input: {
+      requestId: string;
+      userInput: string;
+      mode?: AgentMode;
+      timeZone?: string;
+    },
+  ) {
+    await Promise.all([
+      ChatTurn.init(),
+      ChatRunSlot.init(),
+      ChatTurnEvent.init(),
+    ]);
+    const id = turnId(userId, input.requestId);
+    const editInSession = async (session: mongoose.ClientSession) => {
+      const existing = await ChatTurn.findById(id).session(session);
+      if (existing) {
+        if (
+          existing.conversationId !== conversationId ||
+          existing.userInput !== input.userInput
+        ) {
+          throw new AppError(AI_ERROR.CHAT_REQUEST_CONFLICT);
+        }
+        return { turn: existing, claimed: false };
+      }
+
+      const target = await ChatTurn.findOne({
+        _id: targetTurnId,
+        userId,
+        conversationId,
+      }).session(session);
+      if (!target) {
+        throw new AppError(AI_ERROR.TURN_NOT_FOUND);
+      }
+
+      const isNonEditable = Boolean(
+        target.selection ||
+        target.taskOpening ||
+        target.skillOpening ||
+        target.proposalResolution,
+      );
+      if (isNonEditable) {
+        throw new AppError(AI_ERROR.CHAT_REQUEST_CONFLICT);
+      }
+
+      // Admission control: Maximum 3 active runs per user account
+      const userSlots = await ChatRunSlot.find({ userId }).session(session);
+      if (userSlots.length > 0) {
+        const slotTurnIds = userSlots.map((s) => s.turnId);
+        const activeTurns = await ChatTurn.find({
+          _id: { $in: slotTurnIds },
+          status: { $in: ["processing", "stopping"] },
+          expiresAt: { $gt: new Date() },
+        })
+          .select({ _id: 1 })
+          .session(session);
+        const activeTurnIds = new Set(activeTurns.map((t) => t._id));
+        const staleTurnIds = slotTurnIds.filter(
+          (tid) => !activeTurnIds.has(tid),
+        );
+        if (staleTurnIds.length > 0) {
+          await ChatRunSlot.deleteMany(
+            { userId, turnId: { $in: staleTurnIds } },
+            { session },
+          );
+        }
+      }
+
+      const refreshedSlots = await ChatRunSlot.find({ userId }).session(
+        session,
+      );
+      const occupied = new Set(refreshedSlots.map((s) => s.slot));
+      const availableSlot = [0, 1, 2].find((s) => !occupied.has(s));
+      if (availableSlot === undefined) {
+        throw new AppError(AI_ERROR.CHAT_CONCURRENCY_LIMIT);
+      }
+
+      const deadlineAt = new Date(Date.now() + 5 * 60_000);
+      const expiresAt = new Date(deadlineAt.getTime() + 30_000);
+      const executionToken = randomUUID();
+      const nextMode: AgentMode = input.mode ?? target.mode ?? "auto";
+
+      const conversation = await Conversation.findOneAndUpdate(
+        {
+          _id: conversationId,
+          userId,
+          $or: [
+            { activeTurn: null },
+            { busyUntil: { $type: "date", $lt: new Date() } },
+          ],
+        },
+        {
+          $set: {
+            activeTurn: id,
+            busyUntil: expiresAt,
+            sequence: target.sequence,
+            mode: nextMode,
+          },
+          $inc: { executionRevision: 1 },
+        },
+        { new: true, session },
+      );
+      if (!conversation) {
+        const exists = await Conversation.exists({
+          _id: conversationId,
+          userId,
+        }).session(session);
+        throw new AppError(
+          exists ? AI_ERROR.CONVERSATION_BUSY : AI_ERROR.CONVERSATION_NOT_FOUND,
+        );
+      }
+
+      const truncatedTurns = await ChatTurn.find({
+        userId,
+        conversationId,
+        sequence: { $gte: target.sequence },
+      })
+        .select({ _id: 1 })
+        .session(session);
+      const truncatedTurnIds = truncatedTurns.map((t) => t._id);
+
+      if (truncatedTurnIds.length > 0) {
+        await ChatTurnEvent.deleteMany(
+          { userId, conversationId, turnId: { $in: truncatedTurnIds } },
+          { session },
+        );
+      }
+      await ChatTurn.deleteMany(
+        { userId, conversationId, sequence: { $gte: target.sequence } },
+        { session },
+      );
+
+      const preservedAttachments = (target.attachments ?? []).map((file) => ({
+        id: file.id,
+        name: file.name,
+        mimeType: file.mimeType,
+        size: file.size,
+      }));
+      const effectiveTimeZone = input.timeZone ?? target.timeContext?.timeZone;
+
+      await ChatRunSlot.create(
+        [
+          {
+            userId,
+            slot: availableSlot,
+            turnId: id,
+            executionToken,
+          },
+        ],
+        { session },
+      );
+
+      await ChatTurnEvent.create(
+        [
+          {
+            turnId: id,
+            userId,
+            conversationId,
+            seq: 1,
+            type: "turn.started",
+            payload: { deadlineAt: deadlineAt.toISOString() },
+            createdAt: new Date(),
+          },
+        ],
+        { session },
+      );
+
+      const [turn] = await ChatTurn.create(
+        [
+          {
+            _id: id,
+            userId,
+            conversationId,
+            requestId: input.requestId,
+            userInput: input.userInput,
+            pageContext: await pinDraft(
+              userId,
+              pageContextOf(target),
+              id,
+              session,
+              true,
+            ),
+            attachments: preservedAttachments,
+            sequence: target.sequence,
+            deadlineAt,
+            expiresAt,
+            lastEventSeq: 1,
+            partialResponse: "",
+            toolProgress: [],
+            status: "processing",
+            mode: nextMode,
+            intent: target.intent,
+            requestIntent: target.requestIntent ?? null,
+            executionToken,
+            messages: [{ role: "user", content: input.userInput }],
+            contextProjectId:
+              target.contextProjectId ?? conversation.contextProjectId ?? null,
+            timeContext: createAgentTimeContext(new Date(), effectiveTimeZone),
+          },
+        ],
+        { session },
+      );
+
+      return { turn, claimed: true };
+    };
+    const attempt = () => mongoose.connection.transaction(editInSession);
+    try {
+      return await attempt();
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) return attempt();
+      throw error;
+    }
+  },
   async checkpoint(
     id: string,
     messages: ChatCompletionMessageParam[],

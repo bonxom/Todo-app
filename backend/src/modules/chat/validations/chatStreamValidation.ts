@@ -92,3 +92,30 @@ export const retryChatTurnBodySchema = z.object({
 });
 
 export type RetryChatTurnBody = z.infer<typeof retryChatTurnBodySchema>;
+
+export const editChatTurnBodySchema = z.object({
+  requestId: z.uuid(),
+  userInput: z
+    .string()
+    .min(1)
+    .max(2000)
+    .refine((value) => Boolean(value.trim()), "A text message is required"),
+  mode: z.enum(["auto", "ask"]).optional(),
+  timeZone: z
+    .string()
+    .max(100)
+    .refine(
+      (value) => {
+        try {
+          normalizeTimeZone(value);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      { message: "Invalid IANA time zone" },
+    )
+    .optional(),
+});
+
+export type EditChatTurnBody = z.infer<typeof editChatTurnBodySchema>;

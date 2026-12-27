@@ -16,7 +16,17 @@ import {
   useId,
   memo,
 } from "react";
-import { Send, ArrowRight, Sparkles, Square, Loader2 } from "lucide-react";
+import {
+  Send,
+  ArrowRight,
+  Sparkles,
+  Square,
+  Loader2,
+  Pencil,
+  Copy,
+  Check,
+  AlertTriangle,
+} from "lucide-react";
 import { AgentSessionContext } from "@/features/agent/agentSessionContext";
 import ChatToolbar from "./ChatToolbar";
 import InteractionCard from "./InteractionCard";
@@ -53,6 +63,173 @@ const BOT_MESSAGE_STYLE = {
   boxShadow: "var(--shadow-xs)",
 };
 
+function UserMessageActions({ text, canEdit, onEdit }) {
+  const { t } = useTranslation("agent");
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    [],
+  );
+
+  const handleCopy = async () => {
+    if (!text) return;
+    try {
+      await navigator.clipboard?.writeText?.(text);
+      setCopied(true);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* Clipboard unavailable */
+    }
+  };
+
+  return (
+    <div
+      className="chat-user-actions mt-1 flex items-center justify-end gap-0.5 opacity-100 transition-opacity duration-150 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+      data-testid="user-message-actions"
+    >
+      {text ? (
+        <button
+          type="button"
+          onClick={handleCopy}
+          aria-label={copied ? t("messageCopied") : t("copyMessage")}
+          title={copied ? t("messageCopied") : t("copyMessage")}
+          className="ui-focus-ring inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-transparent bg-transparent text-[var(--v2-muted,var(--color-text-muted))]! transition-colors hover:border-[var(--v2-line,var(--color-line))] hover:bg-[var(--v2-surface,var(--color-surface))] hover:text-[var(--v2-ink,var(--color-text))]!"
+        >
+          {copied ? (
+            <Check size={13} aria-hidden="true" />
+          ) : (
+            <Copy size={13} aria-hidden="true" />
+          )}
+        </button>
+      ) : null}
+      {canEdit ? (
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label={t("editMessage")}
+          title={t("editMessage")}
+          className="ui-focus-ring inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-transparent bg-transparent text-[var(--v2-muted,var(--color-text-muted))]! transition-colors hover:border-[var(--v2-line,var(--color-line))] hover:bg-[var(--v2-surface,var(--color-surface))] hover:text-[var(--v2-ink,var(--color-text))]!"
+        >
+          <Pencil size={13} aria-hidden="true" />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function UserMessageEditor({
+  initialText,
+  subsequentTurnCount,
+  submitting,
+  error,
+  onCancel,
+  onSubmit,
+}) {
+  const { t } = useTranslation("agent");
+  const [draft, setDraft] = useState(initialText);
+  const textareaRef = useRef(null);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, []);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(Math.max(el.scrollHeight, 76), 260)}px`;
+  }, [draft]);
+
+  const trimmed = draft.trim();
+  const isUnchanged = trimmed === initialText.trim();
+  const canSubmit = Boolean(trimmed) && !isUnchanged && !submitting;
+
+  const handleKeyDown = (event) => {
+    if (event.nativeEvent?.isComposing) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      if (!submitting) onCancel();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      if (canSubmit) void onSubmit(trimmed);
+    }
+  };
+
+  return (
+    <div
+      className="chat-edit-card w-full min-w-0 overflow-hidden rounded-[16px] border border-[var(--v2-accent,var(--color-accent))]/65 bg-[var(--v2-surface,var(--color-surface))] shadow-[0_8px_28px_rgba(0,0,0,0.06),0_0_0_3px_color-mix(in_srgb,var(--v2-accent,var(--color-accent))_12%,transparent)] backdrop-blur-md transition-shadow focus-within:border-[var(--v2-accent,var(--color-accent))] focus-within:shadow-[0_10px_30px_rgba(0,0,0,0.08),0_0_0_3px_color-mix(in_srgb,var(--v2-accent,var(--color-accent))_18%,transparent)]"
+      data-testid="user-message-editor"
+    >
+      <textarea
+        ref={textareaRef}
+        aria-label={t("editMessageLabel")}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={handleKeyDown}
+        disabled={submitting}
+        rows={3}
+        maxLength={2000}
+        className="block min-h-[76px] max-h-[260px] w-full resize-none border-0 bg-transparent px-3.5 pt-3 pb-2 text-[14.5px] leading-relaxed text-[var(--v2-ink,var(--color-text))]! outline-none! shadow-none! focus:outline-none! focus-visible:outline-none! focus-visible:shadow-none! placeholder:text-[var(--v2-muted,var(--color-text-muted))]"
+      />
+      {error ? (
+        <p
+          role="alert"
+          className="mx-3.5 mb-2 rounded-lg border border-[var(--color-danger)]/25 bg-[var(--color-danger-soft)] px-2.5 py-1.5 text-xs text-[var(--color-danger)]"
+        >
+          {error}
+        </p>
+      ) : null}
+      <div className="flex flex-col gap-2 border-t border-[var(--v2-line,var(--color-line))] bg-[var(--v2-surface-2,var(--color-surface-subtle))]/50 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 flex-1">
+          {subsequentTurnCount > 0 ? (
+            <p className="m-0 flex items-start gap-1.5 text-xs font-medium leading-snug text-[var(--color-warning)]">
+              <AlertTriangle
+                size={14}
+                aria-hidden="true"
+                className="mt-0.5 shrink-0"
+              />
+              <span>
+                {t("editTruncateNotice", { count: subsequentTurnCount })}
+              </span>
+            </p>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={submitting}
+            className="ui-focus-ring inline-flex min-h-[32px] cursor-pointer items-center justify-center rounded-full border border-[var(--v2-line,var(--color-line))] bg-transparent px-3.5 py-1 text-xs font-medium text-[var(--v2-ink,var(--color-text))]! transition-colors hover:bg-[var(--v2-surface-2,var(--color-surface-subtle))] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {t("cancelEdit")}
+          </button>
+          <button
+            type="button"
+            onClick={() => canSubmit && void onSubmit(trimmed)}
+            disabled={!canSubmit}
+            className="ui-focus-ring inline-flex min-h-[32px] cursor-pointer items-center justify-center gap-1.5 rounded-full border border-transparent bg-[var(--v2-accent,var(--color-accent))] px-4 py-1 text-xs font-semibold text-[var(--v2-accent-ink,#ffffff)]! shadow-xs transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {submitting ? (
+              <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+            ) : null}
+            <span>{submitting ? t("sending") : t("saveAndResend")}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const ChatMessageItem = memo(function ChatMessageItem({
   message,
   userAvatar,
@@ -70,6 +247,15 @@ const ChatMessageItem = memo(function ChatMessageItem({
   suggestedRepliesDisabled = false,
   suggestedRepliesDisabledReason = undefined,
   onSelectSuggestedReply = undefined,
+  canEdit = false,
+  isEditing = false,
+  isDimmed = false,
+  subsequentTurnCount = 0,
+  editSubmitting = false,
+  editError = null,
+  onStartEdit = undefined,
+  onCancelEdit = undefined,
+  onSubmitEdit = undefined,
 }) {
   const { t } = useTranslation("agent");
   const isUser = message.sender === "user";
@@ -149,7 +335,14 @@ const ChatMessageItem = memo(function ChatMessageItem({
     message.interaction.status !== "pending"
   ) {
     return (
-      <div className="chat-message-row chat-message-row--agent min-w-0 pl-0 sm:pl-9">
+      <div
+        data-edit-dimmed={isDimmed ? "true" : undefined}
+        className={`chat-message-row chat-message-row--agent min-w-0 pl-0 sm:pl-9 ${
+          isDimmed
+            ? "pointer-events-none opacity-45 transition-opacity duration-200"
+            : ""
+        }`}
+      >
         <InteractionCard interaction={message.interaction}>
           {processPanel}
           {skillsRead}
@@ -161,10 +354,15 @@ const ChatMessageItem = memo(function ChatMessageItem({
 
   return (
     <div
+      data-edit-dimmed={isDimmed ? "true" : undefined}
       className={`chat-message-row ${
+        isDimmed
+          ? "pointer-events-none opacity-45 transition-opacity duration-200"
+          : ""
+      } ${
         openReply
           ? "chat-message-row--agent chat-message-row--open grid grid-cols-[24px_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5 sm:grid-cols-[28px_minmax(0,1fr)] sm:items-start sm:gap-y-0"
-          : `flex flex-wrap items-start gap-[8px] ${isUser ? "chat-message-row--user flex-row-reverse" : "chat-message-row--agent"}`
+          : `flex flex-wrap items-start gap-[8px] ${isUser ? "group chat-message-row--user flex-row-reverse" : "chat-message-row--agent"}`
       }`}
     >
       <ChatAvatar
@@ -178,13 +376,34 @@ const ChatMessageItem = memo(function ChatMessageItem({
           {t("orbitAgent")}
         </p>
       )}
-      {isUser && hasAttachments ? (
-        <div className="chat-user-stack flex min-w-0 max-w-[calc(100%_-_36px)] flex-col items-end gap-1.5">
-          <AttachmentList
-            conversationId={conversationId}
-            files={message.attachments}
-            align="end"
+      {isUser && isEditing ? (
+        <div className="chat-user-stack flex min-w-0 flex-1 flex-col items-end gap-1.5">
+          {hasAttachments ? (
+            <AttachmentList
+              conversationId={conversationId}
+              files={message.attachments}
+              align="end"
+            />
+          ) : null}
+          <UserMessageEditor
+            key={message.id}
+            initialText={message.text ?? ""}
+            subsequentTurnCount={subsequentTurnCount}
+            submitting={editSubmitting}
+            error={editError}
+            onCancel={onCancelEdit}
+            onSubmit={onSubmitEdit}
           />
+        </div>
+      ) : isUser ? (
+        <div className="chat-user-stack flex min-w-0 max-w-[calc(100%_-_36px)] flex-col items-end gap-1.5">
+          {hasAttachments ? (
+            <AttachmentList
+              conversationId={conversationId}
+              files={message.attachments}
+              align="end"
+            />
+          ) : null}
           {hasVisibleBody ? (
             <div
               className="chat-message chat-message--user min-w-0 w-fit max-w-full rounded-2xl rounded-br-sm border px-4 py-3"
@@ -225,6 +444,11 @@ const ChatMessageItem = memo(function ChatMessageItem({
               {timestamp}
             </div>
           )}
+          <UserMessageActions
+            text={message.text}
+            canEdit={canEdit}
+            onEdit={() => onStartEdit?.(message)}
+          />
         </div>
       ) : (
         <div
@@ -482,6 +706,15 @@ const ChatField = ({
   const [stoppingTurn, setStoppingTurn] = useState(null);
   const [stopErrorTurn, setStopErrorTurn] = useState(null);
   const [localQuestionChanged, setLocalQuestionChanged] = useState(false);
+  const [editState, setEditState] = useState(
+    /** @type {{ conversationId: string | undefined; messageId: string; turnId: string; error: string | null; submitting: boolean } | null} */ (
+      null
+    ),
+  );
+  const activeEditState =
+    editState && editState.conversationId === chat?.conversationId
+      ? editState
+      : null;
   const composerModeId = useId();
   const fileInputRef = useRef(null);
   const imageInputRef = useRef(null);
@@ -1057,6 +1290,111 @@ const ChatField = ({
       ),
   );
 
+  const canEditAnyMessage = Boolean(
+    chat?.editTurn &&
+    !disabled &&
+    !chat?.loading &&
+    !chat?.sending &&
+    !chat?.pending &&
+    !chat?.error &&
+    !chat?.isStreaming &&
+    !activeRun &&
+    !submitting,
+  );
+
+  const editingIndex = activeEditState
+    ? transcriptMessages.findIndex((m) => m.id === activeEditState.messageId)
+    : -1;
+
+  const subsequentTurnCount = (() => {
+    if (editingIndex === -1 || !activeEditState) return 0;
+    const laterTurnKeys = new Set();
+    for (let i = editingIndex + 1; i < transcriptMessages.length; i += 1) {
+      const m = transcriptMessages[i];
+      const key =
+        m.turnId ??
+        (typeof m.id === "string"
+          ? m.id.replace(/:(user|bot)$/, "")
+          : String(i));
+      if (key !== activeEditState.turnId) {
+        laterTurnKeys.add(key);
+      }
+    }
+    return laterTurnKeys.size;
+  })();
+
+  const handleStartEdit = useCallback(
+    (targetMessage) => {
+      if (!canEditAnyMessage) return;
+      const targetTurnId =
+        targetMessage.turnId ??
+        (typeof targetMessage.id === "string" &&
+        targetMessage.id.endsWith(":user")
+          ? targetMessage.id.slice(0, -5)
+          : undefined);
+      if (!targetTurnId || targetMessage.replyToInteractionId) return;
+      setEditState({
+        conversationId: chat?.conversationId,
+        messageId: targetMessage.id,
+        turnId: targetTurnId,
+        error: null,
+        submitting: false,
+      });
+    },
+    [canEditAnyMessage, chat?.conversationId],
+  );
+
+  const handleCancelEdit = useCallback(() => {
+    setEditState(null);
+  }, []);
+
+  const handleSubmitEdit = useCallback(
+    async (nextText) => {
+      if (!activeEditState || !chat?.editTurn || activeEditState.submitting) {
+        return;
+      }
+      const { conversationId: startCid, messageId, turnId } = activeEditState;
+      setEditState((current) =>
+        current && current.messageId === messageId
+          ? { ...current, submitting: true, error: null }
+          : current,
+      );
+      try {
+        const result = await chat.editTurn(turnId, nextText);
+        if (result?.ok) {
+          isUserScrolledUp.current = false;
+          setEditState(null);
+          return;
+        }
+        setEditState((current) =>
+          current &&
+          current.conversationId === startCid &&
+          current.messageId === messageId
+            ? {
+                ...current,
+                submitting: false,
+                error: result?.error || t("editMessageFailed"),
+              }
+            : current,
+        );
+      } catch (err) {
+        setEditState((current) =>
+          current &&
+          current.conversationId === startCid &&
+          current.messageId === messageId
+            ? {
+                ...current,
+                submitting: false,
+                error:
+                  err instanceof Error ? err.message : t("editMessageFailed"),
+              }
+            : current,
+        );
+      }
+    },
+    [activeEditState, chat, t],
+  );
+
   return (
     <div
       className={`flex h-full min-h-0 flex-col ${startHeading ? "overflow-y-auto overscroll-contain" : ""}`}
@@ -1135,35 +1473,66 @@ const ChatField = ({
             </div>
           )
         ) : (
-          transcriptMessages.map((message, index) => (
-            <ChatMessageItem
-              key={message.id}
-              message={message}
-              userAvatar={userAvatar}
-              avatarAppearance={avatarAppearance}
-              conversationId={chat?.conversationId}
-              setProposalDirty={chat?.setProposalDirty}
-              onRetryReply={chat?.runStream?.retryReplyHydration}
-              onRetryTurn={chat?.retryTurn}
-              onReload={chat?.reload}
-              disabled={Boolean(chat?.loading || chat?.sending)}
-              wideTranscript={wideTranscript}
-              isStreamingMessage={Boolean(
-                activeRun && message.id === `${activeRun.turnId}:bot`,
-              )}
-              isLatestMessage={index === transcriptMessages.length - 1}
-              suggestedReplies={
-                message.id === eligibleTailId ? validTailSuggestions : undefined
-              }
-              suggestedRepliesDisabled={suggestionsDisabled}
-              suggestedRepliesDisabledReason={suggestionsDisabledReason}
-              onSelectSuggestedReply={
-                message.id === eligibleTailId
-                  ? handleSelectSuggestedReply
-                  : undefined
-              }
-            />
-          ))
+          transcriptMessages.map((message, index) => {
+            const resolvedTurnId =
+              message.turnId ??
+              (typeof message.id === "string" && message.id.endsWith(":user")
+                ? message.id.slice(0, -5)
+                : undefined);
+            const messageCanEdit = Boolean(
+              canEditAnyMessage &&
+              message.sender === "user" &&
+              resolvedTurnId &&
+              !message.replyToInteractionId,
+            );
+            const isEditingMessage = Boolean(
+              activeEditState && activeEditState.messageId === message.id,
+            );
+            const isDimmedMessage = editingIndex !== -1 && index > editingIndex;
+
+            return (
+              <ChatMessageItem
+                key={message.id}
+                message={message}
+                userAvatar={userAvatar}
+                avatarAppearance={avatarAppearance}
+                conversationId={chat?.conversationId}
+                setProposalDirty={chat?.setProposalDirty}
+                onRetryReply={chat?.runStream?.retryReplyHydration}
+                onRetryTurn={chat?.retryTurn}
+                onReload={chat?.reload}
+                disabled={Boolean(chat?.loading || chat?.sending)}
+                wideTranscript={wideTranscript}
+                isStreamingMessage={Boolean(
+                  activeRun && message.id === `${activeRun.turnId}:bot`,
+                )}
+                isLatestMessage={index === transcriptMessages.length - 1}
+                suggestedReplies={
+                  message.id === eligibleTailId
+                    ? validTailSuggestions
+                    : undefined
+                }
+                suggestedRepliesDisabled={suggestionsDisabled}
+                suggestedRepliesDisabledReason={suggestionsDisabledReason}
+                onSelectSuggestedReply={
+                  message.id === eligibleTailId
+                    ? handleSelectSuggestedReply
+                    : undefined
+                }
+                canEdit={messageCanEdit}
+                isEditing={isEditingMessage}
+                isDimmed={isDimmedMessage}
+                subsequentTurnCount={isEditingMessage ? subsequentTurnCount : 0}
+                editSubmitting={
+                  isEditingMessage ? activeEditState.submitting : false
+                }
+                editError={isEditingMessage ? activeEditState.error : null}
+                onStartEdit={handleStartEdit}
+                onCancelEdit={handleCancelEdit}
+                onSubmitEdit={handleSubmitEdit}
+              />
+            );
+          })
         )}
 
         {isTyping && !activeRun && !chat?.runStream?.streamingMessage && (

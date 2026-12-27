@@ -277,6 +277,7 @@ export function turnMessages(
       ? [
           {
             id: `${turn._id}:user`,
+            turnId: turn._id,
             sender: "user",
             ...(turn.selection
               ? { replyToInteractionId: turn.selection.interactionId }
