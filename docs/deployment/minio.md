@@ -1,6 +1,6 @@
 # Private chat storage with MinIO
 
-All file traffic goes through the authenticated TodoApp API. Browsers never receive storage credentials or internal MinIO URLs. Files remain available in conversation history; the assistant does not read their contents yet.
+All file traffic goes through the authenticated TodoApp API. Browsers never receive storage credentials or internal MinIO URLs. Files remain available in conversation history. Uploads do not trigger document extraction or model calls.
 
 ## Backend configuration
 
@@ -15,6 +15,8 @@ MINIO_REGION=us-east-1
 ```
 
 Leave endpoint, key, secret and bucket all empty to disable attachments without disabling text chat. Partial configuration fails startup. Restart the backend after setting configuration. Uploads accept one multipart `file` per request, at most 10 MiB; a chat message can contain four files. Text is required. JPEG/PNG/GIF/WebP/PDF and UTF-8 TXT/Markdown/CSV are supported.
+
+Chat can [read and search documents on demand](../agent-chat-architecture.md#on-demand-document-reading-and-search) and analyze images separately with `analyze_image`. The backend authorizes each request and streams bounded objects from private storage. PDF text extraction runs locally without OCR; scanned pages without embedded text cannot be read. Document excerpts may reach the chat provider. No persistent search index, extra bucket or public object access is required.
 
 | Deployment                        | Endpoint                   | Network requirement                                       |
 | --------------------------------- | -------------------------- | --------------------------------------------------------- |

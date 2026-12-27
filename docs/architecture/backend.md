@@ -42,7 +42,7 @@ backend/
 | `tasks` | Task CRUD, task/workspace command services with receipts, ownership-scoped queries, and task statistics aggregation. |
 | `stats` | Read-only statistics derived from tasks (summary and completed-tasks-by-date) honoring the `timeZone` contract. |
 | `notifications` | Notification persistence and API, push subscriptions, generation service, and the worker loop. |
-| `attachments` | Attachment upload/storage, metadata queries, image/vision analysis, and conversation lookup via port. |
+| `attachments` | Attachment upload/storage, metadata queries, authorized document extraction and search, image/vision analysis, and conversation lookup via port. |
 | `skills` | Developer skill registry/loading, personal skills, draft lifecycle, template catalog, and the skill-chat port. |
 | `a2ui` | Interactive UI surfaces, forms, workspace views, task proposals/actions, and the a2ui-chat port. |
 | `chat` | AI chat conversations, streaming runs and recovery, agent loop, reply presentation, and adapters into a2ui/skills/attachments. |
@@ -54,6 +54,8 @@ backend/
 - `src/modules/<name>/index.ts` is the **only** cross-module entry point. Modules import each other exclusively through `../<other>/index.js`.
 - Raw Mongoose models (`*.model.ts`) and repositories (`*.repository.ts`) are never exported cross-module. A module that needs another module's persistence exposes a service/query function or a port from its barrel instead (see §4).
 - Internal files (`*.repository.ts`, `*.model.ts`, `*.routes.ts`, controllers, services, validations) are module-private and must not be imported by another module.
+- For [document tools](../agent-chat-architecture.md#on-demand-document-reading-and-search), `chat` (L5) owns discovery, policy, progress and history. Through `attachments/index.js`, `attachments` (L4) reauthorizes each ID, keeps storage keys private and shares extraction and pagination between reads and searches. Only one document is cached per live turn; switches, failure, cancellation and turn exit release it.
+- Local PDF.js parsing runs in a terminable worker (one active parser per turn, 128 MiB old-generation heap, 1,000 pages per file, 1,000,000 extracted code points per page). Cancellation and timeout stop storage streams and parsing. No rendering, external resource fetching or vision fallback.
 - Module tests live beside the code in `src/modules/<name>/__tests__/`; cross-module tests (app composition, readiness, command integration, boundary lint) live in `backend/test/`, with shared helpers in `backend/test/helpers/` and fixtures in `backend/test/fixtures/`.
 - `shared/` is acyclic foundation code: it may import only `shared/` and never a module or `app`.
 
