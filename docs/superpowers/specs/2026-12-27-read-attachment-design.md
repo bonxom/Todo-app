@@ -75,11 +75,11 @@ Use `search_attachment` for targeted questions in large files and `read_attachme
 
 ## 4. Extraction and resource limits
 
-| Stored MIME | Unit | Canonical representation |
-| --- | --- | --- |
-| `text/plain`, `text/markdown` | `line` | Strict UTF-8, remove initial BOM, CRLF/CR/LF as separators, preserve internal blank lines. A final separator does not create a phantom line. Markdown stays plain text. |
-| `text/csv` | `record` | UTF-8 comma-separated records with double-quote escaping and embedded newlines. Include header as record 1; preserve empty fields and original record text without its terminator. Never evaluate formulas. Reject malformed quoting. |
-| `application/pdf` | `page` | Extract embedded text locally in page order with PDF.js. Preserve text-item order and line breaks, include spacing between words, and label original page numbers. No layout/table fidelity guarantee. |
+| Stored MIME                   | Unit     | Canonical representation                                                                                                                                                                                                              |
+| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text/plain`, `text/markdown` | `line`   | Strict UTF-8, remove initial BOM, CRLF/CR/LF as separators, preserve internal blank lines. A final separator does not create a phantom line. Markdown stays plain text.                                                               |
+| `text/csv`                    | `record` | UTF-8 comma-separated records with double-quote escaping and embedded newlines. Include header as record 1; preserve empty fields and original record text without its terminator. Never evaluate formulas. Reject malformed quoting. |
+| `application/pdf`             | `page`   | Extract embedded text locally in page order with PDF.js. Preserve text-item order and line breaks, include spacing between words, and label original page numbers. No layout/table fidelity guarantee.                                |
 
 Read and search share the same source and numbering. Normalize only for comparison; report offsets against original extracted text. Use a streaming CSV parser, not `split(',')`. Do not materialize millions of per-line objects. For PDFs disable evaluation, external resource loading and rendering. Open only requested pages for reads. List pages without extractable text in `unreadablePages`; continue across mixed pages. If one call establishes that the entire requested scope has no extractable text, return `NO_EXTRACTABLE_TEXT` and explain the OCR limitation. For paginated scans combine coverage across results; never infer a document is image-only from one empty window.
 
@@ -100,17 +100,17 @@ Only the current provider conversation sees raw tool results. Before checkpointi
 
 ## 6. Failure and user experience
 
-| Condition | Result and behavior |
-| --- | --- |
-| Disabled, wrong mode or no eligible document | `TOOL_NOT_ALLOWED`; no lookup or dispatch. |
-| Malformed arguments, out-of-bounds selection or cursor | `INVALID_TOOL_ARGUMENTS` or `ATTACHMENT_RANGE_INVALID`; explain how to correct the selection. |
-| Missing, wrong owner/conversation/state | `ATTACHMENT_NOT_FOUND`; no object access or existence disclosure. |
-| Image or unsupported MIME | `UNSUPPORTED_ATTACHMENT`; use `analyze_image` for images only. |
+| Condition                                                     | Result and behavior                                                                                                                       |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Disabled, wrong mode or no eligible document                  | `TOOL_NOT_ALLOWED`; no lookup or dispatch.                                                                                                |
+| Malformed arguments, out-of-bounds selection or cursor        | `INVALID_TOOL_ARGUMENTS` or `ATTACHMENT_RANGE_INVALID`; explain how to correct the selection.                                             |
+| Missing, wrong owner/conversation/state                       | `ATTACHMENT_NOT_FOUND`; no object access or existence disclosure.                                                                         |
+| Image or unsupported MIME                                     | `UNSUPPORTED_ATTACHMENT`; use `analyze_image` for images only.                                                                            |
 | Unavailable storage, corrupt document, encrypted PDF, no text | `ATTACHMENT_UNAVAILABLE`, `ATTACHMENT_PARSE_FAILED`, `PDF_PASSWORD_REQUIRED`, `NO_EXTRACTABLE_TEXT`; no raw exception or password prompt. |
-| Parser limits, document output cap, local timeout | `ATTACHMENT_LIMIT_EXCEEDED`, `ATTACHMENT_BUDGET_EXHAUSTED`, `ATTACHMENT_TIMEOUT`; report incomplete coverage, do not loop. |
-| Turn deadline or Stop | Preserve `TURN_BUDGET_EXHAUSTED` and existing cancellation/timeout terminal semantics. No late success or retries after cancellation. |
+| Parser limits, document output cap, local timeout             | `ATTACHMENT_LIMIT_EXCEEDED`, `ATTACHMENT_BUDGET_EXHAUSTED`, `ATTACHMENT_TIMEOUT`; report incomplete coverage, do not loop.                |
+| Turn deadline or Stop                                         | Preserve `TURN_BUDGET_EXHAUSTED` and existing cancellation/timeout terminal semantics. No late success or retries after cancellation.     |
 
-Use existing `tool.started` and `tool.finished` events and safe activity summaries. Pair each started call with one terminal outcome, including failures. Localize running/succeeded/failed in EN and VI for both tools using the shared Process panel, including replay. No new card, upload controls, protocol fields or display of tool arguments. Answers cite filename plus lines, records or pages and distinguish unsupported, incomplete and no-match outcomes.
+Use existing `tool.started` and `tool.finished` events and safe activity summaries. Pair each started call with one terminal outcome, including failures. Localize running/succeeded/failed in EN and VI for both tools using the shared Process panel, including replay. Replace the obsolete “Other files are stored for reference” composer hint in both languages; keep the message-required rule. No new card, upload controls, protocol fields or display of tool arguments. Answers cite filename plus lines, records or pages and distinguish unsupported, incomplete and no-match outcomes.
 
 ## 7. Acceptance criteria
 
