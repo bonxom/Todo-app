@@ -12,6 +12,8 @@ import {
 import { configureAttachmentConversationPort } from "./modules/attachments/index.js";
 import { configureA2uiChatPort } from "./modules/a2ui/index.js";
 import { cleanupIntegrationsForUser } from "./modules/integrations/index.js";
+import { usageWriter, cleanupUsageForUser } from "./modules/usage/index.js";
+import { configureUsageWriter } from "./shared/libs/usagePort.js";
 import {
   a2uiChatAdapter,
   attachmentConversationAdapter,
@@ -26,6 +28,8 @@ export function wireModules(): void {
   registerUserCreatedHook(createDefaultCategories);
   registerUserDeletedHook(cleanupAgentDraftsForUser);
   registerUserDeletedHook(cleanupIntegrationsForUser);
+  registerUserDeletedHook(cleanupUsageForUser);
+  configureUsageWriter(usageWriter);
   configureProjectTaskReadPort(projectTaskReadAdapter);
   configureAttachmentConversationPort(attachmentConversationAdapter);
   configureA2uiChatPort(a2uiChatAdapter);

@@ -91,7 +91,7 @@ export default defineConfig([
         {
           type: "module-layer4",
           pattern:
-            "src/modules/@(stats|notifications|attachments|skills|a2ui|integrations)/**",
+            "src/modules/@(stats|notifications|attachments|skills|a2ui|integrations|usage)/**",
           mode: "full",
           capture: ["moduleName"],
         },

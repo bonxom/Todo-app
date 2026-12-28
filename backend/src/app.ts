@@ -27,6 +27,7 @@ import { createMcpRouter, readMcpConfig } from "./modules/mcp/index.js";
 import { createUserRouter } from "./modules/users/index.js";
 import { authRouter, protect, authorize } from "./modules/auth/index.js";
 import { wireModules } from "./bootstrap.js";
+import { scheduleUsageRecovery } from "./modules/usage/index.js";
 
 const app = express();
 
@@ -41,6 +42,7 @@ const ensureAppReady = async (): Promise<void> => {
       wireModules();
       await getSkillRegistry();
       await connectDB();
+      scheduleUsageRecovery();
     })().catch((error: unknown) => {
       startupPromise = undefined;
       throw error;

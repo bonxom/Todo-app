@@ -19,6 +19,7 @@ const scratchFiles: Array<[string, string]> = [
   ["src/modules/chat/index.ts", "export {};\n"],
   ["src/modules/chat/chat.service.ts", "export {};\n"],
   ["src/modules/integrations/index.ts", "export {};\n"],
+  ["src/modules/usage/index.ts", "export {};\n"],
 ];
 
 const created: string[] = [];
@@ -57,6 +58,15 @@ async function lintSnippet(code: string, relativePath: string) {
 }
 
 describe("backend module boundaries (ESLint)", () => {
+  it("keeps the usage ledger behind the shared write port", async () => {
+    const messages = await lintSnippet(
+      `import { usageWriter } from "../../modules/usage/index.js";\nexport const x = usageWriter;\n`,
+      "src/shared/libs/badUsage.ts",
+    );
+    expect(messages.some((m) => m.ruleId === "boundaries/element-types")).toBe(
+      true,
+    );
+  });
   it("blocks deep cross-module imports into internal files", async () => {
     const messages = await lintSnippet(
       `import { taskRepository } from "../tasks/task.repository.js";\nexport const x = taskRepository;\n`,
