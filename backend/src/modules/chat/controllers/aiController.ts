@@ -48,7 +48,10 @@ export const responseToUser = async (
   res: Response,
 ): Promise<void> => {
   const body = req.validatedBody as Record<string, unknown>;
-  const content = await aiService.chatResponse(body.userInput as string);
+  const content = await aiService.chatResponse(
+    body.userInput as string,
+    String(req.user!._id),
+  );
   res.status(200).json({
     success: true,
     message: "Response generated successfully",

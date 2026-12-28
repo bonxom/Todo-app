@@ -1,0 +1,123 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { randomUUID } from "node:crypto";
+import type { CompletionUsage } from "openai/resources/completions.js";
+import {
+  getUsageWriter,
+  type UsageGroup,
+  type UsageFinish,
+  type UsageStart,
+} from "./usagePort.js";
+
+export function createUsageGroup(ownerId: string): UsageGroup {
+  return { ownerId, groupId: randomUUID(), groupStartedAt: new Date() };
+}
+
+interface Call {
+  group: UsageGroup;
+  feature: UsageStart["feature"];
+  model: string;
+  signal?: AbortSignal;
+}
+
+function tokens(value: number | undefined) {
+  return value !== undefined && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : null;
+}
+
+// Scope only the SDK call. Its singleton client can serve many owners concurrently.
+const observation = new AsyncLocalStorage<Observation>();
+class Observation {
+  readonly call: Call;
+  private active?: { id: string; time: number; inserted: Promise<boolean> };
+  private readonly writer = getUsageWriter();
+  constructor(call: Call) {
+    this.call = call;
+  }
+
+  start() {
+    if (!this.writer) return;
+    const { group, feature, model } = this.call;
+    const id = randomUUID();
+    const time = performance.now();
+    const inserted = this.writer
+      .start({
+        attemptId: id,
+        ownerId: group.ownerId,
+        groupId: group.groupId,
+        groupStartedAt: group.groupStartedAt,
+        startedAt: new Date(),
+        feature,
+        model:
+          /^[\w][\w.:/-]{0,127}$/.test(model) && !model.includes("://")
+            ? model
+            : "unknown",
+      })
+      .then(
+        () => true,
+        () => {
+          console.warn("AI usage insert unavailable");
+          return false;
+        },
+      );
+    this.active = { id, time, inserted };
+  }
+
+  finish(outcome: UsageFinish["outcome"], usage?: CompletionUsage | null) {
+    const current = this.active;
+    const writer = this.writer;
+    if (!current || !writer) return;
+    this.active = undefined;
+    const terminal = {
+      attemptId: current.id,
+      finishedAt: new Date(),
+      latencyMs: Math.round(performance.now() - current.time),
+      outcome,
+      inputTokens: tokens(usage?.prompt_tokens),
+      outputTokens: tokens(usage?.completion_tokens),
+    };
+    // Order the two writes without delaying the provider or the client on storage.
+    void current.inserted
+      .then((inserted) => {
+        if (inserted) return writer.finish(terminal);
+      })
+      .catch(() => console.warn("AI usage settlement unavailable"));
+  }
+  fail() {
+    const signal = this.call.signal;
+    this.finish(
+      signal?.aborted && signal.reason?.name !== "TimeoutError"
+        ? "cancelled"
+        : "error",
+    );
+  }
+}
+
+// One SDK call may dispatch several times. Never inspect the request or response body here.
+export const usageFetch: typeof fetch = async (input, init) => {
+  const attempt = observation.getStore();
+  if (!attempt || init?.signal?.aborted) return fetch(input, init);
+  attempt.start();
+  try {
+    const response = await fetch(input, init);
+    if (!response.ok) attempt.fail();
+    return response;
+  } catch (error) {
+    attempt.fail();
+    throw error;
+  }
+};
+
+export async function measureCompletion<
+  T extends { usage?: CompletionUsage | null },
+>(call: Call, operation: () => Promise<T>): Promise<T> {
+  const attempt = new Observation(call);
+  try {
+    const result = await observation.run(attempt, operation);
+    attempt.finish("success", result.usage);
+    return result;
+  } catch (error) {
+    attempt.fail();
+    throw error;
+  }
+}
