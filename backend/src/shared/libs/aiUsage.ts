@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import type { CompletionUsage } from "openai/resources/completions.js";
+import type { ChatCompletionChunk } from "openai/resources/chat/completions.js";
 import {
   getUsageWriter,
   type UsageGroup,
@@ -83,12 +84,13 @@ class Observation {
       })
       .catch(() => console.warn("AI usage settlement unavailable"));
   }
-  fail() {
+  fail(usage?: CompletionUsage | null) {
     const signal = this.call.signal;
     this.finish(
       signal?.aborted && signal.reason?.name !== "TimeoutError"
         ? "cancelled"
         : "error",
+      usage,
     );
   }
 }
@@ -120,4 +122,35 @@ export async function measureCompletion<
     attempt.fail();
     throw error;
   }
+}
+
+export async function measureStream(
+  call: Call,
+  open: () => Promise<AsyncIterable<ChatCompletionChunk>>,
+): Promise<AsyncIterable<ChatCompletionChunk>> {
+  const attempt = new Observation(call);
+  let source: AsyncIterable<ChatCompletionChunk>;
+  try {
+    source = await observation.run(attempt, open);
+  } catch (error) {
+    attempt.fail();
+    throw error;
+  }
+
+  async function* observe() {
+    let usage: CompletionUsage | undefined;
+    let completed = false;
+    try {
+      for await (const chunk of source) {
+        // The last chunk may carry only usage, without a choice or text.
+        if (chunk.usage) usage = chunk.usage;
+        yield chunk;
+      }
+      completed = true;
+    } finally {
+      if (completed && !call.signal?.aborted) attempt.finish("success", usage);
+      else attempt.fail(usage);
+    }
+  }
+  return observe();
 }

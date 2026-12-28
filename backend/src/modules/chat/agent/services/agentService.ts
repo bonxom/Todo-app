@@ -123,6 +123,11 @@ import { createOrbitMcpServer } from "../../../mcp/index.js";
 import type { McpContext } from "../../../mcp/index.js";
 import type { AgentMemory, AgentInteraction } from "../../types/IAgent.js";
 import { getAiClient } from "../../../../shared/libs/aiClient.js";
+import {
+  createUsageGroup,
+  measureCompletion,
+  measureStream,
+} from "../../../../shared/libs/aiUsage.js";
 import { callAiProvider } from "../../../../shared/libs/aiProvider.js";
 import { getAiModel } from "../../../../shared/config/env.js";
 import { getAiReasoningEffort } from "../../../../shared/config/aiReasoning.js";
@@ -447,6 +452,7 @@ export const agentService = {
       }
   > {
     const budget = memory.budget ?? createAgentBudget();
+    const usageGroup = createUsageGroup(String(context.user._id));
     const metrics: {
       provider_rounds: number;
       skill_load_count: number;
@@ -2173,6 +2179,7 @@ ${webSearchInstruction}${externalSourcesInstruction}`,
               ? AbortSignal.any([timeoutSignal, memory.stream.signal])
               : timeoutSignal;
             const outcome = await attachmentVisionService.analyzeImage({
+              usageGroup,
               userId: String(context.user._id),
               conversationId: memory.conversationId!,
               attachmentId: parsed.attachmentId,
@@ -2517,38 +2524,50 @@ ${webSearchInstruction}${externalSourcesInstruction}`,
         let roundEmittedText = false;
         let message: ReturnType<typeof validateAgentResponse>;
         if (memory.stream) {
-          const stream = await callAiProvider(async () => {
-            try {
-              return await (
-                ai.chat.completions.create as unknown as (
-                  params: unknown,
-                  options?: unknown,
-                ) => Promise<AsyncIterable<ChatCompletionChunk>>
-              )(
-                {
-                  ...completionParams,
-                  stream: true,
-                },
-                { timeout, maxRetries: 0, signal: memory.stream!.signal },
-              );
-            } catch (err: unknown) {
-              const anyErr = err as {
-                status?: number;
-                code?: string;
-                message?: string;
-              };
-              if (
-                anyErr?.status === 400 &&
-                (anyErr?.code === "stream_not_supported" ||
-                  anyErr?.message?.toLowerCase().includes("stream"))
-              ) {
-                throw new AppError(AI_ERROR.CHAT_STREAM_UNSUPPORTED, {
-                  cause: err,
-                });
-              }
-              throw err;
-            }
-          });
+          const stream = await measureStream(
+            {
+              group: usageGroup,
+              feature: "agent",
+              model,
+              signal: memory.stream.signal,
+            },
+            () =>
+              callAiProvider(async () => {
+                try {
+                  return await (
+                    ai.chat.completions.create as unknown as (
+                      params: unknown,
+                      options?: unknown,
+                    ) => Promise<AsyncIterable<ChatCompletionChunk>>
+                  )(
+                    {
+                      ...completionParams,
+                      stream: true,
+                      ...(process.env.AI_STREAM_INCLUDE_USAGE === "true"
+                        ? { stream_options: { include_usage: true } }
+                        : {}),
+                    },
+                    { timeout, maxRetries: 0, signal: memory.stream!.signal },
+                  );
+                } catch (err: unknown) {
+                  const anyErr = err as {
+                    status?: number;
+                    code?: string;
+                    message?: string;
+                  };
+                  if (
+                    anyErr?.status === 400 &&
+                    (anyErr?.code === "stream_not_supported" ||
+                      anyErr?.message?.toLowerCase().includes("stream"))
+                  ) {
+                    throw new AppError(AI_ERROR.CHAT_STREAM_UNSUPPORTED, {
+                      cause: err,
+                    });
+                  }
+                  throw err;
+                }
+              }),
+          );
 
           stage = "provider_response";
           const messageId = blockMessagesEnabled
@@ -2631,10 +2650,14 @@ ${webSearchInstruction}${externalSourcesInstruction}`,
           );
         } else {
           const response = await callAiProvider(() =>
-            ai.chat.completions.create(completionParams, {
-              timeout,
-              maxRetries: 0,
-            }),
+            measureCompletion(
+              { group: usageGroup, feature: "agent", model },
+              () =>
+                ai.chat.completions.create(completionParams, {
+                  timeout,
+                  maxRetries: 0,
+                }),
+            ),
           );
           stage = "provider_response";
           message = validateAgentResponse(

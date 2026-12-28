@@ -1,6 +1,8 @@
 import type { AttachmentView } from "./attachment.types.js";
 import { attachmentRepository as repository } from "./attachment.repository.js";
 import { analyzeImage as callVisionClient } from "../../shared/libs/visionClient.js";
+import type { UsageGroup } from "../../shared/libs/usagePort.js";
+import { createUsageGroup } from "../../shared/libs/aiUsage.js";
 import { decodeFilename } from "./attachmentFile.utils.js";
 import { readAttachmentBytes } from "./attachmentBytes.js";
 import { documentUnit } from "./documents/contract.js";
@@ -111,6 +113,7 @@ export const attachmentVisionService = {
 
   async analyzeImage(params: {
     userId: string;
+    usageGroup?: UsageGroup;
     conversationId: string;
     attachmentId: string;
     prompt: string;
@@ -165,6 +168,7 @@ export const attachmentVisionService = {
         record.mimeType,
         params.prompt,
         params.signal,
+        params.usageGroup ?? createUsageGroup(params.userId),
       );
       return {
         ok: true,

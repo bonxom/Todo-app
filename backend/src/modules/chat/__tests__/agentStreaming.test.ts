@@ -72,6 +72,7 @@ describe("agentService streaming integration", () => {
   });
 
   it("calls completions with stream:true and emits text delta events", async () => {
+    vi.stubEnv("AI_STREAM_INCLUDE_USAGE", undefined);
     async function* chunks() {
       yield streamChunk({ content: "Xin " });
       yield streamChunk({ content: "chào bạn!" }, "stop");
@@ -102,6 +103,7 @@ describe("agentService streaming integration", () => {
       expect.objectContaining({ stream: true }),
       expect.anything(),
     );
+    expect(createMock.mock.calls[0][0]).not.toHaveProperty("stream_options");
     expect(emitted).toEqual([
       {
         type: "assistant.delta",
@@ -118,6 +120,20 @@ describe("agentService streaming integration", () => {
         },
       },
     ]);
+  });
+
+  it("requests token reporting only on opted-in gateways", async () => {
+    vi.stubEnv("AI_STREAM_INCLUDE_USAGE", "true");
+    async function* chunks() {
+      yield streamChunk({ content: "Done" }, "stop");
+    }
+    createMock.mockResolvedValueOnce(chunks());
+    await agentService.chatWithMcp("Hi", fakeContext, {
+      stream: { signal: new AbortController().signal, emit: vi.fn() },
+    });
+    expect(createMock.mock.calls[0][0].stream_options).toEqual({
+      include_usage: true,
+    });
   });
 
   it("does not fallback to non-stream on stream failure", async () => {

@@ -388,8 +388,14 @@ describe("attachmentVisionService.analyzeImage", () => {
       .mockResolvedValueOnce({ analysis: "Top line: Buy milk", model: "v1" })
       .mockResolvedValueOnce({ analysis: "Phone: 0901234567", model: "v1" });
 
+    const usageGroup = {
+      ownerId: "owner",
+      groupId: "group",
+      groupStartedAt: new Date(),
+    };
     const first = await attachmentVisionService.analyzeImage({
       userId: "owner",
+      usageGroup,
       conversationId: "conv-1",
       attachmentId,
       prompt: "List all tasks on the image",
@@ -422,6 +428,7 @@ describe("attachmentVisionService.analyzeImage", () => {
       "image/png",
       "List all tasks on the image",
       expect.any(AbortSignal),
+      usageGroup,
     );
     expect(mocks.analyze).toHaveBeenNthCalledWith(
       2,
@@ -429,6 +436,10 @@ describe("attachmentVisionService.analyzeImage", () => {
       "image/png",
       "What phone number is in the corner?",
       expect.any(AbortSignal),
+      expect.objectContaining({
+        ownerId: "owner",
+        groupId: expect.any(String),
+      }),
     );
   });
 
