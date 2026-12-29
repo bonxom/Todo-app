@@ -3,6 +3,10 @@ import type { ChatCompletion } from "openai/resources/chat/completions";
 import mongoose from "mongoose";
 import { getAiClient } from "../../../../shared/libs/aiClient.js";
 import {
+  createUsageGroup,
+  measureCompletion,
+} from "../../../../shared/libs/aiUsage.js";
+import {
   callAiProvider,
   parseAiResponse,
 } from "../../../../shared/libs/aiProvider.js";
@@ -62,17 +66,25 @@ Create 3 practical, actionable tasks with:
     const { $schema: _schema, ...jsonSchema } = rawSchema;
 
     const response = await callAiProvider<ChatCompletion>(() =>
-      ai.chat.completions.create({
-        model,
-        messages: [
-          {
-            role: "system",
-            content: `You must respond with a JSON array of exactly 3 task objects. Follow this JSON Schema:\n${JSON.stringify(jsonSchema, null, 2)}`,
-          },
-          { role: "user", content: prompt },
-        ],
-        response_format: { type: "json_object" },
-      }),
+      measureCompletion(
+        {
+          group: createUsageGroup(String(userId)),
+          feature: "generate_tasks",
+          model,
+        },
+        () =>
+          ai.chat.completions.create({
+            model,
+            messages: [
+              {
+                role: "system",
+                content: `You must respond with a JSON array of exactly 3 task objects. Follow this JSON Schema:\n${JSON.stringify(jsonSchema, null, 2)}`,
+              },
+              { role: "user", content: prompt },
+            ],
+            response_format: { type: "json_object" },
+          }),
+      ),
     );
 
     const content = response.choices[0]?.message?.content;
@@ -118,7 +130,7 @@ Create 3 practical, actionable tasks with:
     return savedTasks;
   },
 
-  async chatResponse(userInput: string): Promise<string> {
+  async chatResponse(userInput: string, userId: string): Promise<string> {
     const ai = getAiClient();
 
     const sysInstruction = `You are a helpful assistant for Orbit; your name is Đạt.
@@ -131,13 +143,17 @@ Provide short, clear, concise, and courteous responses in a classical Vietnamese
     if (!model) throw new AppError(AI_ERROR.CONFIG_MISSING);
 
     const response = await callAiProvider<ChatCompletion>(() =>
-      ai.chat.completions.create({
-        model,
-        messages: [
-          { role: "system", content: sysInstruction },
-          { role: "user", content: userInput },
-        ],
-      }),
+      measureCompletion(
+        { group: createUsageGroup(userId), feature: "chat", model },
+        () =>
+          ai.chat.completions.create({
+            model,
+            messages: [
+              { role: "system", content: sysInstruction },
+              { role: "user", content: userInput },
+            ],
+          }),
+      ),
     );
 
     const content = response.choices[0]?.message?.content;

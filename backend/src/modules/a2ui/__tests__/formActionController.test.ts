@@ -28,7 +28,7 @@ describe("POST /actions (v2 form submissions)", () => {
   app.use("/api/ai", createAiApiRouter());
   app.use(errorHandler);
 
-  const token = `Bearer ${jwt.sign({ id: userId }, secret, { expiresIn: "1h" })}`;
+  const token = `Bearer ${jwt.sign({ id: userId, sessionVersion: 0 }, secret, { expiresIn: "1h" })}`;
   const url = `/api/ai/conversations/${conversationId}/turns/${turnId}/surfaces/${surfaceId}/actions`;
 
   beforeEach(() => {
@@ -40,6 +40,8 @@ describe("POST /actions (v2 form submissions)", () => {
       select: vi.fn().mockResolvedValue({
         _id: new mongoose.Types.ObjectId(userId),
         role: "USER",
+        status: "ACTIVE",
+        sessionVersion: 0,
       }),
     } as never);
   });

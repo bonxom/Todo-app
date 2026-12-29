@@ -6,7 +6,11 @@ import { ApiError } from "./apiError";
 import { readAuthSnapshot } from "./authStorage";
 import { resetUserCache } from "./sessionCache";
 
+export const AUTH_SESSION_REVOKED = "AUTH_SESSION_REVOKED";
+
 let refreshPromise: Promise<string> | null = null;
+let terminalFailurePromise: Promise<void> | null = null;
+let terminalFailureRevision: number | null = null;
 
 export const isExpired = (token: string): boolean => {
   try {
@@ -22,16 +26,65 @@ export const isExpired = (token: string): boolean => {
   }
 };
 
-export const handleTerminalAuthFailure = async (): Promise<void> => {
-  await resetUserCache();
-  useAuthStore.getState().clearSession();
-
-  if (typeof window !== "undefined") {
-    const currentPath = window.location.pathname;
-    if (!["/login", "/register"].includes(currentPath)) {
-      window.location.replace("/login");
-    }
+const redirectToLogin = (): void => {
+  if (typeof window === "undefined") return;
+  const currentPath = window.location.pathname;
+  if (!["/login", "/register"].includes(currentPath)) {
+    window.location.replace("/login");
   }
+};
+
+export interface TerminalAuthFailureOptions {
+  /** Session revision the failed request belonged to. */
+  sessionRevision?: number;
+}
+
+export const handleTerminalAuthFailure = (
+  options: TerminalAuthFailureOptions = {},
+): Promise<void> => {
+  const expectedRevision = options.sessionRevision;
+  const current = useAuthStore.getState();
+
+  // A stale response must never clear a newer session.
+  if (
+    expectedRevision !== undefined &&
+    current.sessionRevision !== expectedRevision
+  ) {
+    return Promise.resolve();
+  }
+  if (!current.token && !current.refreshToken) {
+    redirectToLogin();
+    return Promise.resolve();
+  }
+  if (
+    terminalFailurePromise &&
+    terminalFailureRevision === current.sessionRevision
+  ) {
+    return terminalFailurePromise;
+  }
+
+  const revision = current.sessionRevision;
+  terminalFailureRevision = revision;
+  terminalFailurePromise = (async () => {
+    try {
+      await resetUserCache();
+    } finally {
+      const latest = useAuthStore.getState();
+      if (latest.sessionRevision === revision) {
+        if (latest.token || latest.refreshToken) {
+          latest.clearSession();
+        }
+        redirectToLogin();
+      }
+    }
+  })().finally(() => {
+    if (terminalFailureRevision === revision) {
+      terminalFailurePromise = null;
+      terminalFailureRevision = null;
+    }
+  });
+
+  return terminalFailurePromise;
 };
 
 export const refreshAccessToken = (): Promise<string> => {
@@ -45,7 +98,7 @@ export const refreshAccessToken = (): Promise<string> => {
       useAuthStore.getState().sessionRevision !== revision ||
       !stored.refreshToken
     ) {
-      throw new ApiError(i18n.t("network.ended"), 401, "http");
+      throw new ApiError(i18n.t("network.changed"), 401, "http");
     }
     if (
       stored.token &&
@@ -89,11 +142,17 @@ export const refreshAccessToken = (): Promise<string> => {
     .then((token) => token)
     .catch(async (error) => {
       const status = error?.response?.status ?? error?.status;
+      const serverCode =
+        typeof error?.response?.data?.code === "string"
+          ? (error.response.data.code as string)
+          : typeof error?.serverCode === "string"
+            ? (error.serverCode as string)
+            : undefined;
       if (
         [401, 403].includes(status) &&
         useAuthStore.getState().sessionRevision === revision
       ) {
-        await handleTerminalAuthFailure();
+        await handleTerminalAuthFailure({ sessionRevision: revision });
       }
       if (error instanceof ApiError) {
         throw error;
@@ -106,6 +165,7 @@ export const refreshAccessToken = (): Promise<string> => {
         "http",
         error?.code,
         error,
+        serverCode,
       );
     })
     .finally(() => {

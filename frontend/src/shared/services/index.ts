@@ -7,6 +7,5 @@ export * from "./authService";
 export * from "./taskService";
 export * from "./categoryService";
 export * from "./projectService";
-export * from "./userService";
 export * from "./aiService";
 export * from "./statService";

@@ -57,7 +57,7 @@ app.use(express.json());
 app.use("/api/ai", createAiApiRouter());
 app.use(errorHandler);
 const auth = (i = 0) =>
-  `Bearer ${jwt.sign({ id: String(users[i]) }, "attachment-test-secret", { expiresIn: "1h" })}`;
+  `Bearer ${jwt.sign({ id: String(users[i]), sessionVersion: 0 }, "attachment-test-secret", { expiresIn: "1h" })}`;
 const base = (id: string) => `/api/ai/conversations/${id}/attachments`;
 const upload = (
   id: string,
@@ -98,6 +98,9 @@ describe.skipIf(!uri)("chat attachments HTTP + Mongo transactions", () => {
         _id,
         name: `user ${i}`,
         role: "USER",
+        status: "ACTIVE",
+        sessionVersion: 0,
+        accessRevision: 0,
         email: `${i}@test.example`,
       })),
     );

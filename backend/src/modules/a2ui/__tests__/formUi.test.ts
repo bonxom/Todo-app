@@ -25,6 +25,8 @@ describe("formUiService", () => {
   const user = {
     _id: new mongoose.Types.ObjectId("507f1f77bcf86cd799439011"),
     role: "USER",
+    status: "ACTIVE",
+    sessionVersion: 0,
   } as IUserDocument;
 
   beforeEach(() => {

@@ -21,10 +21,6 @@ export const categoryRepository = {
     return Category.find({ userId }).populate("userId", "name email");
   },
 
-  findAll(): Promise<ICategoryDocument[]> {
-    return Category.find({}).populate("userId", "name email");
-  },
-
   findByUserAndName(
     userId: mongoose.Types.ObjectId | string,
     name: string,

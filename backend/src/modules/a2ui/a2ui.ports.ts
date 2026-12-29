@@ -41,6 +41,7 @@ export interface A2uiChatPort {
     view: ProposalView,
     actionRequestId: string,
     session: ClientSession,
+    pinnedVersion: number,
   ): Promise<A2uiProposalContinuation | undefined>;
   startProposalContinuation(turn: A2uiChatTurn, req: Request): void;
   getRunSnapshot(

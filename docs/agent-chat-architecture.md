@@ -212,6 +212,26 @@ The terminal transaction checks execution ownership, publishes only a completed 
 
 See [draft operations and rollout](ai/personal-skills.md#bản-nháp-có-phiên-bản).
 
+## Admin console boundaries
+
+The restricted operator console (`/admin`, `/api/admin`) is documented in the
+[admin console spec](superpowers/specs/2026-12-28-admin-console-design.md) and
+[deployment guide](deployment.md#admin-console-rollout-audit-retention-and-recovery).
+It grants no access to another person's tasks, categories, conversations, files,
+memory, skills or connector credentials; audit records are metadata-only.
+
+- Both `USER` and `ADMIN` use identical personal ownership and scope rules across
+  REST, Agent tools, internal A2UI and personal MCP. `ADMIN` has no bypasses and
+  external connectors remain scoped to their owner.
+- Sessions carry the account `sessionVersion`. Authenticated HTTP, MCP, stream
+  reconnect, refresh and agent tool checkpoints recheck current account status,
+  role and version; invalidated sessions return terminal `401 AUTH_SESSION_REVOKED`
+  and suspended logins fail generically. Unversioned tokens are denied unless an
+  explicit `LEGACY_SESSION_CUTOFF` window is configured.
+- Active runs and notification delivery stop for suspended accounts; already
+  committed work remains committed. `RESTORE` writes the private reminder
+  watermark described in [notifications](deployment/notifications.md).
+
 ## External MCP Connectors (Gmail, Outlook Mail, Microsoft Teams)
 
 Specification: `docs/superpowers/specs/2026-12-26-external-mcp-connectors-design.md`; Plan: `docs/superpowers/plans/2026-12-26-external-mcp-connectors.md`.

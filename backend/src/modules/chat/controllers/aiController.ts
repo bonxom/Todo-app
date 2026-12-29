@@ -6,7 +6,7 @@ import { conversationService } from "../conversations/services/conversationServi
 import { conversationContextService } from "../conversations/services/conversationContextService.js";
 import { aiService } from "../agent/services/aiService.js";
 import { isTaskProposalsEnabled } from "../../a2ui/index.js";
-import { isSuggestedRepliesEnabled } from "../agent/config/suggestedReplies.js";
+import { resolveReplyControls } from "../../../shared/libs/replyControlPort.js";
 import {
   isBlockMessagesEnabled,
   isProgressiveUiEnabled,
@@ -16,6 +16,7 @@ import {
   isUiFormsEnabled,
   isUiInteractiveEnabled,
 } from "../../a2ui/index.js";
+import { uiCompositionSkillAvailable } from "../conversations/services/uiCompositionSkillAvailable.js";
 
 export const openTaskConversation = async (req: Request, res: Response) => {
   const locale = req.validatedBody!.locale as "vi" | "en";
@@ -48,7 +49,10 @@ export const responseToUser = async (
   res: Response,
 ): Promise<void> => {
   const body = req.validatedBody as Record<string, unknown>;
-  const content = await aiService.chatResponse(body.userInput as string);
+  const content = await aiService.chatResponse(
+    body.userInput as string,
+    String(req.user!._id),
+  );
   res.status(200).json({
     success: true,
     message: "Response generated successfully",
@@ -137,21 +141,27 @@ export const listConversations = async (
 };
 
 export const getConversationCapabilities = async (
-  _req: Request,
+  req: Request,
   res: Response,
 ): Promise<void> => {
-  const interactiveUi = isUiCompositionEnabled() && isUiInteractiveEnabled();
-  const uiForms = interactiveUi && isUiFormsEnabled();
-  const contextualActions = uiForms && isUiContextualActionsEnabled();
+  const skillAvailable = await uiCompositionSkillAvailable();
+  const interactiveUi =
+    isUiCompositionEnabled(skillAvailable) &&
+    isUiInteractiveEnabled(skillAvailable);
+  const uiForms = interactiveUi && isUiFormsEnabled(skillAvailable);
+  const contextualActions =
+    uiForms && isUiContextualActionsEnabled(skillAvailable);
+  const replyControls = await resolveReplyControls(String(req.user!._id));
   res.json({
     taskProposals: isTaskProposalsEnabled(),
     interactiveUi,
     uiForms,
     contextualActions,
-    blockMessages: isBlockMessagesEnabled(),
-    progressiveUi: isProgressiveUiEnabled(),
-    surfaceUpdates: isSurfaceUpdatesEnabled(),
-    suggestedReplies: isSuggestedRepliesEnabled(),
+    blockMessages: isBlockMessagesEnabled(skillAvailable),
+    progressiveUi: isProgressiveUiEnabled(skillAvailable),
+    surfaceUpdates: isSurfaceUpdatesEnabled(skillAvailable),
+    suggestedReplies: replyControls.enabled,
+    suggestedRepliesMaxCount: replyControls.maxCount,
     uiActions: [
       ...(interactiveUi ? ["task.complete"] : []),
       ...(uiForms ? ["task.update", "tasks.preview"] : []),

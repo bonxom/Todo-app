@@ -45,3 +45,6 @@ export const projectQueries = {
     return Project.collection.name;
   },
 };
+
+export const countOwnedProjects = async (ownerId: string): Promise<number> =>
+  await Project.countDocuments({ userId: ownerId });

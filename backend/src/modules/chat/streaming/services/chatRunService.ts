@@ -11,7 +11,10 @@ import type { AgentInteraction } from "../../types/IAgent.js";
 import type { ChatEventInput, TurnSnapshot } from "../../types/IChatStream.js";
 import { AppError } from "../../../../shared/errors/AppError.js";
 import { AI_ERROR } from "../../../../shared/errors/definitions/aiErrors.js";
+import { AI_QUOTA_ERROR } from "../../../../shared/errors/definitions/quotaErrors.js";
 import { terminalReasonFromError } from "../../utils/conversationView.js";
+import { assertCurrentSession } from "../../../users/index.js";
+import { AUTH_ERROR } from "../../../../shared/errors/definitions/authErrors.js";
 
 export type TurnExecution = {
   signal: AbortSignal;
@@ -56,6 +59,27 @@ export const chatRunService = {
     chatStreamBus.initLiveTurn(turn);
 
     const abortController = new AbortController();
+    const pinnedVersion = turn.sessionVersion ?? context.user.sessionVersion;
+    const actorId = String(context.user._id);
+    const assertSession = async (): Promise<void> => {
+      if (typeof pinnedVersion !== "number") return;
+      await assertCurrentSession(actorId, pinnedVersion);
+    };
+    const baseBeforeWrite = context.beforeWrite;
+    const verifiedContext: McpContext = {
+      ...context,
+      beforeWrite: async () => {
+        try {
+          await assertSession();
+          await baseBeforeWrite?.();
+        } catch (error) {
+          abortController.abort(
+            error instanceof Error ? error : new Error("session_revoked"),
+          );
+          throw error;
+        }
+      },
+    };
     const deadlineAt = turn.deadlineAt
       ? new Date(turn.deadlineAt)
       : new Date(Date.now() + 300_000);
@@ -82,7 +106,7 @@ export const chatRunService = {
 
     const runPromise = (async () => {
       try {
-        await runConversationTurn(turn, context, selected, {
+        await runConversationTurn(turn, verifiedContext, selected, {
           signal: abortController.signal,
           deadlineAt,
           emit,
@@ -102,26 +126,55 @@ export const chatRunService = {
                 ? err.message
                 : "";
 
+        let sessionRevoked =
+          err instanceof AppError &&
+          err.code === AUTH_ERROR.SESSION_REVOKED.code;
+        if (!sessionRevoked) {
+          try {
+            await assertSession();
+          } catch {
+            sessionRevoked = true;
+          }
+        }
+        if (sessionRevoked) {
+          await chatStreamRepository
+            .interruptRevokedRun(turn._id, turn.executionToken)
+            .catch(() => {});
+          return;
+        }
+
+        const quotaReason =
+          err instanceof AppError &&
+          (err.code === AI_QUOTA_ERROR.EXCEEDED.code ||
+            err.code === AI_QUOTA_ERROR.UNAVAILABLE.code)
+            ? err.code
+            : undefined;
         const isDeadline =
-          abortReason.includes("deadline") ||
-          Date.now() >= deadlineAt.getTime();
-        const isShutdown = abortReason.includes("process_shutdown");
+          !quotaReason &&
+          (abortReason.includes("deadline") ||
+            Date.now() >= deadlineAt.getTime());
+        const isShutdown =
+          !quotaReason && abortReason.includes("process_shutdown");
 
-        const terminalStatus = isDeadline
-          ? "timed_out"
-          : isShutdown
-            ? "interrupted"
-            : isAbort
-              ? "cancelled"
-              : "failed";
+        const terminalStatus = quotaReason
+          ? "failed"
+          : isDeadline
+            ? "timed_out"
+            : isShutdown
+              ? "interrupted"
+              : isAbort
+                ? "cancelled"
+                : "failed";
 
-        const terminalReason = isDeadline
-          ? "deadline_exceeded"
-          : isShutdown
-            ? "process_shutdown"
-            : isAbort
-              ? "user_cancelled"
-              : terminalReasonFromError(err);
+        const terminalReason = quotaReason
+          ? quotaReason
+          : isDeadline
+            ? "deadline_exceeded"
+            : isShutdown
+              ? "process_shutdown"
+              : isAbort
+                ? "user_cancelled"
+                : terminalReasonFromError(err);
 
         const live = chatStreamBus.getLiveSnapshot(turn._id);
         const finalResponse =

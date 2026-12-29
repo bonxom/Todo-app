@@ -15,6 +15,14 @@ vi.mock("../../../shared/config/env.js", () => ({
   getAiModel: () => "test-model",
 }));
 
+vi.mock("../../users/index.js", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    assertCurrentSession: vi.fn().mockResolvedValue(undefined),
+  };
+});
+
 import { AI_ERROR } from "../../../shared/errors/definitions/aiErrors.js";
 import { categoryService } from "../../categories/index.js";
 import { projectService } from "../../projects/index.js";
@@ -39,7 +47,12 @@ describe("in-memory MCP chat", () => {
     });
     vi.stubGlobal("fetch", fetchSpy);
     const context = {
-      user: { _id: "507f1f77bcf86cd799439011", role: "USER" },
+      user: {
+        _id: "507f1f77bcf86cd799439011",
+        role: "USER",
+        status: "ACTIVE",
+        sessionVersion: 0,
+      },
       requestId: "chat-test",
     } as unknown as McpContext;
     const categories = vi
@@ -94,7 +107,12 @@ import { grillUserSchema } from "../validations/agentValidation.js";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.js";
 
 const askContext = {
-  user: { _id: "507f1f77bcf86cd799439011", role: "USER" },
+  user: {
+    _id: "507f1f77bcf86cd799439011",
+    role: "USER",
+    status: "ACTIVE",
+    sessionVersion: 0,
+  },
   scopes: ["tasks:write"],
   requestId: "ask-test",
 } as unknown as McpContext;

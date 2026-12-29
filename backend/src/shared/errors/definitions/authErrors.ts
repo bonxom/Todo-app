@@ -51,4 +51,9 @@ export const AUTH_ERROR = {
     message: "Invalid email or password",
     statusCode: 401,
   },
+  SESSION_REVOKED: {
+    code: "AUTH_SESSION_REVOKED",
+    message: "Your session is no longer valid",
+    statusCode: 401,
+  },
 } as const satisfies Record<string, ErrorDefinition>;

@@ -46,6 +46,20 @@ export const taskRepository = {
       .populate(TASK_POPULATE);
   },
 
+  findOne(query: Record<string, unknown>): Promise<ITaskDocument | null> {
+    return Task.findOne(query);
+  },
+
+  findOnePopulated(
+    query: Record<string, unknown>,
+  ): Promise<ITaskDocument | null> {
+    return Task.findOne(query).populate(TASK_POPULATE);
+  },
+
+  count(query: Record<string, unknown>): Promise<number> {
+    return Task.countDocuments(query);
+  },
+
   create(data: Record<string, unknown>): Promise<ITaskDocument> {
     return Task.create(data);
   },

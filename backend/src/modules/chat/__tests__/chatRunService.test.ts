@@ -1,6 +1,13 @@
 vi.mock("../conversations/services/conversationTurnService.js", () => ({
   runConversationTurn: vi.fn(),
 }));
+vi.mock("../../users/index.js", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    assertCurrentSession: vi.fn().mockResolvedValue(undefined),
+  };
+});
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { chatRunService } from "../streaming/services/chatRunService.js";
@@ -26,6 +33,8 @@ describe("chatRunService detached runner and cancellation", () => {
   const fakeUser = {
     _id: "507f1f77bcf86cd799439011",
     role: "USER",
+    status: "ACTIVE",
+    sessionVersion: 0,
     name: "Runner User",
   } as unknown as IUserDocument;
 
@@ -40,6 +49,7 @@ describe("chatRunService detached runner and cancellation", () => {
     userId: fakeUser._id,
     requestId: "runner-req-1",
     sequence: 1,
+    sessionVersion: 0,
     userInput: "Hello runner",
     status: "processing",
     mode: "auto",

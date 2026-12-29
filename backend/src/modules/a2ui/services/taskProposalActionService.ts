@@ -60,6 +60,7 @@ export const taskProposalActionService = {
       view: ProposalView,
       session: mongoose.ClientSession,
     ) => Promise<void>,
+    beforeWrite?: () => Promise<void>,
   ): Promise<ProposalView> {
     if (!isTaskProposalsEnabled()) {
       throw new AppError(TASK_PROPOSAL_ERROR.DISABLED);
@@ -109,6 +110,7 @@ export const taskProposalActionService = {
 
           // 3. Handle Cancel action
           if (action.action === "cancel") {
+            await beforeWrite?.();
             const updated = await taskProposalRepository.saveRevision(
               userId,
               conversationId,
@@ -169,6 +171,7 @@ export const taskProposalActionService = {
           }
 
           if (action.action === "save") {
+            await beforeWrite?.();
             const updated = await taskProposalRepository.saveRevision(
               userId,
               conversationId,
@@ -196,6 +199,7 @@ export const taskProposalActionService = {
           }
 
           // Action is "confirm"
+          await beforeWrite?.();
           const selectedSet = new Set(action.selectedItemIds);
           const selectedItems = action.items.filter((i) =>
             selectedSet.has(i.id),

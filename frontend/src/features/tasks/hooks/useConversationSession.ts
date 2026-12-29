@@ -47,6 +47,7 @@ export function useConversationSession(options?: ConversationSessionOptions) {
     interactiveUi?: boolean;
     blockMessages?: boolean;
     suggestedReplies?: boolean;
+    suggestedRepliesMaxCount?: number;
     uiActions?: string[];
   }>({
     taskProposals: false,
@@ -54,6 +55,7 @@ export function useConversationSession(options?: ConversationSessionOptions) {
     interactiveUi: false,
     blockMessages: false,
     suggestedReplies: false,
+    suggestedRepliesMaxCount: 4,
     uiActions: [],
   });
   const [error, setError] = useState<string | null>(null);
@@ -96,9 +98,11 @@ export function useConversationSession(options?: ConversationSessionOptions) {
       const version = ++loadVersion.current;
       const [result, caps] = await Promise.all([
         aiService.getConversation(id),
-        aiService
-          .getConversationCapabilities()
-          .catch(() => ({ taskProposals: false, suggestedReplies: false })),
+        aiService.getConversationCapabilities().catch(() => ({
+          taskProposals: false,
+          suggestedReplies: false,
+          suggestedRepliesMaxCount: 4,
+        })),
       ]);
       if (!isCurrent() || version !== loadVersion.current) return;
       blank.current = !result;
@@ -106,6 +110,10 @@ export function useConversationSession(options?: ConversationSessionOptions) {
         suggestedReplies: false,
         ...caps,
         ...(result?.capabilities ?? {}),
+        suggestedRepliesMaxCount:
+          result?.capabilities?.suggestedRepliesMaxCount ??
+          caps.suggestedRepliesMaxCount ??
+          4,
       });
       setConversationId(result?.conversationId);
       setMessages(
@@ -163,7 +171,11 @@ export function useConversationSession(options?: ConversationSessionOptions) {
         .getConversationCapabilities()
         .then((caps) => {
           if (isCurrent())
-            setCapabilities({ suggestedReplies: false, ...caps });
+            setCapabilities({
+              ...caps,
+              suggestedReplies: caps.suggestedReplies ?? false,
+              suggestedRepliesMaxCount: caps.suggestedRepliesMaxCount ?? 4,
+            });
         })
         .catch(() => {});
       return () => {

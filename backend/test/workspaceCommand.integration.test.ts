@@ -24,6 +24,7 @@ import Task from "../src/modules/tasks/task.model.js";
 import Stat from "../src/modules/stats/stat.model.js";
 import type { IUserDocument } from "../src/modules/users/index.js";
 import { configureProjectTaskReadPort } from "../src/modules/projects/index.js";
+import { AUTH_ERROR } from "../src/modules/auth/index.js";
 
 const User = mongoose.model("User");
 const Category = mongoose.model("Category");
@@ -33,8 +34,20 @@ const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const user = {
   _id: new mongoose.Types.ObjectId(),
   role: "USER",
+  status: "ACTIVE",
+  sessionVersion: 0,
+  accessRevision: 0,
+  restoredAt: null,
 } as IUserDocument;
-const context = () => ({ user, requestId: randomUUID() });
+const admin = {
+  _id: new mongoose.Types.ObjectId(),
+  role: "ADMIN",
+  status: "ACTIVE",
+  sessionVersion: 0,
+  accessRevision: 0,
+  restoredAt: null,
+} as IUserDocument;
+const context = (actor = user) => ({ user: actor, requestId: randomUUID() });
 const batch = (commands: unknown[]) =>
   workspaceBatchSchema.parse({ idempotencyKey: randomUUID(), commands });
 describe.skipIf(!uri)("workspace command replica-set execution", () => {
@@ -45,12 +58,30 @@ describe.skipIf(!uri)("workspace command replica-set execution", () => {
     await mongoose.connect(uri, {
       dbName: `orbit_workspace_${process.pid}_${Date.now()}`,
     });
-    await User.collection.insertOne({
-      _id: user._id,
-      role: "USER",
-      email: "workspace@example.test",
-    });
-    await Category.create({ userId: user._id, name: "Uncategorized" });
+    await User.collection.insertMany([
+      {
+        _id: user._id,
+        role: "USER",
+        status: "ACTIVE",
+        sessionVersion: 0,
+        accessRevision: 0,
+        restoredAt: null,
+        email: "workspace@example.test",
+      },
+      {
+        _id: admin._id,
+        role: "ADMIN",
+        status: "ACTIVE",
+        sessionVersion: 0,
+        accessRevision: 0,
+        restoredAt: null,
+        email: "workspace-admin@example.test",
+      },
+    ]);
+    await Category.create([
+      { userId: user._id, name: "Uncategorized" },
+      { userId: admin._id, name: "Uncategorized" },
+    ]);
     await Promise.all([
       Task.init(),
       Stat.init(),
@@ -222,7 +253,7 @@ describe.skipIf(!uri)("workspace command replica-set execution", () => {
     );
     expect(
       (await workspaceCommandService.execute(input, context())).failed?.code,
-    ).toBe("PROJECT_0003");
+    ).toBe("PROJECT_0001");
     const taskInput = batch([
       {
         key: "task",
@@ -242,7 +273,7 @@ describe.skipIf(!uri)("workspace command replica-set execution", () => {
     expect(
       (await workspaceCommandService.execute(taskInput, context())).failed
         ?.code,
-    ).toBe("TASK_0002");
+    ).toBe("TASK_0001");
   });
 
   it("protects defaults and preserves deletion hooks for category and project", async () => {
@@ -438,5 +469,303 @@ describe.skipIf(!uri)("workspace command replica-set execution", () => {
       outcome: "partial",
       failed: { key: "complete", code: "TASK_VERSION_CONFLICT" },
     });
+  });
+
+  it("rejects invalid roles, suspended accounts and stale sessions before writes", async () => {
+    const blockedBatch = () =>
+      batch([
+        {
+          key: "blocked",
+          action: "project.create",
+          data: { name: `Blocked ${randomUUID()}` },
+        },
+      ]);
+    await expect(
+      workspaceCommandService.execute(
+        blockedBatch(),
+        context(Object.assign(Object.create(user), { role: "GUEST" })),
+      ),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      workspaceCommandService.execute(
+        blockedBatch(),
+        context(Object.assign(Object.create(user), { status: "SUSPENDED" })),
+      ),
+    ).rejects.toMatchObject({ code: AUTH_ERROR.SESSION_REVOKED.code });
+    const stale = Object.assign(Object.create(user), { sessionVersion: 9 });
+    await expect(
+      workspaceCommandService.execute(
+        batch([
+          {
+            key: "stale",
+            action: "project.create",
+            data: { name: `Stale ${randomUUID()}` },
+          },
+        ]),
+        context(stale),
+      ),
+    ).rejects.toMatchObject({ code: AUTH_ERROR.SESSION_REVOKED.code });
+    await expect(
+      taskCommandService.create(
+        { title: "Stale task", idempotencyKey: randomUUID() },
+        context(stale),
+      ),
+    ).rejects.toMatchObject({ code: AUTH_ERROR.SESSION_REVOKED.code });
+    expect(await Task.countDocuments({ title: "Stale task" })).toBe(0);
+  });
+
+  it("allows ADMIN workspace commands with ownership and idempotent replay", async () => {
+    const input = batch([
+      {
+        key: "project",
+        action: "project.create",
+        data: { name: `Admin workflow ${randomUUID()}` },
+      },
+      {
+        key: "task",
+        action: "task.create",
+        data: { title: "Admin workspace task", projectId: "$project" },
+      },
+    ]);
+    const result = await workspaceCommandService.execute(input, context(admin));
+    expect(result, JSON.stringify(result)).toMatchObject({
+      outcome: "succeeded",
+    });
+    expect(
+      await workspaceCommandService.execute(input, context(admin)),
+    ).toEqual(result);
+    const task = await Task.findById(String(result.results[1].resource?.id));
+    expect(String(task?.projectId)).toBe(
+      String(result.results[0].resource?.id),
+    );
+    expect(await Project.countDocuments({ userId: admin._id })).toBeGreaterThan(
+      0,
+    );
+  });
+
+  it("rejects mixed-parent and parentless command writes without unlinking raw parents", async () => {
+    const ownCategory = await Category.create({
+      userId: user._id,
+      name: `Own category ${randomUUID()}`,
+    });
+    const ownProject = await Project.create({
+      userId: user._id,
+      name: `Own project ${randomUUID()}`,
+    });
+    const foreignCategory = await Category.create({
+      userId: admin._id,
+      name: `Foreign category ${randomUUID()}`,
+    });
+    const foreignProject = await Project.create({
+      userId: admin._id,
+      name: `Foreign project ${randomUUID()}`,
+    });
+    const cleanTask = await Task.create({
+      title: "Clean command task",
+      categoryId: ownCategory._id,
+      projectId: ownProject._id,
+    });
+    const mixedByProject = await Task.create({
+      title: "Mixed project command task",
+      categoryId: ownCategory._id,
+      projectId: foreignProject._id,
+    });
+    const mixedByCategory = await Task.create({
+      title: "Mixed category command task",
+      categoryId: foreignCategory._id,
+      projectId: ownProject._id,
+    });
+    const projectOnly = await Task.create({
+      title: "Project only command task",
+      categoryId: null,
+      projectId: ownProject._id,
+    });
+    const missingTaskId = String(new mongoose.Types.ObjectId());
+
+    await expect(
+      taskCommandService.update(
+        {
+          taskId: String(mixedByProject._id),
+          changes: { title: "must not change" },
+          idempotencyKey: randomUUID(),
+        },
+        context(),
+      ),
+    ).rejects.toMatchObject({ code: "TASK_0001" });
+    expect((await Task.findById(mixedByProject._id))?.title).toBe(
+      mixedByProject.title,
+    );
+
+    for (const [field, foreignId, expectedCode] of [
+      ["categoryId", String(foreignCategory._id), "TASK_0005"],
+      ["projectId", String(foreignProject._id), "TASK_0006"],
+    ] as const) {
+      await expect(
+        taskCommandService.update(
+          {
+            taskId: String(cleanTask._id),
+            changes: { [field]: foreignId },
+            idempotencyKey: randomUUID(),
+          },
+          context(),
+        ),
+      ).rejects.toMatchObject({ code: expectedCode });
+    }
+    const cleanRaw = await Task.findById(cleanTask._id);
+    expect(String(cleanRaw?.categoryId)).toBe(String(ownCategory._id));
+    expect(String(cleanRaw?.projectId)).toBe(String(ownProject._id));
+
+    await expect(
+      taskCommandService.update(
+        {
+          taskId: String(projectOnly._id),
+          changes: { projectId: null },
+          idempotencyKey: randomUUID(),
+        },
+        context(),
+      ),
+    ).rejects.toMatchObject({ code: "TASK_0005" });
+    expect(String((await Task.findById(projectOnly._id))?.projectId)).toBe(
+      String(ownProject._id),
+    );
+
+    const mixedDelete = await workspaceCommandService.execute(
+      batch([
+        {
+          key: "deleteMixed",
+          action: "task.delete",
+          id: String(mixedByProject._id),
+        },
+        {
+          key: "deleteMissing",
+          action: "task.delete",
+          id: missingTaskId,
+        },
+      ]),
+      context(),
+    );
+    expect(mixedDelete.outcome).toBe("partial");
+    expect(mixedDelete.failed?.code).toBe("TASK_0001");
+    expect(await Task.exists({ _id: mixedByProject._id })).not.toBeNull();
+
+    const categoryDelete = await workspaceCommandService.execute(
+      batch([
+        {
+          key: "deleteCategory",
+          action: "category.delete",
+          id: String(ownCategory._id),
+        },
+      ]),
+      context(),
+    );
+    expect(categoryDelete.outcome).toBe("partial");
+    expect(categoryDelete.failed?.code).toBeDefined();
+    expect(await Category.exists({ _id: ownCategory._id })).not.toBeNull();
+    expect(String((await Task.findById(mixedByProject._id))?.categoryId)).toBe(
+      String(ownCategory._id),
+    );
+
+    const projectDelete = await workspaceCommandService.execute(
+      batch([
+        {
+          key: "deleteProject",
+          action: "project.delete",
+          id: String(ownProject._id),
+        },
+      ]),
+      context(),
+    );
+    expect(projectDelete.outcome).toBe("partial");
+    expect(projectDelete.failed?.code).toBeDefined();
+    expect(await Project.exists({ _id: ownProject._id })).not.toBeNull();
+    expect(String((await Task.findById(mixedByCategory._id))?.projectId)).toBe(
+      String(ownProject._id),
+    );
+  });
+
+  it("sets deadlineChangedAt on creation and actual deadline changes, not unrelated edits", async () => {
+    const due = new Date(Date.now() + 4 * 3_600_000);
+    const created = await taskCommandService.create(
+      {
+        idempotencyKey: randomUUID(),
+        title: "Deadline watermark",
+        dueDate: due.toISOString(),
+      },
+      context(),
+    );
+    const taskId = created.task.id;
+    const initial = await Task.findById(taskId).lean();
+    expect(initial?.deadlineChangedAt).toBeInstanceOf(Date);
+
+    const past = new Date("2020-01-01T00:00:00.000Z");
+    await Task.collection.updateOne(
+      { _id: new mongoose.Types.ObjectId(taskId) },
+      { $set: { deadlineChangedAt: past } },
+    );
+
+    await taskCommandService.update(
+      {
+        taskId,
+        changes: { title: "Renamed without deadline change" },
+        idempotencyKey: randomUUID(),
+      },
+      context(),
+    );
+    expect((await Task.findById(taskId).lean())?.deadlineChangedAt).toEqual(
+      past,
+    );
+
+    await taskCommandService.update(
+      {
+        taskId,
+        changes: { dueDate: due.toISOString() },
+        idempotencyKey: randomUUID(),
+      },
+      context(),
+    );
+    expect((await Task.findById(taskId).lean())?.deadlineChangedAt).toEqual(
+      past,
+    );
+
+    const movedDue = new Date(due.getTime() + 3_600_000);
+    await taskCommandService.update(
+      {
+        taskId,
+        changes: { dueDate: movedDue.toISOString() },
+        idempotencyKey: randomUUID(),
+      },
+      context(),
+    );
+    const moved = await Task.findById(taskId).lean();
+    expect(moved?.deadlineChangedAt).toBeInstanceOf(Date);
+    expect((moved?.deadlineChangedAt as Date).getTime()).toBeGreaterThan(
+      past.getTime(),
+    );
+
+    await Task.collection.updateOne(
+      { _id: new mongoose.Types.ObjectId(taskId) },
+      { $set: { deadlineChangedAt: past } },
+    );
+    const directDue = new Date(movedDue.getTime() + 3_600_000);
+    await Task.updateOne(
+      { _id: new mongoose.Types.ObjectId(taskId) },
+      { $set: { dueDate: directDue } },
+    );
+    const directMoved = await Task.findById(taskId).lean();
+    expect((directMoved?.deadlineChangedAt as Date).getTime()).toBeGreaterThan(
+      past.getTime(),
+    );
+
+    await Task.collection.updateOne(
+      { _id: new mongoose.Types.ObjectId(taskId) },
+      { $set: { deadlineChangedAt: past } },
+    );
+    await Task.updateOne(
+      { _id: new mongoose.Types.ObjectId(taskId) },
+      { $set: { title: "Direct unrelated edit" } },
+    );
+    expect((await Task.findById(taskId).lean())?.deadlineChangedAt).toEqual(
+      past,
+    );
   });
 });

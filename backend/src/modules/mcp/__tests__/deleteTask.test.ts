@@ -1,11 +1,16 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Types } from "mongoose";
+import { assertCurrentSession } from "../../users/index.js";
 import { taskWriteService } from "../services/taskWriteService.js";
 import { writeRepository } from "../repositories/writeRepository.js";
 import { taskService } from "../../../modules/tasks/index.js";
 import { statService } from "../../../modules/stats/index.js";
 import type { McpContext } from "../context.js";
 import type { ITaskDocument } from "../../../modules/tasks/index.js";
+vi.mock("../../users/index.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../users/index.js")>();
+  return { ...actual, assertCurrentSession: vi.fn() };
+});
 const id = new Types.ObjectId();
 const task = {
   _id: id,
@@ -17,13 +22,19 @@ const task = {
   updatedAt: new Date(),
 } as ITaskDocument;
 const context = {
-  user: { _id: new Types.ObjectId(), role: "USER" },
+  user: {
+    _id: new Types.ObjectId(),
+    role: "USER",
+    status: "ACTIVE",
+    sessionVersion: 0,
+  },
   requestId: "delete-test",
   scopes: ["tasks:write"],
   beforeWrite: vi.fn(),
 } as unknown as McpContext;
 const args = { taskId: String(id), idempotencyKey: "delete-intent-00001" };
 beforeEach(() => {
+  vi.mocked(assertCurrentSession).mockResolvedValue(undefined);
   vi.spyOn(writeRepository, "transaction").mockImplementation(
     async (_id, run) => run({} as never),
   );
@@ -40,6 +51,10 @@ afterEach(() => {
 it("deletes the owned task and saves a verified snapshot", async () => {
   const output = await taskWriteService.delete(args, context);
   expect(taskService.getById).toHaveBeenCalledWith(String(id), context.user);
+  expect(assertCurrentSession).toHaveBeenCalledWith(
+    String(context.user._id),
+    context.user.sessionVersion,
+  );
   expect(context.beforeWrite).toHaveBeenCalledOnce();
   expect(taskService.delete).toHaveBeenCalledWith(String(id), context.user);
   expect(statService.getStats).not.toHaveBeenCalled();
@@ -77,6 +92,7 @@ it("enforces scope and strict input before DB access", async () => {
     taskWriteService.delete({ ...args, userId: "injected" }, context),
   ).rejects.toBeDefined();
   expect(writeRepository.transaction).not.toHaveBeenCalled();
+  expect(assertCurrentSession).not.toHaveBeenCalled();
 });
 it("does not mutate a foreign or missing task", async () => {
   vi.mocked(taskService.getById).mockRejectedValue(new Error("not accessible"));

@@ -27,7 +27,7 @@ const JWT_SECRET = "integrations-http-test-secret";
 const userId = new Types.ObjectId();
 const foreignConnectionId = new Types.ObjectId().toHexString();
 const authHeader = (): string =>
-  `Bearer ${jwt.sign({ id: userId.toHexString() }, JWT_SECRET, { expiresIn: "5m" })}`;
+  `Bearer ${jwt.sign({ id: userId.toHexString(), sessionVersion: 0 }, JWT_SECRET, { expiresIn: "5m" })}`;
 
 beforeAll(() => {
   process.env.MONGO_URI = "mongodb://test.invalid/todo";
@@ -41,7 +41,12 @@ beforeAll(() => {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(User, "findById").mockReturnValue({
-    select: vi.fn().mockResolvedValue({ _id: userId, role: "USER" }),
+    select: vi.fn().mockResolvedValue({
+      _id: userId,
+      role: "USER",
+      status: "ACTIVE",
+      sessionVersion: 0,
+    }),
   } as never);
 });
 

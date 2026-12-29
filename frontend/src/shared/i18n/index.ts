@@ -14,6 +14,32 @@ import enSettings from "./locales/en/settings.json";
 import viSettings from "./locales/vi/settings.json";
 import enLegal from "./locales/en/legal.json";
 import viLegal from "./locales/vi/legal.json";
+import enAdmin from "./locales/en/admin.json";
+import viAdmin from "./locales/vi/admin.json";
+import enAdminReports from "./locales/en/adminReports.json";
+import viAdminReports from "./locales/vi/adminReports.json";
+import enAdminUsers from "./locales/en/adminUsers.json";
+import viAdminUsers from "./locales/vi/adminUsers.json";
+import enAdminActions from "./locales/en/adminActions.json";
+import viAdminActions from "./locales/vi/adminActions.json";
+import enAdminUsage from "./locales/en/adminUsage.json";
+import viAdminUsage from "./locales/vi/adminUsage.json";
+import enAdminHealth from "./locales/en/adminHealth.json";
+import viAdminHealth from "./locales/vi/adminHealth.json";
+import enAdminAnnouncements from "./locales/en/adminAnnouncements.json";
+import viAdminAnnouncements from "./locales/vi/adminAnnouncements.json";
+import enAdminControls from "./locales/en/adminControls.json";
+import viAdminControls from "./locales/vi/adminControls.json";
+import enAdminSystemSkills from "./locales/en/adminSystemSkills.json";
+import viAdminSystemSkills from "./locales/vi/adminSystemSkills.json";
+import enAdminStaff from "./locales/en/adminStaff.json";
+import viAdminStaff from "./locales/vi/adminStaff.json";
+import enSupport from "./locales/en/support.json";
+import viSupport from "./locales/vi/support.json";
+import enEntitlements from "./locales/en/entitlements.json";
+import viEntitlements from "./locales/vi/entitlements.json";
+import enAdminEntitlements from "./locales/en/adminEntitlements.json";
+import viAdminEntitlements from "./locales/vi/adminEntitlements.json";
 
 export type Language = "en" | "vi";
 const storageKey = "orbit.language";
@@ -49,6 +75,23 @@ void i18n.use(initReactI18next).init({
       v2: enV2,
       settings: enSettings,
       legal: enLegal,
+      support: enSupport,
+      entitlements: {
+        owner: enEntitlements,
+        admin: enAdminEntitlements,
+      },
+      admin: {
+        ...enAdmin,
+        reports: enAdminReports,
+        users: enAdminUsers,
+        actions: enAdminActions,
+        usage: enAdminUsage,
+        health: enAdminHealth,
+        announcements: enAdminAnnouncements,
+        controls: enAdminControls,
+        systemSkills: enAdminSystemSkills,
+        staff: enAdminStaff,
+      },
     },
     vi: {
       common: viCommon,
@@ -58,6 +101,23 @@ void i18n.use(initReactI18next).init({
       v2: viV2,
       settings: viSettings,
       legal: viLegal,
+      support: viSupport,
+      entitlements: {
+        owner: viEntitlements,
+        admin: viAdminEntitlements,
+      },
+      admin: {
+        ...viAdmin,
+        reports: viAdminReports,
+        users: viAdminUsers,
+        actions: viAdminActions,
+        usage: viAdminUsage,
+        health: viAdminHealth,
+        announcements: viAdminAnnouncements,
+        controls: viAdminControls,
+        systemSkills: viAdminSystemSkills,
+        staff: viAdminStaff,
+      },
     },
   },
   lng: getSavedLanguage(),

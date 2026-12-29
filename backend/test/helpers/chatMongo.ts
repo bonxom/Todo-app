@@ -57,11 +57,17 @@ export async function createUserAndConversations(
   const userObjectId = new mongoose.Types.ObjectId();
   const userId = userObjectId.toHexString();
 
+  const now = new Date();
   await User.collection.insertOne({
     _id: userObjectId,
     role: "USER",
+    status: "ACTIVE",
+    sessionVersion: 0,
+    accessRevision: 0,
     name: `chat-user-${userIndex}-${Date.now()}`,
     email: `chat-user-${userIndex}-${Date.now()}-${Math.floor(Math.random() * 10000)}@example.test`,
+    createdAt: now,
+    updatedAt: now,
   });
 
   await Category.create([{ userId: userObjectId, name: "Uncategorized" }]);

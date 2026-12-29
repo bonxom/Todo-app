@@ -1,4 +1,5 @@
 import { taskCommandRepository } from "../../../modules/tasks/taskCommand.repository.js";
+import { taskService } from "../../../modules/tasks/index.js";
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
 import {
@@ -27,8 +28,18 @@ import type { McpContext } from "../context.js";
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const dbName = `orbit_mcp_phase4_test_${process.pid}_${Date.now()}`;
 const oid = () => new mongoose.Types.ObjectId();
-const userA = { _id: oid(), role: "USER" } as IUserDocument;
-const userB = { _id: oid(), role: "USER" } as IUserDocument;
+const userA = {
+  _id: oid(),
+  role: "USER",
+  status: "ACTIVE",
+  sessionVersion: 0,
+} as IUserDocument;
+const userB = {
+  _id: oid(),
+  role: "USER",
+  status: "ACTIVE",
+  sessionVersion: 0,
+} as IUserDocument;
 const context = (user = userA): McpContext => ({
   user,
   scopes: ["tasks:write"],
@@ -47,6 +58,9 @@ describe.skipIf(!uri)("Phase 4 MongoDB replica-set writes", () => {
       [userA, userB].map((u, i) => ({
         _id: u._id,
         role: u.role,
+        status: u.status,
+        sessionVersion: u.sessionVersion,
+        accessRevision: 0,
         name: `test-${i}`,
         email: `test-${i}@example.test`,
       })),
@@ -233,10 +247,18 @@ describe.skipIf(!uri)("Phase 4 MongoDB replica-set writes", () => {
   });
 
   it("serializes distinct first writes for a user without existing stats", async () => {
-    const user = { _id: oid(), role: "USER" } as IUserDocument;
+    const user = {
+      _id: oid(),
+      role: "USER",
+      status: "ACTIVE",
+      sessionVersion: 0,
+    } as IUserDocument;
     await User.collection.insertOne({
       _id: user._id,
       role: "USER",
+      status: "ACTIVE",
+      sessionVersion: 0,
+      accessRevision: 0,
       email: "cold@example.test",
     });
     await Category.create({ userId: user._id, name: "Uncategorized" });
@@ -279,7 +301,7 @@ describe.skipIf(!uri)("Phase 4 MongoDB replica-set writes", () => {
           },
           context(),
         ),
-      ).rejects.toMatchObject({ code: "TASK_0002" });
+      ).rejects.toMatchObject({ code: "TASK_0001", statusCode: 404 });
     }
     for (const reference of [
       { categoryId: String(cb) },
@@ -504,27 +526,37 @@ describe.skipIf(!uri)("Phase 4 MongoDB replica-set writes", () => {
     expect(day).toMatchObject({ completedTasks: 1, givenUpTasks: 1 });
   });
 
-  it("cannot mutate a task readable only through a project owned by the caller", async () => {
+  it("denies inconsistent category/project ownership rows for reads and writes", async () => {
     const project = await Project.create({
       userId: userA._id,
       name: "mixed ownership",
     });
-    const task = await Task.create({
-      title: "legacy mixed",
-      categoryId: cb,
-      projectId: project._id,
-    });
-    await expect(
-      taskWriteService.update(
-        {
-          idempotencyKey: randomUUID(),
-          taskId: String(task._id),
-          changes: { title: "changed" },
-        },
-        context(),
-      ),
-    ).rejects.toMatchObject({ code: "TASK_0002" });
-    expect((await Task.findById(task._id))?.title).toBe("legacy mixed");
+    for (const input of [
+      { title: "legacy mixed", categoryId: cb, projectId: project._id },
+      { title: "foreign project row", categoryId: ca, projectId: projectB },
+    ]) {
+      const task = await Task.create(input);
+      await expect(
+        taskService.getReadableById(String(task._id), userA),
+      ).rejects.toMatchObject({ code: "TASK_0001", statusCode: 404 });
+      await expect(
+        taskWriteService.update(
+          {
+            idempotencyKey: randomUUID(),
+            taskId: String(task._id),
+            changes: { title: "changed" },
+          },
+          context(),
+        ),
+      ).rejects.toMatchObject({ code: "TASK_0001", statusCode: 404 });
+      await expect(
+        taskWriteService.delete(
+          { idempotencyKey: randomUUID(), taskId: String(task._id) },
+          context(),
+        ),
+      ).rejects.toMatchObject({ code: "TASK_0001", statusCode: 404 });
+      expect((await Task.findById(task._id))?.title).toBe(input.title);
+    }
   });
 
   it("does not replay a receipt after task ownership is lost", async () => {
@@ -533,7 +565,7 @@ describe.skipIf(!uri)("Phase 4 MongoDB replica-set writes", () => {
     await Task.updateOne({ _id: result.task.id }, { $set: { categoryId: cb } });
     await expect(
       taskWriteService.create(input, context()),
-    ).rejects.toMatchObject({ code: "TASK_0002" });
+    ).rejects.toMatchObject({ code: "TASK_0001", statusCode: 404 });
   });
 
   it("rolls back a completed task if audit persistence fails", async () => {

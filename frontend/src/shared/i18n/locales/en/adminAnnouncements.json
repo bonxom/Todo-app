@@ -1,0 +1,73 @@
+{
+  "label": "Announcements",
+  "dismiss": "Dismiss announcement",
+  "heading": "Announcements",
+  "subtitle": "Create, review and publish plain-text announcements for selected account plans.",
+  "create": "Create announcement",
+  "edit": "Edit",
+  "listTitle": "Announcements list",
+  "loading": "Loading announcements…",
+  "loadError": "Announcements could not be loaded.",
+  "retry": "Retry",
+  "empty": "No announcements yet.",
+  "preview": "Preview",
+  "previewTitle": "Preview",
+  "previewEmpty": "Nothing to preview yet.",
+  "save": "Save draft",
+  "saving": "Saving draft…",
+  "cancel": "Cancel",
+  "publish": "Publish",
+  "withdraw": "Withdraw",
+  "readOnly": "Admin changes are disabled.",
+  "conflict": "This announcement changed. Review the latest version.",
+  "fields": {
+    "title": "Title",
+    "body": "Body",
+    "audience": "Audience",
+    "startsAt": "Starts at (UTC)",
+    "endsAt": "Ends at (UTC)"
+  },
+  "placeholders": {
+    "startsAt": "2030-01-01T00:00:00.000Z",
+    "endsAt": "2030-02-01T00:00:00.000Z"
+  },
+  "form": {
+    "createTitle": "New announcement",
+    "editTitle": "Edit draft"
+  },
+  "audiences": {
+    "ALL": "All accounts",
+    "FREE": "Free",
+    "PRO": "Pro"
+  },
+  "statuses": {
+    "DRAFT": "Draft",
+    "PUBLISHED": "Published",
+    "WITHDRAWN": "Withdrawn"
+  },
+  "item": {
+    "audience": "Audience: {{audience}}",
+    "period": "{{starts}} — {{ends}}",
+    "updated": "Last updated {{updated}}"
+  },
+  "validation": {
+    "required": "Title and body are required. Check the date fields too.",
+    "date": "Enter valid UTC dates.",
+    "period": "The start must be before the end.",
+    "notFound": "This announcement no longer exists. The list was refreshed.",
+    "generic": "Could not save this announcement. Try again."
+  },
+  "dialog": {
+    "publishTitle": "Publish announcement",
+    "publishBody": "Accounts in this audience will see the announcement while its period is active. Publishing is final for this revision and makes it visible immediately.",
+    "withdrawTitle": "Withdraw announcement",
+    "withdrawBody": "The announcement is no longer visible to accounts after withdrawal. This action cannot be undone; create a new announcement to post a new message.",
+    "audience": "Audience: {{audience}}",
+    "period": "Period: {{starts}} — {{ends}}",
+    "publishing": "Publishing…",
+    "withdrawing": "Withdrawing…",
+    "forbidden": "You cannot perform this action with your current access.",
+    "notFound": "This announcement no longer exists. The list was refreshed.",
+    "generic": "Could not update this announcement. Try again."
+  }
+}

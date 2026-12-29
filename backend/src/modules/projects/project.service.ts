@@ -30,13 +30,15 @@ const createEmptySummary = (): ProjectSummary => ({
 
 const computeSummaryMap = async (
   projectIds: mongoose.Types.ObjectId[],
+  ownerId: string,
 ): Promise<Map<string, ProjectSummary>> =>
-  getProjectTaskReadPort().summarizeByProjectIds(projectIds);
+  getProjectTaskReadPort().summarizeByProjectIds(projectIds, ownerId);
 
 const getSingleSummary = async (
   projectId: mongoose.Types.ObjectId,
+  ownerId: string,
 ): Promise<ProjectSummary> => {
-  const map = await computeSummaryMap([projectId]);
+  const map = await computeSummaryMap([projectId], ownerId);
   return map.get(projectId.toString()) || createEmptySummary();
 };
 
@@ -54,7 +56,7 @@ const getOwnerId = (project: IProjectDocument): string | null =>
   null;
 
 const canAccess = (project: IProjectDocument, user: IUserDocument): boolean =>
-  user.role === "ADMIN" || getOwnerId(project) === user._id.toString();
+  getOwnerId(project) === user._id.toString();
 
 const normalizeColor = (color: unknown): { value?: string; error?: string } => {
   if (color === undefined) return { value: undefined };
@@ -98,12 +100,13 @@ export const projectService = {
   },
 
   async getAll(user: IUserDocument): Promise<ProjectWithSummary[]> {
-    const projects =
-      user.role === "ADMIN"
-        ? await projectRepository.findAllPopulated()
-        : await projectRepository.findByUserPopulated(user._id);
+    const ownerId = user._id.toString();
+    const projects = await projectRepository.findByUserPopulated(user._id);
 
-    const summaryMap = await computeSummaryMap(projects.map((p) => p._id));
+    const summaryMap = await computeSummaryMap(
+      projects.map((p) => p._id),
+      ownerId,
+    );
 
     return projects.map((project) =>
       withSummary(
@@ -118,11 +121,10 @@ export const projectService = {
     user: IUserDocument,
   ): Promise<ProjectWithSummary> {
     const project = await projectRepository.findByIdPopulated(id);
-    if (!project) throw new AppError(PROJECT_ERROR.NOT_FOUND);
-    if (!canAccess(project, user))
-      throw new AppError(PROJECT_ERROR.ACCESS_DENIED);
+    if (!project || !canAccess(project, user))
+      throw new AppError(PROJECT_ERROR.NOT_FOUND);
 
-    const summary = await getSingleSummary(project._id);
+    const summary = await getSingleSummary(project._id, user._id.toString());
     return withSummary(project, summary);
   },
 
@@ -132,9 +134,8 @@ export const projectService = {
     user: IUserDocument,
   ): Promise<ProjectWithSummary> {
     const project = await projectRepository.findById(id);
-    if (!project) throw new AppError(PROJECT_ERROR.NOT_FOUND);
-    if (!canAccess(project, user))
-      throw new AppError(PROJECT_ERROR.ACCESS_DENIED);
+    if (!project || !canAccess(project, user))
+      throw new AppError(PROJECT_ERROR.NOT_FOUND);
 
     const update: Record<string, unknown> = {};
 
@@ -163,6 +164,7 @@ export const projectService = {
         const eligible =
           await getProjectTaskReadPort().isProjectCompletionEligible(
             project._id,
+            user._id.toString(),
           );
         if (!eligible) {
           throw new AppError(PROJECT_ERROR.CANNOT_BE_COMPLETED);
@@ -183,7 +185,7 @@ export const projectService = {
       throw mapDatabaseError(error, PROJECT_ERROR.NAME_EXISTED);
     }
     if (!updated) throw new AppError(PROJECT_ERROR.NOT_FOUND);
-    const summary = await getSingleSummary(updated._id);
+    const summary = await getSingleSummary(updated._id, user._id.toString());
     return withSummary(updated, summary);
   },
 
@@ -192,9 +194,8 @@ export const projectService = {
     user: IUserDocument,
   ): Promise<void> {
     const project = await projectRepository.findById(id);
-    if (!project) throw new AppError(PROJECT_ERROR.NOT_FOUND);
-    if (!canAccess(project, user))
-      throw new AppError(PROJECT_ERROR.ACCESS_DENIED);
+    if (!project || !canAccess(project, user))
+      throw new AppError(PROJECT_ERROR.NOT_FOUND);
 
     await projectRepository.deleteById(id);
   },
@@ -208,15 +209,16 @@ export const projectService = {
     tasks: unknown[];
   }> {
     const project = await projectRepository.findByIdPopulated(id);
-    if (!project) throw new AppError(PROJECT_ERROR.NOT_FOUND);
-    if (!canAccess(project, user))
-      throw new AppError(PROJECT_ERROR.ACCESS_DENIED);
+    if (!project || !canAccess(project, user))
+      throw new AppError(PROJECT_ERROR.NOT_FOUND);
+    const ownerId = user._id.toString();
 
     const tasks = await getProjectTaskReadPort().findPopulatedByProjectId(
       project._id,
+      ownerId,
     );
 
-    const summary = await getSingleSummary(project._id);
+    const summary = await getSingleSummary(project._id, ownerId);
 
     return { project: withSummary(project, summary), summary, tasks };
   },

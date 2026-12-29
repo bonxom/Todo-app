@@ -14,6 +14,8 @@ import { deduplicateActivities } from "../../utils/agentActivity.js";
 import { chatStreamBus } from "../services/chatStreamBus.js";
 import { getWebPushConfig } from "../../../../shared/config/webPush.js";
 import { pushDispatchService } from "../../../notifications/index.js";
+import { assertCurrentSession } from "../../../users/index.js";
+import { AUTH_ERROR } from "../../../../shared/errors/definitions/authErrors.js";
 import {
   contextualActionService,
   taskProposalStore,
@@ -297,6 +299,23 @@ export const chatStreamRepository = {
   },
   toSnapshot,
 
+  async assertSubscriberSession(
+    userId: string,
+    conversationId: string,
+    turnId: string,
+    sessionVersion: number,
+  ): Promise<void> {
+    const turn = await ChatTurn.findOne(
+      { _id: turnId, userId, conversationId },
+      { sessionVersion: 1 },
+    ).lean();
+    if (!turn) throw new AppError(AI_ERROR.TURN_NOT_FOUND);
+    if ((turn.sessionVersion ?? 0) !== sessionVersion) {
+      throw new AppError(AUTH_ERROR.SESSION_REVOKED);
+    }
+    await assertCurrentSession(userId, sessionVersion);
+  },
+
   async snapshotEventSeq(
     userId: string,
     conversationId: string,
@@ -512,11 +531,16 @@ export const chatStreamRepository = {
           _id: turnId,
           executionToken,
           status: { $in: ["processing", "stopping"] },
+          expiresAt: { $gt: new Date() },
         }).session(session);
 
         if (!turn) {
           throw new AppError(AI_ERROR.PROVIDER_TIMEOUT);
         }
+        await assertCurrentSession(
+          String(turn.userId),
+          turn.sessionVersion ?? 0,
+        );
 
         const transferBytes = events.reduce(
           (total, event) =>
@@ -764,6 +788,70 @@ export const chatStreamRepository = {
     }
   },
 
+  async interruptRevokedRun(
+    turnId: string,
+    executionToken: string,
+  ): Promise<void> {
+    await mongoose.connection.transaction(async (session) => {
+      const turn = await ChatTurn.findOne({
+        _id: turnId,
+        executionToken,
+        status: { $in: ["processing", "stopping"] },
+      }).session(session);
+      if (!turn) return;
+
+      if (Array.isArray(turn.toolProgress)) {
+        turn.toolProgress = turn.toolProgress.map((tp) =>
+          tp.status === "started" ? { ...tp, status: "unknown" } : tp,
+        );
+      }
+      const terminalStatus = "interrupted";
+      const terminalReason = "session_revoked";
+      turn.status = terminalStatus;
+      turn.terminalReason = terminalReason;
+      turn.response = turn.partialResponse || "";
+      turn.finishedAt = new Date();
+      turn.suggestedReplies = null;
+
+      const nextSeq = (turn.lastEventSeq ?? 0) + 1;
+      turn.lastEventSeq = nextSeq;
+      await turn.save({ session });
+
+      await ChatTurnEvent.create(
+        [
+          {
+            turnId: turn._id,
+            userId: turn.userId,
+            conversationId: turn.conversationId,
+            seq: nextSeq,
+            type: "turn.finished",
+            payload: {
+              status: terminalStatus,
+              terminalReason,
+              result: {
+                turnId: turn._id,
+                conversationId: turn.conversationId,
+                status: terminalStatus,
+                mode: turn.mode ?? "auto",
+                response: turn.response,
+                terminalReason,
+              },
+            },
+            createdAt: new Date(),
+          },
+        ],
+        { session },
+      );
+
+      await ChatRunSlot.deleteMany({ turnId: turn._id }, { session });
+      await Conversation.updateOne(
+        { _id: turn.conversationId, activeTurn: turn._id },
+        { $set: { activeTurn: null, busyUntil: null } },
+        { session },
+      );
+    });
+  },
+
   async finish(
     turnId: string,
     executionToken: string,
@@ -828,6 +916,7 @@ export const chatStreamRepository = {
     if (turn.executionToken !== executionToken) {
       throw new AppError(AI_ERROR.PROVIDER_TIMEOUT);
     }
+    await assertCurrentSession(String(turn.userId), turn.sessionVersion ?? 0);
 
     // Stop/deadline wins over a completion that has not committed yet.
     if (

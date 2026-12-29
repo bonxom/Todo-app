@@ -1,4 +1,4 @@
-import { pinDraft } from "../../../skills/index.js";
+import { pinDraft, readCatalogHead } from "../../../skills/index.js";
 import {
   pageContextOf,
   type PageContext,
@@ -39,9 +39,16 @@ import {
   type StoredUiSurface,
 } from "../../../a2ui/index.js";
 import type { StoredReply } from "../../types/IReplyBlock.js";
+import { resolveReplyControls } from "../../../../shared/libs/replyControlPort.js";
 
 const turnId = (userId: string, requestId: string) =>
   createHash("sha256").update(`${userId}:${requestId}`).digest("hex");
+
+async function captureSkillGeneration(): Promise<number | undefined> {
+  return process.env.SYSTEM_SKILLS_CATALOG_ENABLED === "true"
+    ? readCatalogHead()
+    : undefined;
+}
 
 const selectionKey = (s?: InteractionSelection) =>
   JSON.stringify([
@@ -106,6 +113,7 @@ export const chatTurnRepository = {
     },
     pageContext?: PageContext,
     opening?: { session: mongoose.ClientSession; locale: "en" | "vi" },
+    sessionVersion = 0,
   ) {
     await Promise.all([
       ChatTurn.init(),
@@ -273,6 +281,8 @@ export const chatTurnRepository = {
         { session },
       );
 
+      const replyPolicy = await resolveReplyControls(userId);
+      const skillGeneration = await captureSkillGeneration();
       const [turn] = await ChatTurn.create(
         [
           {
@@ -280,7 +290,10 @@ export const chatTurnRepository = {
             userId,
             conversationId,
             requestId,
+            sessionVersion,
             userInput,
+            replyPolicy,
+            ...(skillGeneration === undefined ? {} : { skillGeneration }),
             contextFingerprint: fingerprint,
             skillOpening:
               pageContext?.kind === "skill" ? opening?.locale : undefined,
@@ -330,6 +343,7 @@ export const chatTurnRepository = {
     targetTurnId: string,
     requestId: string,
     timeZone?: string,
+    sessionVersion = 0,
   ) {
     await Promise.all([
       ChatTurn.init(),
@@ -501,6 +515,8 @@ export const chatTurnRepository = {
         { session },
       );
 
+      const replyPolicy = await resolveReplyControls(userId);
+      const skillGeneration = await captureSkillGeneration();
       const [turn] = await ChatTurn.create(
         [
           {
@@ -508,7 +524,10 @@ export const chatTurnRepository = {
             userId,
             conversationId,
             requestId,
+            sessionVersion,
             userInput: target.userInput,
+            replyPolicy,
+            ...(skillGeneration === undefined ? {} : { skillGeneration }),
             skillOpening: target.skillOpening,
             taskOpening: target.taskOpening,
             pageContext: await pinDraft(
@@ -558,6 +577,7 @@ export const chatTurnRepository = {
       userInput: string;
       mode?: AgentMode;
       timeZone?: string;
+      sessionVersion?: number;
     },
   ) {
     await Promise.all([
@@ -719,6 +739,8 @@ export const chatTurnRepository = {
         { session },
       );
 
+      const replyPolicy = await resolveReplyControls(userId);
+      const skillGeneration = await captureSkillGeneration();
       const [turn] = await ChatTurn.create(
         [
           {
@@ -726,7 +748,10 @@ export const chatTurnRepository = {
             userId,
             conversationId,
             requestId: input.requestId,
+            sessionVersion: input.sessionVersion ?? 0,
             userInput: input.userInput,
+            replyPolicy,
+            ...(skillGeneration === undefined ? {} : { skillGeneration }),
             pageContext: await pinDraft(
               userId,
               pageContextOf(target),
@@ -861,6 +886,7 @@ export const chatTurnRepository = {
         const decision = suggestedReplyPublication({
           status,
           response,
+          replyPolicy: existing.replyPolicy,
           intent: existing.intent,
           proposalId: existing.proposalId,
           proposalResolution: existing.proposalResolution,

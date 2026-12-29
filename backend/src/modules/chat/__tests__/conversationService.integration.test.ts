@@ -70,7 +70,7 @@ app.use(express.json());
 app.use("/api/ai", createAiApiRouter());
 app.use(errorHandler);
 const token = (index = 0) =>
-  `Bearer ${jwt.sign({ id: String(users[index]) }, secret, { expiresIn: "1h" })}`;
+  `Bearer ${jwt.sign({ id: String(users[index]), sessionVersion: 0 }, secret, { expiresIn: "1h" })}`;
 const post = (path: string, body: object, user = 0) =>
   request(app)
     .post(`/api/ai/${path}`)
@@ -138,6 +138,9 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
       users.map((_id, index) => ({
         _id,
         role: "USER",
+        status: "ACTIVE",
+        sessionVersion: 0,
+        accessRevision: 0,
         name: `user-${index}`,
         email: `memory-${index}@example.test`,
       })),
@@ -2143,6 +2146,7 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
       progressiveUi: false,
       surfaceUpdates: false,
       suggestedReplies: false,
+      suggestedRepliesMaxCount: 4,
       uiActions: ["task.complete"],
     });
     expect(reloadRes.body.data.messages[1].uiActionOutcomes).toHaveLength(3);

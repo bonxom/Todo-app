@@ -15,12 +15,12 @@ it("intersects ID with both access branches and hides absent/foreign rows", asyn
     _id: new mongoose.Types.ObjectId(),
     role: "USER",
   } as IUserDocument;
-  vi.spyOn(categoryQueries, "findByUserId").mockResolvedValue([
-    { _id: categoryId },
-  ] as never);
-  vi.spyOn(projectQueries, "findByUserId").mockResolvedValue([
-    { _id: projectId },
-  ] as never);
+  vi.spyOn(categoryQueries, "findOwnedCategoryIds").mockResolvedValue([
+    categoryId,
+  ]);
+  vi.spyOn(projectQueries, "findOwnedProjectIds").mockResolvedValue([
+    projectId,
+  ]);
   const find = vi
     .spyOn(taskRepository, "findPaginated")
     .mockResolvedValue({ data: [], totalCount: 0 });
@@ -32,8 +32,11 @@ it("intersects ID with both access branches and hides absent/foreign rows", asyn
       $and: [
         {
           $or: [
-            { categoryId: { $in: [categoryId] } },
-            { projectId: { $in: [projectId] } },
+            {
+              categoryId: { $in: [categoryId] },
+              $or: [{ projectId: null }, { projectId: { $in: [projectId] } }],
+            },
+            { categoryId: null, projectId: { $in: [projectId] } },
           ],
         },
         { _id: taskId },

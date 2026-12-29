@@ -22,3 +22,10 @@ export const ATTACHMENT_ERROR = {
     statusCode: 503,
   },
 } as const satisfies Record<string, ErrorDefinition>;
+export const STORAGE_QUOTA_ERROR = {
+  EXCEEDED: {
+    code: "STORAGE_QUOTA_EXCEEDED",
+    message: "Attachment storage limit exceeded",
+    statusCode: 413,
+  },
+} as const satisfies Record<string, ErrorDefinition>;

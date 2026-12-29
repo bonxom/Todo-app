@@ -92,7 +92,14 @@
     "retry": "Thử lại",
     "home": "Về Trang Chủ",
     "code": "Mã lỗi:",
-    "other": "Xem thử trang lỗi khác:"
+    "other": "Xem thử trang lỗi khác:",
+    "quota": {
+      "aiExceeded": "Đã đạt giới hạn lượt sử dụng AI trong ngày",
+      "aiUnavailable": "AI tạm thời không khả dụng",
+      "resetAt": "Đặt lại lúc {{time}} UTC",
+      "storageExceeded": "Đã vượt quá hạn mức dung lượng lưu trữ. Hãy giải phóng dung lượng hoặc tải lên tệp nhỏ hơn.",
+      "storageUnavailable": "Dịch vụ lưu trữ tạm thời không khả dụng. Vui lòng thử lại sau."
+    }
   },
   "network": {
     "timeout": "Yêu cầu đã hết thời gian chờ",

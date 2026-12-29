@@ -6,7 +6,8 @@ export type SettingsSectionId =
   | "notifications"
   | "workspace"
   | "agent"
-  | "integrations";
+  | "integrations"
+  | "support";
 
 export const SETTINGS_SECTION_IDS: readonly SettingsSectionId[] = [
   "profile",
@@ -15,6 +16,7 @@ export const SETTINGS_SECTION_IDS: readonly SettingsSectionId[] = [
   "workspace",
   "agent",
   "integrations",
+  "support",
 ] as const;
 
 export function isSettingsSectionId(

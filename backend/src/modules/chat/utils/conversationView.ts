@@ -15,11 +15,13 @@ import { publicSuggestedReplies } from "../agent/services/agentSuggestedReplySer
 import type { SuggestedReplies } from "../types/ISuggestedReplies.js";
 import { AppError } from "../../../shared/errors/AppError.js";
 import { AI_ERROR } from "../../../shared/errors/definitions/aiErrors.js";
+import { AI_QUOTA_ERROR } from "../../../shared/errors/definitions/quotaErrors.js";
 
 const SAFE_TERMINAL_REASONS = new Set([
   "deadline_exceeded",
   "process_shutdown",
   "process_restarted",
+  "session_revoked",
   "user_cancelled",
   "provider_timeout",
   "provider_error",
@@ -28,6 +30,8 @@ const SAFE_TERMINAL_REASONS = new Set([
   "stream_unsupported",
   "output_limit_exceeded",
   "config_missing",
+  "AI_QUOTA_EXCEEDED",
+  "AI_QUOTA_UNAVAILABLE",
   "unknown_error",
 ]);
 
@@ -55,6 +59,10 @@ export function terminalReasonFromError(err: unknown): string {
         return "output_limit_exceeded";
       case AI_ERROR.CONFIG_MISSING.code:
         return "config_missing";
+      case AI_QUOTA_ERROR.EXCEEDED.code:
+        return AI_QUOTA_ERROR.EXCEEDED.code;
+      case AI_QUOTA_ERROR.UNAVAILABLE.code:
+        return AI_QUOTA_ERROR.UNAVAILABLE.code;
       default:
         return "provider_error";
     }

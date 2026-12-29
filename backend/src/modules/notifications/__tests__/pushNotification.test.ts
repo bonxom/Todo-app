@@ -14,7 +14,7 @@ import {
 } from "vitest";
 import { webPushTransport } from "../../../shared/config/webPush.js";
 import notificationRouter from "../notification.routes.js";
-import "../../users/index.js";
+import { userQueries } from "../../users/index.js";
 import { errorHandler, requestContext } from "../../../shared/errors/index.js";
 import { pushSubscriptionRepository } from "../pushSubscriptionRepository.js";
 import { pushDispatchService } from "../pushDispatchService.js";
@@ -50,9 +50,11 @@ describe("Web Push API & dispatch service", () => {
     server = http.createServer(app);
     baseUrl = await listen(server);
 
-    const token = jwt.sign({ id: aliceId.toString() }, process.env.JWT_SECRET, {
-      expiresIn: "1h",
-    });
+    const token = jwt.sign(
+      { id: aliceId.toString(), sessionVersion: 0 },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" },
+    );
     authHeader = `Bearer ${token}`;
   });
 
@@ -67,8 +69,29 @@ describe("Web Push API & dispatch service", () => {
   });
 
   function mockAuthUser(userId = aliceId) {
-    vi.spyOn(User, "findById").mockReturnValue({
-      select: vi.fn().mockResolvedValue({ _id: userId, role: "user" }),
+    const user = {
+      _id: userId,
+      role: "USER",
+      status: "ACTIVE",
+      sessionVersion: 0,
+      accessRevision: 0,
+      restoredAt: null,
+    };
+    const query = Object.assign(Promise.resolve(user), {
+      select: vi.fn().mockResolvedValue(user),
+      lean: vi.fn().mockResolvedValue(user),
+    });
+    vi.spyOn(User, "findById").mockReturnValue(query as never);
+  }
+
+  function mockActiveRecipient(userId = aliceId) {
+    vi.spyOn(userQueries, "findById").mockResolvedValue({
+      _id: userId,
+      role: "USER",
+      status: "ACTIVE",
+      sessionVersion: 0,
+      accessRevision: 0,
+      restoredAt: null,
     } as never);
   }
 
@@ -259,6 +282,7 @@ describe("Web Push API & dispatch service", () => {
   });
 
   it("dispatches by category and prunes 404/410 stale subscriptions without throwing", async () => {
+    mockActiveRecipient();
     process.env.VAPID_PUBLIC_KEY = vapidKeys.publicKey;
     process.env.VAPID_PRIVATE_KEY = vapidKeys.privateKey;
     process.env.VAPID_SUBJECT = "mailto:test@orbit.local";
@@ -328,6 +352,7 @@ describe("Web Push API & dispatch service", () => {
   });
 
   it("returns no-op result cleanly when VAPID is unconfigured", async () => {
+    mockActiveRecipient();
     delete process.env.VAPID_PUBLIC_KEY;
     delete process.env.VAPID_PRIVATE_KEY;
 

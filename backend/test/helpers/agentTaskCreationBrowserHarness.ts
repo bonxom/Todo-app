@@ -1030,7 +1030,7 @@ export async function startBrowserHarness(): Promise<HarnessState> {
   }
 
   const token = jwt.sign(
-    { id: userId, email: seededUser.email, role: "USER" },
+    { id: userId, email: seededUser.email, role: "USER", sessionVersion: 0 },
     JWT_SECRET,
     { expiresIn: "1d" },
   );

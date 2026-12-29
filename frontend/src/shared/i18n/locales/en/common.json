@@ -92,7 +92,14 @@
     "retry": "Try again",
     "home": "Go home",
     "code": "Error code:",
-    "other": "Preview another error page:"
+    "other": "Preview another error page:",
+    "quota": {
+      "aiExceeded": "Daily AI operation limit reached",
+      "aiUnavailable": "AI temporarily unavailable",
+      "resetAt": "Resets at {{time}} UTC",
+      "storageExceeded": "Storage quota exceeded. Free up space or upload a smaller file.",
+      "storageUnavailable": "Storage is temporarily unavailable. Try again later."
+    }
   },
   "network": {
     "timeout": "Request timed out",

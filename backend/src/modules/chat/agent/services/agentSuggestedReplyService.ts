@@ -20,6 +20,7 @@ export type SuggestionTurn = Pick<ChatTurn, "status"> &
       | "interactions"
       | "uiSurface"
       | "reply"
+      | "replyPolicy"
     >
   >;
 
@@ -95,42 +96,43 @@ function replyHasAnswerContent(
   });
 }
 
-export const suggestRepliesTool: ChatCompletionTool = {
-  type: "function",
-  function: {
-    name: "suggest_replies",
-    description:
-      "Optional best-effort tool to propose 1 to 4 concise, grammatical follow-up messages written strictly from the user's point of view (what the user might send next), in the user's language. Never repeat, list, or announce these suggestions in your prose answer, never use assistant persona ('tại hạ', 'thí chủ'), assistant-to-user questions, generic filler ('Continue', 'Learn more'), or simulated confirmations ('Confirm'). Batch alongside read tools or call once before your final answer (never emit a duplicate closing outro afterward), never retry after rejection, and omit if no distinct follow-up adds value. Does not mutate data or pause the turn.",
-    parameters: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        replies: {
-          type: "array",
-          minItems: 1,
-          maxItems: 4,
-          description:
-            "1 to 4 distinct follow-up messages written as user inputs.",
-          items: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              text: {
-                type: "string",
-                minLength: 1,
-                maxLength: 200,
-                description:
-                  "Complete everyday user prompt (1-200 chars, single line) matching the language of the user's latest message, sent verbatim if clicked. Write strictly in ordinary user voice ('mình'/'tôi' or pronoun-free in Vietnamese; 'I'/'me' or imperative in English); never use assistant persona ('tại hạ', 'thí chủ', 'ní hảo').",
+export const suggestRepliesTool = buildSuggestRepliesTool(4);
+
+export function buildSuggestRepliesTool(maxCount: number): ChatCompletionTool {
+  return {
+    type: "function",
+    function: {
+      name: "suggest_replies",
+      description: `Optional best-effort tool to propose 1 to ${maxCount} concise, grammatical follow-up messages written strictly from the user's point of view (what the user might send next), in the user's language. Never repeat, list, or announce these suggestions in your prose answer, never use assistant persona ('tại hạ', 'thí chủ'), assistant-to-user questions, generic filler ('Continue', 'Learn more'), or simulated confirmations ('Confirm'). Batch alongside read tools or call once before your final answer (never emit a duplicate closing outro afterward), never retry after rejection, and omit if no distinct follow-up adds value. Does not mutate data or pause the turn.`,
+      parameters: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          replies: {
+            type: "array",
+            minItems: 1,
+            maxItems: maxCount,
+            items: {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                text: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 200,
+                  description:
+                    "Complete everyday user prompt (1-200 chars, single line) matching the language of the user's latest message, sent verbatim if clicked. Write strictly in ordinary user voice ('mình'/'tôi' or pronoun-free in Vietnamese; 'I'/'me' or imperative in English); never use assistant persona ('tại hạ', 'thí chủ', 'ní hảo').",
+                },
               },
+              required: ["text"],
             },
-            required: ["text"],
           },
         },
+        required: ["replies"],
       },
-      required: ["replies"],
     },
-  },
-};
+  };
+}
 
 export type SuggestionSuppressionReason =
   | "no_candidate"
@@ -153,7 +155,10 @@ export function suggestedReplyPublication(
 ): SuggestionPublication {
   if (turn.suggestedReplies == null)
     return { suppressionReason: "no_candidate" };
-  if (!isSuggestedRepliesEnabled()) return { suppressionReason: "disabled" };
+  const enabled = turn.replyPolicy
+    ? turn.replyPolicy.enabled
+    : isSuggestedRepliesEnabled();
+  if (!enabled) return { suppressionReason: "disabled" };
   if (turn.status !== "completed") return { suppressionReason: "incomplete" };
   if (
     turn.intent === "task_proposal" ||
@@ -198,9 +203,14 @@ export function suggestedReplyPublication(
       ? (turn.suggestedReplies as { toObject: () => unknown }).toObject()
       : turn.suggestedReplies;
   const parsed = suggestedRepliesSchema.safeParse(rawSuggested);
-  return parsed.success
-    ? { suggestedReplies: parsed.data }
-    : { suppressionReason: "invalid_metadata" };
+  if (!parsed.success) return { suppressionReason: "invalid_metadata" };
+  if (
+    turn.replyPolicy &&
+    parsed.data.replies.length > turn.replyPolicy.maxCount
+  ) {
+    return { suppressionReason: "invalid_metadata" };
+  }
+  return { suggestedReplies: parsed.data };
 }
 
 export function publicSuggestedReplies(

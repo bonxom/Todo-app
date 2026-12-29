@@ -39,7 +39,7 @@ app.use("/api/ai", createAiApiRouter());
 app.use(errorHandler);
 
 const tokenFor = (id: mongoose.Types.ObjectId) =>
-  `Bearer ${jwt.sign({ id: String(id) }, secret, { expiresIn: "1h" })}`;
+  `Bearer ${jwt.sign({ id: String(id), sessionVersion: 0 }, secret, { expiresIn: "1h" })}`;
 
 describe("Personal Skills API Integration Tests", () => {
   beforeAll(() => {
@@ -51,6 +51,8 @@ describe("Personal Skills API Integration Tests", () => {
             select: vi.fn().mockResolvedValue({
               _id: new mongoose.Types.ObjectId(id),
               role: String(id) === String(adminId) ? "ADMIN" : "USER",
+              status: "ACTIVE",
+              sessionVersion: 0,
             }),
           }) as unknown as ReturnType<typeof User.findById>,
       );

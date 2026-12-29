@@ -1,0 +1,108 @@
+{
+  "title": "Support diagnostics",
+  "ownerTitle": "Support diagnostic access",
+  "nav": "Privacy & support",
+  "owner": {
+    "heading": "Support diagnostic access",
+    "summary": "Share only sync status, sync timestamps and bounded error codes for 15 minutes with the named support staff member. No tasks, chats, files, emails or credentials are shared. You can revoke access at any time.",
+    "loading": "Loading support access…",
+    "error": "Could not load support access.",
+    "retry": "Retry",
+    "empty": "No support diagnostic access has been granted.",
+    "staffEmailLabel": "Staff email",
+    "staffEmailPlaceholder": "support@example.com",
+    "grant": "Grant 15 minutes",
+    "granting": "Granting…",
+    "revoke": "Revoke",
+    "revoking": "Revoking…",
+    "cancel": "Cancel",
+    "confirmTitle": "Confirm support diagnostic access",
+    "confirmGrantDescription": "This grants {{email}} read-only sync diagnostics for 15 minutes. Only sync status, sync timestamps and bounded error codes are shared. No tasks, chats, files, emails or credentials.",
+    "confirmRevokeTitle": "Revoke support diagnostic access?",
+    "confirmRevokeDescription": "This support staff member will lose diagnostic access immediately.",
+    "scopeLabel": "Sync diagnostics",
+    "scope": {
+      "SYNC_DIAGNOSTICS": "Sync diagnostics"
+    },
+    "state": {
+      "active": "Active",
+      "expired": "Expired",
+      "revoked": "Revoked"
+    },
+    "grantedAt": "Granted",
+    "expiresAt": "Expires",
+    "remaining": "Expires in {{time}}",
+    "errors": {
+      "generic": "Could not complete the request.",
+      "invalidEmail": "Enter a valid staff email address.",
+      "selfConsent": "You cannot grant diagnostic access to yourself.",
+      "staffUnavailable": "Support staff unavailable.",
+      "disabled": "Support diagnostics are disabled.",
+      "notFound": "Support access was not found.",
+      "network": "Could not reach the server. Try again."
+    },
+    "success": {
+      "granted": "Diagnostic access granted for 15 minutes.",
+      "revoked": "Diagnostic access revoked."
+    }
+  },
+  "staff": {
+    "title": "Support diagnostics",
+    "subtitle": "Review owner-approved, read-only sync diagnostics for consents naming you.",
+    "disabled": "Support diagnostics are disabled.",
+    "loading": "Loading support requests…",
+    "loadError": "Could not load support requests.",
+    "error": "Could not load diagnostics.",
+    "loadingDiagnostics": "Loading diagnostics…",
+    "retry": "Retry",
+    "empty": "No support consents yet.",
+    "refresh": "Refresh",
+    "open": "Open diagnostics",
+    "close": "Close",
+    "denied": "Access is no longer available",
+    "readOnly": "Read-only diagnostics — no account content or session access",
+    "missingCapability": "You don't have access to this section",
+    "listTitle": "Consents naming you",
+    "panelTitle": "Diagnostics",
+    "columns": {
+      "ownerId": "Owner ID",
+      "scope": "Scope",
+      "expires": "Expires",
+      "state": "State",
+      "actions": "Actions"
+    },
+    "state": {
+      "active": "Active",
+      "expired": "Expired",
+      "revoked": "Revoked"
+    },
+    "scope": {
+      "SYNC_DIAGNOSTICS": "Sync diagnostics"
+    },
+    "remaining": "Expires in {{time}}",
+    "diagnostics": {
+      "ownerId": "Owner ID",
+      "expiresAt": "Consent expires",
+      "asOf": "As of",
+      "services": "Services"
+    },
+    "services": {
+      "gmail": "Gmail",
+      "outlook": "Outlook",
+      "teams": "Microsoft Teams"
+    },
+    "status": {
+      "CONNECTED": "Connected",
+      "NEEDS_REAUTH": "Needs reauth",
+      "ERROR": "Error",
+      "NOT_CONNECTED": "Not connected",
+      "UNKNOWN": "Unknown"
+    },
+    "labels": {
+      "lastAttempt": "Last attempt",
+      "lastSuccess": "Last success",
+      "errorCode": "Error code",
+      "none": "—"
+    }
+  }
+}

@@ -11,6 +11,7 @@ import {
 } from "./attachmentFile.utils.js";
 import { AppError } from "../../shared/errors/AppError.js";
 import { ATTACHMENT_ERROR } from "./attachment.errors.js";
+import { stageAttachmentRecord } from "./storageAdmission.js";
 import type { AttachmentView } from "./attachment.types.js";
 function view(record: {
   _id: string;
@@ -32,11 +33,17 @@ async function removeClaimed(record: { _id: string; objectKey: string }) {
 export const attachmentService = {
   authorizeConversation: (userId: string, conversationId: string) =>
     getAttachmentConversationPort().get(userId, conversationId),
-  async upload(userId: string, conversationId: string, file: UploadedFile) {
+  async upload(
+    userId: string,
+    conversationId: string,
+    file: UploadedFile,
+    beforeWrite?: () => Promise<void>,
+  ) {
     await getAttachmentConversationPort().get(userId, conversationId);
     const metadata = validateAttachment(file);
+    await beforeWrite?.();
     const id = randomUUID();
-    const record = await repository.create({
+    const record = await stageAttachmentRecord({
       _id: id,
       userId,
       conversationId,
@@ -77,8 +84,14 @@ export const attachmentService = {
       throw new AppError(ATTACHMENT_ERROR.UNAVAILABLE);
     }
   },
-  async removeUnused(userId: string, conversationId: string, id: string) {
+  async removeUnused(
+    userId: string,
+    conversationId: string,
+    id: string,
+    beforeWrite?: () => Promise<void>,
+  ) {
     await getAttachmentConversationPort().get(userId, conversationId);
+    await beforeWrite?.();
     const record = await repository.claimUnused(userId, conversationId, id);
     if (!record) throw new AppError(ATTACHMENT_ERROR.NOT_FOUND);
     try {

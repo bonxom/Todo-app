@@ -1,12 +1,16 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
-import { userQueries } from "../users/index.js";
 import { AppError } from "../../shared/errors/AppError.js";
 import { AUTH_ERROR } from "./auth.errors.js";
+import {
+  readSessionClaim,
+  requireLegacySessionWindow,
+  verifySessionUser,
+} from "./sessionAccess.js";
 
 interface JwtPayload {
-  id: string;
+  id?: unknown;
 }
 
 export const protect = async (
@@ -40,17 +44,22 @@ export const protect = async (
 
   if (
     !decoded ||
+    typeof decoded !== "object" ||
     typeof decoded.id !== "string" ||
     !mongoose.isObjectIdOrHexString(decoded.id)
   ) {
     throw new AppError(AUTH_ERROR.TOKEN_INVALID);
   }
 
-  const user = await userQueries.findUserByIdForAuth(decoded.id);
-  if (!user) {
-    throw new AppError(AUTH_ERROR.UNAUTHORIZED);
+  const claim = readSessionClaim(decoded);
+  if (claim.kind === "invalid") {
+    throw new AppError(AUTH_ERROR.SESSION_REVOKED);
   }
-
+  if (claim.kind === "missing") {
+    requireLegacySessionWindow();
+  }
+  const sessionVersion = claim.version ?? 0;
+  const user = await verifySessionUser(decoded.id, sessionVersion);
   req.user = user;
   next();
 };

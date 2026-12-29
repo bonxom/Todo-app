@@ -17,12 +17,12 @@ describe("taskService.getAll query boundaries", () => {
   } as IUserDocument;
 
   beforeEach(() => {
-    vi.spyOn(categoryQueries, "findByUserId").mockResolvedValue([
-      { _id: categoryId },
-    ] as never);
-    vi.spyOn(projectQueries, "findByUserId").mockResolvedValue([
-      { _id: projectId },
-    ] as never);
+    vi.spyOn(categoryQueries, "findOwnedCategoryIds").mockResolvedValue([
+      categoryId,
+    ]);
+    vi.spyOn(projectQueries, "findOwnedProjectIds").mockResolvedValue([
+      projectId,
+    ]);
     vi.spyOn(taskRepository, "findPaginated").mockResolvedValue({
       data: [],
       totalCount: 0,
@@ -37,8 +37,11 @@ describe("taskService.getAll query boundaries", () => {
         $and: [
           {
             $or: [
-              { categoryId: { $in: [categoryId] } },
-              { projectId: { $in: [projectId] } },
+              {
+                categoryId: { $in: [categoryId] },
+                $or: [{ projectId: null }, { projectId: { $in: [projectId] } }],
+              },
+              { categoryId: null, projectId: { $in: [projectId] } },
             ],
           },
           { $or: [{ title: /report/i }, { description: /report/i }] },
@@ -51,12 +54,23 @@ describe("taskService.getAll query boundaries", () => {
   it.each([foreignProjectId.toString(), "standalone"])(
     "preserves project-only access when filtering %s",
     async (filter) => {
-      vi.mocked(categoryQueries.findByUserId).mockResolvedValue([]);
+      vi.mocked(categoryQueries.findOwnedCategoryIds).mockResolvedValue([]);
       await taskService.getAll(user, { projectId: filter });
       expect(taskRepository.findPaginated).toHaveBeenCalledWith(
         {
           $and: [
-            { projectId: { $in: [projectId] } },
+            {
+              $or: [
+                {
+                  categoryId: { $in: [] },
+                  $or: [
+                    { projectId: null },
+                    { projectId: { $in: [projectId] } },
+                  ],
+                },
+                { categoryId: null, projectId: { $in: [projectId] } },
+              ],
+            },
             { projectId: filter === "standalone" ? null : filter },
           ],
         },

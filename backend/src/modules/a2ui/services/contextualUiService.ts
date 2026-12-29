@@ -48,6 +48,7 @@ import {
   type WorkspaceCommand,
 } from "../../tasks/index.js";
 import { compilePresentationNode } from "./uiSurfaceService.js";
+import { assertPersonalUiAccount } from "../personalAccess.js";
 
 const DEFAULT_PROJECT_COLOR = "#E5E7EB";
 
@@ -702,9 +703,7 @@ export const contextualUiService = {
     user: IUserDocument,
     surfaceId = randomUUID(),
   ): Promise<StoredContextualSurface> {
-    if (user.role !== "USER") {
-      throw new AppError(UI_ACTION_ERROR.USER_ACCOUNT_ONLY);
-    }
+    assertPersonalUiAccount(user);
 
     const spec = parseContextualSpec(specInput);
 

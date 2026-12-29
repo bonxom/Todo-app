@@ -6,6 +6,7 @@ import {
   Palette,
   Plug,
   RotateCcw,
+  ShieldCheck,
   UserCircle2,
 } from "lucide-react";
 import type { SettingsSectionId, SettingsVersion } from "../types";
@@ -21,6 +22,7 @@ const SECTION_ITEMS: ReadonlyArray<{
   { id: "workspace", Icon: FolderKanban },
   { id: "agent", Icon: BotMessageSquare },
   { id: "integrations", Icon: Plug },
+  { id: "support", Icon: ShieldCheck },
 ];
 
 export interface SettingsNavProps {
@@ -28,6 +30,7 @@ export interface SettingsNavProps {
   activeSection: SettingsSectionId;
   onSelectSection: (section: SettingsSectionId) => void;
   onResetPreferences: () => void;
+  showSupport?: boolean;
 }
 
 export default function SettingsNav({
@@ -35,8 +38,10 @@ export default function SettingsNav({
   activeSection,
   onSelectSection,
   onResetPreferences,
+  showSupport = true,
 }: SettingsNavProps) {
   const { t } = useTranslation("settings");
+  const { t: tSupport } = useTranslation("support");
   const isV2 = version === "v2";
 
   const containerClass = isV2
@@ -47,6 +52,7 @@ export default function SettingsNav({
     <nav aria-label={t("navLabel")} className={containerClass}>
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-1">
         {SECTION_ITEMS.map(({ id, Icon }) => {
+          if (id === "support" && !showSupport) return null;
           const isActive = activeSection === id;
           const activeClass = isV2
             ? "bg-[color-mix(in_srgb,var(--v2-accent)_14%,var(--v2-input-fill))] !text-[var(--v2-accent)] border-[color-mix(in_srgb,var(--v2-accent)_30%,var(--v2-glass-border))] shadow-xs"
@@ -75,13 +81,17 @@ export default function SettingsNav({
               />
               <span className="min-w-0 flex-1">
                 <span className="block wrap-anywhere text-[13px] font-semibold leading-tight sm:text-sm">
-                  {t(`sections.${id}.label`)}
+                  {id === "support"
+                    ? tSupport("nav")
+                    : t(`sections.${id}.label`)}
                 </span>
-                <span
-                  className={`hidden lg:block mt-0.5 text-xs leading-snug ${settingsTextClass(version, "muted")}`}
-                >
-                  {t(`sections.${id}.description`)}
-                </span>
+                {id !== "support" && (
+                  <span
+                    className={`hidden lg:block mt-0.5 text-xs leading-snug ${settingsTextClass(version, "muted")}`}
+                  >
+                    {t(`sections.${id}.description`)}
+                  </span>
+                )}
               </span>
             </button>
           );

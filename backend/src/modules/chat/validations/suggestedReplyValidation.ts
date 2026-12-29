@@ -62,8 +62,14 @@ export const suggestedRepliesSchema: z.ZodType<SuggestedReplies> =
       .superRefine(validateUniqueReplies),
   });
 
-export function parseSuggestRepliesInput(raw: unknown): SuggestedReplies {
+export function parseSuggestRepliesInput(
+  raw: unknown,
+  maxCount = 4,
+): SuggestedReplies {
   const parsed = suggestRepliesInputSchema.parse(raw);
+  if (parsed.replies.length > maxCount) {
+    throw new Error(`Provide at most ${maxCount} suggested replies`);
+  }
   return {
     version: 1,
     replies: parsed.replies.map((item) => ({ text: item.text })),

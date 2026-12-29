@@ -53,6 +53,20 @@ returning to the tab. Nominal delivery delay is roughly two minutes plus scan ti
 failures may delay it further. On recovery only the current deadline/status is
 considered; missed upcoming reminders are not replayed after a task is overdue.
 
+Admin access changes interact with reminders. A `SUSPENDED` account is not an
+active recipient, so new reminders and push deliveries for it are suppressed while
+the worker continues scanning; already sent records remain readable. Any admin
+access action also revokes existing sessions. `RESTORE` sets a private nullable
+`restoredAt` watermark in the same transaction and never returns it from APIs.
+For an unsent reminder, eligibility is the later of the instant the current
+deadline was set (task creation or an actual deadline change) and `dueAt - 10h`
+for due-soon or `dueAt` for overdue. Eligibility strictly before `restoredAt` is
+suppressed; eligibility at or after it is allowed. Unrelated task edits and generic
+`updatedAt` changes do not reset the deadline-set instant. Existing
+recipient/task/type/deadline deduplication is preserved, so restoration resumes
+normal scheduling without replaying occurrences missed during suspension, while a
+genuinely late deadline remains eligible.
+
 Date-only inputs keep the existing server-midnight interpretation. Changing the
 server timezone changes interpretation of new date-only input, not stored instants.
 History has no TTL, because deleting deduplication records could resend reminders.
@@ -76,3 +90,26 @@ stored. This prevents the worker from recreating the same reminder on its next
 scan. A later overdue reminder or a different deadline can still generate a new
 notification. This action clears application history; it is not permanent database
 erasure. Existing entries without deletedAt remain visible without migration.
+
+## Platform health collection
+
+The notification worker participates in the admin health panel only when
+`ADMIN_HEALTH_PROBES_ENABLED=true` on both API and worker (default off; when off
+the health API still returns HTTP 200 with every component `unknown` /
+`PROBES_DISABLED`). With probes enabled, each worker loop tick writes a bounded
+heartbeat sample, including failed scans. `lastSuccessAt` advances only after a
+completed scan, and an old heartbeat is rendered stale (after 180s) or unknown,
+never healthy. Push delivery contributes session-free delta counters
+(attempts/delivered/failed/gone/suppressed); stopped push traffic is `unknown` /
+`NO_RECENT_TRAFFIC`, not unavailable. Connector health is passive from real user
+requests; no external account probe or object listing runs in the worker.
+
+Samples are stored in `health_samples` with a unique
+`(instanceId, component, cycle)` key, monotonic `$max` counters for duplicate
+cycles, and a 7-day TTL. Logs contain counts and sanitized categories only — no
+task text, emails, tokens, URLs or payloads. The existing `/healthz` endpoint is
+unchanged. To stop collection, unset/disable `ADMIN_HEALTH_PROBES_ENABLED` on
+API and worker and restart; scans, reminder delivery, push and connectors keep
+working, and old samples expire naturally. Recovery of a failed worker or
+storage probe needs no data migration: restore the dependency and wait for the
+next fresh cycle.

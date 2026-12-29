@@ -28,6 +28,8 @@ const fixture = JSON.parse(
 const user = {
   _id: new mongoose.Types.ObjectId("507f1f77bcf86cd799439011"),
   role: "USER",
+  status: "ACTIVE",
+  sessionVersion: 0,
 } as IUserDocument;
 
 describe("contextualUiService", () => {
@@ -456,16 +458,31 @@ describe("contextualUiService", () => {
     });
   });
 
-  it("rejects non-USER accounts before reading or preparing", async () => {
+  it("rejects suspended accounts before reading or preparing while allowing active ADMIN", async () => {
     const admin = {
       _id: new mongoose.Types.ObjectId("507f1f77bcf86cd799439012"),
       role: "ADMIN",
+      status: "SUSPENDED",
+      sessionVersion: 0,
     } as IUserDocument;
     const readSpy = vi.spyOn(taskService, "getReadableById");
 
     await expect(
       contextualUiService.prepare(fixture.specs.dueDateOnly, admin),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ statusCode: 403 });
     expect(readSpy).not.toHaveBeenCalled();
+
+    const activeAdmin = { ...admin, status: "ACTIVE" } as IUserDocument;
+    readSpy.mockResolvedValueOnce({
+      _id: fixture.syntheticIds.taskId,
+      title: "Admin task",
+      priority: "Medium",
+      status: "pending",
+      updatedAt: new Date("2026-12-08T01:00:00.000Z"),
+    } as never);
+    await expect(
+      contextualUiService.prepare(fixture.specs.dueDateOnly, activeAdmin),
+    ).resolves.toBeDefined();
+    expect(readSpy).toHaveBeenCalled();
   });
 });

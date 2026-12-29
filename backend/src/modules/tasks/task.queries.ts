@@ -12,6 +12,7 @@ import {
   FINISHED_STATUSES,
 } from "../../shared/constants/taskStatus.js";
 import { dayRange } from "../../shared/utils/dateTime.js";
+import { ownedTaskFilter } from "./taskOwnership.js";
 
 export interface TaskStatsGroup {
   _id: {
@@ -55,40 +56,13 @@ const addCompletionRate = (
 async function buildTaskAccessQuery(
   user: IUserDocument,
 ): Promise<Record<string, unknown>> {
-  if (user.role === "ADMIN") return {};
-
-  const [userCategories, userProjects] = await Promise.all([
-    categoryQueries.findByUserId(user._id),
-    projectQueries.findByUserId(user._id),
-  ]);
-
-  const clauses: Array<Record<string, unknown>> = [];
-  if (userCategories.length > 0) {
-    clauses.push({ categoryId: { $in: userCategories.map((c) => c._id) } });
-  }
-  if (userProjects.length > 0) {
-    clauses.push({ projectId: { $in: userProjects.map((p) => p._id) } });
-  }
-
-  if (clauses.length === 0) return { _id: { $in: [] } };
-  if (clauses.length === 1) return clauses[0];
-  return { $or: clauses };
+  return ownedTaskFilter(user._id.toString());
 }
 
 async function buildStatsScope(
   user: IUserDocument,
 ): Promise<Record<string, unknown>> {
-  if (user.role === "ADMIN") return {};
-  const [categories, projects] = await Promise.all([
-    categoryQueries.findOwnedCategoryIds(user._id),
-    projectQueries.findOwnedProjectIds(user._id),
-  ]);
-  return {
-    $or: [
-      { categoryId: { $in: categories } },
-      { projectId: { $in: projects } },
-    ],
-  };
+  return ownedTaskFilter(user._id.toString());
 }
 
 const eventDate = (field: string) => ({
@@ -316,14 +290,18 @@ export const taskQueries = {
     range: { $gte: Date; $lt: Date },
   ) {
     return Task.find({
-      ...(await buildStatsScope(user)),
-      status: "completed",
-      $expr: {
-        $and: [
-          { $gte: [completedDate, range.$gte] },
-          { $lt: [completedDate, range.$lt] },
-        ],
-      },
+      $and: [
+        await buildStatsScope(user),
+        {
+          status: "completed",
+          $expr: {
+            $and: [
+              { $gte: [completedDate, range.$gte] },
+              { $lt: [completedDate, range.$lt] },
+            ],
+          },
+        },
+      ],
     })
       .populate({ path: "categoryId", select: "name", ordered: true })
       .populate({ path: "projectId", select: "name", ordered: true });
@@ -348,6 +326,39 @@ export const taskQueries = {
       task.categoryId ? categoryQueries.findByIdLean(task.categoryId) : null,
       task.projectId ? projectQueries.findByIdLean(task.projectId) : null,
     ]);
+    if (task.categoryId && !category) {
+      return {
+        taskId: task._id,
+        status: task.status,
+        dueAt: task.dueDate ?? null,
+        title: task.title,
+        recipientIds: [],
+        deadlineChangedAt: task.deadlineChangedAt ?? task.createdAt,
+      };
+    }
+    if (task.projectId && !project) {
+      return {
+        taskId: task._id,
+        status: task.status,
+        dueAt: task.dueDate ?? null,
+        title: task.title,
+        recipientIds: [],
+        deadlineChangedAt: task.deadlineChangedAt ?? task.createdAt,
+      };
+    }
+    if (
+      (task.categoryId === null || task.categoryId === undefined) &&
+      (task.projectId === null || task.projectId === undefined)
+    ) {
+      return {
+        taskId: task._id,
+        status: task.status,
+        dueAt: task.dueDate ?? null,
+        title: task.title,
+        recipientIds: [],
+        deadlineChangedAt: task.deadlineChangedAt ?? task.createdAt,
+      };
+    }
     const owners = new Map<string, mongoose.Types.ObjectId>();
     for (const owner of [category?.userId, project?.userId])
       if (owner) owners.set(String(owner), owner);
@@ -356,7 +367,8 @@ export const taskQueries = {
       status: task.status,
       dueAt: task.dueDate ?? null,
       title: task.title,
-      recipientIds: [...owners.values()],
+      recipientIds: owners.size === 1 ? [...owners.values()] : [],
+      deadlineChangedAt: task.deadlineChangedAt ?? task.createdAt,
     };
   },
 
@@ -365,13 +377,24 @@ export const taskQueries = {
   },
 };
 
+export async function countOwnedTasks(ownerId: string): Promise<number> {
+  return taskRepository.count(await ownedTaskFilter(ownerId));
+}
+
 export const projectTaskReadAdapter: ProjectTaskReadPort = {
-  async summarizeByProjectIds(projectIds) {
+  async summarizeByProjectIds(projectIds, ownerId) {
     if (projectIds.length === 0) return new Map();
 
     const summaries: Array<Record<string, unknown>> =
       await taskRepository.aggregate([
-        { $match: { projectId: { $in: projectIds } } },
+        {
+          $match: {
+            $and: [
+              await ownedTaskFilter(ownerId),
+              { projectId: { $in: projectIds } },
+            ],
+          },
+        },
         {
           $group: {
             _id: "$projectId",
@@ -398,10 +421,17 @@ export const projectTaskReadAdapter: ProjectTaskReadPort = {
     return new Map(summaries.map((s) => [String(s._id), addCompletionRate(s)]));
   },
 
-  async isProjectCompletionEligible(projectId: mongoose.Types.ObjectId) {
+  async isProjectCompletionEligible(
+    projectId: mongoose.Types.ObjectId,
+    ownerId: string,
+  ) {
     const summary: Array<Record<string, unknown>> =
       await taskRepository.aggregate([
-        { $match: { projectId } },
+        {
+          $match: {
+            $and: [await ownedTaskFilter(ownerId), { projectId }],
+          },
+        },
         {
           $group: {
             _id: "$projectId",
@@ -420,9 +450,14 @@ export const projectTaskReadAdapter: ProjectTaskReadPort = {
     );
   },
 
-  findPopulatedByProjectId(projectId: mongoose.Types.ObjectId) {
+  async findPopulatedByProjectId(
+    projectId: mongoose.Types.ObjectId,
+    ownerId: string,
+  ) {
     return taskRepository.findPopulated(
-      { projectId },
+      {
+        $and: [await ownedTaskFilter(ownerId), { projectId }],
+      },
       { sort: { dueDate: 1, createdAt: -1 } },
     );
   },

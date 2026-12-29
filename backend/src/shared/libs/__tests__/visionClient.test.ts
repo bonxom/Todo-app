@@ -11,6 +11,8 @@ vi.mock("../../config/env.js", () => ({
   getAiModel: () => "vision-default",
 }));
 import { analyzeImage } from "../visionClient.js";
+import { createUsageGroup } from "../aiUsage.js";
+const group = createUsageGroup("507f1f77bcf86cd799439011");
 
 afterEach(() => {
   vi.resetAllMocks();
@@ -29,6 +31,7 @@ it("sends bytes and custom prompt only to a separate vision call and bounds the 
     "image/png",
     "Extract all task deadlines from this whiteboard",
     AbortSignal.timeout(1000),
+    group,
   );
   expect(result.analysis).toHaveLength(6000);
   expect(result.model).toBe("separate-vision");
@@ -68,6 +71,7 @@ it("rejects empty or non-stop vision output", async () => {
       "image/png",
       "Describe this image",
       AbortSignal.timeout(1000),
+      group,
     ),
   ).rejects.toThrow("Vision response invalid");
 
@@ -80,6 +84,7 @@ it("rejects empty or non-stop vision output", async () => {
       "image/png",
       "Describe this image",
       AbortSignal.timeout(1000),
+      group,
     ),
   ).rejects.toThrow("Vision response invalid");
 });
@@ -91,6 +96,7 @@ it("rejects empty prompt before calling provider", async () => {
       "image/png",
       "   ",
       AbortSignal.timeout(1000),
+      group,
     ),
   ).rejects.toThrow("Vision prompt missing");
   expect(create).not.toHaveBeenCalled();

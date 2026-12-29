@@ -12,6 +12,7 @@ import type { AgentActivity } from "./IAgentActivity.js";
 import type { ReasoningBlock, ToolProgress } from "./IChatStream.js";
 import type { SkillActivation } from "../../skills/index.js";
 import type { SuggestedReplies } from "./ISuggestedReplies.js";
+import type { ReplyPolicy } from "../../../shared/libs/replyControlPort.js";
 
 export interface DeveloperSkillUse {
   id: string;
@@ -32,6 +33,10 @@ export interface ChatTurn {
   userId: mongoose.Types.ObjectId;
   requestId: string;
   sequence: number;
+  /** Session version captured when this run was claimed. */
+  sessionVersion?: number;
+  /** Published system skill catalog generation pinned when this run was claimed. */
+  skillGeneration?: number;
   userInput: string;
   contextFingerprint?: string;
   taskOpening?: "vi" | "en";
@@ -84,6 +89,7 @@ export interface ChatTurn {
   skillsRead?: SkillReadMetadata[];
   developerSkillsUsed?: DeveloperSkillUse[];
   suggestedReplies?: SuggestedReplies | null;
+  replyPolicy?: ReplyPolicy;
   timeContext?: AgentTimeContext;
   expiresAt: Date;
   createdAt: Date;

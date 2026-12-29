@@ -473,7 +473,7 @@ describe("POST /api/ai/conversations/:conversationId/proposals/:proposalId/actio
   app.use("/api/ai", createAiApiRouter());
   app.use(errorHandler);
 
-  const token = `Bearer ${jwt.sign({ id: userId }, secret, { expiresIn: "1h" })}`;
+  const token = `Bearer ${jwt.sign({ id: userId, sessionVersion: 0 }, secret, { expiresIn: "1h" })}`;
 
   beforeEach(() => {
     vi.stubEnv("JWT_SECRET", secret);
@@ -499,6 +499,8 @@ describe("POST /api/ai/conversations/:conversationId/proposals/:proposalId/actio
       select: vi.fn().mockResolvedValue({
         _id: new mongoose.Types.ObjectId(userId),
         role: "USER",
+        status: "ACTIVE",
+        sessionVersion: 0,
       }),
     } as never);
   });
@@ -584,6 +586,7 @@ describe("POST /api/ai/conversations/:conversationId/proposals/:proposalId/actio
         revision: 1,
         requestId: actionReqId,
       }),
+      expect.any(Function),
       expect.any(Function),
     );
   });

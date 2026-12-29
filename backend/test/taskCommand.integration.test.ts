@@ -27,8 +27,15 @@ import {
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const dbName = `orbit_task_command_test_${process.pid}_${Date.now()}`;
 const oid = () => new mongoose.Types.ObjectId();
-const userA = { _id: oid(), role: "USER" } as IUserDocument;
-const userB = { _id: oid(), role: "USER" } as IUserDocument;
+const makeUser = () =>
+  ({
+    _id: oid(),
+    role: "USER",
+    status: "ACTIVE",
+    sessionVersion: 0,
+  }) as IUserDocument;
+const userA = makeUser();
+const userB = makeUser();
 const context = (user = userA): McpContext => ({
   user,
   scopes: ["tasks:write"],
@@ -49,6 +56,8 @@ describe.skipIf(!uri)(
         [userA, userB].map((u, i) => ({
           _id: u._id,
           role: u.role,
+          status: u.status,
+          sessionVersion: u.sessionVersion,
           name: `cmd-test-${i}`,
           email: `cmd-test-${i}@example.test`,
         })),

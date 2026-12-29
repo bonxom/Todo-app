@@ -7,6 +7,13 @@ vi.mock("../../../shared/libs/aiClient.js", () => ({
 vi.mock("../../../shared/config/env.js", () => ({
   getAiModel: () => "test-model",
 }));
+vi.mock("../../users/index.js", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    assertCurrentSession: vi.fn().mockResolvedValue(undefined),
+  };
+});
 import { agentService } from "../agent/services/agentService.js";
 import { taskCommandService } from "../../tasks/index.js";
 import { taskService } from "../../tasks/index.js";
@@ -30,7 +37,12 @@ const dto = {
   updatedAt: "2026-11-29T00:00:00.000Z",
 };
 const context = {
-  user: { _id: new mongoose.Types.ObjectId(), role: "USER" },
+  user: {
+    _id: new mongoose.Types.ObjectId(),
+    role: "USER",
+    status: "ACTIVE",
+    sessionVersion: 0,
+  },
   requestId: "workspace-test",
   scopes: ["tasks:write"],
 } as unknown as McpContext;

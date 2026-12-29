@@ -1,20 +1,16 @@
 type CacheResetHandler = () => void | Promise<void>;
 
-let activeResetHandler: CacheResetHandler | null = null;
+const userResetHandlers = new Set<CacheResetHandler>();
 
 export const registerUserCacheReset = (
   handler: CacheResetHandler,
 ): (() => void) => {
-  activeResetHandler = handler;
+  userResetHandlers.add(handler);
   return () => {
-    if (activeResetHandler === handler) {
-      activeResetHandler = null;
-    }
+    userResetHandlers.delete(handler);
   };
 };
 
 export const resetUserCache = async (): Promise<void> => {
-  if (activeResetHandler) {
-    await activeResetHandler();
-  }
+  await Promise.all([...userResetHandlers].map((handler) => handler()));
 };

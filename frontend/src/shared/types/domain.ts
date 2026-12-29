@@ -346,6 +346,7 @@ export interface ConversationSnapshot {
     progressiveUi?: boolean;
     surfaceUpdates?: boolean;
     suggestedReplies?: boolean;
+    suggestedRepliesMaxCount?: number;
     uiActions?: string[];
   };
   activeRun?: TurnSnapshot | null;

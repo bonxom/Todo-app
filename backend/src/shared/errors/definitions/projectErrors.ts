@@ -37,4 +37,9 @@ export const PROJECT_ERROR = {
     message: "No fields to update",
     statusCode: 422,
   },
+  CONFLICT: {
+    code: "PROJECT_0008",
+    message: "Project still has tasks with inconsistent ownership",
+    statusCode: 409,
+  },
 } as const satisfies Record<string, ErrorDefinition>;

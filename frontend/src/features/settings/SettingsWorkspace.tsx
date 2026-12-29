@@ -1,4 +1,10 @@
-import { useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { RotateCcw } from "lucide-react";
@@ -16,11 +22,63 @@ import NotificationsSettingsSection from "./components/NotificationsSettingsSect
 import WorkspaceSettingsSection from "./components/WorkspaceSettingsSection";
 import AgentSettingsSection from "./components/AgentSettingsSection";
 import IntegrationsSettingsSection from "./components/IntegrationsSettingsSection";
+import SupportSettingsSection from "./components/SupportSettingsSection";
+import { useAuthStore } from "@/stores/useAuthStore";
+import {
+  supportService,
+  type ConsentSummary,
+} from "@/shared/services/supportService";
 import { SettingsFeedbackBanner } from "./components/SettingsPrimitives";
 import {
   settingsSecondaryButtonClass,
   settingsTextClass,
 } from "./components/settingsStyles";
+
+const SUPPORT_UI_ENABLED =
+  import.meta.env.VITE_SUPPORT_DIAGNOSTICS_ENABLED === "true";
+
+function SupportConsentsScope({ version }: { version: SettingsVersion }) {
+  const [consents, setConsents] = useState<ConsentSummary[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
+  const requestRef = useRef(0);
+
+  const loadConsents = useCallback(() => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const requestId = ++requestRef.current;
+    supportService
+      .list(controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted || requestId !== requestRef.current) {
+          return;
+        }
+        setConsents(result.items);
+      })
+      .catch(() => {
+        if (controller.signal.aborted || requestId !== requestRef.current) {
+          return;
+        }
+        setConsents([]);
+      });
+  }, []);
+
+  useEffect(() => {
+    loadConsents();
+    return () => {
+      requestRef.current += 1;
+      abortRef.current?.abort();
+    };
+  }, [loadConsents]);
+
+  return (
+    <SupportSettingsSection
+      version={version}
+      items={consents}
+      onChange={loadConsents}
+    />
+  );
+}
 
 export default function SettingsWorkspace({
   version,
@@ -33,11 +91,90 @@ export default function SettingsWorkspace({
   const [searchParams, setSearchParams] = useSearchParams();
   const resetSettings = useSettingsStore((state) => state.resetSettings);
   const [resetMessage, setResetMessage] = useState("");
+  const userId = useAuthStore(
+    (state) => state.user?._id ?? state.user?.id ?? null,
+  );
+  const sessionRevision = useAuthStore((state) => state.sessionRevision);
+  const supportScopeKey = userId ? `${userId}:${sessionRevision}` : null;
+  const [retainedSupport, setRetainedSupport] = useState<{
+    scopeKey: string;
+    items: ConsentSummary[];
+  } | null>(null);
+  const retainedAbortRef = useRef<AbortController | null>(null);
+  const retainedRequestRef = useRef(0);
+
+  const loadRetainedConsents = useCallback(() => {
+    if (SUPPORT_UI_ENABLED || !supportScopeKey) return;
+    retainedAbortRef.current?.abort();
+    const controller = new AbortController();
+    retainedAbortRef.current = controller;
+    const requestId = ++retainedRequestRef.current;
+    supportService
+      .list(controller.signal)
+      .then((result) => {
+        if (
+          controller.signal.aborted ||
+          requestId !== retainedRequestRef.current
+        ) {
+          return;
+        }
+        setRetainedSupport({ scopeKey: supportScopeKey, items: result.items });
+      })
+      .catch(() => {
+        if (
+          controller.signal.aborted ||
+          requestId !== retainedRequestRef.current
+        ) {
+          return;
+        }
+        setRetainedSupport({ scopeKey: supportScopeKey, items: [] });
+      });
+  }, [supportScopeKey]);
+
+  useEffect(() => {
+    if (SUPPORT_UI_ENABLED || !supportScopeKey) return;
+    loadRetainedConsents();
+    return () => {
+      retainedRequestRef.current += 1;
+      retainedAbortRef.current?.abort();
+      retainedAbortRef.current = null;
+    };
+  }, [loadRetainedConsents, supportScopeKey]);
+
+  const retainedScopeLoaded =
+    !SUPPORT_UI_ENABLED &&
+    supportScopeKey !== null &&
+    retainedSupport?.scopeKey === supportScopeKey;
+  const retainedConsents =
+    retainedScopeLoaded && retainedSupport ? retainedSupport.items : [];
+  const hasRetainedSupport = retainedScopeLoaded && retainedConsents.length > 0;
+  const supportVisible = SUPPORT_UI_ENABLED || hasRetainedSupport;
 
   const paramSection = searchParams.get("section");
   const activeSection: SettingsSectionId = isSettingsSectionId(paramSection)
     ? paramSection
     : "profile";
+  const effectiveSection: SettingsSectionId =
+    activeSection === "support" && !supportVisible ? "profile" : activeSection;
+
+  useEffect(() => {
+    if (SUPPORT_UI_ENABLED || activeSection !== "support") return;
+    if (userId && (!retainedScopeLoaded || hasRetainedSupport)) return;
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("section");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [
+    activeSection,
+    hasRetainedSupport,
+    retainedScopeLoaded,
+    setSearchParams,
+    userId,
+  ]);
 
   const handleSelectSection = (section: SettingsSectionId) => {
     setResetMessage("");
@@ -123,33 +260,49 @@ export default function SettingsWorkspace({
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start">
         <SettingsNav
           version={version}
-          activeSection={activeSection}
+          activeSection={effectiveSection}
           onSelectSection={handleSelectSection}
           onResetPreferences={handleResetPreferences}
+          showSupport={supportVisible}
         />
 
         <div className="min-w-0">
-          {activeSection === "profile" && (
+          {effectiveSection === "profile" && (
             <>
               <ProfileSettingsSection version={version} />
               {profileFooter && <div className="mt-5">{profileFooter}</div>}
             </>
           )}
-          {activeSection === "appearance" && (
+          {effectiveSection === "appearance" && (
             <AppearanceSettingsSection version={version} />
           )}
-          {activeSection === "notifications" && (
+          {effectiveSection === "notifications" && (
             <NotificationsSettingsSection version={version} />
           )}
-          {activeSection === "workspace" && (
+          {effectiveSection === "workspace" && (
             <WorkspaceSettingsSection version={version} />
           )}
-          {activeSection === "agent" && (
+          {effectiveSection === "agent" && (
             <AgentSettingsSection version={version} />
           )}
-          {activeSection === "integrations" && (
+          {effectiveSection === "integrations" && (
             <IntegrationsSettingsSection version={version} />
           )}
+          {effectiveSection === "support" &&
+            userId &&
+            (SUPPORT_UI_ENABLED ? (
+              <SupportConsentsScope
+                key={`${userId}:${sessionRevision}`}
+                version={version}
+              />
+            ) : (
+              <SupportSettingsSection
+                key={`${userId}:${sessionRevision}`}
+                version={version}
+                items={retainedConsents}
+                onChange={loadRetainedConsents}
+              />
+            ))}
         </div>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { McpContext } from "./context.js";
+import { isActivePersonalAccount, type McpContext } from "./context.js";
 import {
   registerGetMeTool,
   registerListTasksTool,
@@ -30,7 +30,10 @@ export function registerOrbitTools(
   registerGetProjectTool(server, context);
   registerGetCategoryTool(server, context);
   registerWebSearchTool(server, options);
-  if (context.user.role === "USER" && context.scopes?.includes("tasks:write")) {
+  if (
+    isActivePersonalAccount(context.user) &&
+    context.scopes?.includes("tasks:write")
+  ) {
     registerCreateTaskTool(server, context);
     registerUpdateTaskTool(server, context);
     registerDeleteTaskTool(server, context);

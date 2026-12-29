@@ -6,8 +6,14 @@ import axios, {
 } from "axios";
 import { env } from "../../config/env";
 import { useAuthStore } from "../../stores/useAuthStore";
-import { ApiError, type ValidationIssueDetail } from "./apiError";
 import {
+  ApiError,
+  normalizeQuotaError,
+  readRetryAfterHeader,
+  type ValidationIssueDetail,
+} from "./apiError";
+import {
+  AUTH_SESSION_REVOKED,
   handleTerminalAuthFailure,
   isExpired,
   refreshAccessToken,
@@ -18,6 +24,11 @@ export type RequestOptions = Pick<
   "signal" | "headers" | "params"
 >;
 
+type AuthRequestConfig = InternalAxiosRequestConfig & {
+  _retry?: boolean;
+  _authSessionRevision?: number;
+};
+
 const axiosInstance = axios.create({
   baseURL: env.serverUrl,
   timeout: 30000,
@@ -25,6 +36,11 @@ const axiosInstance = axios.create({
     "Content-Type": "application/json",
   },
 });
+
+const ADMIN_API_PATTERN = /(?:^|\/)api\/admin(?:\/|\?|$)/;
+
+const isAdminApiUrl = (url: string | undefined): boolean =>
+  typeof url === "string" && ADMIN_API_PATTERN.test(url);
 
 const normalizeToApiError = (error: unknown): ApiError => {
   if (error instanceof ApiError) {
@@ -88,14 +104,23 @@ const normalizeToApiError = (error: unknown): ApiError => {
       );
     }
 
+    const quota = normalizeQuotaError(
+      status,
+      serverCode,
+      readRetryAfterHeader(axiosErr.response.headers),
+    );
     return new ApiError(
-      backendMessage || axiosErr.message || i18n.t("network.generic"),
+      quota?.message ??
+        backendMessage ??
+        axiosErr.message ??
+        i18n.t("network.generic"),
       status,
       "http",
       axiosErr.code,
       axiosErr,
       serverCode,
       details?.length ? details : undefined,
+      quota?.retryAfterSeconds,
     );
   }
 
@@ -117,10 +142,16 @@ const isPublicAuthEndpoint = (url: string) =>
     url.includes(`/api/auth/${name}`),
   );
 
+const requestRevision = (
+  config: InternalAxiosRequestConfig | undefined,
+): number | undefined =>
+  (config as AuthRequestConfig | undefined)?._authSessionRevision;
+
 // Request interceptor
 axiosInstance.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
-    if (env.apiDebug) {
+    const adminRequest = isAdminApiUrl(config.url);
+    if (env.apiDebug && !adminRequest) {
       console.log("Request:", config.method?.toUpperCase(), config.url);
       console.log("Request data:", config.data);
       console.log("Base URL:", config.baseURL);
@@ -144,11 +175,13 @@ axiosInstance.interceptors.request.use(
     } else {
       delete config.headers.Authorization;
     }
+    (config as AuthRequestConfig)._authSessionRevision =
+      useAuthStore.getState().sessionRevision;
 
     return config;
   },
   (error) => {
-    if (env.apiDebug) {
+    if (env.apiDebug && !isAdminApiUrl(error?.config?.url)) {
       console.error("Request error:", error);
     }
     return Promise.reject(normalizeToApiError(error));
@@ -158,16 +191,15 @@ axiosInstance.interceptors.request.use(
 // Response interceptor
 axiosInstance.interceptors.response.use(
   (response) => {
-    if (env.apiDebug) {
+    if (env.apiDebug && !isAdminApiUrl(response.config.url)) {
       console.log("Response received:", response.status, response.data);
     }
     return response;
   },
   async (error) => {
-    const originalRequest = error?.config as
-      (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+    const originalRequest = error?.config as AuthRequestConfig | undefined;
 
-    if (env.apiDebug) {
+    if (env.apiDebug && !isAdminApiUrl(originalRequest?.url)) {
       console.error("Response error:", error);
     }
 
@@ -175,17 +207,40 @@ axiosInstance.interceptors.response.use(
       return Promise.reject(normalizeToApiError(error));
     }
 
-    const { status } = error.response;
+    const { status, data } = error.response;
     const requestUrl = originalRequest?.url ?? "";
+    const serverCode =
+      typeof data?.code === "string" ? (data.code as string) : undefined;
 
     if (status === 401) {
       if (isPublicAuthEndpoint(requestUrl)) {
         return Promise.reject(normalizeToApiError(error));
       }
-      if (!originalRequest || originalRequest._retry) {
-        await handleTerminalAuthFailure();
+
+      const revision = requestRevision(originalRequest);
+
+      if (serverCode === AUTH_SESSION_REVOKED) {
+        await handleTerminalAuthFailure({ sessionRevision: revision });
         return Promise.reject(normalizeToApiError(error));
       }
+
+      if (!originalRequest || originalRequest._retry) {
+        if (
+          revision === undefined ||
+          useAuthStore.getState().sessionRevision === revision
+        ) {
+          await handleTerminalAuthFailure({ sessionRevision: revision });
+        }
+        return Promise.reject(normalizeToApiError(error));
+      }
+
+      if (
+        revision !== undefined &&
+        useAuthStore.getState().sessionRevision !== revision
+      ) {
+        return Promise.reject(normalizeToApiError(error));
+      }
+
       originalRequest._retry = true;
       // A late 401 may belong to the token that another request already replaced.
       const currentToken = useAuthStore.getState().token;
@@ -196,10 +251,16 @@ axiosInstance.interceptors.response.use(
         return axiosInstance(originalRequest);
       }
       if (!useAuthStore.getState().refreshToken) {
-        await handleTerminalAuthFailure();
+        await handleTerminalAuthFailure({ sessionRevision: revision });
         return Promise.reject(normalizeToApiError(error));
       }
       await refreshAccessToken();
+      if (
+        revision !== undefined &&
+        useAuthStore.getState().sessionRevision !== revision
+      ) {
+        return Promise.reject(normalizeToApiError(error));
+      }
       return axiosInstance(originalRequest);
     }
 

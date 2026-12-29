@@ -16,7 +16,12 @@ import { projectService } from "../../projects/index.js";
 import { skillPolicy } from "../index.js";
 import type { McpContext } from "../../mcp/index.js";
 const context = {
-  user: { _id: "507f1f77bcf86cd799439011", role: "USER" },
+  user: {
+    _id: "507f1f77bcf86cd799439011",
+    role: "USER",
+    status: "ACTIVE",
+    sessionVersion: 0,
+  },
   requestId: "skills-test",
 } as unknown as McpContext;
 const call = (id: string, name: string, args: unknown = {}) => ({

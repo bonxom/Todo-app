@@ -7,7 +7,9 @@ import { ZodError } from "zod";
 import { AppError } from "./AppError.js";
 import { COMMON_ERROR } from "./commonErrors.js";
 import { AUTH_ERROR } from "./definitions/authErrors.js";
+import { STORAGE_QUOTA_ERROR } from "./definitions/attachmentErrors.js";
 import { AI_ERROR } from "./definitions/aiErrors.js";
+import { AI_QUOTA_ERROR } from "./definitions/quotaErrors.js";
 import { hasErrorCode, isMalformedJsonError } from "./errorGuards.js";
 
 export interface ValidationIssueDetail {
@@ -78,6 +80,39 @@ const toAppError = (error: unknown): AppError => {
   return new AppError(COMMON_ERROR.UNCATEGORIZED_EXCEPTION, { cause: error });
 };
 
+const isNonNegativeSafeInteger = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
+interface StorageQuotaDetails {
+  readonly plan: "FREE" | "PRO";
+  readonly limitBytes: number;
+  readonly usedBytes: number;
+  readonly incomingBytes: number;
+}
+
+const projectStorageQuotaDetails = (
+  details: unknown,
+): StorageQuotaDetails | undefined => {
+  if (typeof details !== "object" || details === null) return undefined;
+  const candidate = details as Record<string, unknown>;
+  const { limitBytes, usedBytes, incomingBytes } = candidate;
+  const plan =
+    candidate.plan === "FREE"
+      ? "FREE"
+      : candidate.plan === "PRO"
+        ? "PRO"
+        : undefined;
+  if (
+    plan === undefined ||
+    !isNonNegativeSafeInteger(limitBytes) ||
+    !isNonNegativeSafeInteger(usedBytes) ||
+    !isNonNegativeSafeInteger(incomingBytes)
+  ) {
+    return undefined;
+  }
+  return { plan, limitBytes, usedBytes, incomingBytes };
+};
+
 const isValidationDetails = (
   details: unknown,
 ): details is ValidationIssueDetail[] =>
@@ -92,8 +127,9 @@ const isValidationDetails = (
       typeof detail.message === "string",
   );
 
-const summarizeCause = (cause: unknown): unknown => {
+const summarizeCause = (cause: unknown, redact = false): unknown => {
   if (!(cause instanceof Error)) return { type: typeof cause };
+  if (redact) return { name: cause.name };
   if (cause instanceof ZodError) {
     return { name: cause.name, issueCount: cause.issues.length };
   }
@@ -118,24 +154,54 @@ export const errorHandler = (
   }
 
   const error = toAppError(err);
+  const originalUrl = req.originalUrl ?? "";
+  const isAdminRequest = /^\/api\/admin(?:[/?]|$)/i.test(originalUrl);
+  const safePath = isAdminRequest
+    ? `/api/admin${req.route?.path ?? ""}`
+    : originalUrl;
+  if (isAdminRequest) {
+    res.setHeader("Cache-Control", "private, no-store");
+  }
   if (error.statusCode >= 500 || error.cause !== undefined) {
     console.error({
       requestId: req.requestId,
       method: req.method,
-      path: req.originalUrl,
+      path: safePath,
       error: {
         name: error.name,
         code: error.code,
         statusCode: error.statusCode,
-        stack: error.stack,
+        ...(isAdminRequest ? {} : { stack: error.stack }),
       },
-      cause: summarizeCause(error.cause),
+      cause: summarizeCause(error.cause, isAdminRequest),
     });
   }
 
+  if (error.code === AI_QUOTA_ERROR.EXCEEDED.code) {
+    const now = Date.now();
+    const instant = new Date(now);
+    const nextUtcMidnight = Date.UTC(
+      instant.getUTCFullYear(),
+      instant.getUTCMonth(),
+      instant.getUTCDate() + 1,
+    );
+    const retryAfter = Math.max(0, Math.ceil((nextUtcMidnight - now) / 1000));
+    res.setHeader("Retry-After", String(retryAfter));
+  }
+
+  const isAdminNotFound =
+    isAdminRequest && error.code === COMMON_ERROR.ROUTE_NOT_FOUND.code;
+  const responseDetails = isAdminRequest
+    ? undefined
+    : error.statusCode === 413 &&
+        error.code === STORAGE_QUOTA_ERROR.EXCEEDED.code
+      ? projectStorageQuotaDetails(error.details)
+      : isValidationDetails(error.details)
+        ? error.details
+        : undefined;
   res.status(error.statusCode).json({
     code: error.code,
-    message: error.message,
-    ...(isValidationDetails(error.details) ? { details: error.details } : {}),
+    message: isAdminNotFound ? "Route not found" : error.message,
+    ...(responseDetails === undefined ? {} : { details: responseDetails }),
   });
 };

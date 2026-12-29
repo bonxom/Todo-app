@@ -37,7 +37,8 @@ export const refreshToken = async (
   res: Response,
 ): Promise<void> => {
   const body = req.validatedBody as Record<string, unknown>;
-  const refreshTokenString = body.refreshToken as string | undefined;
+  const refreshTokenString = (body.refreshToken ?? undefined) as
+    string | undefined;
   const tokens = await authService.refreshToken(refreshTokenString);
   res.status(200).json({ message: "Token refreshed successfully", ...tokens });
 };
@@ -46,7 +47,7 @@ export const logoutUser = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
-  const refreshTokenString = req.validatedBody?.refreshToken as
+  const refreshTokenString = (req.validatedBody?.refreshToken ?? undefined) as
     string | undefined;
   await authService.logout(refreshTokenString);
   res.status(200).json({ message: "Logout successful" });
@@ -85,6 +86,10 @@ export const selfDelete = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
-  await authService.selfDelete(req.user!._id);
+  await authService.selfDelete(
+    req.user!._id,
+    req.user!.sessionVersion,
+    req.user!.role,
+  );
   res.status(200).json({ message: "User deleted successfully" });
 };

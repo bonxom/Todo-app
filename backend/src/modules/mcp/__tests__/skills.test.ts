@@ -30,7 +30,12 @@ const registry: SkillRegistry = {
   read: () => document,
   documents: () => [document],
 };
-const user = { _id: new Types.ObjectId(), role: "USER" } as McpContext["user"];
+const user = {
+  _id: new Types.ObjectId(),
+  role: "USER",
+  status: "ACTIVE",
+  sessionVersion: 0,
+} as McpContext["user"];
 const context: McpContext = { user, requestId: "skill-resource-test" };
 
 afterEach(() => {
@@ -111,9 +116,11 @@ describe("skill MCP Resources", () => {
         async () => {},
       ),
     );
-    const token = jwt.sign({ id: String(user._id) }, secret, {
-      expiresIn: "5m",
-    });
+    const token = jwt.sign(
+      { id: String(user._id), sessionVersion: 0 },
+      secret,
+      { expiresIn: "5m" },
+    );
     const post = (method: string, params?: unknown) =>
       request(app)
         .post("/mcp")

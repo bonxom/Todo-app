@@ -12,6 +12,7 @@ export interface ITask {
   completedAt?: Date;
   givenUpAt?: Date;
   isOverDue: boolean;
+  deadlineChangedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }

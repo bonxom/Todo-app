@@ -27,7 +27,9 @@ describe("AI service error mapping", () => {
     const cause = new OpenAI.APIConnectionTimeoutError();
     completionCreate.mockRejectedValue(cause);
 
-    await expect(aiService.chatResponse("hello")).rejects.toMatchObject({
+    await expect(
+      aiService.chatResponse("hello", "507f1f77bcf86cd799439011"),
+    ).rejects.toMatchObject({
       code: AI_ERROR.PROVIDER_TIMEOUT.code,
       statusCode: 504,
       cause,
@@ -38,7 +40,9 @@ describe("AI service error mapping", () => {
     const cause = new Error("private provider response");
     completionCreate.mockRejectedValue(cause);
 
-    await expect(aiService.chatResponse("hello")).rejects.toMatchObject({
+    await expect(
+      aiService.chatResponse("hello", "507f1f77bcf86cd799439011"),
+    ).rejects.toMatchObject({
       code: AI_ERROR.PROVIDER_ERROR.code,
       message: AI_ERROR.PROVIDER_ERROR.message,
       cause,
@@ -48,7 +52,9 @@ describe("AI service error mapping", () => {
   it("maps an empty provider response", async () => {
     completionCreate.mockResolvedValue({ choices: [] });
 
-    await expect(aiService.chatResponse("hello")).rejects.toMatchObject({
+    await expect(
+      aiService.chatResponse("hello", "507f1f77bcf86cd799439011"),
+    ).rejects.toMatchObject({
       code: AI_ERROR.EMPTY_RESPONSE.code,
       statusCode: 502,
     });

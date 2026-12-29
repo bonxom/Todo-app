@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { McpContext } from "../../context.js";
+import { isActivePersonalAccount, type McpContext } from "../../context.js";
 import {
   workspaceBatchSchema,
   workspaceCommandService,
@@ -24,7 +24,10 @@ export const workspaceResultSchema = z.strictObject({
     .optional(),
 });
 export function executeWorkspace(input: WorkspaceBatch, context: McpContext) {
-  if (context.user.role !== "USER" || !context.scopes?.includes("tasks:write"))
+  if (
+    !isActivePersonalAccount(context.user) ||
+    !context.scopes?.includes("tasks:write")
+  )
     throw new TaskCommandError(
       "FORBIDDEN",
       "This session does not have tasks:write permission.",

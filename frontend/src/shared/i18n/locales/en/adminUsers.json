@@ -1,0 +1,49 @@
+{
+  "title": "Users",
+  "subtitle": "Search accounts, inspect access state, and review recent changes.",
+  "filtersTitle": "Account filters",
+  "listTitle": "Account list",
+  "search": "Search",
+  "searchPlaceholder": "Search by name, email, or account ID",
+  "role": "Role",
+  "allRoles": "All roles",
+  "roles": {
+    "USER": "User",
+    "ADMIN": "Admin"
+  },
+  "status": "Status",
+  "allStatuses": "All statuses",
+  "statuses": {
+    "ACTIVE": "Active",
+    "SUSPENDED": "Suspended"
+  },
+  "createdFrom": "Created from",
+  "createdBefore": "Created before",
+  "clearFilters": "Clear filters",
+  "previous": "Previous",
+  "next": "Next",
+  "loading": "Loading...",
+  "errorList": "Accounts could not be loaded.",
+  "retry": "Retry",
+  "emptySystem": "No accounts yet.",
+  "emptyFiltered": "No accounts match these filters.",
+  "backToList": "Back to list",
+  "detailTitle": "Account details",
+  "detailLoading": "Loading account...",
+  "detailError": "Account could not be loaded.",
+  "notFound": "Account not found.",
+  "accountId": "Account ID",
+  "roleLabel": "Role",
+  "statusLabel": "Status",
+  "createdLabel": "Registered",
+  "countsTitle": "Personal resources",
+  "counts": {
+    "tasks": "Tasks",
+    "projects": "Projects",
+    "categories": "Categories"
+  },
+  "unavailable": "Unavailable",
+  "selfNotice": "You cannot change access for your own account.",
+  "recentEvents": "Recent access changes",
+  "noRecentEvents": "No access changes yet."
+}

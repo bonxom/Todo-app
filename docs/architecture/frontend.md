@@ -12,7 +12,7 @@ The codebase enforces a strict unidirectional dependency graph:
 src/
 ├── app/        ── Entrypoint, route composition, bootstrap & cache boundaries
 │    ↓
-├── features/   ── Feature domains (auth, tasks, calendar, categories, profile, statistics, landing, errors)
+├── features/   ── Feature domains (auth, tasks, calendar, categories, profile, statistics, admin, landing, errors)
 │    ↓
 ├── shared/     ── Common UI components, HTTP services, layouts, domain types, utilities
 └── stores/     ── Global client-only Zustand state (auth, UI filter preferences)
@@ -49,12 +49,13 @@ src/
 │   ├── profile/                   # User profile, avatars, security settings
 │   ├── statistics/                # Productivity metrics, heatmaps, charts
 │   ├── v2/                        # /v2 layouts, page composition, and styles
+│   ├── admin/                     # Lazy admin console (overview, users, account detail, audit)
 │   ├── landing/                   # Public landing page
 │   └── errors/                    # Error pages (404, 403, 500, etc.)
 ├── shared/
 │   ├── components/                # Reusable UI components (Sidebar, Topbar, DateTimeInput, ErrorBoundary)
 │   ├── layouts/                   # MainLayout with Outlet shell & assistant slot
-│   ├── services/                  # httpClient, apiError, authService, authStorage
+│   ├── services/                  # httpClient, apiError, authService, authStorage, adminService
 │   ├── types/                     # Domain contracts (domain.ts, api.ts)
 │   └── utils/                     # Pure helpers (dateTime, projectColor, projectStatus, taskDrag)
 ├── stores/
@@ -66,6 +67,8 @@ src/
 ```
 
 [`src/app/router.tsx`](../../frontend/src/app/router.tsx) composes feature routes and lazily loads V1 and V2 presentation. [`src/features/v2/routes.tsx`](../../frontend/src/features/v2/routes.tsx) owns the `/v2` route tree. Reuse domain state and API logic when working on the V2 presentation. Follow the [Tailwind styling convention](../design/ui-ux.md#tailwind-styling). Both themes share [`src/styles/index.css`](../../frontend/src/styles/index.css) as their Tailwind entry. Localized copy lives in [`shared/i18n/locales/`](../../frontend/src/shared/i18n/locales/).
+
+The admin console lives in [`src/features/admin/`](../../frontend/src/features/admin/) and is mounted lazily at `/admin` only when the build setting `VITE_ADMIN_CONSOLE_ENABLED=true` (default off). A default-off build exposes no console navigation, route or admin queries; the flag never authorizes API requests. The route sits behind the existing auth bootstrap and an active-ADMIN guard; anonymous visitors follow login and authenticated `USER` accounts see a 403 page. Admin components import only shared services/types and their own feature files. Admin transport uses `shared/services/adminService.ts`, actor- and revision-scoped query keys from `adminKeys.actor(id, revision)` in `features/admin/api/adminKeys.ts`, and TanStack queries in `features/admin/api/adminQueries.ts`. Admin records are never persisted in local storage or browser URLs, and cache entries are removed on logout, account change, suspension or loss of privileges.
 
 ---
 
@@ -92,7 +95,8 @@ src/
 [`App.tsx`](../../frontend/src/app/App.tsx) composes `ErrorBoundary` → `QueryProvider` → `AuthCacheBoundary` → `AuthBootstrap` → `RouterProvider`. `AuthCacheBoundary` isolates the React Query cache on a session change. `AuthBootstrap` checks a persisted session through `GET /api/auth/me` before protected navigation is ready. Protected routes send guests to `/login` and public-only auth routes send signed-in users to `/dashboard`.
 
 - Use the typed services in [`shared/services/`](../../frontend/src/shared/services/) and the shared [`httpClient.ts`](../../frontend/src/shared/services/httpClient.ts) for JSON requests. Keep endpoint and response normalization in the service layer.
-- The shared Axios client attaches the access token, retries eligible requests after refresh, and clears the session on terminal authentication failures. [`authSession.ts`](../../frontend/src/shared/services/authSession.ts) shares one in-flight refresh across callers and updates both tokens. Axios requests to `/api/ai/` use a longer timeout.
+- The shared Axios client attaches the access token, retries eligible requests after refresh, and clears the session on terminal authentication failures. [`authSession.ts`](../../frontend/src/shared/services/authSession.ts) shares one in-flight refresh across callers and updates both tokens. A terminal `401 AUTH_SESSION_REVOKED` clears client state once and returns to login without a refresh loop. Axios requests to `/api/ai/` use a longer timeout.
+- Admin data uses the typed `shared/services/adminService.ts` transport (`/api/admin/overview`, `/users`, `/users/:id`, `/users/:id/actions`, `/audit`). Cache keys are scoped by the authenticated actor ID and session revision; in-flight admin requests are aborted and admin queries removed when identity or privileges change.
 - Use [`chatStreamService.ts`](../../frontend/src/shared/services/chatStreamService.ts) for SSE. It uses Fetch and shares the auth session logic. See [agent chat architecture](../agent-chat-architecture.md#streaming-chat-turns--real-time-progress-sse) for the stream lifecycle.
 
 ---
@@ -114,7 +118,7 @@ export const taskKeys = {
 };
 ```
 
-**Rule:** Ad hoc string query keys (e.g. `['tasks']`) in feature components are strictly forbidden. Always use `taskKeys.*()`, `projectKeys.*()`, `categoryKeys.*()`, `statKeys.*()`, or `userKeys.*()`.
+**Rule:** Ad hoc string query keys (e.g. `['tasks']`) in feature components are strictly forbidden. Always use `taskKeys.*()`, `projectKeys.*()`, `categoryKeys.*()`, `statKeys.*()`, `userKeys.*()`, or actor-scoped `adminKeys.actor(id, revision)` (and its resource children).
 
 ---
 

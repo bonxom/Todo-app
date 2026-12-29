@@ -1268,7 +1268,7 @@ async function runEvaluationCli(): Promise<void> {
         const userDoc = await User.findById(userId);
         if (!userDoc) throw new Error("Failed to seed synthetic user");
         const token = jwt.sign(
-          { id: userId, email: userDoc.email, role: "USER" },
+          { id: userId, email: userDoc.email, role: "USER", sessionVersion: 0 },
           process.env.JWT_SECRET!,
           { expiresIn: "1h" },
         );

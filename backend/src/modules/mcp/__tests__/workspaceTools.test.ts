@@ -16,10 +16,14 @@ const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const user = {
   _id: new mongoose.Types.ObjectId(),
   role: "USER",
+  status: "ACTIVE",
+  sessionVersion: 0,
 } as IUserDocument;
 const foreign = {
   _id: new mongoose.Types.ObjectId(),
   role: "USER",
+  status: "ACTIVE",
+  sessionVersion: 0,
 } as IUserDocument;
 async function session(
   run: (client: Client) => Promise<void>,
@@ -56,6 +60,9 @@ describe.skipIf(!uri)("workspace MCP tools through actual SDK", () => {
       [user, foreign].map((u, i) => ({
         _id: u._id,
         role: "USER",
+        status: "ACTIVE",
+        sessionVersion: 0,
+        accessRevision: 0,
         email: `workspace${i}@example.test`,
       })),
     );
@@ -244,10 +251,21 @@ describe.skipIf(!uri)("workspace MCP tools through actual SDK", () => {
     });
   });
 
-  it("restricts workspace writes to USER with tasks:write", async () => {
-    for (const [scopes, account] of [
-      [[], user],
-      [["tasks:write"], { ...user, role: "ADMIN" }],
+  it("restricts workspace writes to active personal roles with tasks:write", async () => {
+    const adminUser = {
+      ...user,
+      role: "ADMIN",
+      status: "ACTIVE",
+    } as IUserDocument;
+    const suspendedUser = {
+      ...user,
+      role: "ADMIN",
+      status: "SUSPENDED",
+    } as IUserDocument;
+    for (const [scopes, account, allowed] of [
+      [[], user, false],
+      [["tasks:write"], suspendedUser, false],
+      [["tasks:write"], adminUser, true],
     ] as const) {
       await session(
         async (client) => {
@@ -257,7 +275,7 @@ describe.skipIf(!uri)("workspace MCP tools through actual SDK", () => {
           );
           expect(
             tools.some((tool) => tool.annotations?.readOnlyHint === false),
-          ).toBe(false);
+          ).toBe(allowed);
         },
         [...scopes],
         account as IUserDocument,

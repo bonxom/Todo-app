@@ -336,7 +336,7 @@ describe("agent skill session", () => {
     expect(loadSkillDef).toBeDefined();
     if (loadSkillDef?.type === "function") {
       expect(loadSkillDef.function.description).toBe(
-        "Load developer-configured guidance for conversation, workspace workflows, UI authoring, or available specialist tools.",
+        "Load administrator-authored guidance for conversation, workspace workflows, UI authoring, or available specialist tools.",
       );
     }
   });

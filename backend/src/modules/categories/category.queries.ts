@@ -51,3 +51,6 @@ export const categoryQueries = {
     return Category.collection.name;
   },
 };
+
+export const countOwnedCategories = async (ownerId: string): Promise<number> =>
+  await Category.countDocuments({ userId: ownerId });

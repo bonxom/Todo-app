@@ -12,6 +12,8 @@ import type { IUserDocument } from "../../users/index.js";
 const user = {
   _id: new mongoose.Types.ObjectId(),
   role: "USER",
+  status: "ACTIVE",
+  sessionVersion: 0,
 } as IUserDocument;
 describe("workspace presentation", () => {
   afterEach(() => vi.restoreAllMocks());

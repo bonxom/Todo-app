@@ -5,6 +5,7 @@ import { chatStreamRepository } from "../streaming/repositories/chatStreamReposi
 import { chatRunService } from "../streaming/services/chatRunService.js";
 import { chatEventStreamService } from "../streaming/services/chatEventStreamService.js";
 import { AppError } from "../../../shared/errors/AppError.js";
+
 import { AI_ERROR } from "../../../shared/errors/definitions/aiErrors.js";
 import type {
   EditChatTurnBody,
@@ -156,8 +157,16 @@ export const streamChatEvents = async (
 ): Promise<void> => {
   try {
     const userId = String(req.user!._id);
+    const sessionVersion = req.user!.sessionVersion;
     const conversationId = String(req.params.conversationId);
     const turnId = String(req.params.turnId);
+
+    await chatStreamRepository.assertSubscriberSession(
+      userId,
+      conversationId,
+      turnId,
+      sessionVersion,
+    );
 
     const rawAfter = req.query.after;
     const lastEventIdHeader = req.header("last-event-id");
@@ -215,6 +224,7 @@ export const streamChatEvents = async (
         turnId,
         after: cursor,
         signal: abortController.signal,
+        sessionVersion,
         write: (frame) => res.write(frame),
         drain: () =>
           new Promise<void>((resolve) => {

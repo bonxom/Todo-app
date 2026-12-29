@@ -1,0 +1,36 @@
+{
+  "plan": "Gói",
+  "loading": "Đang tải gói và mức sử dụng…",
+  "loadError": "Không thể tải gói và mức sử dụng của bạn.",
+  "retry": "Thử lại",
+  "unavailable": "Không có dữ liệu sử dụng",
+  "tryAgain": "Thử lại",
+  "plans": {
+    "FREE": "Gói Free",
+    "PRO": "Gói Pro"
+  },
+  "currentPlan": "Gói hiện tại",
+  "planRevision": "Phiên bản {{revision}}",
+  "aiHeading": "Thao tác AI hôm nay",
+  "aiUsage": "Thao tác AI hôm nay",
+  "aiReset": "Đặt lại lúc {{time}} UTC",
+  "aiUsedLabel": "Đã dùng hôm nay",
+  "aiLimitLabel": "Giới hạn mỗi ngày",
+  "storageHeading": "Lưu trữ",
+  "storageUsage": "Lưu trữ",
+  "storageUsedLabel": "Đã dùng",
+  "storageLimitLabel": "Giới hạn",
+  "overLimit": "Vượt giới hạn",
+  "withinLimit": "Trong giới hạn",
+  "reportOnlyNote": "Giới hạn chỉ mang tính thông tin trong giai đoạn triển khai",
+  "enforcedNote": "Giới hạn đang được thực thi.",
+  "quotaErrors": {
+    "ai": "Đã đạt giới hạn thao tác AI trong ngày. Đặt lại lúc {{time}} UTC.",
+    "storage": "Đã đạt giới hạn lưu trữ. Các tệp hiện có vẫn được giữ."
+  },
+  "title": "Gói",
+  "overrideApplied": "Đã áp dụng ghi đè hạn mức",
+  "usedOfLimit": "{{used}} / {{limit}}",
+  "resetsAt": "Đặt lại lúc {{time}} UTC",
+  "enforceNote": "Giới hạn đang được thực thi."
+}

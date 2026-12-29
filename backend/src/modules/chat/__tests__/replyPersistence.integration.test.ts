@@ -30,8 +30,18 @@ import { conversationService } from "../conversations/services/conversationServi
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const dbName = `orbit_reply_persist_test_${process.pid}_${Date.now()}`;
 const oid = () => new mongoose.Types.ObjectId();
-const userA = { _id: oid(), role: "USER" } as IUserDocument;
-const userB = { _id: oid(), role: "USER" } as IUserDocument;
+const userA = {
+  _id: oid(),
+  role: "USER",
+  status: "ACTIVE",
+  sessionVersion: 0,
+} as IUserDocument;
+const userB = {
+  _id: oid(),
+  role: "USER",
+  status: "ACTIVE",
+  sessionVersion: 0,
+} as IUserDocument;
 const catA = oid();
 const catB = oid();
 
@@ -44,12 +54,18 @@ describe.skipIf(!uri)(
         throw new Error("Use a disposable loopback MongoDB URI ending in /");
       }
       await mongoose.connect(uri, { dbName, serverSelectionTimeoutMS: 5000 });
+      const now = new Date();
       await User.collection.insertMany(
         [userA, userB].map((u, i) => ({
           _id: u._id,
           role: u.role,
+          status: "ACTIVE",
+          sessionVersion: 0,
+          accessRevision: 0,
           name: `reply-persist-${i}`,
           email: `reply-persist-${i}@example.test`,
+          createdAt: now,
+          updatedAt: now,
         })),
       );
       await Category.create([

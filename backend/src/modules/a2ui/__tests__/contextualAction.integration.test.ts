@@ -33,9 +33,24 @@ import { wireModules } from "../../../bootstrap.js";
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const dbName = `orbit_contextual_action_test_${process.pid}_${Date.now()}`;
 const oid = () => new mongoose.Types.ObjectId();
-const userA = { _id: oid(), role: "USER" } as IUserDocument;
-const userB = { _id: oid(), role: "USER" } as IUserDocument;
-const adminUser = { _id: oid(), role: "ADMIN" } as IUserDocument;
+const userA = {
+  _id: oid(),
+  role: "USER",
+  status: "ACTIVE",
+  sessionVersion: 0,
+} as IUserDocument;
+const userB = {
+  _id: oid(),
+  role: "USER",
+  status: "ACTIVE",
+  sessionVersion: 0,
+} as IUserDocument;
+const adminUser = {
+  _id: oid(),
+  role: "ADMIN",
+  status: "ACTIVE",
+  sessionVersion: 0,
+} as IUserDocument;
 const uncatA = oid();
 const workCatA = oid();
 const catB = oid();
@@ -120,13 +135,19 @@ describe.skipIf(!uri)(
         throw new Error("Use a disposable loopback MongoDB URI ending in /");
       }
       await mongoose.connect(uri, { dbName, serverSelectionTimeoutMS: 5000 });
+      const now = new Date();
       await User.collection.insertMany(
         [userA, userB, adminUser].map((u, i) => ({
           _id: u._id,
           role: u.role,
+          status: u.status,
+          sessionVersion: u.sessionVersion,
+          accessRevision: 0,
           name: `ctx-action-${i}`,
           email: `ctx-action-${i}@example.com`,
           password: "hash",
+          createdAt: now,
+          updatedAt: now,
         })),
       );
       await Category.create([
@@ -662,17 +683,17 @@ describe.skipIf(!uri)(
         ),
       ).rejects.toMatchObject({ code: "UI_ACTION_0001", statusCode: 404 });
 
-      // ADMIN role rejected
+      // Suspended account rejected before mutation
       await expect(
         uiActionService.execute(
           loc,
           {
             requestId: randomUUID(),
             actionId,
-            values: { title: "Admin", status: "in-progress" },
+            values: { title: "Suspended", status: "in-progress" },
             baseUpdatedAt,
           },
-          adminUser,
+          { ...adminUser, status: "SUSPENDED" } as IUserDocument,
         ),
       ).rejects.toMatchObject({ code: "UI_ACTION_0003", statusCode: 403 });
 

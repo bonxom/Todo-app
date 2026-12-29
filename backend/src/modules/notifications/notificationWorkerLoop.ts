@@ -1,3 +1,4 @@
+import { recordScan } from "../../shared/libs/healthPort.js";
 import { notificationRepository } from "./notificationRepository.js";
 import { pushSubscriptionRepository } from "./pushSubscriptionRepository.js";
 
@@ -18,6 +19,7 @@ export async function runNotificationWorkerLoop(
     try {
       await run();
     } catch {
+      recordScan(false, 0, 0);
       console.error("Notification scan failed; retrying on next interval");
     }
     if (signal.aborted) break;

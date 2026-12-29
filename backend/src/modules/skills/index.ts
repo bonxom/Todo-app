@@ -3,9 +3,58 @@ export { default as agentDraftRouter } from "./agentDraft.routes.js";
 export {
   getSkillRegistry,
   loadSkillRegistry,
+  loadSkillSnapshots,
+  normalizeSkillSource,
+  buildSkillRegistry,
   assertRequiredDeveloperSkills,
   contentHash,
+  type SkillSource,
+  type SkillSourceDocument,
+  type NormalizedSkill,
 } from "./registry.js";
+export {
+  importSystemSkills,
+  readCatalogHead,
+  getPublishedRegistry,
+  type SystemSkillImportSummary,
+} from "./systemCatalog.service.js";
+export {
+  listSystemSkills,
+  getSystemSkill,
+  listSkillVersions,
+  getSkillVersion,
+  type SkillSummary as SystemSkillSummary,
+  type SkillDetail as SystemSkillDetail,
+  type SkillVersion as SystemSkillVersion,
+  type SkillVersionMetadata as SystemSkillVersionMetadata,
+  type SystemSkillDraft,
+} from "./systemSkill.reads.js";
+export {
+  createSystemSkill,
+  saveSystemSkillDraft,
+  applySystemSkillAction,
+} from "./systemSkill.service.js";
+export {
+  createSkillInputSchema,
+  saveSkillDraftSchema,
+  skillActionSchema,
+  isReservedSystemSkillId,
+  type CreateSkillInput,
+  type SaveSkillDraftInput,
+  type SkillActionInput,
+} from "./systemSkill.validation.js";
+export {
+  SystemSkillCatalogModel,
+  SystemSkillModel,
+  SystemSkillReleaseModel,
+  SystemSkillAuditModel,
+  type ICatalogReleaseRef,
+  type ISystemSkill,
+  type ISystemSkillCatalog,
+  type ISystemSkillDocument,
+  type ISystemSkillRelease,
+  type ISystemSkillAudit,
+} from "./systemCatalog.model.js";
 export {
   skillPolicy,
   requiredSkillDocuments,

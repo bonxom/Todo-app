@@ -3,6 +3,7 @@ import { beforeAll, afterAll, beforeEach, describe, expect, it } from "vitest";
 import "../../tasks/index.js";
 import "../../categories/index.js";
 import "../../projects/index.js";
+import "../../users/index.js";
 import Notification from "../notification.model.js";
 import { generateNotifications } from "../notificationGenerationService.js";
 import { notificationRepository } from "../notificationRepository.js";
@@ -10,6 +11,22 @@ import { normalizeTaskDateInput } from "../../../shared/utils/dateTime.js";
 const Task = mongoose.model("Task");
 const Category = mongoose.model("Category");
 const Project = mongoose.model("Project");
+const User = mongoose.model("User");
+const seedActiveUser = (id: mongoose.Types.ObjectId) =>
+  User.collection.insertOne({
+    _id: id,
+    email: `${String(id)}@notify.test`,
+    name: "Notify Owner",
+    role: "USER",
+    status: "ACTIVE",
+    sessionVersion: 0,
+    accessRevision: 0,
+    restoredAt: null,
+    categories: [],
+    avatarUrl: "",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const dbName = `orbit_notification_generation_${process.pid}_${Date.now()}`;
 const owner = new mongoose.Types.ObjectId();
@@ -34,6 +51,8 @@ describe.skipIf(!uri)("notification generation with real tasks", () => {
       name: "Project",
       userId: owner,
     });
+    await seedActiveUser(owner);
+    await seedActiveUser(other);
   });
   beforeEach(async () => {
     await Task.deleteMany({});
@@ -70,15 +89,18 @@ describe.skipIf(!uri)("notification generation with real tasks", () => {
     await generateNotifications(due);
     expect(await Notification.countDocuments()).toBe(3);
   });
-  it("includes both actual owners but no admin fanout", async () => {
-    await Project.updateOne({ _id: projectId }, { $set: { userId: other } });
+  it("resolves one canonical recipient, rejects mixed parents and never fans out to admins", async () => {
     await create();
     await generateNotifications(soon);
     expect(
-      (await Notification.find().lean())
-        .map((n) => String(n.recipientId))
-        .sort(),
-    ).toEqual([String(owner), String(other)].sort());
+      (await Notification.find().lean()).map((n) => String(n.recipientId)),
+    ).toEqual([String(owner)]);
+
+    await Notification.deleteMany({});
+    await Project.updateOne({ _id: projectId }, { $set: { userId: other } });
+    await create();
+    await generateNotifications(soon);
+    expect(await Notification.countDocuments()).toBe(0);
   });
   it("skips finished, abandoned, deleted, no deadline and orphan tasks", async () => {
     await Task.create([

@@ -20,7 +20,12 @@ const interactiveFixture = JSON.parse(readFileSync(fixturePath, "utf-8"));
 
 describe("uiActionService", () => {
   const userId = new mongoose.Types.ObjectId();
-  const user = { _id: userId, role: "USER" } as IUserDocument;
+  const user = {
+    _id: userId,
+    role: "USER",
+    status: "ACTIVE",
+    sessionVersion: 0,
+  } as IUserDocument;
   const conversationId = randomUUID();
   const turnId = "turn-1";
   const surfaceId = interactiveFixture.surfaceId as string;
@@ -71,20 +76,31 @@ describe("uiActionService", () => {
     vi.unstubAllEnvs();
   });
 
-  it("rejects non-USER accounts with 403 before calling taskCommandService", async () => {
-    const updateSpy = vi.spyOn(taskCommandService, "update");
+  it("rejects suspended accounts with 403 before calling taskCommandService while allowing active ADMIN", async () => {
+    const updateSpy = vi
+      .spyOn(taskCommandService, "update")
+      .mockRejectedValue(new Error("stop after dispatch"));
 
     await expect(
       uiActionService.execute(location, input, {
         ...user,
         role: "ADMIN",
+        status: "SUSPENDED",
       } as IUserDocument),
     ).rejects.toMatchObject({
       code: UI_ACTION_ERROR.USER_ACCOUNT_ONLY.code,
       statusCode: 403,
     });
-
     expect(updateSpy).not.toHaveBeenCalled();
+
+    await expect(
+      uiActionService.execute(location, input, {
+        ...user,
+        role: "ADMIN",
+        status: "ACTIVE",
+      } as IUserDocument),
+    ).rejects.toThrow("stop after dispatch");
+    expect(updateSpy).toHaveBeenCalledOnce();
   });
 
   it("rejects with 409 when interactive UI or composition flag is disabled", async () => {
@@ -236,6 +252,7 @@ describe("uiActionService", () => {
       {
         user,
         requestId: input.requestId,
+        beforeWrite: expect.any(Function),
         origin: {
           channel: "a2ui",
           conversationId,

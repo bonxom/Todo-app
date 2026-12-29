@@ -10,7 +10,13 @@ import type { IUserDocument } from "../../../modules/users/index.js";
 afterEach(() => vi.restoreAllMocks());
 it("discovers seven tools, rejects extra arguments, keeps concurrent contexts separate and sanitizes failures", async () => {
   const users = [0, 1].map(
-    () => ({ _id: new Types.ObjectId(), role: "USER" }) as IUserDocument,
+    () =>
+      ({
+        _id: new Types.ObjectId(),
+        role: "USER",
+        status: "ACTIVE",
+        sessionVersion: 0,
+      }) as IUserDocument,
   );
   const profile = vi.spyOn(authService, "getMe").mockImplementation(
     async (id) =>

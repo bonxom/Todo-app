@@ -93,11 +93,17 @@ Open [http://localhost:3636](http://localhost:3636). Nginx proxies `/api/` to th
 | Agent chat  | Streams response and tool events over Server-Sent Events (SSE). The browser can resume the stream after a reload or disconnect.          |
 | Local MCP   | Uses Streamable HTTP on loopback to expose read-only tools for account, task, project, and category data, plus built-in skill resources. |
 
-The REST API is mounted under `/api`. Main route groups include `/api/auth`, `/api/users`, `/api/tasks`, `/api/projects`, `/api/categories`, `/api/stats`, `/api/notifications`, and `/api/ai`.
+The REST API is mounted under `/api`. Main route groups include `/api/auth`, `/api/admin`, `/api/tasks`, `/api/projects`, `/api/categories`, `/api/stats`, `/api/notifications`, and `/api/ai`.
+
+> **Breaking change:** the legacy `/api/users` CRUD surface is retired. Authenticated active ADMIN callers receive `410` for every former method, non-admins receive `403`, and missing or invalid sessions receive `401`, with no validation detail or account data. Self-service registration, profile and password changes remain under `/api/auth`. Use `/api/admin/users`, `/api/admin/users/:id/actions` and `/api/admin/audit` for account administration; the [Postman collection](backend/Orbit_API.postman_collection.json) contains the full replacement mapping.
+
+### Admin console
+
+The restricted admin console API under `/api/admin` exposes account metadata, access actions and access audit history to active ADMIN accounts; it never returns personal content. The console UI at `/admin` is opt-in: build the frontend with `VITE_ADMIN_CONSOLE_ENABLED=true` for navigation, and set `ADMIN_WRITES_ENABLED=true` on the backend to allow access mutations. Both default off and never replace server authorization. Before enabling the console, run the idempotent account migration from `backend/` with `pnpm exec tsx scripts/migrate-admin-access.ts` and confirm an active admin can sign in. Deployment preconditions and rollback steps are documented in the [admin console spec](docs/superpowers/specs/2026-12-28-admin-console-design.md#7-rollout-and-verification) and [local development guide](docs/development.md#admin-console-and-session-migration).
 
 ### Local MCP
 
-Running `pnpm run dev` in `backend/` enables the local MCP endpoint at `http://127.0.0.1:3001/mcp`. Connect a Streamable HTTP client directly over loopback and pass an Orbit `USER` account's access token in the `Authorization: Bearer <token>` header. If the client sends an `Origin` header, add its exact HTTP loopback origin to `MCP_ALLOWED_ORIGINS`. Orbit's built-in agent uses its internal tools independently of this endpoint. [MCP configuration](backend/mcp/config.ts)
+Running `pnpm run dev` in `backend/` enables the local MCP endpoint at `http://127.0.0.1:3001/mcp`. Connect a Streamable HTTP client directly over loopback and pass an active Orbit account's access token (`USER` or `ADMIN`, each limited to its own personal data) in the `Authorization: Bearer <token>` header. If the client sends an `Origin` header, add its exact HTTP loopback origin to `MCP_ALLOWED_ORIGINS`. Orbit's built-in agent uses its internal tools independently of this endpoint. [MCP configuration](backend/mcp/config.ts)
 
 To smoke-test the connection, create a task in the account, set `ORBIT_MCP_ACCESS_TOKEN` in your shell, and run `pnpm run mcp:smoke` from `backend/`.
 

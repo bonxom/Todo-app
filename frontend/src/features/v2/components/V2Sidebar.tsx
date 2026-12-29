@@ -7,8 +7,10 @@ import {
   ChartNoAxesCombined,
   LayoutDashboard,
   LogOut,
+  ShieldCheck,
 } from "lucide-react";
 import OrbitMark from "@/shared/components/OrbitMark";
+import { env } from "@/config/env";
 import { useLogoutMutation } from "@/features/auth/api/authMutations";
 import { useAuthStore } from "@/stores/useAuthStore";
 
@@ -47,6 +49,8 @@ export default function V2Sidebar({
     .toUpperCase();
   const displayName = user?.name?.trim() || t("settingsTitle");
   const isSettingsActive = location.pathname.startsWith("/v2/settings");
+  const adminLabel = t("title", { ns: "admin" });
+  const showAdminEntry = env.adminConsoleEnabled && user?.role === "ADMIN";
 
   const activeTo = NAV_ITEMS.reduce<string | null>((active, item) => {
     if (!location.pathname.startsWith(item.to)) return active;
@@ -151,67 +155,103 @@ export default function V2Sidebar({
 
       <div
         data-testid="v2-sidebar-footer"
-        className={`mt-auto pt-3 border-t border-[var(--v2-border)] flex items-center ${
-          collapsed ? "flex-col gap-2" : "gap-1.5"
+        className={`mt-auto pt-3 border-t border-[var(--v2-border)] flex flex-col ${
+          collapsed ? "items-center gap-2" : "gap-1.5"
         }`}
       >
-        <Link
-          to="/v2/settings"
-          data-testid="v2-sidebar-profile-link"
-          data-active={isSettingsActive}
-          aria-current={isSettingsActive ? "page" : undefined}
-          aria-label={`${displayName} — ${t("settingsTitle")}`}
-          title={`${displayName} — ${t("settingsTitle")}`}
-          className={`rounded-[14px] flex items-center [text-decoration:none] border transition-[background-color,border-color,box-shadow] duration-150 ${
-            collapsed
-              ? "h-[44px] w-[44px] shrink-0 justify-center p-0"
-              : "flex-1 min-w-0 min-h-[46px] px-2 py-1.5 gap-2.5"
-          } ${
-            isSettingsActive
-              ? "text-[var(--v2-accent)] [background:linear-gradient(135deg,var(--v2-glass-fill),var(--v2-shell-fill))] border-[var(--v2-glass-border)] [box-shadow:var(--v2-shadow-md)]"
-              : "border-transparent text-[var(--v2-ink)] hover:bg-[var(--v2-shell-fill)]"
+        {showAdminEntry && (
+          <Link
+            to="/admin"
+            state={{ from: location.pathname }}
+            data-testid="v2-sidebar-admin-link"
+            aria-label={adminLabel}
+            title={adminLabel}
+            className={`rounded-[14px] flex items-center [text-decoration:none] border border-transparent text-[var(--v2-ink)] transition-[background-color,border-color,box-shadow] duration-150 hover:bg-[var(--v2-shell-fill)] ${
+              collapsed
+                ? "h-[44px] w-[44px] shrink-0 justify-center p-0"
+                : "min-h-[44px] w-full gap-2.5 px-2.5 py-1.5"
+            }`}
+          >
+            <ShieldCheck
+              size={19}
+              strokeWidth={1.8}
+              aria-hidden="true"
+              className="shrink-0"
+            />
+            <span
+              className={
+                collapsed
+                  ? "sr-only"
+                  : "whitespace-nowrap text-[12.5px] font-semibold"
+              }
+            >
+              {adminLabel}
+            </span>
+          </Link>
+        )}
+        <div
+          className={`flex items-center ${
+            collapsed ? "flex-col gap-2" : "w-full gap-1.5"
           }`}
         >
-          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--v2-glass-border)] bg-[color-mix(in_srgb,var(--v2-accent)_16%,var(--v2-surface-solid))] text-xs font-bold text-[var(--v2-accent)] [box-shadow:var(--v2-shadow-sm)]">
-            {showAvatarImage ? (
-              <img
-                src={avatarUrl}
-                alt={displayName}
-                width={36}
-                height={36}
-                className="h-full w-full object-cover"
-                onError={() => setBrokenAvatarUrl(avatarUrl)}
-              />
-            ) : (
-              <span aria-hidden="true">{userInitial}</span>
-            )}
-          </span>
-          <span
-            className={
+          <Link
+            to="/v2/settings"
+            data-testid="v2-sidebar-profile-link"
+            data-active={isSettingsActive}
+            aria-current={isSettingsActive ? "page" : undefined}
+            aria-label={`${displayName} — ${t("settingsTitle")}`}
+            title={`${displayName} — ${t("settingsTitle")}`}
+            className={`rounded-[14px] flex items-center [text-decoration:none] border transition-[background-color,border-color,box-shadow] duration-150 ${
               collapsed
-                ? "sr-only"
-                : "min-w-0 flex-1 flex flex-col leading-tight"
-            }
+                ? "h-[44px] w-[44px] shrink-0 justify-center p-0"
+                : "flex-1 min-w-0 min-h-[46px] px-2 py-1.5 gap-2.5"
+            } ${
+              isSettingsActive
+                ? "text-[var(--v2-accent)] [background:linear-gradient(135deg,var(--v2-glass-fill),var(--v2-shell-fill))] border-[var(--v2-glass-border)] [box-shadow:var(--v2-shadow-md)]"
+                : "border-transparent text-[var(--v2-ink)] hover:bg-[var(--v2-shell-fill)]"
+            }`}
           >
-            <span className="truncate text-[12.5px] font-semibold text-[var(--v2-ink)]">
-              {displayName}
+            <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--v2-glass-border)] bg-[color-mix(in_srgb,var(--v2-accent)_16%,var(--v2-surface-solid))] text-xs font-bold text-[var(--v2-accent)] [box-shadow:var(--v2-shadow-sm)]">
+              {showAvatarImage ? (
+                <img
+                  src={avatarUrl}
+                  alt={displayName}
+                  width={36}
+                  height={36}
+                  className="h-full w-full object-cover"
+                  onError={() => setBrokenAvatarUrl(avatarUrl)}
+                />
+              ) : (
+                <span aria-hidden="true">{userInitial}</span>
+              )}
             </span>
-            <span className="truncate text-[11px] font-medium text-[var(--v2-muted)]">
-              {t("settingsTitle")}
+            <span
+              className={
+                collapsed
+                  ? "sr-only"
+                  : "min-w-0 flex-1 flex flex-col leading-tight"
+              }
+            >
+              <span className="truncate text-[12.5px] font-semibold text-[var(--v2-ink)]">
+                {displayName}
+              </span>
+              <span className="truncate text-[11px] font-medium text-[var(--v2-muted)]">
+                {t("settingsTitle")}
+              </span>
             </span>
-          </span>
-        </Link>
+          </Link>
 
-        <button
-          type="button"
-          className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[14px] border border-transparent text-[var(--v2-muted)] transition-[background-color,color,border-color] duration-150 hover:bg-[var(--v2-shell-fill)] hover:text-[var(--v2-ink)] cursor-pointer disabled:opacity-50"
-          onClick={() => void signOut()}
-          disabled={logout.isPending}
-          aria-label={t("signOut")}
-          title={t("signOut")}
-        >
-          <LogOut size={18} aria-hidden="true" />
-        </button>
+          <button
+            type="button"
+            className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[14px] border border-transparent text-[var(--v2-muted)] transition-[background-color,color,border-color] duration-150 hover:bg-[var(--v2-shell-fill)] hover:text-[var(--v2-ink)] cursor-pointer disabled:opacity-50"
+            onClick={() => void signOut()}
+            disabled={logout.isPending}
+            aria-label={t("signOut")}
+            title={t("signOut")}
+          >
+            <LogOut size={18} aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </aside>
   );
