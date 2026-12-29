@@ -6,7 +6,7 @@ test.use({
   viewport: { width: 390, height: 844 },
 });
 
-test("Month marks only open tasks on their local due day and keeps completed details", async ({
+test("Month marks tasks of every status on their local due day and keeps completed details", async ({
   page,
 }) => {
   await installV2Fixture(page, { preferredVersion: "v2" });
@@ -60,8 +60,8 @@ test("Month marks only open tasks on their local due day and keeps completed det
   expect(await marker("28")).toBe(true);
   expect(await marker("31")).toBe(false);
   expect(await marker("1")).toBe(true);
-  expect(await marker("16")).toBe(false);
-  expect(await marker("17")).toBe(false);
+  expect(await marker("16")).toBe(true);
+  expect(await marker("17")).toBe(true);
   await cell("16").click();
   await expect(page.locator(".v2-calendar-day-panel")).toContainText(
     "Completed",

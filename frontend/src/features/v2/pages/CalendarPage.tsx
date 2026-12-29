@@ -548,11 +548,7 @@ export default function CalendarPage() {
                         key={date.toISOString()}
                         data-outside={!isCurrentMonth}
                         data-today={isToday}
-                        data-has-tasks={tasks.some(
-                          (task) =>
-                            task.status === "pending" ||
-                            task.status === "in-progress",
-                        )}
+                        data-has-tasks={tasks.length > 0}
                         onClick={(event) => {
                           if (
                             event.target instanceof Element &&
