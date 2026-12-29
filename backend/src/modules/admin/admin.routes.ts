@@ -18,6 +18,7 @@ import {
 import { adminAnnouncementRouter } from "./announcement.routes.js";
 import { controlsRouter } from "./controls.routes.js";
 import { healthRouter } from "./health.routes.js";
+import { planRouter } from "./plan.routes.js";
 import { quotaRouter } from "./quota.routes.js";
 import { requireWritesEnabled } from "./requireWrites.js";
 import { capabilityGate } from "./staffAccess.js";
@@ -27,6 +28,7 @@ import {
   type StaffCapability,
 } from "./staffGrants.js";
 import { staffRouter } from "./staff.routes.js";
+import { supportStaffRouter } from "./support.routes.js";
 import { systemSkillsRouter } from "./systemSkills.routes.js";
 import { usageRouter } from "./usage.routes.js";
 
@@ -52,12 +54,14 @@ adminRouter.get(
 );
 
 adminRouter.use("/staff", staffRouter);
+adminRouter.use("/support", supportStaffRouter);
 adminRouter.use("/usage", usageRouter);
 adminRouter.use("/quota", quotaRouter);
 adminRouter.use("/health", healthRouter);
 adminRouter.use("/announcements", adminAnnouncementRouter);
 adminRouter.use("/controls", controlsRouter);
 adminRouter.use("/system-skills", systemSkillsRouter);
+adminRouter.use(planRouter);
 
 adminRouter.get(
   "/overview",

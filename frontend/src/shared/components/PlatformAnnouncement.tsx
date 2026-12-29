@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { z } from "zod";
 import axiosInstance from "@/shared/services/httpClient";
 import { useAuthStore } from "@/stores/useAuthStore";
 
@@ -11,13 +12,33 @@ export type PublicAnnouncement = {
   body: string;
   startsAt: string;
   endsAt: string;
-  publishedAt: string;
+  publishedAt: string | null;
 };
 
 type AnnouncementsResponse = {
   items: PublicAnnouncement[];
   asOf: string;
 };
+
+const isoUtcSchema = z.string().datetime();
+const publicAnnouncementSchema: z.ZodType<PublicAnnouncement> = z
+  .object({
+    id: z.string().min(1).max(128),
+    revision: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+    title: z.string().trim().min(1).max(120),
+    body: z.string().trim().min(1).max(2000),
+    startsAt: isoUtcSchema,
+    endsAt: isoUtcSchema,
+    publishedAt: isoUtcSchema.nullable(),
+  })
+  .strict();
+
+const announcementsResponseSchema: z.ZodType<AnnouncementsResponse> = z
+  .object({
+    items: z.array(publicAnnouncementSchema).max(20),
+    asOf: isoUtcSchema,
+  })
+  .strict();
 
 const EMPTY_KEYS: ReadonlySet<string> = new Set();
 
@@ -63,7 +84,11 @@ const fetchAnnouncements = async (
     error.name = "AbortError";
     throw error;
   }
-  return response.data;
+  const parsed = announcementsResponseSchema.safeParse(response.data);
+  if (!parsed.success) {
+    throw new Error("Invalid announcements response");
+  }
+  return parsed.data;
 };
 
 const isEligibleAt = (item: PublicAnnouncement, now: number): boolean => {

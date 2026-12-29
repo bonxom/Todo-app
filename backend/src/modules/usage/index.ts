@@ -29,10 +29,21 @@ export {
 export {
   getQuotaMode,
   getDefaultDailyLimit,
+  getDefaultStorageLimit,
   configureQuotaPlanResolver,
   resolveQuotaPlan,
   validateQuotaConfig,
 } from "./quota.config.js";
+export {
+  parseEntitlementMode,
+  readPlanLimits,
+  validatePlanLimits,
+} from "../../shared/config/planLimits.js";
+export type {
+  EntitlementMode,
+  EntitlementPlan,
+  PlanLimits,
+} from "../../shared/config/planLimits.js";
 export { withQuotaGuard, lockQuotaGuard } from "./quotaGuard.js";
 export {
   reserveOperation,

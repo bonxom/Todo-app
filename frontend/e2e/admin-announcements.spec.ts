@@ -580,6 +580,8 @@ async function confirmDialog(
 }
 
 test.describe("announcements deterministic fixture", () => {
+  test.skip(!CONSOLE_ENABLED, "Run with VITE_ADMIN_CONSOLE_ENABLED=true");
+
   test("guest, USER and revoked ADMIN are denied without admin queries", async ({
     page,
   }) => {
@@ -837,7 +839,9 @@ test.describe("announcements deterministic fixture", () => {
       fixture.adminRequests.filter((r) => r.method === "POST"),
     ).toHaveLength(1);
   });
+});
 
+test.describe("personal announcements deterministic fixture", () => {
   test("personal banner is plain, dismissible, actor-scoped and disappears after withdrawal refetch", async ({
     page,
   }) => {
@@ -936,6 +940,69 @@ test.describe("announcements deterministic fixture", () => {
       page.getByText("Bảo trì hệ thống", { exact: true }),
     ).toHaveCount(0);
   });
+
+  test("HTML and malformed announcement payloads never crash personal navigation", async ({
+    page,
+  }) => {
+    await installFixture(page, { role: "USER", version: "v2" });
+    const payloads = [
+      {
+        contentType: "text/html; charset=utf-8",
+        body: '<!doctype html><html><body><div id="root"></div></body></html>',
+      },
+      {
+        contentType: "application/json",
+        body: JSON.stringify({
+          items: [null],
+          asOf: hoursFromNow(0),
+        }),
+      },
+    ];
+    let current = payloads[0];
+    await page.route(
+      (url) => url.pathname === "/api/announcements",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        await route.fulfill({
+          status: 200,
+          headers: {
+            "content-type": current.contentType,
+            "cache-control": "private, no-store",
+          },
+          body: current.body,
+        });
+      },
+    );
+
+    for (const payload of payloads) {
+      current = payload;
+      const responsePromise = page.waitForResponse(
+        (r) =>
+          r.request().method() === "GET" &&
+          new URL(r.url()).pathname === "/api/announcements",
+      );
+      await page.goto("/v2/dashboard");
+      const response = await responsePromise;
+      expect(response.status()).toBe(200);
+
+      await page
+        .getByRole("link", { name: "Dashboard", exact: true })
+        .first()
+        .click();
+      await expect(page).toHaveURL(/\/v2\/dashboard$/);
+      await expect(page.getByTestId("v2-dashboard-page")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: COPY.en.dismiss }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByText(/The application encountered an unexpected error/i),
+      ).toHaveCount(0);
+    }
+  });
+});
+
+test.describe("announcements deterministic layout", () => {
+  test.skip(!CONSOLE_ENABLED, "Run with VITE_ADMIN_CONSOLE_ENABLED=true");
 
   for (const view of [
     { width: 320, theme: "light", language: "en" },

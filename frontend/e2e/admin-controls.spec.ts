@@ -536,6 +536,8 @@ async function chooseRollout(
 }
 
 test.describe("controls deterministic fixture", () => {
+  test.skip(!CONSOLE_ENABLED, "Run with VITE_ADMIN_CONSOLE_ENABLED=true");
+
   test("guest, USER and revoked ADMIN are denied without admin leakage", async ({
     page,
   }) => {
