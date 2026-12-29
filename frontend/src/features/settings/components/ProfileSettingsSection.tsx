@@ -15,6 +15,7 @@ import { useCategoriesQuery } from "@/features/categories/api/categoryQueries";
 import type { User } from "@/shared/types/domain";
 import type { SettingsVersion } from "../types";
 import { SettingsCard, SettingsFeedbackBanner } from "./SettingsPrimitives";
+import { PlanCard } from "./PlanCard";
 import {
   settingsBorderClass,
   settingsInputClass,
@@ -492,6 +493,8 @@ export default function ProfileSettingsSection({
         feedback={profileFeedback}
         onFeedback={setProfileFeedback}
       />
+
+      <PlanCard version={version} />
 
       <SettingsCard
         version={version}

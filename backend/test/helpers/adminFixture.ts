@@ -3,7 +3,11 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { migratePlatform } from "../../src/modules/platform/index.js";
 import { ensureQuotaIndexes } from "../../src/modules/usage/index.js";
-import { migrateAdminAccess } from "../../src/modules/users/index.js";
+import {
+  migrateAdminAccess,
+  migrateSupport,
+} from "../../src/modules/users/index.js";
+import { migrateAccountEntitlements } from "../../src/modules/entitlements/index.js";
 import { connectChatTestMongo, getChatTestMongoUri } from "./chatMongo.js";
 
 // The app reads MCP configuration when it is imported. The admin suites use a
@@ -102,6 +106,10 @@ const clearCollectionsPreservingGuard = async (): Promise<void> => {
       await collection.deleteMany({ _id: { $ne: "platform" } });
       continue;
     }
+    if (name === "support_guard") {
+      await collection.deleteMany({ _id: { $ne: "support" } });
+      continue;
+    }
     if (name.toLowerCase().includes("audit")) {
       await collection.deleteMany({});
       continue;
@@ -140,7 +148,9 @@ export async function setupAdminDb(): Promise<void> {
     Object.values(mongoose.models).map((model) => model.init()),
   );
   await migrateAdminAccess();
+  await migrateSupport();
   await migratePlatform();
+  await migrateAccountEntitlements();
   await ensureQuotaIndexes();
   await ensureSystemSkillCatalog();
 }

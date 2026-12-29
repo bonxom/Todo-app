@@ -20,6 +20,8 @@ const userSchema = new Schema<IUserDocument, IUserModel>(
     dob: { type: Date },
     nationality: { type: String, trim: true },
     role: { type: String, enum: ["USER", "ADMIN"], default: "USER" },
+    plan: { type: String, enum: ["FREE", "PRO"], default: "FREE" },
+    planRevision: { type: Number, default: 0, min: 0 },
     status: {
       type: String,
       enum: ["ACTIVE", "SUSPENDED"],

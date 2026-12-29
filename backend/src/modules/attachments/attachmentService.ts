@@ -11,6 +11,7 @@ import {
 } from "./attachmentFile.utils.js";
 import { AppError } from "../../shared/errors/AppError.js";
 import { ATTACHMENT_ERROR } from "./attachment.errors.js";
+import { stageAttachmentRecord } from "./storageAdmission.js";
 import type { AttachmentView } from "./attachment.types.js";
 function view(record: {
   _id: string;
@@ -42,7 +43,7 @@ export const attachmentService = {
     const metadata = validateAttachment(file);
     await beforeWrite?.();
     const id = randomUUID();
-    const record = await repository.create({
+    const record = await stageAttachmentRecord({
       _id: id,
       userId,
       conversationId,

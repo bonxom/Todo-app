@@ -3,6 +3,8 @@ export { ADMIN_ERROR } from "./admin.errors.js";
 export { migrateStaffAccess } from "./staffMigration.js";
 export type { StaffMigrationResult } from "./staffMigration.js";
 export { assertStaffCapability, canAdmin } from "./staffGrants.js";
+export { canSupport } from "./supportGrants.js";
+export { supportOwnerRouter } from "./support.routes.js";
 export type {
   AccountFilters,
   AccountSummary,

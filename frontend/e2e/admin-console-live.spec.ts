@@ -429,8 +429,12 @@ test.describe("admin console enabled live flows", () => {
 
       await loginAdmin(targetPage, "other", { version: "v2" });
       await targetPage.goto("/admin");
+      const noGrants = targetPage.getByRole("alert");
+      await expect(noGrants).toContainText(
+        "You don't have access to this section",
+      );
       await expect(
-        targetPage.getByRole("link", { name: "Back to Orbit" }),
+        noGrants.getByRole("link", { name: "Back to Orbit" }),
       ).toBeVisible();
 
       const demoted = await performAccessAction(

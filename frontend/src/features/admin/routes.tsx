@@ -118,6 +118,15 @@ export const adminRoutes: RouteObject[] = [
           return { Component: module.StaffPage };
         },
       },
+      {
+        path: "support",
+        handle: handle("support.read"),
+        HydrateFallback: AdminSectionPending,
+        lazy: async () => {
+          const module = await import("./SupportPage");
+          return { Component: module.SupportPage };
+        },
+      },
     ],
   },
 ];

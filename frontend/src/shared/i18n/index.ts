@@ -34,6 +34,12 @@ import enAdminSystemSkills from "./locales/en/adminSystemSkills.json";
 import viAdminSystemSkills from "./locales/vi/adminSystemSkills.json";
 import enAdminStaff from "./locales/en/adminStaff.json";
 import viAdminStaff from "./locales/vi/adminStaff.json";
+import enSupport from "./locales/en/support.json";
+import viSupport from "./locales/vi/support.json";
+import enEntitlements from "./locales/en/entitlements.json";
+import viEntitlements from "./locales/vi/entitlements.json";
+import enAdminEntitlements from "./locales/en/adminEntitlements.json";
+import viAdminEntitlements from "./locales/vi/adminEntitlements.json";
 
 export type Language = "en" | "vi";
 const storageKey = "orbit.language";
@@ -69,6 +75,11 @@ void i18n.use(initReactI18next).init({
       v2: enV2,
       settings: enSettings,
       legal: enLegal,
+      support: enSupport,
+      entitlements: {
+        owner: enEntitlements,
+        admin: enAdminEntitlements,
+      },
       admin: {
         ...enAdmin,
         reports: enAdminReports,
@@ -90,6 +101,11 @@ void i18n.use(initReactI18next).init({
       v2: viV2,
       settings: viSettings,
       legal: viLegal,
+      support: viSupport,
+      entitlements: {
+        owner: viEntitlements,
+        admin: viAdminEntitlements,
+      },
       admin: {
         ...viAdmin,
         reports: viAdminReports,

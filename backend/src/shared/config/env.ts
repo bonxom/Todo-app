@@ -2,6 +2,7 @@ import { readStorageConfig } from "./storage.js";
 import { validateWebSearchConfig } from "./webSearch.js";
 import { validateIntegrationsConfig } from "./integrations.js";
 import { getAiReasoningEffort } from "./aiReasoning.js";
+import { validatePlanLimits } from "./planLimits.js";
 import type { CorsOptions } from "cors";
 import { AppError } from "../errors/AppError.js";
 import { COMMON_ERROR } from "../errors/commonErrors.js";
@@ -74,6 +75,7 @@ export const validateServerEnv = (): void => {
   validateIntegrationsConfig();
   validateWebSearchConfig();
   getAiReasoningEffort();
+  validatePlanLimits();
   const missing: string[] = [];
   if (!process.env.MONGO_URI) missing.push("MONGO_URI");
   if (!process.env.JWT_SECRET) missing.push("JWT_SECRET");

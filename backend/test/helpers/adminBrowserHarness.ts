@@ -177,6 +177,7 @@ export async function startAdminBrowserHarness(): Promise<AdminBrowserHarnessSta
         other: accounts.other,
         port: HARNESS_PORT,
         writesEnabled: REQUESTED_ADMIN_WRITES === "true",
+        supportDiagnosticsEnabled: REQUESTED_SUPPORT_DIAGNOSTICS === "true",
       }),
       { encoding: "utf8", mode: 0o600, flag: "wx" },
     );

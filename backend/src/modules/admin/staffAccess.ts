@@ -171,6 +171,13 @@ export const capabilityGate: RequestHandler = async (
     next();
     return;
   }
+  if (
+    entry.method === "GET" &&
+    entry.path === "/support/consents/:id/diagnostics"
+  ) {
+    next();
+    return;
+  }
 
   const grant = await readGrant(String(user._id));
   const allowed = canAdmin(

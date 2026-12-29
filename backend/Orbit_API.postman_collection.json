@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "orbit-api-collection",
     "name": "Orbit API",
-    "description": "API Collection for the Orbit backend. All paths below are relative to {{baseUrl}}/api. Breaking change: the legacy /api/users CRUD surface is retired — authenticated active ADMIN receives 410, non-admins 403, and missing/invalid sessions 401. Use the Admin folder for account, access, audit, AI usage/quota, health, announcements and platform controls, the Announcements folder for personal visible announcements, and /api/auth for self-service.",
+    "description": "API Collection for the Orbit backend. All paths below are relative to {{baseUrl}}/api. Breaking change: the legacy /api/users CRUD surface is retired — authenticated active ADMIN receives 410, non-admins 403, and missing/invalid sessions 401. Use the Admin folder for account, access, audit, AI usage/quota, health, announcements, platform controls, scoped staff capabilities, support diagnostics and plan assignment; the Personal plans & support folder for owner entitlements and support consents; the Announcements folder for personal visible announcements; and /api/auth for self-service.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -15,7 +15,7 @@
   "item": [
     {
       "name": "Admin",
-      "description": "Restricted account administration for authenticated active ADMIN accounts. All responses are private, no-store and return allowlisted metadata only. Legacy /api/users is retired (uniform 410 for authenticated active ADMIN; no validation detail or account data). Replacement mapping for the removed Users folder:\n- POST /users → no admin equivalent (self-registration POST /api/auth/register creates USER accounts only; staff account creation is deliberately not provided)\n- GET /users → GET /api/admin/users\n- GET /users/:id → GET /api/admin/users/:id\n- PUT /users/:id → POST /api/admin/users/:id/actions (role via PROMOTE/DEMOTE, status via SUSPEND/RESTORE, session revocation via REVOKE_SESSIONS; arbitrary profile, email and password edits are not provided)\n- PUT /users/:id/change-password → no admin equivalent (self-service PUT /api/auth/change-password)\n- DELETE /users/:id → no admin equivalent (self-service DELETE /api/auth/self-delete; USER only, ADMIN cannot self-delete). System skills under /api/admin/system-skills are strict draft/publish/history/action endpoints requiring SYSTEM_SKILLS_CATALOG_ENABLED=true (otherwise 404 for active ADMIN) and ADMIN_WRITES_ENABLED=true for mutations (otherwise 503 ADMIN_WRITES_DISABLED); list responses are metadata-only with generation and writesEnabled, detail/version snapshots are for authorized editors, and every mutation is transaction-audited without skill text or descriptions in logs or audit. See the System Skills folder.",
+      "description": "Restricted account administration for authenticated active ADMIN accounts with deny-by-default P5 capabilities (ADMIN alone grants zero capabilities; only explicit grants or an explicit recovery-admin migration grant access; GET /capabilities remains reachable to any active ADMIN). All responses are private, no-store and return allowlisted metadata only. Legacy /api/users is retired (uniform 410 for authenticated active ADMIN; no validation detail or account data). Replacement mapping for the removed Users folder:\n- POST /users → no admin equivalent (self-registration POST /api/auth/register creates USER accounts only; staff account creation is deliberately not provided)\n- GET /users → GET /api/admin/users\n- GET /users/:id → GET /api/admin/users/:id\n- PUT /users/:id → POST /api/admin/users/:id/actions (role via PROMOTE/DEMOTE, status via SUSPEND/RESTORE, session revocation via REVOKE_SESSIONS; arbitrary profile, email and password edits are not provided)\n- PUT /users/:id/change-password → no admin equivalent (self-service PUT /api/auth/change-password)\n- DELETE /users/:id → no admin equivalent (self-service DELETE /api/auth/self-delete; USER only, ADMIN cannot self-delete). System skills under /api/admin/system-skills are strict draft/publish/history/action endpoints requiring SYSTEM_SKILLS_CATALOG_ENABLED=true (otherwise 404 for active ADMIN) and ADMIN_WRITES_ENABLED=true for mutations (otherwise 503 ADMIN_WRITES_DISABLED); list responses are metadata-only with generation and writesEnabled, detail/version snapshots are for authorized editors, and every mutation is transaction-audited without skill text or descriptions in logs or audit. See the System Skills folder.",
       "item": [
         {
           "name": "Get Overview",
@@ -481,6 +481,287 @@
             },
             "description": "Finite typed registry only, in registry order: suggestedReplies.enabled (boolean; unconfigured env-compatible default from CHAT_SUGGESTED_REPLIES_ENABLED, normally true; safe fallback false) and suggestedReplies.maxCount (integer 1-4; default 4). Returns { items: ControlEntry[] } with valueType, allowedValues, unconfiguredDefault, safeFallback, revision (0 = unconfigured/DEFAULT), value, rollout, source DEFAULT|DB, updatedAt, updatedBy and latest 20 revisions newest-first. Active ADMIN; read-only; no write flag. Private no-store."
           }
+        },
+        {
+          "name": "Get Caller Capabilities",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/capabilities",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "capabilities"]
+            },
+            "description": "Returns { capabilities: StaffCapability[], recovery: boolean } for the authenticated active ADMIN. The only /api/admin route reachable by a zero-capability ADMIN. 19 closed capabilities: overview.read, accounts.read, accounts.manage, audit.read, usage.read, quotas.read, quotas.manage, health.read, announcements.read, announcements.manage, controls.read, controls.manage, skills.read, skills.manage, staff.read, staff.manage, accounts.readPlans, accounts.managePlans, support.read. No capability is implied by ADMIN alone; recovery grants all. Private no-store."
+          }
+        },
+        {
+          "name": "List Staff",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token with staff.read"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/staff?limit=25",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "staff"],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "ACTIVE",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "25"
+                }
+              ]
+            },
+            "description": "Requires active ADMIN with staff.read. Lists ADMIN accounts including suspended, newest-first with ID tie-break: { items: StaffSummary[], nextCursor }. StaffSummary = { id, name, email, role:'ADMIN', status, recovery, capabilities (stored; effective set empty while SUSPENDED), revision }. Read-only; no ADMIN_WRITES_ENABLED needed. Private no-store."
+          }
+        },
+        {
+          "name": "Get Staff Detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token with staff.read"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/staff/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "staff", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "ADMIN_ACCOUNT_ID_HERE"
+                }
+              ]
+            },
+            "description": "Requires staff.read. Returns { staff: StaffSummary, recentEvents: StaffEvent[] (latest 5 newest-first) } for an ADMIN account; 404 for missing or USER targets. Capability/grant metadata only, no private content. Private no-store."
+          }
+        },
+        {
+          "name": "List Staff Events",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token with staff.read"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/staff/:id/events?limit=25",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "staff", ":id", "events"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "ADMIN_ACCOUNT_ID_HERE"
+                }
+              ],
+              "query": [
+                {
+                  "key": "actorId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "operation",
+                  "value": "GRANTS_SET",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "before",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "25"
+                }
+              ]
+            },
+            "description": "Requires staff.read. Paginated metadata audit for the target ADMIN: { items: StaffEvent[], nextCursor }. StaffEvent = { id, occurredAt, actorId, targetId, requestId, operation: RECOVERY_BOOTSTRAP|GRANTS_SET|GRANTS_CLEARED, reasonCode (null only for RECOVERY_BOOTSTRAP), beforeCapabilities, afterCapabilities, beforeRevision, afterRevision }. Retains IDs after deletion; 365-day retention. Private no-store."
+          }
+        },
+        {
+          "name": "Set Staff Grants",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token with staff.manage"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"capabilities\": [\"overview.read\", \"accounts.read\", \"audit.read\"],\n  \"expectedRevision\": 0,\n  \"reasonCode\": \"STAFF_CHANGE\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/staff/:id/grants",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "staff", ":id", "grants"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "ADMIN_ACCOUNT_ID_HERE"
+                }
+              ]
+            },
+            "description": "Full-set grant replacement. Strict body { capabilities: StaffCapability[] (sorted/unique closed catalog; duplicates 400), expectedRevision: number (0 when missing; stale 409), reasonCode: SUPPORT_REQUEST|SECURITY|POLICY|STAFF_CHANGE|CORRECTION }. Requires active ADMIN, staff.manage and ADMIN_WRITES_ENABLED=true (503 ADMIN_WRITES_DISABLED otherwise). Cannot self-edit, edit a recovery admin, grant capability beyond actor's, edit a more-privileged peer, or grant/remove staff.manage without recovery; recovery is never accepted. Demoted ADMINs are cleared and re-promotion starts at zero. Success { staff: StaffSummary, eventId }. Private no-store."
+          }
+        },
+        {
+          "name": "List Support Consents (Staff)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token with support.read"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/support/consents?limit=25",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "support", "consents"],
+              "query": [
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "25"
+                }
+              ]
+            },
+            "description": "Requires active ADMIN + support.read and SUPPORT_DIAGNOSTICS_ENABLED=true (else 403 SUPPORT_DISABLED). Returns { items: ConsentSummary[], nextCursor } for consents naming the caller as staffId only, newest-first, including expired/revoked history within retention. Read-only; ADMIN_WRITES_ENABLED not required. ConsentSummary never includes private content. Private no-store."
+          }
+        },
+        {
+          "name": "Get Support Diagnostics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token with support.read"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/support/consents/:id/diagnostics",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "support", "consents", ":id", "diagnostics"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "CONSENT_ID_HERE"
+                }
+              ]
+            },
+            "description": "Requires active ADMIN, live support.read, feature enabled, active owner and an unrevoked unexpired consent naming the caller (checked live in a transactional guard). Returns fixed diagnostic-only projection { consentId, ownerId, staffId, scope, asOf, expiresAt, overall, connections[gmail,outlook,teams] } with bounded statuses/timestamps/error codes only. Expired, revoked, foreign or ineligible staff returns 403 SUPPORT_CONSENT_NOT_ACTIVE; feature off returns 403 SUPPORT_DISABLED; revoked owner immediately denies next call. No content, tokens or impersonation. Private no-store."
+          }
+        },
+        {
+          "name": "Get Account Entitlements",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token with accounts.readPlans"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/:id/entitlements",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "users", ":id", "entitlements"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "ACCOUNT_ID_HERE"
+                }
+              ]
+            },
+            "description": "Requires active ADMIN with accounts.readPlans (read-only; ADMIN_WRITES_ENABLED not required). Returns { account: { id, email, plan: FREE|PRO, planRevision }, mode: report_only|enforce, limits: { planDefaultAiOperationsPerDay, overrideLimit, aiOperationsPerDay, storageBytes }, usage: { aiOperationsToday, aiRemainingToday, aiOverLimitToday, storageBytes, storageOverLimit, dayStart, resetsAt }, recentPlanEvents (max 10 metadata-only, newest-first) }. Plan/limit/usage metadata only; no private content or quota editor. 400 malformed, 404 missing, 503 unavailable. Private no-store."
+          }
+        },
+        {
+          "name": "Assign Account Plan",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token with accounts.managePlans"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plan\": \"PRO\",\n  \"expectedPlanRevision\": 0,\n  \"reasonCode\": \"SUPPORT_REQUEST\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/:id/plan",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "users", ":id", "plan"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "ACCOUNT_ID_HERE"
+                }
+              ]
+            },
+            "description": "Manual plan assignment. Strict body { plan: FREE|PRO, expectedPlanRevision: nonnegative integer, reasonCode: SUPPORT_REQUEST|SECURITY|POLICY|STAFF_CHANGE|CORRECTION }. Requires active ADMIN, accounts.managePlans and ADMIN_WRITES_ENABLED=true (503 ADMIN_WRITES_DISABLED when off); self-assignment 403; stale revision or same plan 409; target ACTIVE or SUSPENDED. Updates only plan/planRevision with one PlanEvent; preserves role, sessions, access counters and P2b quota override. Success { account: { id, email, plan, planRevision }, eventId }. No billing/checkout. Private no-store."
+          }
         }
       ]
     },
@@ -729,6 +1010,102 @@
               "path": ["announcements"]
             },
             "description": "Authenticated personal endpoint (any active USER or ADMIN; no console-navigation gate). Returns { items, asOf } where each PublicAnnouncement has only id, revision, title, body, startsAt, endsAt, publishedAt — currently visible PUBLISHED items only (startsAt inclusive, endsAt exclusive, audience/all-plan applied server-side), newest publishedAt then descending id, max 20. No drafts, withdrawn items, audience or plan data. Private no-store."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Personal plans & support",
+      "description": "Owner-scoped personal endpoints for plan limits and support diagnostic consent. Any authenticated active account may use these for its own records only; identity comes from the session and client-supplied ownerId/plan/expiry/role fields are rejected. Private no-store.",
+      "item": [
+        {
+          "name": "Get My Entitlements",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Authenticated account access token (USER or ADMIN)"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/entitlements/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["entitlements", "me"]
+            },
+            "description": "Owner-only plan/limits/usage for the authenticated account (no admin role, capability, console flag or ADMIN_WRITES_ENABLED needed). Returns EntitlementSummary { plan: FREE|PRO, planRevision, mode: report_only|enforce, limits: { planDefaultAiOperationsPerDay, overrideLimit, aiOperationsPerDay, storageBytes }, usage: { aiOperationsToday, aiRemainingToday, aiOverLimitToday, storageBytes, storageOverLimit, dayStart, resetsAt } }. Missing/unknown plan resolves FREE; read failure 503 (never reported as Free). Includes P2b override in effective AI limit; storage is current plan default. Private no-store."
+          }
+        },
+        {
+          "name": "List My Support Consents",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Authenticated account access token (USER or ADMIN)"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/support/consents",
+              "host": ["{{baseUrl}}"],
+              "path": ["support", "consents"]
+            },
+            "description": "Always available to the authenticated owner even while SUPPORT_DIAGNOSTICS_ENABLED is off, so the owner can inspect and revoke. Returns { items: ConsentSummary[] } for the caller's own consents only (latest 20, newest-first). ConsentSummary = { id, ownerId, staffId, staffEmail, scope: SYNC_DIAGNOSTICS, createdAt, expiresAt, revokedAt|null, state: ACTIVE|EXPIRED|REVOKED }. No client ownerId accepted. Private no-store."
+          }
+        },
+        {
+          "name": "Grant Support Consent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Authenticated account access token (USER or ADMIN)"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"staffEmail\": \"support.staff@example.com\",\n  \"scope\": \"SYNC_DIAGNOSTICS\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/support/consents",
+              "host": ["{{baseUrl}}"],
+              "path": ["support", "consents"]
+            },
+            "description": "Owner grants one named active ADMIN with live support.read a single 15-minute SYNC_DIAGNOSTICS consent (expiresAt = createdAt + 900000ms). Requires authenticated active owner and SUPPORT_DIAGNOSTICS_ENABLED=true (else 403 SUPPORT_DISABLED); ADMIN_WRITES_ENABLED does not gate support. Replaces any active consent for the same owner/staff/scope atomically and revokes the prior one. Strict body { staffEmail, scope:'SYNC_DIAGNOSTICS' } only; client ownerId/staffId/expiresAt rejected. Ineligible/unknown staff returns generic 400 SUPPORT_STAFF_UNAVAILABLE; self-consent 403 SUPPORT_SELF_CONSENT. Success 201 { consent: ConsentSummary }. No session or impersonation granted. Private no-store."
+          }
+        },
+        {
+          "name": "Revoke Support Consent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Authenticated account access token (USER or ADMIN)"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/support/consents/:id/revoke",
+              "host": ["{{baseUrl}}"],
+              "path": ["support", "consents", ":id", "revoke"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "CONSENT_ID_HERE"
+                }
+              ]
+            },
+            "description": "No body. Owner revokes their own consent idempotently; always available even when SUPPORT_DIAGNOSTICS_ENABLED is off. First transition sets revokedAt once and audits; repeat returns the same state. Foreign or unknown consent returns 404 without existence leak. Revocation commits immediately; every subsequent staff diagnostic read/refresh is denied. Success 200 { consent: ConsentSummary }. Private no-store."
           }
         }
       ]

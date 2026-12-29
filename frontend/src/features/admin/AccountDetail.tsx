@@ -5,6 +5,7 @@ import { useAccountDetail, useAdminActor } from "./api/adminQueries";
 import { useCanAdmin } from "./api/capabilities";
 import { AuditRows } from "./components/AuditRows";
 import { AccessDialog } from "./components/AccessDialog";
+import { PlanSection } from "./components/PlanSection";
 
 function formatUtcDate(value: string): string {
   const date = new Date(value);
@@ -213,6 +214,12 @@ function AccountDetailContent({ id }: { id: string }) {
             )}
 
             {canManageAccounts && <AccessDialog account={detail} />}
+
+            <PlanSection
+              accountId={detail.id}
+              accountEmail={detail.email}
+              isSelf={isSelf}
+            />
 
             <section className="flex min-w-0 flex-col gap-2">
               <h3 className="text-sm font-semibold text-[var(--v2-ink)]">

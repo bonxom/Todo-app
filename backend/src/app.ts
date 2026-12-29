@@ -28,7 +28,8 @@ import { createUserRouter } from "./modules/users/index.js";
 import { authRouter, protect, authorize } from "./modules/auth/index.js";
 import { wireModules } from "./bootstrap.js";
 import { scheduleUsageRecovery } from "./modules/usage/index.js";
-import { adminRouter } from "./modules/admin/index.js";
+import { adminRouter, supportOwnerRouter } from "./modules/admin/index.js";
+import { entitlementsRouter } from "./modules/entitlements/index.js";
 import { announcementRouter } from "./modules/platform/index.js";
 import { startHealthMonitoring } from "./modules/monitoring/index.js";
 
@@ -106,6 +107,8 @@ app.get("/", (_req: Request, res: Response) => {
 app.use("/api/auth", authRouter);
 app.use("/api/users", createUserRouter({ protect, authorize }));
 app.use("/api/admin", protect, authorize("ADMIN"), adminRouter);
+app.use("/api/support", protect, supportOwnerRouter);
+app.use("/api/entitlements", protect, entitlementsRouter);
 app.use("/api/categories", categoryRouter);
 app.use("/api/projects", projectRouter);
 app.use("/api/tasks", taskRouter);

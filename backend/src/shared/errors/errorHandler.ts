@@ -7,6 +7,7 @@ import { ZodError } from "zod";
 import { AppError } from "./AppError.js";
 import { COMMON_ERROR } from "./commonErrors.js";
 import { AUTH_ERROR } from "./definitions/authErrors.js";
+import { STORAGE_QUOTA_ERROR } from "./definitions/attachmentErrors.js";
 import { AI_ERROR } from "./definitions/aiErrors.js";
 import { AI_QUOTA_ERROR } from "./definitions/quotaErrors.js";
 import { hasErrorCode, isMalformedJsonError } from "./errorGuards.js";
@@ -77,6 +78,39 @@ const toAppError = (error: unknown): AppError => {
   if (error instanceof mongoose.Error)
     return new AppError(COMMON_ERROR.DATABASE_ERROR, { cause: error });
   return new AppError(COMMON_ERROR.UNCATEGORIZED_EXCEPTION, { cause: error });
+};
+
+const isNonNegativeSafeInteger = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
+interface StorageQuotaDetails {
+  readonly plan: "FREE" | "PRO";
+  readonly limitBytes: number;
+  readonly usedBytes: number;
+  readonly incomingBytes: number;
+}
+
+const projectStorageQuotaDetails = (
+  details: unknown,
+): StorageQuotaDetails | undefined => {
+  if (typeof details !== "object" || details === null) return undefined;
+  const candidate = details as Record<string, unknown>;
+  const { limitBytes, usedBytes, incomingBytes } = candidate;
+  const plan =
+    candidate.plan === "FREE"
+      ? "FREE"
+      : candidate.plan === "PRO"
+        ? "PRO"
+        : undefined;
+  if (
+    plan === undefined ||
+    !isNonNegativeSafeInteger(limitBytes) ||
+    !isNonNegativeSafeInteger(usedBytes) ||
+    !isNonNegativeSafeInteger(incomingBytes)
+  ) {
+    return undefined;
+  }
+  return { plan, limitBytes, usedBytes, incomingBytes };
 };
 
 const isValidationDetails = (
@@ -157,11 +191,17 @@ export const errorHandler = (
 
   const isAdminNotFound =
     isAdminRequest && error.code === COMMON_ERROR.ROUTE_NOT_FOUND.code;
+  const responseDetails = isAdminRequest
+    ? undefined
+    : error.statusCode === 413 &&
+        error.code === STORAGE_QUOTA_ERROR.EXCEEDED.code
+      ? projectStorageQuotaDetails(error.details)
+      : isValidationDetails(error.details)
+        ? error.details
+        : undefined;
   res.status(error.statusCode).json({
     code: error.code,
     message: isAdminNotFound ? "Route not found" : error.message,
-    ...(!isAdminRequest && isValidationDetails(error.details)
-      ? { details: error.details }
-      : {}),
+    ...(responseDetails === undefined ? {} : { details: responseDetails }),
   });
 };

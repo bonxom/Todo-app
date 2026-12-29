@@ -1,6 +1,12 @@
 export { default as attachmentRouter } from "./attachment.routes.js";
 export { attachmentService } from "./attachmentService.js";
 export {
+  configureStorageAdmission,
+  sumAttachmentBytes,
+  type StorageAdmissionConfig,
+  type StorageAdmissionMode,
+} from "./storageAdmission.js";
+export {
   attachmentVisionService,
   type ImageAnalysisErrorCode,
   type ImageAnalysisOutcome,

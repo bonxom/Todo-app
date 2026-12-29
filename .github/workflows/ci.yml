@@ -22,7 +22,7 @@ jobs:
   validate:
     name: Validate application
     runs-on: ubuntu-22.04
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       - name: Check out repository
@@ -89,7 +89,16 @@ jobs:
             test/adminHealth.integration.test.ts \
             test/adminAnnouncement.integration.test.ts \
             test/adminControls.integration.test.ts \
-            test/adminSkillMigration.integration.test.ts
+            test/adminSkillMigration.integration.test.ts \
+            test/adminSystemSkills.integration.test.ts \
+            test/adminSkillRuntime.integration.test.ts \
+            test/adminPermissions.integration.test.ts \
+            test/adminStaffMigration.integration.test.ts \
+            test/adminSupport.integration.test.ts \
+            test/adminEntitlements.integration.test.ts \
+            test/adminEntitlementsMigration.integration.test.ts \
+            test/adminEntitlementsConfig.test.ts \
+            test/adminStorageAdmission.integration.test.ts
 
       - name: Install frontend dependencies
         working-directory: frontend
@@ -114,6 +123,11 @@ jobs:
         run: |
           pnpm exec playwright test e2e/admin-console.spec.ts
 
+      - name: Test P5 owner support UI in Chromium with feature disabled (default build)
+        working-directory: frontend
+        run: |
+          pnpm exec playwright test e2e/admin-support.spec.ts -g "default-off hides owner section"
+
       - name: Test admin console in Chromium with navigation enabled
         working-directory: frontend
         env:
@@ -121,24 +135,76 @@ jobs:
         run: |
           pnpm exec playwright test e2e/admin-console.spec.ts e2e/v2-mobile-navigation.spec.ts e2e/settings.spec.ts
 
-      - name: Test admin AI, health, announcements and controls in Chromium against live harness
+      - name: Test admin live browser suites in Chromium against one disposable MongoDB
         working-directory: frontend
         env:
-          VITE_ADMIN_CONSOLE_ENABLED: "true"
-          VITE_SERVER_URL: http://127.0.0.1:3012
-          ORBIT_REQUIRE_ADMIN_HARNESS: "1"
-          ADMIN_WRITES_ENABLED: "true"
           CHAT_TEST_MONGO_URI: mongodb://127.0.0.1:27017/
         run: |
+          set -euo pipefail
           docker run -d --name orbit-admin-e2e --ulimit nofile=65536:65536 -p 127.0.0.1:27017:27017 mongo:7 --replSet rs0 --bind_ip_all
-          trap 'kill "$HARNESS_PID" 2>/dev/null || true; docker rm -f orbit-admin-e2e' EXIT
-          timeout 60 bash -c 'until docker exec orbit-admin-e2e mongosh --quiet --eval "db.adminCommand({ping:1})"; do sleep 1; done'
+          HARNESS_PID=""
+          stop_harness() {
+            if [ -n "$HARNESS_PID" ]; then
+              kill -TERM "$HARNESS_PID" 2>/dev/null || true
+              wait "$HARNESS_PID" 2>/dev/null || true
+              HARNESS_PID=""
+            fi
+          }
+          cleanup() {
+            stop_harness
+            docker rm -f orbit-admin-e2e >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          timeout 60 bash -c 'until docker exec orbit-admin-e2e mongosh --quiet --eval "db.adminCommand({ping:1})" >/dev/null; do sleep 1; done'
           docker exec orbit-admin-e2e mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
           timeout 60 bash -c 'until docker exec orbit-admin-e2e mongosh --quiet --eval "quit(db.hello().isWritablePrimary ? 0 : 1)"; do sleep 1; done'
-          (cd ../backend && ADMIN_WRITES_ENABLED=true CHAT_TEST_MONGO_URI="$CHAT_TEST_MONGO_URI" exec pnpm exec tsx test/helpers/adminBrowserHarness.ts) > /tmp/orbit-admin-harness.log 2>&1 &
-          HARNESS_PID=$!
-          timeout 120 bash -c 'until curl -fsS http://127.0.0.1:3012/healthz >/dev/null; do sleep 1; done'
-          pnpm exec playwright test e2e/admin-usage.spec.ts e2e/admin-health.spec.ts e2e/admin-announcements.spec.ts e2e/admin-controls.spec.ts --workers=1
+          start_harness() {
+            local log="$1"
+            shift
+            (cd ../backend && exec env CHAT_TEST_MONGO_URI="$CHAT_TEST_MONGO_URI" "$@" node --import tsx test/helpers/adminBrowserHarness.ts) > "$log" 2>&1 &
+            HARNESS_PID=$!
+            if ! timeout 120 bash -c 'until curl -fsS http://127.0.0.1:3012/healthz >/dev/null && [ -s "/tmp/orbit-admin-browser-$(id -u).json" ]; do sleep 1; done'; then
+              cat "$log" >&2
+              return 1
+            fi
+          }
+          start_harness /tmp/orbit-admin-enabled-harness.log \
+            ADMIN_WRITES_ENABLED=true \
+            SUPPORT_DIAGNOSTICS_ENABLED=true \
+            SYSTEM_SKILLS_CATALOG_ENABLED=true
+          VITE_ADMIN_CONSOLE_ENABLED=true \
+          VITE_SUPPORT_DIAGNOSTICS_ENABLED=true \
+          VITE_SERVER_URL=http://127.0.0.1:3012 \
+          ORBIT_REQUIRE_ADMIN_HARNESS=1 \
+          pnpm exec playwright test \
+            e2e/admin-usage.spec.ts \
+            e2e/admin-health.spec.ts \
+            e2e/admin-controls.spec.ts \
+            e2e/admin-announcements.spec.ts \
+            e2e/admin-system-skills.spec.ts \
+            e2e/admin-staff.spec.ts \
+            e2e/admin-support.spec.ts \
+            e2e/admin-entitlements.spec.ts \
+            --workers=1 --retries=0
+          stop_harness
+          start_harness /tmp/orbit-admin-disabled-harness.log \
+            ADMIN_WRITES_ENABLED=false \
+            SUPPORT_DIAGNOSTICS_ENABLED=false \
+            SYSTEM_SKILLS_CATALOG_ENABLED=false
+          VITE_ADMIN_CONSOLE_ENABLED=true \
+          VITE_SUPPORT_DIAGNOSTICS_ENABLED=false \
+          VITE_SERVER_URL=http://127.0.0.1:3012 \
+          ORBIT_REQUIRE_ADMIN_HARNESS=1 \
+          pnpm exec playwright test \
+            e2e/admin-staff.spec.ts \
+            e2e/admin-entitlements.spec.ts \
+            e2e/admin-support.spec.ts \
+            -g "read-only when writes|writes-disabled harness|owner list stays reachable" \
+            --workers=1 --retries=0
+          VITE_SERVER_URL=http://127.0.0.1:3012 \
+          ORBIT_REQUIRE_ADMIN_HARNESS=1 \
+          pnpm exec playwright test e2e/admin-console-live.spec.ts -g "disabled fallback" --workers=1 --retries=0
+          stop_harness
 
       - name: Build frontend
         working-directory: frontend

@@ -7,6 +7,7 @@ import { controlsRouter } from "../src/modules/admin/controls.routes.js";
 import { healthRouter } from "../src/modules/admin/health.routes.js";
 import { quotaRouter } from "../src/modules/admin/quota.routes.js";
 import { staffRouter } from "../src/modules/admin/staff.routes.js";
+import { supportStaffRouter } from "../src/modules/admin/support.routes.js";
 import { systemSkillsRouter } from "../src/modules/admin/systemSkills.routes.js";
 import { usageRouter } from "../src/modules/admin/usage.routes.js";
 
@@ -29,6 +30,7 @@ const MOUNTED_ROUTERS: ReadonlyArray<readonly [string, Router]> = [
   ["/controls", controlsRouter],
   ["/system-skills", systemSkillsRouter],
   ["/staff", staffRouter],
+  ["/support", supportStaffRouter],
 ];
 
 const stackOf = (value: unknown): Layer[] | null => {

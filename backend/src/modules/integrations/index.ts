@@ -25,6 +25,13 @@ export type {
   McpConnectorDriver,
   McpConnectorHandle,
 } from "./drivers/types.js";
+export { readSyncDiagnostics } from "./supportDiagnostics.js";
+export type {
+  ConnectionDiagnostic,
+  DiagnosticErrorCode,
+  DiagnosticStatus,
+  SyncDiagnostics,
+} from "./supportDiagnostics.js";
 export { default as integrationsRouter } from "./integrations.routes.js";
 export {
   connectBodySchema,

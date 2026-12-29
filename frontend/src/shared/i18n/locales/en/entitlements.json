@@ -1,0 +1,36 @@
+{
+  "plan": "Plan",
+  "loading": "Loading plan and usage…",
+  "loadError": "Could not load your plan and usage.",
+  "retry": "Retry",
+  "unavailable": "Usage unavailable",
+  "tryAgain": "Try again",
+  "plans": {
+    "FREE": "Free",
+    "PRO": "Pro"
+  },
+  "currentPlan": "Current plan",
+  "planRevision": "Revision {{revision}}",
+  "aiHeading": "AI operations today",
+  "aiUsage": "AI operations today",
+  "aiReset": "Resets at {{time}} UTC",
+  "aiUsedLabel": "Used today",
+  "aiLimitLabel": "Daily limit",
+  "storageHeading": "Storage",
+  "storageUsage": "Storage",
+  "storageUsedLabel": "Used",
+  "storageLimitLabel": "Limit",
+  "overLimit": "Over limit",
+  "withinLimit": "Within limit",
+  "reportOnlyNote": "Limits are informational during rollout",
+  "enforcedNote": "Limits are enforced.",
+  "quotaErrors": {
+    "ai": "Daily AI operation limit reached. Resets at {{time}} UTC.",
+    "storage": "Storage limit reached. Existing files remain available."
+  },
+  "title": "Plan",
+  "overrideApplied": "Quota override applied",
+  "usedOfLimit": "{{used}} / {{limit}}",
+  "resetsAt": "Resets at {{time}} UTC",
+  "enforceNote": "Limits are enforced."
+}

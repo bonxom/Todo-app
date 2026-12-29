@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Megaphone,
   Menu,
+  ShieldCheck,
   SlidersHorizontal,
   UsersRound,
   X,
@@ -42,7 +43,8 @@ type AdminSection = {
     | "announcements"
     | "controls"
     | "systemSkills"
-    | "staff";
+    | "staff"
+    | "support";
   to: string;
   Icon: typeof LayoutDashboard;
   capability: StaffCapability;
@@ -105,6 +107,13 @@ const STAFF_SECTION: AdminSection = {
   to: "/admin/staff",
   Icon: UsersRound,
   capability: "staff.read",
+};
+
+const SUPPORT_SECTION: AdminSection = {
+  key: "support",
+  to: "/admin/support",
+  Icon: ShieldCheck,
+  capability: "support.read",
 };
 
 function isActiveSection(pathname: string, to: string): boolean {
@@ -431,6 +440,7 @@ function AdminShell({
   stateFrom: unknown;
 }) {
   const { t } = useTranslation("admin");
+  const { t: tSupport } = useTranslation("support");
   const location = useLocation();
   const [initialFrom] = useState(() =>
     typeof stateFrom === "string" ? safePersonalPath(stateFrom) : null,
@@ -469,6 +479,7 @@ function AdminShell({
     ...ADMIN_SECTIONS,
     SYSTEM_SKILLS_SECTION,
     STAFF_SECTION,
+    SUPPORT_SECTION,
   ].filter((section) => can(section.capability));
 
   const pathname = location.pathname.replace(/\/+$/, "") || "/";
@@ -520,7 +531,13 @@ function AdminShell({
           key={key}
           to={to}
           Icon={Icon}
-          label={key === "staff" ? t("staff.title") : t(`navigation.${key}`)}
+          label={
+            key === "staff"
+              ? t("staff.title")
+              : key === "support"
+                ? tSupport("title")
+                : t(`navigation.${key}`)
+          }
           pathname={pathname}
           onNavigate={() => setOpenMenuPath(null)}
         />
@@ -607,7 +624,9 @@ function AdminShell({
                   ? t("systemSkills.title")
                   : activeSection.key === "staff"
                     ? t("staff.title")
-                    : t(`navigation.${activeSection.key}`)
+                    : activeSection.key === "support"
+                      ? tSupport("title")
+                      : t(`navigation.${activeSection.key}`)
                 : t("title")
             }
             className="min-w-0 flex-1"

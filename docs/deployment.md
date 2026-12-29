@@ -3,9 +3,9 @@
 The workflows are split by responsibility:
 
 - `.github/workflows/ci.yml` runs automatically for pull requests targeting `main` and pushes to `main`. It validates the application; pull requests also build both Docker images without publishing them.
-- `.github/workflows/cd.yml` never runs automatically. Start it from **Actions → CD → Run workflow** and select the branch or tag to deploy. It builds and publishes immutable commit-SHA tags plus `latest`, then deploys the SHA-tagged images over SSH.
+- `.github/workflows/cd.yml` runs on pushes to `main` and can also be started manually with **Actions → CD → Run workflow** for a selected branch or tag. It builds and publishes immutable commit-SHA tags plus `latest`, then deploys the SHA-tagged images over SSH.
 
-The CD workflow begins with image publishing and does not repeat CI validation. Deploy only a ref whose CI checks have passed. Production deployments are serialized, so a second manual run will not execute concurrently with one already in progress.
+The CD workflow begins with image publishing and does not repeat CI validation or run any data migration. Deploy only a ref whose CI checks have passed, and perform required migrations explicitly before enabling rollout flags. Production deployments are serialized, so a second run will not execute concurrently with one already in progress.
 
 ## GitHub secrets
 
@@ -66,7 +66,7 @@ No real deployment is performed by this delivery; the steps below are the operat
 **Launch settings (both default off, independently reversible).**
 
 - Frontend navigation: build the frontend image with `--build-arg VITE_ADMIN_CONSOLE_ENABLED=true` (the `frontend/Dockerfile` argument defaults to `false`; Vite settings are baked in at build time, so changing it requires a rebuild and new image tag). Off exposes no `/admin` route, navigation entry or admin queries. It never authorizes a request.
-- Backend mutations: set `ADMIN_WRITES_ENABLED=true` (exact match) in `backend/.env` and restart the backend. Unset or any other value rejects admin mutations after authentication and authorization and writes nothing: account access actions and quota overrides return `403`, while announcements, platform controls and system skill writes return `503 ADMIN_WRITES_DISABLED` (system skills also require `SYSTEM_SKILLS_CATALOG_ENABLED=true`). Reads remain available to active `ADMIN` accounts protected by session checks.
+- Backend mutations: set `ADMIN_WRITES_ENABLED=true` (exact match) in `backend/.env` and restart the backend. Unset or any other value rejects admin mutations after authentication and authorization and writes nothing: account access actions and quota overrides return `403`, while announcements, platform controls, system skill writes, staff grants and plan assignments return `503 ADMIN_WRITES_DISABLED` (account actions also require the P5 `accounts.manage` capability; system skills also require `SYSTEM_SKILLS_CATALOG_ENABLED=true`). Reads remain available to authorized active `ADMIN` accounts protected by session checks and P5 capabilities.
 - Keep `LEGACY_SESSION_CUTOFF` unset to deny all unversioned tokens. If a temporary window is explicitly configured, deploy the same single UTC ISO 8601 cutoff to every API, worker and stream handler and remove it after it expires. Never make identity, ownership, status, role or revocation checks configurable.
 
 **Prerequisites and migration.** Run from `backend/` against the target database:
@@ -134,3 +134,41 @@ The dry run validates and reports counts, not skill text. `--apply` installs the
 **Recovery and rollback.** Disable admin writes first (`ADMIN_WRITES_ENABLED=false` everywhere, restart) so all system skill mutations return `503 ADMIN_WRITES_DISABLED` while reads and existing turns continue. Restore a known-good published generation through the audited publication/rollback path (or restore the verified catalog state atomically with an audit record) — never flip back to the old code-owned registry, file fallback or a previously archived release as live source. If the frontend must be rolled back, rebuild with `VITE_ADMIN_CONSOLE_ENABLED=false`. Do not delete `system_skills`, `system_skill_releases`, `system_skill_catalog` or `system_skill_audits` to roll back; keep generation-aware readers.
 
 **Platform rollback.** Set `ADMIN_WRITES_ENABLED=false` to stop admin mutations while published announcements, stored control revisions, personal `/api/announcements` and existing behavior continue; P4 platform endpoints return `503 ADMIN_WRITES_DISABLED` and system skill writes also stop while reads remain available. For suggested replies, save a new disabled revision through `POST /api/admin/controls` when writes are available (otherwise consumers fail closed disabled/4). Set `VITE_ADMIN_CONSOLE_ENABLED=false` and rebuild to hide navigation. Never delete revisions/events; when rolling back a binary to env-only readers, plan compatible deployment first and avoid handlers that omit active-ADMIN/session checks.
+
+## Scoped staff permissions, support consent and plans (P5)
+
+All P5 launch settings start off: `ADMIN_WRITES_ENABLED=false`, `SUPPORT_DIAGNOSTICS_ENABLED=false`, `VITE_SUPPORT_DIAGNOSTICS_ENABLED=false`, `VITE_ADMIN_CONSOLE_ENABLED=false`, and shared `ENTITLEMENTS_ENFORCEMENT=report_only`. `CD` deploys images on `main` pushes and does not run migrations or gate on them; run every migration explicitly against the target database before opening the matching flags, and keep all flags default-off until the phase evidence is green. No P5 migration creates a capability, consent or non-Free plan implicitly.
+
+**Safe migration order (manual, idempotent, repeatable on a rehearsal snapshot):**
+
+1. Deploy P5-capable backend code and frontend build with every flag off and `ENTITLEMENTS_ENFORCEMENT=report_only`. Confirm readiness; invalid `PLAN_*` values or `ENTITLEMENTS_ENFORCEMENT` fail readiness rather than silently changing limits.
+2. From `backend/`, run `pnpm exec tsx scripts/migrate-admin-access.ts`. Verify it exits 0 with an active admin, preserves counters, creates the `account-access` guard and reports counts only.
+3. Run the T24 staff-permission migration as a dry run, then apply it naming the explicitly chosen recovery admin account ID(s) (repeat `--recovery-account` for each; IDs are never inferred from env or all admins):
+
+```bash
+pnpm exec tsx scripts/migrate-staff-access.ts --recovery-account <ACCOUNT_OBJECT_ID>
+pnpm exec tsx scripts/migrate-staff-access.ts --apply --recovery-account <ACCOUNT_OBJECT_ID>
+```
+
+The applied run initializes `admin_staff_access`, its unique index, `staff_events` with 365-day retention and `RECOVERY_BOOTSTRAP` metadata events. Reject non-admin, suspended, duplicate or missing IDs. Every other active ADMIN starts with zero capabilities and receives only explicit granted capabilities later. Re-running with an existing recovery account is a no-op.
+4. Initialize support-consent storage with the idempotent migration (collections/indexes, `support_guard` singleton, 365-day TTLs):
+
+```bash
+pnpm exec tsx scripts/migrate-support.ts
+```
+
+Keep `SUPPORT_DIAGNOSTICS_ENABLED=false`: staff reads and new owner grants must return `403 SUPPORT_DISABLED`, while owner list and revocation remain reachable. No consent is backfilled.
+5. Run the idempotent account-plan migration:
+
+```bash
+pnpm exec tsx scripts/migrate-account-entitlements.ts
+```
+
+It sets only missing `plan` to `FREE` and missing `planRevision` to `0`, preserves existing valid values, reports unknown-plan counts without repairing, creates `account_entitlement_events` with its 365-day TTL and indexes, and never touches roles, status, session/access counters, P2b `ai_quota_*`, overrides, data or staff grants. A second run must be a no-op.
+6. Verify capability negatives before opening navigation or writes: active ADMINs without grants receive `403` on P1–P5 console routes (except `GET /api/admin/capabilities`), recovery admin has the closed capability catalog, active `USER`s cannot reach `/api/admin` or `/api/entitlements/me` for other accounts, and `/api/support/consents` owner routes never accept a client `ownerId`. Then enable `VITE_ADMIN_CONSOLE_ENABLED=true` (navigation only) and, separately, `ADMIN_WRITES_ENABLED=true` on every API instance.
+
+**Support consent rollout and rollback.** Grant `support.read` only to explicitly authorized staff through the audited staff API. Deploy support route/index code with `SUPPORT_DIAGNOSTICS_ENABLED=false` and both frontend flags off; verify new grants and staff list/diagnostics are refused while owner list/revocation still work. Enable owner consent UI (`VITE_SUPPORT_DIAGNOSTICS_ENABLED=true`) and `/admin/support` navigation first, then set server `SUPPORT_DIAGNOSTICS_ENABLED=true` only after privacy and audit evidence passes. Consent is owner-created, names one active ADMIN with live `support.read`, lasts exactly 15 minutes, is revocable immediately, and is checked live on every diagnostic read. In an incident set `SUPPORT_DIAGNOSTICS_ENABLED=false` on all API instances and rebuild the frontend with the P5 UI flags off: this rejects new owner grants and all diagnostic reads/list calls while keeping owner revocation available. Existing consents expire within 15 minutes; do not delete `support_consents` or `support_events`. If rolling back code, first revoke all active consents; never deploy a binary that can return diagnostics without live consent, `support.read`, actor session and active-status checks. `ADMIN_WRITES_ENABLED` does not gate support reads.
+
+**Plans and shared entitlement enforcement rollout and rollback.** Keep `ENTITLEMENTS_ENFORCEMENT=report_only` while owner/admin reads, storage sums and P2b logical operations are compared. Plan reads use the active-ADMIN capability `accounts.readPlans`; plan writes require `accounts.managePlans`, `ADMIN_WRITES_ENABLED=true` and forbid self-assignment. Only after read/write/audit and capability negatives pass, enable `ADMIN_WRITES_ENABLED=true` and navigation separately; plan changes update `plan`/`planRevision` only and must preserve roles, sessions, P2b overrides and personal data. To stop blocking immediately, set shared `ENTITLEMENTS_ENFORCEMENT=report_only` on **every** instance that dispatches AI or accepts uploads and restart them consistently; this stops both AI `429`/`503` and storage `413`/`503` blocks while preserving plans, `ai_quota_*`, plan events, attachments and usage. Disable plan assignment independently with `ADMIN_WRITES_ENABLED=false` and hide navigation with a frontend rebuild using `VITE_ADMIN_CONSOLE_ENABLED=false`. Never delete attachments or rewrite data to resolve over-limit accounts; use audited plan/quota changes. Do not drop `account_entitlement_events`; TTL retains metadata for 365 days. `AI_QUOTA_ENFORCE` is not a deployment mode; configure only `ENTITLEMENTS_ENFORCEMENT`.
+
+**Permission and capability rollback.** Set `ADMIN_WRITES_ENABLED=false` to stop all admin mutations (including staff grants, account actions and plan assignment) and rebuild with `VITE_ADMIN_CONSOLE_ENABLED=false` to remove console navigation. Reads still require active ADMIN, current session and the route's capability. Never roll back the backend to pre-T24 capability-blind code while any delegated grants exist: first remove all non-recovery delegated grants (via audited `POST /api/admin/staff/:id/grants`) so only explicitly migrated recovery admins remain, then, if a binary rollback is unavoidable, accept that pre-T24 code restores legacy active-ADMIN access and re-run the explicit recovery migration before re-enabling T24. Lost recovery permissions require a new explicit `scripts/migrate-staff-access.ts --apply --recovery-account <ID>` run; the API can never set or clear `recovery`. Never disable identity, session, suspension, role, ownership or live consent checks. Do not delete `admin_staff_access` or `staff_events`; audit metadata is retained 365 days.

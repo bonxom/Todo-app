@@ -25,6 +25,9 @@ const scratchFiles: Array<[string, string]> = [
   ["src/modules/monitoring/index.ts", "export {};\n"],
   ["src/modules/admin/index.ts", "export {};\n"],
   ["src/modules/admin/admin.routes.ts", "export {};\n"],
+  ["src/modules/entitlements/index.ts", "export {};\n"],
+  ["src/modules/entitlements/accountPlan.ts", "export {};\n"],
+  ["src/modules/entitlements/policy.ts", "export {};\n"],
 ];
 
 const created: string[] = [];
@@ -235,18 +238,41 @@ export const x = [listAccounts, protect, categoryQueries, projectQueries, countO
   });
 
   it("blocks reverse imports into admin from lower modules", async () => {
-    for (const file of [
-      "src/modules/users/user.service.ts",
-      "src/modules/auth/auth.service.ts",
-      "src/modules/tasks/task.service.ts",
-      "src/modules/usage/usage.service.ts",
-      "src/modules/platform/announcements.ts",
-      "src/modules/monitoring/healthSamples.ts",
-    ]) {
-      const messages = await lintSnippet(
+    for (const [file, target] of [
+      [
+        "src/modules/users/user.service.ts",
         `import { adminRouter } from "../admin/index.js";\nexport const x = adminRouter;\n`,
-        file,
-      );
+      ],
+      [
+        "src/modules/auth/auth.service.ts",
+        `import { adminRouter } from "../admin/index.js";\nexport const x = adminRouter;\n`,
+      ],
+      [
+        "src/modules/tasks/task.service.ts",
+        `import { adminRouter } from "../admin/index.js";\nexport const x = adminRouter;\n`,
+      ],
+      [
+        "src/modules/usage/usage.service.ts",
+        `import { adminRouter } from "../admin/index.js";\nexport const x = adminRouter;\n`,
+      ],
+      [
+        "src/modules/platform/announcements.ts",
+        `import { adminRouter } from "../admin/index.js";\nexport const x = adminRouter;\n`,
+      ],
+      [
+        "src/modules/monitoring/healthSamples.ts",
+        `import { adminRouter } from "../admin/index.js";\nexport const x = adminRouter;\n`,
+      ],
+      [
+        "src/modules/integrations/services/foo.ts",
+        `import { adminRouter } from "../../admin/index.js";\nexport const x = adminRouter;\n`,
+      ],
+      [
+        "src/modules/attachments/attachmentService.ts",
+        `import { adminRouter } from "../admin/index.js";\nexport const x = adminRouter;\n`,
+      ],
+    ] as const) {
+      const messages = await lintSnippet(target, file);
       expect(
         messages.some(
           (m) => m.ruleId === "boundaries/element-types" && m.severity === 2,
@@ -331,6 +357,114 @@ export const x = [listAccounts, protect, categoryQueries, projectQueries, countO
     ).toBe(true);
   });
 
+  it("allows admin to import only integrations and entitlements barrels", async () => {
+    const allowed = await lintSnippet(
+      `import { readSyncDiagnostics } from "../integrations/index.js";
+import { resolveStorageLimit } from "../entitlements/index.js";
+export const x = [readSyncDiagnostics, resolveStorageLimit];\n`,
+      "src/modules/admin/supportGrants.ts",
+    );
+    expect(
+      allowed.filter((m) => m.ruleId?.startsWith("boundaries/")),
+    ).toHaveLength(0);
+
+    for (const target of [
+      `import { resolveStorageLimit } from "../entitlements/accountPlan.js";\nexport const x = resolveStorageLimit;\n`,
+      `import { readSyncDiagnostics } from "../integrations/hub/mcpConnectorHub.js";\nexport const x = readSyncDiagnostics;\n`,
+    ]) {
+      const messages = await lintSnippet(
+        target,
+        "src/modules/admin/supportGrants.ts",
+      );
+      expect(
+        messages.some(
+          (m) => m.ruleId === "boundaries/entry-point" && m.severity === 2,
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it("allows entitlements to import users, usage and attachments public barrels only", async () => {
+    const allowed = await lintSnippet(
+      `import { getPlanAccount } from "../users/index.js";
+import { getOwnerQuota } from "../usage/index.js";
+import { sumAttachmentBytes } from "../attachments/index.js";
+export const x = [getPlanAccount, getOwnerQuota, sumAttachmentBytes];\n`,
+      "src/modules/entitlements/policy.ts",
+    );
+    expect(
+      allowed.filter((m) => m.ruleId?.startsWith("boundaries/")),
+    ).toHaveLength(0);
+
+    for (const target of [
+      `import { readAccess } from "../users/accountAccess.js";\nexport const x = readAccess;\n`,
+      `import { getOwnerQuota } from "../usage/quota.policy.js";\nexport const x = getOwnerQuota;\n`,
+      `import { sumAttachmentBytes } from "../attachments/attachmentBytes.js";\nexport const x = sumAttachmentBytes;\n`,
+    ]) {
+      const messages = await lintSnippet(
+        target,
+        "src/modules/entitlements/policy.ts",
+      );
+      expect(
+        messages.some(
+          (m) => m.ruleId === "boundaries/entry-point" && m.severity === 2,
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it("blocks reverse entitlement imports and non-allowlisted entitlement targets", async () => {
+    for (const [file, target] of [
+      [
+        "src/modules/users/user.service.ts",
+        `import { resolveStorageLimit } from "../entitlements/index.js";\nexport const x = resolveStorageLimit;\n`,
+      ],
+      [
+        "src/modules/usage/usage.service.ts",
+        `import { resolveStorageLimit } from "../entitlements/index.js";\nexport const x = resolveStorageLimit;\n`,
+      ],
+      [
+        "src/modules/attachments/attachmentService.ts",
+        `import { resolveStorageLimit } from "../entitlements/index.js";\nexport const x = resolveStorageLimit;\n`,
+      ],
+      [
+        "src/modules/integrations/services/foo.ts",
+        `import { resolveStorageLimit } from "../../entitlements/index.js";\nexport const x = resolveStorageLimit;\n`,
+      ],
+      [
+        "src/shared/utils/badHelper.ts",
+        `import { resolveStorageLimit } from "../../modules/entitlements/index.js";\nexport const x = resolveStorageLimit;\n`,
+      ],
+      [
+        "src/modules/entitlements/policy.ts",
+        `import { adminRouter } from "../admin/index.js";\nexport const x = adminRouter;\n`,
+      ],
+      [
+        "src/modules/entitlements/policy.ts",
+        `import { getUserSummary } from "../auth/index.js";\nexport const x = getUserSummary;\n`,
+      ],
+      [
+        "src/modules/entitlements/policy.ts",
+        `import { getUserSummary } from "../stats/index.js";\nexport const x = getUserSummary;\n`,
+      ],
+      [
+        "src/modules/entitlements/accountPlan.ts",
+        `import { readSyncDiagnostics } from "../integrations/index.js";\nexport const x = readSyncDiagnostics;\n`,
+      ],
+      [
+        "src/modules/entitlements/accountPlan.ts",
+        `import { getAccount } from "../auth/index.js";\nexport const x = getAccount;\n`,
+      ],
+    ] as const) {
+      const messages = await lintSnippet(target, file);
+      expect(
+        messages.some(
+          (m) => m.ruleId === "boundaries/element-types" && m.severity === 2,
+        ),
+      ).toBe(true);
+    }
+  });
+
   it("allows app composition to import the admin barrel but not its internals", async () => {
     const barrel = await lintSnippet(
       `import { adminRouter } from "./modules/admin/index.js";\nexport const x = adminRouter;\n`,
@@ -346,6 +480,24 @@ export const x = [listAccounts, protect, categoryQueries, projectQueries, countO
     );
     expect(
       deep.some(
+        (m) => m.ruleId === "boundaries/entry-point" && m.severity === 2,
+      ),
+    ).toBe(true);
+
+    const entitlements = await lintSnippet(
+      `import { resolveAccountPlan } from "./modules/entitlements/index.js";\nexport const x = resolveAccountPlan;\n`,
+      "src/bootstrap.ts",
+    );
+    expect(
+      entitlements.filter((m) => m.ruleId?.startsWith("boundaries/")),
+    ).toHaveLength(0);
+
+    const entitlementsDeep = await lintSnippet(
+      `import { resolveAccountPlan } from "./modules/entitlements/accountPlan.js";\nexport const x = resolveAccountPlan;\n`,
+      "src/bootstrap.ts",
+    );
+    expect(
+      entitlementsDeep.some(
         (m) => m.ruleId === "boundaries/entry-point" && m.severity === 2,
       ),
     ).toBe(true);

@@ -8,6 +8,8 @@ export interface IUser {
   nationality?: string;
   role: "USER" | "ADMIN";
   status: "ACTIVE" | "SUSPENDED";
+  plan?: "FREE" | "PRO";
+  planRevision?: number;
   sessionVersion: number;
   accessRevision: number;
   nameKey: string;

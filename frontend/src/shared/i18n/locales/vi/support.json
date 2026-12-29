@@ -1,0 +1,108 @@
+{
+  "title": "Chẩn đoán hỗ trợ",
+  "ownerTitle": "Quyền truy cập chẩn đoán hỗ trợ",
+  "nav": "Quyền riêng tư & hỗ trợ",
+  "owner": {
+    "heading": "Quyền truy cập chẩn đoán hỗ trợ",
+    "summary": "Chia sẻ chỉ trạng thái đồng bộ, thời điểm đồng bộ và mã lỗi có giới hạn trong 15 phút với nhân viên hỗ trợ được chỉ định. Không chia sẻ công việc, trò chuyện, tệp, email hay thông tin xác thực. Bạn có thể thu hồi quyền truy cập bất cứ lúc nào.",
+    "loading": "Đang tải quyền truy cập hỗ trợ…",
+    "error": "Không thể tải quyền truy cập hỗ trợ.",
+    "retry": "Thử lại",
+    "empty": "Chưa cấp quyền truy cập chẩn đoán hỗ trợ nào.",
+    "staffEmailLabel": "Email nhân viên hỗ trợ",
+    "staffEmailPlaceholder": "support@example.com",
+    "grant": "Cho phép 15 phút",
+    "granting": "Đang cho phép…",
+    "revoke": "Thu hồi",
+    "revoking": "Đang thu hồi…",
+    "cancel": "Hủy",
+    "confirmTitle": "Xác nhận quyền truy cập chẩn đoán hỗ trợ",
+    "confirmGrantDescription": "Thao tác này cho phép {{email}} xem chẩn đoán đồng bộ chỉ đọc trong 15 phút. Chỉ trạng thái đồng bộ, thời điểm đồng bộ và mã lỗi có giới hạn được chia sẻ. Không có công việc, trò chuyện, tệp, email hay thông tin xác thực.",
+    "confirmRevokeTitle": "Thu hồi quyền truy cập chẩn đoán hỗ trợ?",
+    "confirmRevokeDescription": "Nhân viên hỗ trợ này sẽ mất quyền truy cập chẩn đoán ngay lập tức.",
+    "scopeLabel": "Chẩn đoán đồng bộ",
+    "scope": {
+      "SYNC_DIAGNOSTICS": "Chẩn đoán đồng bộ"
+    },
+    "state": {
+      "active": "Đang hiệu lực",
+      "expired": "Đã hết hạn",
+      "revoked": "Đã thu hồi"
+    },
+    "grantedAt": "Đã cấp",
+    "expiresAt": "Hết hạn",
+    "remaining": "Hết hạn sau {{time}}",
+    "errors": {
+      "generic": "Không thể hoàn tất yêu cầu.",
+      "invalidEmail": "Nhập địa chỉ email nhân viên hỗ trợ hợp lệ.",
+      "selfConsent": "Bạn không thể cấp quyền truy cập chẩn đoán cho chính mình.",
+      "staffUnavailable": "Nhân viên hỗ trợ không khả dụng.",
+      "disabled": "Chẩn đoán hỗ trợ đã tắt.",
+      "notFound": "Không tìm thấy quyền truy cập hỗ trợ.",
+      "network": "Không thể kết nối máy chủ. Hãy thử lại."
+    },
+    "success": {
+      "granted": "Đã cấp quyền truy cập chẩn đoán trong 15 phút.",
+      "revoked": "Đã thu hồi quyền truy cập chẩn đoán."
+    }
+  },
+  "staff": {
+    "title": "Chẩn đoán hỗ trợ",
+    "subtitle": "Xem chẩn đoán đồng bộ chỉ đọc do chủ tài khoản cho phép đối với các sự đồng ý ghi tên bạn.",
+    "disabled": "Chẩn đoán hỗ trợ đã tắt.",
+    "loading": "Đang tải yêu cầu hỗ trợ…",
+    "loadError": "Không thể tải yêu cầu hỗ trợ.",
+    "error": "Không thể tải chẩn đoán.",
+    "loadingDiagnostics": "Đang tải chẩn đoán…",
+    "retry": "Thử lại",
+    "empty": "Chưa có sự đồng ý hỗ trợ nào.",
+    "refresh": "Làm mới",
+    "open": "Mở chẩn đoán",
+    "close": "Đóng",
+    "denied": "Quyền truy cập không còn hiệu lực",
+    "readOnly": "Chẩn đoán chỉ đọc — không truy cập nội dung hay phiên tài khoản",
+    "missingCapability": "Bạn không có quyền truy cập mục này",
+    "listTitle": "Sự đồng ý ghi tên bạn",
+    "panelTitle": "Chẩn đoán",
+    "columns": {
+      "ownerId": "ID chủ tài khoản",
+      "scope": "Phạm vi",
+      "expires": "Hết hạn",
+      "state": "Trạng thái",
+      "actions": "Thao tác"
+    },
+    "state": {
+      "active": "Đang hiệu lực",
+      "expired": "Đã hết hạn",
+      "revoked": "Đã thu hồi"
+    },
+    "scope": {
+      "SYNC_DIAGNOSTICS": "Chẩn đoán đồng bộ"
+    },
+    "remaining": "Hết hạn sau {{time}}",
+    "diagnostics": {
+      "ownerId": "ID chủ tài khoản",
+      "expiresAt": "Sự đồng ý hết hạn",
+      "asOf": "Tính đến",
+      "services": "Dịch vụ"
+    },
+    "services": {
+      "gmail": "Gmail",
+      "outlook": "Outlook",
+      "teams": "Microsoft Teams"
+    },
+    "status": {
+      "CONNECTED": "Đã kết nối",
+      "NEEDS_REAUTH": "Cần xác thực lại",
+      "ERROR": "Lỗi",
+      "NOT_CONNECTED": "Chưa kết nối",
+      "UNKNOWN": "Chưa rõ"
+    },
+    "labels": {
+      "lastAttempt": "Lần thử gần nhất",
+      "lastSuccess": "Thành công gần nhất",
+      "errorCode": "Mã lỗi",
+      "none": "—"
+    }
+  }
+}

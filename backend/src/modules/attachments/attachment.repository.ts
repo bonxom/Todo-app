@@ -1,4 +1,4 @@
-import type { ClientSession } from "mongoose";
+import mongoose, { type ClientSession } from "mongoose";
 import Attachment from "./attachment.model.js";
 import type { AttachmentView } from "./attachment.types.js";
 import { decodeFilename } from "./attachmentFile.utils.js";
@@ -54,7 +54,23 @@ export const attachmentRepository = {
       conversationId: string;
       objectKey: string;
     },
-  ) => Attachment.create(record),
+    session?: ClientSession,
+  ) =>
+    session
+      ? Attachment.create([record], { session }).then(([created]) => created)
+      : Attachment.create(record),
+  async sumAttachmentBytes(
+    ownerId: string,
+    session?: ClientSession,
+  ): Promise<number> {
+    const cursor = Attachment.aggregate([
+      { $match: { userId: new mongoose.Types.ObjectId(ownerId) } },
+      { $group: { _id: null, total: { $sum: "$size" } } },
+    ]);
+    if (session) cursor.session(session);
+    const rows: Array<{ total?: number }> = await cursor;
+    return Number(rows[0]?.total ?? 0);
+  },
   async ready(id: string) {
     return (
       (

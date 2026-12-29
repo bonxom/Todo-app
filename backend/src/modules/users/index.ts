@@ -39,4 +39,21 @@ export {
   type UserDeletedHook,
 } from "./user.hooks.js";
 export { USER_ERROR } from "./user.errors.js";
+export {
+  backfillAccountPlans,
+  getPlanAccount,
+  updateAccountPlan,
+} from "./accountPlan.js";
+export type { PlanAccount } from "./accountPlan.js";
 export type { IUser, IUserDocument, IUserModel } from "./user.types.js";
+export {
+  authorizeDiagnostics,
+  canSupport,
+  cleanupSupportConsents,
+  grantConsent,
+  listOwnerConsents,
+  listStaffConsents,
+  migrateSupport,
+  revokeConsent,
+} from "./supportConsent.js";
+export type { ConsentSummary, SupportActor } from "./supportConsent.js";
