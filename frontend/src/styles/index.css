@@ -6777,6 +6777,11 @@ body:has(.calendar-timeline-event[data-resizing="true"])
 }
 
 @media (max-width: 1023px) {
+  /* Mobile browser bars can make the shared 100vh root taller than the chat. */
+  #root:has(.v2-app .v2-agents) {
+    min-height: 0;
+  }
+
   .v2-content-wrapper {
     @apply pb-[96px];
   }
