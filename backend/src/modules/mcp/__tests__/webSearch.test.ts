@@ -12,7 +12,12 @@ import {
 
 describe("orbit_web_search MCP tool", () => {
   const originalEnv = { ...process.env };
-  const mockUser = { _id: new Types.ObjectId(), role: "USER" } as IUserDocument;
+  const mockUser = {
+    _id: new Types.ObjectId(),
+    role: "USER",
+    status: "ACTIVE",
+    sessionVersion: 0,
+  } as IUserDocument;
 
   beforeEach(() => {
     vi.unstubAllEnvs();

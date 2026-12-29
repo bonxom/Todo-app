@@ -19,6 +19,7 @@ import { agentService } from "../../agent/services/agentService.js";
 import { chatTurnRepository as repository } from "../../streaming/repositories/chatTurnRepository.js";
 import { interruptedReply } from "../../utils/interruptedReply.js";
 import { AppError } from "../../../../shared/errors/AppError.js";
+import { assertCurrentSession } from "../../../users/index.js";
 import { AI_ERROR } from "../../../../shared/errors/definitions/aiErrors.js";
 import { TASK_PROPOSAL_ERROR } from "../../../a2ui/index.js";
 import {
@@ -75,7 +76,13 @@ export async function runConversationTurn(
     turn.replyEmissions;
   let latestSuggestedReplies: SuggestedReplies | null | undefined =
     turn.suggestedReplies;
+  const verifySession = async (): Promise<void> => {
+    if (typeof turn.sessionVersion === "number") {
+      await assertCurrentSession(String(context.user._id), turn.sessionVersion);
+    }
+  };
   const finish = async (...args: Parameters<typeof repository.finish>) => {
+    await verifySession();
     if (!execution) return repository.finish(...args);
     execution.signal.throwIfAborted();
     await execution.writer?.flush();
@@ -160,6 +167,7 @@ export async function runConversationTurn(
   };
   try {
     execution?.signal.throwIfAborted();
+    await verifySession();
     if (selectedInteraction?.status === "cancelled") {
       latestSuggestedReplies = null;
       const response = "";
@@ -313,6 +321,7 @@ export async function runConversationTurn(
           if (execution?.signal.aborted) {
             throw new AppError(AI_ERROR.PROVIDER_TIMEOUT);
           }
+          await verifySession();
           await context.beforeWrite?.();
           if (turn.intent === "task_proposal") {
             throw new AppError(TASK_PROPOSAL_ERROR.WRITE_FORBIDDEN);
@@ -411,6 +420,7 @@ export async function runConversationTurn(
           if (suggestedReplies !== undefined) {
             latestSuggestedReplies = suggestedReplies;
           }
+          await verifySession();
           await repository.checkpoint(
             turn._id,
             messages,
@@ -582,6 +592,7 @@ export async function runConversationTurn(
       }
       if ("proposalItems" in response) {
         latestSuggestedReplies = null;
+        await verifySession();
         let preparedItems: ProposalItem[];
         try {
           preparedItems = await taskProposalGenerationService.prepare(
@@ -651,6 +662,7 @@ export async function runConversationTurn(
           execution.signal.throwIfAborted();
           await execution.writer?.flush();
         }
+        await verifySession();
         let finalizedSnapshot: TurnSnapshot | undefined;
         const proposal = await repository.finishWithProposal(
           turn._id,

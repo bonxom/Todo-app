@@ -20,6 +20,7 @@ export {
   type WorkspaceExecuteOptions,
 } from "./workspaceCommand.service.js";
 export { taskQueries, projectTaskReadAdapter } from "./task.queries.js";
+export { countOwnedTasks } from "./task.queries.js";
 export type { TaskStatsGroup } from "./task.queries.js";
 export { toTaskDto } from "./taskDto.utils.js";
 export { TASK_ERROR } from "./task.errors.js";

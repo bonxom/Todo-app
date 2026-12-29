@@ -107,6 +107,12 @@ export default defineConfig([
           mode: "full",
           capture: ["moduleName"],
         },
+        {
+          type: "module-admin",
+          pattern: "src/modules/@(admin)/**",
+          mode: "full",
+          capture: ["moduleName"],
+        },
       ],
     },
     rules: {
@@ -125,6 +131,7 @@ export default defineConfig([
                 ["module-layer4", { moduleName: "${from.moduleName}" }],
                 ["module-layer5", { moduleName: "${from.moduleName}" }],
                 ["module-mcp", { moduleName: "${from.moduleName}" }],
+                ["module-admin", { moduleName: "${from.moduleName}" }],
               ],
               allow: "**",
             },
@@ -137,6 +144,7 @@ export default defineConfig([
                 "module-layer4",
                 "module-layer5",
                 "module-mcp",
+                "module-admin",
               ],
               allow: "index.{ts,js}",
             },
@@ -210,6 +218,17 @@ export default defineConfig([
               ],
             },
             {
+              from: "module-admin",
+              allow: [
+                "shared",
+                "module-users",
+                "module-auth",
+                "module-layer2",
+                "module-tasks",
+                ["module-admin", { moduleName: "${from.moduleName}" }],
+              ],
+            },
+            {
               from: "app",
               allow: [
                 "shared",
@@ -221,6 +240,7 @@ export default defineConfig([
                 "module-layer4",
                 "module-layer5",
                 "module-mcp",
+                "module-admin",
               ],
             },
           ],

@@ -3,6 +3,7 @@ import {
   getWebPushConfig,
   webPushTransport,
 } from "../../shared/config/webPush.js";
+import { userQueries } from "../users/index.js";
 import { pushSubscriptionRepository } from "./pushSubscriptionRepository.js";
 import type {
   PushPayload,
@@ -31,6 +32,16 @@ export interface AgentReplyPushInput {
 
 const ZERO_RESULT: PushDispatchResult = { sent: 0, removed: 0, failed: 0 };
 
+const isActiveRecipient = async (userId: string): Promise<boolean> => {
+  try {
+    const user = await userQueries.findById(userId);
+    if (!user) return false;
+    return "status" in user && user.status === "ACTIVE";
+  } catch {
+    return false;
+  }
+};
+
 const extractStatusCode = (error: unknown): number | null => {
   if (!error || typeof error !== "object") return null;
   if ("statusCode" in error && typeof error.statusCode === "number") {
@@ -46,6 +57,10 @@ export const pushDispatchService = {
     payload: PushPayload,
   ): Promise<PushDispatchResult> {
     if (!getWebPushConfig().supported || !configureWebPush()) {
+      return ZERO_RESULT;
+    }
+
+    if (!(await isActiveRecipient(userId))) {
       return ZERO_RESULT;
     }
 

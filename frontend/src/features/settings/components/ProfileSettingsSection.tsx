@@ -1,6 +1,8 @@
 import { useMemo, useState, type FormEvent } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Camera, Eye, EyeOff, KeyRound, Save } from "lucide-react";
+import { Camera, Eye, EyeOff, KeyRound, Save, ShieldCheck } from "lucide-react";
+import { env } from "@/config/env";
 import { getLocale } from "@/shared/i18n";
 import { getApiErrorMessage } from "@/shared/services/apiError";
 import { useCurrentUserQuery } from "@/features/profile/api/userQueries";
@@ -195,6 +197,7 @@ export default function ProfileSettingsSection({
   version: SettingsVersion;
 }) {
   const { t } = useTranslation("settings");
+  const location = useLocation();
   const isV2 = version === "v2";
   const userQuery = useCurrentUserQuery();
   const tasksQuery = useTasksQuery({ pageSize: 100 });
@@ -283,6 +286,8 @@ export default function ProfileSettingsSection({
     .charAt(0)
     .toUpperCase();
   const memberSince = formatMemberSince(user.createdAt);
+  const adminLabel = t("title", { ns: "admin" });
+  const showAdminEntry = env.adminConsoleEnabled && user.role === "ADMIN";
 
   const handleAvatarSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -385,6 +390,24 @@ export default function ProfileSettingsSection({
             </div>
           </div>
         </div>
+
+        {showAdminEntry && (
+          <div
+            className={`mt-4 pt-4 border-t ${
+              isV2 ? "lg:hidden " : ""
+            }${settingsBorderClass(version)}`}
+          >
+            <Link
+              to="/admin"
+              state={{ from: location.pathname }}
+              data-testid="settings-admin-console-link"
+              className={`${settingsSecondaryButtonClass(version)} inline-flex min-h-[44px] items-center gap-2 [text-decoration:none]`}
+            >
+              <ShieldCheck size={17} aria-hidden="true" />
+              <span>{adminLabel}</span>
+            </Link>
+          </div>
+        )}
 
         <form
           onSubmit={(e) => void handleAvatarSubmit(e)}

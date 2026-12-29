@@ -16,10 +16,11 @@ describe("ProjectTaskReadPort", () => {
 
     configureProjectTaskReadPort(port);
     const id = new mongoose.Types.ObjectId();
+    const ownerId = new mongoose.Types.ObjectId().toString();
 
-    expect(await getProjectTaskReadPort().isProjectCompletionEligible(id)).toBe(
-      true,
-    );
-    expect(port.isProjectCompletionEligible).toHaveBeenCalledWith(id);
+    expect(
+      await getProjectTaskReadPort().isProjectCompletionEligible(id, ownerId),
+    ).toBe(true);
+    expect(port.isProjectCompletionEligible).toHaveBeenCalledWith(id, ownerId);
   });
 });

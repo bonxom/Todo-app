@@ -31,6 +31,14 @@ vi.mock("../../integrations/index.js", async (importOriginal) => {
   };
 });
 
+vi.mock("../../users/index.js", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    assertCurrentSession: vi.fn().mockResolvedValue(undefined),
+  };
+});
+
 import { agentService } from "../agent/services/agentService.js";
 import { prepareHistory } from "../utils/agentMessages.js";
 import {
@@ -47,7 +55,12 @@ import type {
 } from "../../integrations/index.js";
 
 const context = {
-  user: { _id: "507f1f77bcf86cd799439011", role: "USER" },
+  user: {
+    _id: "507f1f77bcf86cd799439011",
+    role: "USER",
+    status: "ACTIVE",
+    sessionVersion: 0,
+  },
   requestId: "external-connectors-test",
   scopes: ["tasks:write"],
 } as unknown as McpContext;

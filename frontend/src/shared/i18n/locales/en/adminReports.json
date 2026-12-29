@@ -1,0 +1,82 @@
+{
+  "title": "Overview",
+  "subtitle": "Account totals, registration trend, and recent access changes.",
+  "loading": "Loading overview...",
+  "retry": "Retry",
+  "overviewError": "Overview could not be loaded.",
+  "cards": {
+    "total": "Total accounts",
+    "active": "Active accounts",
+    "suspended": "Suspended accounts",
+    "registrations7d": "Registrations (7 days)"
+  },
+  "registrationsTitle": "Registrations",
+  "registrationsPeriod": "Last 7 days · UTC",
+  "registrationsSummary": "{{count}} accounts registered in the last 7 days (UTC)",
+  "chartAriaLabel": "Daily registrations for the last seven UTC days",
+  "dailyAriaLabel": "{{date}} UTC: {{count}} registrations",
+  "recentEventsTitle": "Recent access changes",
+  "recentEventsLoading": "Loading recent access changes...",
+  "recentEventsError": "Recent access changes could not be loaded.",
+  "recentEventsEmpty": "No access changes yet.",
+  "viewAllAudit": "View full audit history",
+  "audit": {
+    "title": "Audit logs",
+    "subtitle": "Newest-first history of access changes.",
+    "filtersTitle": "Audit filters",
+    "actor": "Actor ID",
+    "actorPlaceholder": "Account ID of the actor",
+    "target": "Target ID",
+    "targetPlaceholder": "Account ID of the target",
+    "action": "Action",
+    "allActions": "All actions",
+    "from": "From (UTC)",
+    "before": "Before (UTC)",
+    "apply": "Apply filters",
+    "reset": "Reset filters",
+    "loading": "Loading audit logs...",
+    "error": "Audit logs could not be loaded.",
+    "empty": "No audit events match these filters.",
+    "previous": "Newer",
+    "next": "Older",
+    "tableCaption": "Audit events, newest first",
+    "columns": {
+      "time": "Time (UTC)",
+      "actor": "Actor",
+      "target": "Target",
+      "action": "Action",
+      "reason": "Reason",
+      "changes": "Changes",
+      "request": "Request ID"
+    }
+  },
+  "actions": {
+    "SUSPEND": "Suspend",
+    "RESTORE": "Restore",
+    "REVOKE_SESSIONS": "Sign out everywhere",
+    "PROMOTE": "Promote",
+    "DEMOTE": "Demote"
+  },
+  "reasons": {
+    "SUPPORT_REQUEST": "Support request",
+    "SECURITY": "Security",
+    "POLICY": "Policy",
+    "STAFF_CHANGE": "Staff change",
+    "CORRECTION": "Correction"
+  },
+  "roles": {
+    "USER": "User",
+    "ADMIN": "Admin"
+  },
+  "statuses": {
+    "ACTIVE": "Active",
+    "SUSPENDED": "Suspended"
+  },
+  "fields": {
+    "role": "Role",
+    "status": "Status",
+    "accessRevision": "Revision"
+  },
+  "diff": "{{field}}: {{before}} → {{after}}",
+  "noChanges": "No field changes"
+}

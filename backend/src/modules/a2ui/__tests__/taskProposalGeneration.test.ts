@@ -16,6 +16,14 @@ vi.mock("../../../shared/config/env.js", () => ({
   getAiModel: () => "test-model",
 }));
 
+vi.mock("../../users/index.js", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    assertCurrentSession: vi.fn().mockResolvedValue(undefined),
+  };
+});
+
 import { agentService } from "../../chat/agent/services/agentService.js";
 import { taskWriteService } from "../../mcp/index.js";
 import { categoryService } from "../../categories/index.js";
@@ -31,7 +39,7 @@ import type { ProposalView } from "../types/ITaskProposal.js";
 const userId = new Types.ObjectId("507f1f77bcf86cd799439011");
 const defaultCatId = new Types.ObjectId("507f1f77bcf86cd799439012");
 const testContext = {
-  user: { _id: userId, role: "USER" },
+  user: { _id: userId, role: "USER", status: "ACTIVE", sessionVersion: 0 },
   scopes: ["tasks:write"],
   requestId: "proposal-test-req",
 } as unknown as McpContext;

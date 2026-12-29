@@ -35,12 +35,6 @@ export const projectRepository = {
       .sort({ createdAt: -1 });
   },
 
-  findAllPopulated(): Promise<IProjectDocument[]> {
-    return Project.find()
-      .populate("userId", "name email")
-      .sort({ createdAt: -1 });
-  },
-
   findByUserAndName(
     userId: mongoose.Types.ObjectId | string,
     name: string,

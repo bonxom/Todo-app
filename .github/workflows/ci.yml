@@ -54,23 +54,35 @@ jobs:
         working-directory: backend
         run: pnpm test
 
-      - name: Test task statistics and command transactions
+      - name: Test task statistics, command transactions and admin with disposable MongoDB
         working-directory: backend
         env:
           ORBIT_MCP_TEST_MONGO_URI: mongodb://127.0.0.1:27017/
+          CHAT_TEST_MONGO_URI: mongodb://127.0.0.1:27017/
         run: |
-          docker run -d --name orbit-test -p 127.0.0.1:27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          docker run -d --name orbit-test --ulimit nofile=65536:65536 -p 127.0.0.1:27017:27017 mongo:7 --replSet rs0 --bind_ip_all
           trap 'docker rm -f orbit-test' EXIT
           timeout 60 bash -c 'until docker exec orbit-test mongosh --quiet --eval "db.adminCommand({ping:1})"; do sleep 1; done'
           docker exec orbit-test mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          timeout 60 bash -c 'until docker exec orbit-test mongosh --quiet --eval "quit(db.hello().isWritablePrimary ? 0 : 1)"; do sleep 1; done'
           pnpm exec vitest run --maxWorkers=2 \
-            writes.integration.test.ts \
-            workspaceCommand.integration.test.ts \
-            taskCommand.integration.test.ts \
-            taskProposalActions.integration.test.ts \
-            statistics.integration.test.ts \
-            uiAction.integration.test.ts \
-            formAction.integration.test.ts
+            src/modules/mcp/__tests__/writes.integration.test.ts \
+            test/workspaceCommand.integration.test.ts \
+            test/taskCommand.integration.test.ts \
+            src/modules/a2ui/__tests__/taskProposalActions.integration.test.ts \
+            src/modules/stats/__tests__/statistics.integration.test.ts \
+            src/modules/a2ui/__tests__/uiAction.integration.test.ts \
+            src/modules/a2ui/__tests__/formAction.integration.test.ts \
+            test/adminActions.integration.test.ts \
+            test/adminHttp.integration.test.ts \
+            test/adminLegacy.integration.test.ts \
+            test/adminMigration.integration.test.ts \
+            test/adminOngoingWork.integration.test.ts \
+            test/adminOwnership.integration.test.ts \
+            test/adminPersonalTools.integration.test.ts \
+            test/adminReads.integration.test.ts \
+            test/adminSession.integration.test.ts \
+            test/adminUsage.integration.test.ts
 
       - name: Install frontend dependencies
         working-directory: frontend
@@ -89,6 +101,18 @@ jobs:
         run: |
           pnpm exec playwright install --with-deps chromium
           pnpm run test:e2e dashboard-focus.spec.ts v2-calendar-timeline.spec.ts v2-statistics.spec.ts statistics.spec.ts
+
+      - name: Test admin console in Chromium with navigation disabled (default build)
+        working-directory: frontend
+        run: |
+          pnpm exec playwright test e2e/admin-console.spec.ts
+
+      - name: Test admin console in Chromium with navigation enabled
+        working-directory: frontend
+        env:
+          VITE_ADMIN_CONSOLE_ENABLED: "true"
+        run: |
+          pnpm exec playwright test e2e/admin-console.spec.ts e2e/v2-mobile-navigation.spec.ts e2e/settings.spec.ts
 
       - name: Build frontend
         working-directory: frontend

@@ -20,6 +20,10 @@ describe("taskService.finish", () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(categoryQueries, "findOwnedCategoryIds").mockResolvedValue([
+      categoryId,
+    ]);
+    vi.spyOn(projectQueries, "findOwnedProjectIds").mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -38,9 +42,7 @@ describe("taskService.finish", () => {
       save: vi.fn(),
     };
 
-    vi.spyOn(taskRepository, "findByIdPopulated").mockResolvedValue(
-      mockTask as never,
-    );
+    vi.spyOn(taskRepository, "findOne").mockResolvedValue(mockTask as never);
 
     await expect(taskService.finish(taskId, mockUser)).rejects.toMatchObject({
       code: TASK_ERROR.CANNOT_FINISH.code,
@@ -61,9 +63,7 @@ describe("taskService.finish", () => {
       save: vi.fn(),
     };
 
-    vi.spyOn(taskRepository, "findByIdPopulated").mockResolvedValue(
-      mockTask as never,
-    );
+    vi.spyOn(taskRepository, "findOne").mockResolvedValue(mockTask as never);
 
     await expect(taskService.finish(taskId, mockUser)).rejects.toThrow(
       AppError,
@@ -83,6 +83,7 @@ describe("taskService.finish", () => {
       save: vi.fn().mockResolvedValue(true),
     };
 
+    vi.spyOn(taskRepository, "findOne").mockResolvedValue(mockTask as never);
     vi.spyOn(taskRepository, "findByIdPopulated").mockResolvedValue(
       mockTask as never,
     );
@@ -112,10 +113,10 @@ describe("taskService paginated queries", () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
-    vi.spyOn(categoryQueries, "findByUserId").mockResolvedValue([
-      { _id: new mongoose.Types.ObjectId() },
-    ] as never);
-    vi.spyOn(projectQueries, "findByUserId").mockResolvedValue([] as never);
+    vi.spyOn(categoryQueries, "findOwnedCategoryIds").mockResolvedValue([
+      new mongoose.Types.ObjectId(),
+    ]);
+    vi.spyOn(projectQueries, "findOwnedProjectIds").mockResolvedValue([]);
   });
 
   afterEach(() => {

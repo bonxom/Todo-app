@@ -15,12 +15,15 @@ export interface ProjectSummary {
 export interface ProjectTaskReadPort {
   summarizeByProjectIds(
     projectIds: mongoose.Types.ObjectId[],
+    ownerId: string,
   ): Promise<Map<string, ProjectSummary>>;
   isProjectCompletionEligible(
     projectId: mongoose.Types.ObjectId,
+    ownerId: string,
   ): Promise<boolean>;
   findPopulatedByProjectId(
     projectId: mongoose.Types.ObjectId,
+    ownerId: string,
   ): Promise<unknown[]>;
 }
 

@@ -4,6 +4,7 @@ import type { ChatEventInput } from "../../types/IChatStream.js";
 import { chatStreamRepository } from "../repositories/chatStreamRepository.js";
 import { chatStreamBus } from "./chatStreamBus.js";
 import { AppError } from "../../../../shared/errors/AppError.js";
+
 import { AI_ERROR } from "../../../../shared/errors/definitions/aiErrors.js";
 import type { ChatStreamEvent } from "../../types/IChatStream.js";
 
@@ -19,6 +20,7 @@ export interface StreamEventsOptions {
   heartbeatIntervalMs?: number;
   maxBufferBytes?: number;
   getBufferedBytes?: () => number;
+  sessionVersion?: number;
 }
 
 const TERMINAL_STATUSES = new Set([
@@ -43,12 +45,24 @@ export const chatEventStreamService = {
       heartbeatIntervalMs = 15_000,
       maxBufferBytes = 256 * 1024,
       getBufferedBytes,
+      sessionVersion,
     } = options;
 
     if (after < 0) {
       throw new AppError(AI_ERROR.CHAT_CURSOR_INVALID);
     }
 
+    const verifySession = async (): Promise<void> => {
+      if (typeof sessionVersion !== "number") return;
+      await chatStreamRepository.assertSubscriberSession(
+        userId,
+        conversationId,
+        turnId,
+        sessionVersion,
+      );
+    };
+
+    await verifySession();
     const initialSnapshot = await chatStreamRepository.getSnapshot(
       userId,
       conversationId,
@@ -66,6 +80,7 @@ export const chatEventStreamService = {
     let lastHeartbeatTime = Date.now();
 
     while (!signal.aborted) {
+      await verifySession();
       if (getBufferedBytes && getBufferedBytes() > maxBufferBytes) {
         // Slow client queue exceeded 256 KiB threshold; disconnect subscriber
         return;
@@ -84,6 +99,7 @@ export const chatEventStreamService = {
           if (signal.aborted) {
             return;
           }
+          await verifySession();
 
           let data = event.data;
           if (event.event === "turn.finished") {
@@ -137,6 +153,7 @@ export const chatEventStreamService = {
 
       const now = Date.now();
       if (now - lastHeartbeatTime >= heartbeatIntervalMs) {
+        await verifySession();
         const ok = write(": heartbeat\n\n");
         lastHeartbeatTime = Date.now();
         if (!ok) {

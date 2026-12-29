@@ -20,6 +20,8 @@ describe("Task Proposal Capability", () => {
       select: vi.fn().mockResolvedValue({
         _id: new Types.ObjectId("507f1f77bcf86cd799439011"),
         role: "USER",
+        status: "ACTIVE",
+        sessionVersion: 0,
       }),
     } as never);
   });
@@ -44,7 +46,7 @@ describe("Task Proposal Capability", () => {
     const { default: app } = await import("../../../app.js");
     const jwt = await import("jsonwebtoken");
     const token = jwt.default.sign(
-      { id: "507f1f77bcf86cd799439011", email: "user@example.com" },
+      { id: "507f1f77bcf86cd799439011", sessionVersion: 0 },
       process.env.JWT_SECRET!,
     );
 
@@ -123,7 +125,7 @@ describe("Task Proposal Capability", () => {
     const { default: app } = await import("../../../app.js");
     const jwt = await import("jsonwebtoken");
     const token = jwt.default.sign(
-      { id: "507f1f77bcf86cd799439011" },
+      { id: "507f1f77bcf86cd799439011", sessionVersion: 0 },
       process.env.JWT_SECRET!,
     );
     const res = await request(app)

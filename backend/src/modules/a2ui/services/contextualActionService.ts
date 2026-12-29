@@ -40,6 +40,10 @@ import {
   type WorkspaceStepFailureEvidence,
 } from "../../tasks/index.js";
 import { mapContextualSubmission } from "./contextualUiService.js";
+import {
+  assertPersonalUiAccount,
+  personalUiBeforeWrite,
+} from "../personalAccess.js";
 
 const sha256 = (value: string): string =>
   createHash("sha256").update(value).digest("hex");
@@ -284,9 +288,7 @@ export const contextualActionService = {
     location: ContextualActionLocation,
     user: IUserDocument,
   ): Promise<ContextualActionResult> {
-    if (user.role !== "USER") {
-      throw new AppError(UI_ACTION_ERROR.USER_ACCOUNT_ONLY);
-    }
+    assertPersonalUiAccount(user);
     if (!isUiContextualActionsEnabled()) {
       throw new AppError(UI_ACTION_ERROR.DISABLED);
     }
@@ -436,8 +438,10 @@ export const contextualActionService = {
           user,
           requestId: attempt.requestId,
           origin,
-          beforeWrite: () =>
-            contextualActionRepository.assertCurrentAttempt(attempt),
+          beforeWrite: async () => {
+            await personalUiBeforeWrite(user)();
+            await contextualActionRepository.assertCurrentAttempt(attempt);
+          },
         },
         {
           onStepFailure: (evidence) => {

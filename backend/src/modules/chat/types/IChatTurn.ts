@@ -32,6 +32,8 @@ export interface ChatTurn {
   userId: mongoose.Types.ObjectId;
   requestId: string;
   sequence: number;
+  /** Session version captured when this run was claimed. */
+  sessionVersion?: number;
   userInput: string;
   contextFingerprint?: string;
   taskOpening?: "vi" | "en";

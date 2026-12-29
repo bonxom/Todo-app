@@ -18,6 +18,14 @@ const ACCESS_SECRET = "test-access-secret";
 const REFRESH_SECRET = "test-refresh-secret";
 const USER_ID = "507f1f77bcf86cd799439011";
 
+const activeUser = (sessionVersion = 0): IUserDocument =>
+  ({
+    _id: USER_ID,
+    role: "USER",
+    status: "ACTIVE",
+    sessionVersion,
+  }) as unknown as IUserDocument;
+
 const createAuthApp = (): express.Express => {
   const app = express();
   app.use(requestContext);
@@ -43,6 +51,7 @@ describe("access-token authentication", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    delete process.env.LEGACY_SESSION_CUTOFF;
   });
 
   it("distinguishes a missing Authorization header", async () => {
@@ -74,7 +83,9 @@ describe("access-token authentication", () => {
   });
 
   it("distinguishes an expired access token", async () => {
-    const token = jwt.sign({ id: USER_ID }, ACCESS_SECRET, { expiresIn: -1 });
+    const token = jwt.sign({ id: USER_ID, sessionVersion: 0 }, ACCESS_SECRET, {
+      expiresIn: -1,
+    });
     const response = await request(createAuthApp())
       .get("/protected")
       .set("Authorization", `Bearer ${token}`);
@@ -83,8 +94,10 @@ describe("access-token authentication", () => {
     expect(response.body.code).toBe(AUTH_ERROR.TOKEN_EXPIRED.code);
   });
 
-  it("returns unauthorized when the token user no longer exists", async () => {
-    const token = jwt.sign({ id: USER_ID }, ACCESS_SECRET, { expiresIn: "5m" });
+  it("revokes sessions when the token user no longer exists", async () => {
+    const token = jwt.sign({ id: USER_ID, sessionVersion: 0 }, ACCESS_SECRET, {
+      expiresIn: "5m",
+    });
     vi.spyOn(userQueries, "findUserByIdForAuth").mockResolvedValue(null);
 
     const response = await request(createAuthApp())
@@ -92,11 +105,29 @@ describe("access-token authentication", () => {
       .set("Authorization", `Bearer ${token}`);
 
     expect(response.status).toBe(401);
-    expect(response.body.code).toBe(AUTH_ERROR.UNAUTHORIZED.code);
+    expect(response.body.code).toBe(AUTH_ERROR.SESSION_REVOKED.code);
+  });
+
+  it("authenticates an active matching session", async () => {
+    const token = jwt.sign({ id: USER_ID, sessionVersion: 0 }, ACCESS_SECRET, {
+      expiresIn: "5m",
+    });
+    vi.spyOn(userQueries, "findUserByIdForAuth").mockResolvedValue(
+      activeUser(0),
+    );
+
+    const response = await request(createAuthApp())
+      .get("/protected")
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ ok: true });
   });
 
   it("does not misclassify a user lookup database failure as token invalid", async () => {
-    const token = jwt.sign({ id: USER_ID }, ACCESS_SECRET, { expiresIn: "5m" });
+    const token = jwt.sign({ id: USER_ID, sessionVersion: 0 }, ACCESS_SECRET, {
+      expiresIn: "5m",
+    });
     const databaseError = new mongoose.mongo.MongoServerError({
       message: "private database details",
       code: 123,
@@ -132,15 +163,16 @@ describe("refresh-token service", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    delete process.env.LEGACY_SESSION_CUTOFF;
   });
 
   it("rotates to a unique refresh token even within the same second", async () => {
     vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
-    const token = jwt.sign({ id: USER_ID }, REFRESH_SECRET, {
+    const token = jwt.sign({ id: USER_ID, sessionVersion: 0 }, REFRESH_SECRET, {
       expiresIn: "7d",
     });
     vi.spyOn(invalidatedTokenRepository, "findByToken").mockResolvedValue(null);
-    vi.spyOn(userQueries, "findById").mockResolvedValue({} as IUserDocument);
+    vi.spyOn(userQueries, "findById").mockResolvedValue(activeUser(0));
     vi.spyOn(invalidatedTokenRepository, "create").mockResolvedValue(
       {} as IInvalidatedTokenDocument,
     );
@@ -150,6 +182,7 @@ describe("refresh-token service", () => {
     expect(second.refreshToken).not.toBe(first.refreshToken);
     expect(jwt.verify(second.refreshToken, REFRESH_SECRET)).toMatchObject({
       id: USER_ID,
+      sessionVersion: 0,
       jti: expect.any(String),
     });
   });
@@ -167,15 +200,17 @@ describe("refresh-token service", () => {
   });
 
   it("distinguishes an expired refresh token", async () => {
-    const token = jwt.sign({ id: USER_ID }, REFRESH_SECRET, { expiresIn: -1 });
+    const token = jwt.sign({ id: USER_ID, sessionVersion: 0 }, REFRESH_SECRET, {
+      expiresIn: -1,
+    });
 
     await expect(authService.refreshToken(token)).rejects.toMatchObject({
       code: AUTH_ERROR.REFRESH_TOKEN_EXPIRED.code,
     });
   });
 
-  it("rejects a revoked refresh token", async () => {
-    const token = jwt.sign({ id: USER_ID }, REFRESH_SECRET, {
+  it("rejects a revoked refresh token as a terminated session", async () => {
+    const token = jwt.sign({ id: USER_ID, sessionVersion: 0 }, REFRESH_SECRET, {
       expiresIn: "5m",
     });
     vi.spyOn(invalidatedTokenRepository, "findByToken").mockResolvedValue(
@@ -183,12 +218,12 @@ describe("refresh-token service", () => {
     );
 
     await expect(authService.refreshToken(token)).rejects.toMatchObject({
-      code: AUTH_ERROR.REFRESH_TOKEN_REVOKED.code,
+      code: AUTH_ERROR.SESSION_REVOKED.code,
     });
   });
 
   it("does not swallow a database error while checking revocation", async () => {
-    const token = jwt.sign({ id: USER_ID }, REFRESH_SECRET, {
+    const token = jwt.sign({ id: USER_ID, sessionVersion: 0 }, REFRESH_SECRET, {
       expiresIn: "5m",
     });
     const databaseError = new Error("database unavailable");
@@ -200,32 +235,40 @@ describe("refresh-token service", () => {
   });
 
   it("rejects a refresh token whose user no longer exists", async () => {
-    const token = jwt.sign({ id: USER_ID }, REFRESH_SECRET, {
+    const token = jwt.sign({ id: USER_ID, sessionVersion: 0 }, REFRESH_SECRET, {
       expiresIn: "5m",
     });
     vi.spyOn(invalidatedTokenRepository, "findByToken").mockResolvedValue(null);
     vi.spyOn(userQueries, "findById").mockResolvedValue(null);
 
     await expect(authService.refreshToken(token)).rejects.toMatchObject({
-      code: AUTH_ERROR.UNAUTHORIZED.code,
+      code: AUTH_ERROR.SESSION_REVOKED.code,
     });
   });
 
-  it("keeps blacklist insertion idempotent only for duplicate-key errors", async () => {
-    const token = jwt.sign({ id: USER_ID }, REFRESH_SECRET, {
+  it("treats a duplicate refresh-token insert as a revoked rotation race", async () => {
+    const token = jwt.sign({ id: USER_ID, sessionVersion: 0 }, REFRESH_SECRET, {
       expiresIn: "5m",
     });
     vi.spyOn(invalidatedTokenRepository, "findByToken").mockResolvedValue(null);
-    vi.spyOn(userQueries, "findById").mockResolvedValue({} as IUserDocument);
+    vi.spyOn(userQueries, "findById").mockResolvedValue(activeUser(0));
     vi.spyOn(invalidatedTokenRepository, "create").mockRejectedValue({
       code: 11000,
     });
 
-    await expect(authService.refreshToken(token)).resolves.toMatchObject({
-      accessToken: expect.any(String),
-      refreshToken: expect.any(String),
-      token: expect.any(String),
+    await expect(authService.refreshToken(token)).rejects.toMatchObject({
+      code: AUTH_ERROR.SESSION_REVOKED.code,
     });
+  });
+
+  it("keeps logout blacklisting idempotent for duplicate-key errors", async () => {
+    vi.spyOn(invalidatedTokenRepository, "create").mockRejectedValue({
+      code: 11000,
+    });
+
+    await expect(authService.logout("opaque-refresh-token")).resolves.toBe(
+      undefined,
+    );
   });
 
   it("does not swallow other blacklist database errors", async () => {

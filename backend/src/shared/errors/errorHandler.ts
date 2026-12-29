@@ -92,8 +92,9 @@ const isValidationDetails = (
       typeof detail.message === "string",
   );
 
-const summarizeCause = (cause: unknown): unknown => {
+const summarizeCause = (cause: unknown, redact = false): unknown => {
   if (!(cause instanceof Error)) return { type: typeof cause };
+  if (redact) return { name: cause.name };
   if (cause instanceof ZodError) {
     return { name: cause.name, issueCount: cause.issues.length };
   }
@@ -118,24 +119,36 @@ export const errorHandler = (
   }
 
   const error = toAppError(err);
+  const originalUrl = req.originalUrl ?? "";
+  const isAdminRequest = /^\/api\/admin(?:[/?]|$)/i.test(originalUrl);
+  const safePath = isAdminRequest
+    ? `/api/admin${req.route?.path ?? ""}`
+    : originalUrl;
+  if (isAdminRequest) {
+    res.setHeader("Cache-Control", "private, no-store");
+  }
   if (error.statusCode >= 500 || error.cause !== undefined) {
     console.error({
       requestId: req.requestId,
       method: req.method,
-      path: req.originalUrl,
+      path: safePath,
       error: {
         name: error.name,
         code: error.code,
         statusCode: error.statusCode,
-        stack: error.stack,
+        ...(isAdminRequest ? {} : { stack: error.stack }),
       },
-      cause: summarizeCause(error.cause),
+      cause: summarizeCause(error.cause, isAdminRequest),
     });
   }
 
+  const isAdminNotFound =
+    isAdminRequest && error.code === COMMON_ERROR.ROUTE_NOT_FOUND.code;
   res.status(error.statusCode).json({
     code: error.code,
-    message: error.message,
-    ...(isValidationDetails(error.details) ? { details: error.details } : {}),
+    message: isAdminNotFound ? "Route not found" : error.message,
+    ...(!isAdminRequest && isValidationDetails(error.details)
+      ? { details: error.details }
+      : {}),
   });
 };

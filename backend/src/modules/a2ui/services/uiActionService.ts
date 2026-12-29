@@ -43,6 +43,10 @@ import {
 } from "../../tasks/index.js";
 import { contextualActionService } from "./contextualActionService.js";
 import { formActionService } from "./formActionService.js";
+import {
+  assertPersonalUiAccount,
+  personalUiBeforeWrite,
+} from "../personalAccess.js";
 
 type ActionHandler = (
   binding: UiActionBinding,
@@ -62,6 +66,7 @@ const ACTION_HANDLERS: Record<UiActionName, ActionHandler> = {
       {
         user,
         requestId: input.requestId,
+        beforeWrite: personalUiBeforeWrite(user),
         origin: {
           channel: "a2ui",
           conversationId: location.conversationId,
@@ -95,9 +100,7 @@ async function executeUiAction(
   rawInput: UiActionBody | UiActionInput | Record<string, unknown>,
   user: IUserDocument,
 ): Promise<UiActionResult | UiFormResult | ContextualActionResult> {
-  if (user.role !== "USER") {
-    throw new AppError(UI_ACTION_ERROR.USER_ACCOUNT_ONLY);
-  }
+  assertPersonalUiAccount(user);
 
   if (!isUiCompositionEnabled() || !isUiInteractiveEnabled()) {
     throw new AppError(UI_ACTION_ERROR.DISABLED);

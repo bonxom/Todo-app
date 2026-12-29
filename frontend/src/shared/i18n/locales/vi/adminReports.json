@@ -1,0 +1,82 @@
+{
+  "title": "Tổng quan",
+  "subtitle": "Tổng số tài khoản, xu hướng đăng ký và thay đổi truy cập gần đây.",
+  "loading": "Đang tải tổng quan...",
+  "retry": "Thử lại",
+  "overviewError": "Không thể tải tổng quan.",
+  "cards": {
+    "total": "Tổng số tài khoản",
+    "active": "Tài khoản hoạt động",
+    "suspended": "Tài khoản đã khóa",
+    "registrations7d": "Đăng ký (7 ngày)"
+  },
+  "registrationsTitle": "Đăng ký mới",
+  "registrationsPeriod": "7 ngày qua · UTC",
+  "registrationsSummary": "{{count}} tài khoản đăng ký trong 7 ngày qua (UTC)",
+  "chartAriaLabel": "Số đăng ký theo ngày trong bảy ngày UTC gần nhất",
+  "dailyAriaLabel": "{{date}} UTC: {{count}} đăng ký",
+  "recentEventsTitle": "Thay đổi truy cập gần đây",
+  "recentEventsLoading": "Đang tải thay đổi truy cập gần đây...",
+  "recentEventsError": "Không thể tải thay đổi truy cập gần đây.",
+  "recentEventsEmpty": "Chưa có thay đổi truy cập.",
+  "viewAllAudit": "Xem toàn bộ lịch sử kiểm tra",
+  "audit": {
+    "title": "Nhật ký kiểm tra",
+    "subtitle": "Lịch sử thay đổi truy cập, mới nhất trước.",
+    "filtersTitle": "Bộ lọc nhật ký",
+    "actor": "Mã người thực hiện",
+    "actorPlaceholder": "Mã tài khoản người thực hiện",
+    "target": "Mã tài khoản đích",
+    "targetPlaceholder": "Mã tài khoản đích",
+    "action": "Thao tác",
+    "allActions": "Tất cả thao tác",
+    "from": "Từ (UTC)",
+    "before": "Trước (UTC)",
+    "apply": "Áp dụng bộ lọc",
+    "reset": "Xóa bộ lọc",
+    "loading": "Đang tải nhật ký...",
+    "error": "Không thể tải nhật ký kiểm tra.",
+    "empty": "Không có sự kiện nào khớp bộ lọc.",
+    "previous": "Mới hơn",
+    "next": "Cũ hơn",
+    "tableCaption": "Sự kiện kiểm tra, mới nhất trước",
+    "columns": {
+      "time": "Thời gian (UTC)",
+      "actor": "Người thực hiện",
+      "target": "Đối tượng",
+      "action": "Thao tác",
+      "reason": "Lý do",
+      "changes": "Thay đổi",
+      "request": "Mã yêu cầu"
+    }
+  },
+  "actions": {
+    "SUSPEND": "Tạm khóa",
+    "RESTORE": "Khôi phục",
+    "REVOKE_SESSIONS": "Đăng xuất mọi nơi",
+    "PROMOTE": "Cấp quyền quản trị",
+    "DEMOTE": "Hủy quyền quản trị"
+  },
+  "reasons": {
+    "SUPPORT_REQUEST": "Yêu cầu hỗ trợ",
+    "SECURITY": "Bảo mật",
+    "POLICY": "Chính sách",
+    "STAFF_CHANGE": "Thay đổi nhân sự",
+    "CORRECTION": "Điều chỉnh"
+  },
+  "roles": {
+    "USER": "Người dùng",
+    "ADMIN": "Quản trị viên"
+  },
+  "statuses": {
+    "ACTIVE": "Hoạt động",
+    "SUSPENDED": "Đã khóa"
+  },
+  "fields": {
+    "role": "Vai trò",
+    "status": "Trạng thái",
+    "accessRevision": "Phiên bản truy cập"
+  },
+  "diff": "{{field}}: {{before}} → {{after}}",
+  "noChanges": "Không thay đổi trường nào"
+}

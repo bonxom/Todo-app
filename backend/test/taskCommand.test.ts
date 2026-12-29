@@ -11,8 +11,14 @@ import {
   type UiCommandOrigin,
 } from "../src/modules/tasks/index.js";
 import { taskCommandRepository } from "../src/modules/tasks/taskCommand.repository.js";
+import * as usersModule from "../src/modules/users/index.js";
 import type { IUserDocument } from "../src/modules/users/index.js";
 import { statService } from "../src/modules/stats/index.js";
+
+vi.mock("../src/modules/users/index.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof usersModule>();
+  return { ...actual, assertCurrentSession: vi.fn(async () => {}) };
+});
 
 describe("taskCommandService", () => {
   const userId = new Types.ObjectId();
@@ -20,7 +26,14 @@ describe("taskCommandService", () => {
   const taskId = new Types.ObjectId();
 
   const makeUser = (role: "USER" | "ADMIN" = "USER"): IUserDocument =>
-    ({ _id: userId, role }) as IUserDocument;
+    ({
+      _id: userId,
+      role,
+      status: "ACTIVE",
+      sessionVersion: 0,
+      accessRevision: 0,
+      restoredAt: null,
+    }) as IUserDocument;
 
   const makeTask = (
     status:
@@ -51,6 +64,9 @@ describe("taskCommandService", () => {
   });
 
   beforeEach(() => {
+    vi.mocked(usersModule.assertCurrentSession).mockImplementation(
+      async () => {},
+    );
     vi.spyOn(taskCommandRepository, "transaction").mockImplementation(
       async (_userId, run) => run({} as never),
     );
@@ -98,6 +114,9 @@ describe("taskCommandService", () => {
       },
     );
 
+    vi.mocked(usersModule.assertCurrentSession).mockImplementation(async () => {
+      order.push("assertCurrentSession");
+    });
     const ctx = makeContext({
       beforeWrite: async () => {
         order.push("beforeWrite");
@@ -118,6 +137,7 @@ describe("taskCommandService", () => {
       "tx:start",
       "findReceipt",
       "beforeWrite",
+      "assertCurrentSession",
       "getById",
       "finish",
       "saveReceipt",
@@ -145,6 +165,50 @@ describe("taskCommandService", () => {
     expect(updateSpy).not.toHaveBeenCalled();
     expect(finishSpy).not.toHaveBeenCalled();
     expect(statService.getStats).not.toHaveBeenCalled();
+    expect(taskCommandRepository.saveReceipt).not.toHaveBeenCalled();
+    expect(usersModule.assertCurrentSession).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid roles and suspended accounts before touching a transaction", async () => {
+    await expect(
+      taskCommandService.create(
+        { title: "Blocked", idempotencyKey: randomUUID() },
+        makeContext({
+          user: Object.assign(makeUser(), { role: "GUEST" }),
+        }),
+      ),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      taskCommandService.create(
+        { title: "Blocked", idempotencyKey: randomUUID() },
+        makeContext({
+          user: Object.assign(makeUser(), { status: "SUSPENDED" }),
+        }),
+      ),
+    ).rejects.toMatchObject({ code: "AUTH_SESSION_REVOKED" });
+    expect(taskCommandRepository.transaction).not.toHaveBeenCalled();
+    expect(taskCommandRepository.saveReceipt).not.toHaveBeenCalled();
+  });
+
+  it("checks the captured session version before a mutation and aborts on revocation", async () => {
+    const createSpy = vi.spyOn(taskService, "create");
+    vi.mocked(usersModule.assertCurrentSession).mockRejectedValueOnce(
+      new Error("session revoked"),
+    );
+    const admin = makeUser("ADMIN");
+
+    await expect(
+      taskCommandService.create(
+        { title: "Revoked", idempotencyKey: randomUUID() },
+        makeContext({ user: admin }),
+      ),
+    ).rejects.toThrow("session revoked");
+
+    expect(usersModule.assertCurrentSession).toHaveBeenCalledWith(
+      String(userId),
+      0,
+    );
+    expect(createSpy).not.toHaveBeenCalled();
     expect(taskCommandRepository.saveReceipt).not.toHaveBeenCalled();
   });
 
@@ -288,5 +352,60 @@ describe("taskCommandService", () => {
     const fpUndefined = vi.mocked(taskCommandRepository.saveReceipt).mock
       .calls[0]![0].fingerprint;
     expect(fpUndefined).toBe(fpWithout);
+  });
+
+  it("allows ADMIN accounts with the same beforeWrite check, ownership and receipts", async () => {
+    vi.spyOn(taskService, "getById").mockResolvedValue(makeTask("in-progress"));
+    const finishSpy = vi
+      .spyOn(taskService, "finish")
+      .mockResolvedValue(makeTask("completed"));
+    const beforeWrite = vi.fn(async () => {});
+    const admin = makeUser("ADMIN");
+
+    const output = await taskCommandService.update(
+      {
+        taskId: String(taskId),
+        changes: { status: "completed" },
+        idempotencyKey: `ui_${randomUUID()}`,
+      },
+      makeContext({ user: admin, beforeWrite }),
+    );
+
+    expect(output.task.status).toBe("completed");
+    expect(finishSpy).toHaveBeenCalledWith(String(taskId), admin);
+    expect(beforeWrite).toHaveBeenCalledOnce();
+    expect(usersModule.assertCurrentSession).toHaveBeenCalledWith(
+      String(userId),
+      0,
+    );
+    expect(taskCommandRepository.saveReceipt).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: String(userId), operation: "update" }),
+    );
+  });
+
+  it("allows ADMIN create and delete while preserving ownership checks", async () => {
+    const admin = makeUser("ADMIN");
+    const createSpy = vi
+      .spyOn(taskService, "create")
+      .mockResolvedValue(makeTask("pending"));
+    const created = await taskCommandService.create(
+      { title: "Admin personal task", idempotencyKey: randomUUID() },
+      makeContext({ user: admin }),
+    );
+    expect(created.task.status).toBe("pending");
+    expect(createSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Admin personal task" }),
+      userId,
+      "pending",
+    );
+
+    vi.spyOn(taskService, "getById").mockResolvedValue(makeTask("pending"));
+    const deleteSpy = vi.spyOn(taskService, "delete").mockResolvedValue();
+    const deleted = await taskCommandService.delete(
+      { taskId: String(taskId), idempotencyKey: randomUUID() },
+      makeContext({ user: admin }),
+    );
+    expect(deleted.deleted).toBe(true);
+    expect(deleteSpy).toHaveBeenCalledWith(String(taskId), admin);
   });
 });

@@ -106,6 +106,7 @@ export const chatTurnRepository = {
     },
     pageContext?: PageContext,
     opening?: { session: mongoose.ClientSession; locale: "en" | "vi" },
+    sessionVersion = 0,
   ) {
     await Promise.all([
       ChatTurn.init(),
@@ -280,6 +281,7 @@ export const chatTurnRepository = {
             userId,
             conversationId,
             requestId,
+            sessionVersion,
             userInput,
             contextFingerprint: fingerprint,
             skillOpening:
@@ -330,6 +332,7 @@ export const chatTurnRepository = {
     targetTurnId: string,
     requestId: string,
     timeZone?: string,
+    sessionVersion = 0,
   ) {
     await Promise.all([
       ChatTurn.init(),
@@ -508,6 +511,7 @@ export const chatTurnRepository = {
             userId,
             conversationId,
             requestId,
+            sessionVersion,
             userInput: target.userInput,
             skillOpening: target.skillOpening,
             taskOpening: target.taskOpening,
@@ -558,6 +562,7 @@ export const chatTurnRepository = {
       userInput: string;
       mode?: AgentMode;
       timeZone?: string;
+      sessionVersion?: number;
     },
   ) {
     await Promise.all([
@@ -726,6 +731,7 @@ export const chatTurnRepository = {
             userId,
             conversationId,
             requestId: input.requestId,
+            sessionVersion: input.sessionVersion ?? 0,
             userInput: input.userInput,
             pageContext: await pinDraft(
               userId,

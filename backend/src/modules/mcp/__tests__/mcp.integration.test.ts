@@ -64,7 +64,7 @@ describe.skipIf(!uri)("MCP HTTP + MongoDB integration", () => {
     const transport = new StreamableHTTPClientTransport(new URL(url), {
       requestInit: {
         headers: {
-          Authorization: `Bearer ${jwt.sign({ id: String(ids[who]) }, secret, { expiresIn: "5m" })}`,
+          Authorization: `Bearer ${jwt.sign({ id: String(ids[who]), sessionVersion: 0 }, secret, { expiresIn: "5m" })}`,
           ...(barrier ? { "X-Test-Barrier": "yes" } : {}),
         },
       },
@@ -88,6 +88,9 @@ describe.skipIf(!uri)("MCP HTTP + MongoDB integration", () => {
         name,
         email: `private-${name}@example.test`,
         role: name === "admin" ? "ADMIN" : "USER",
+        status: "ACTIVE",
+        sessionVersion: 0,
+        accessRevision: 0,
       })),
     );
     await Category.create([
@@ -111,6 +114,11 @@ describe.skipIf(!uri)("MCP HTTP + MongoDB integration", () => {
       { title: "A project", projectId: pa },
       { title: "B report", categoryId: cb, projectId: pb },
       { title: "Cross owner", categoryId: cb, projectId: pa },
+      {
+        title: "Mixed category foreign project",
+        categoryId: ca,
+        projectId: pb,
+      },
       { title: "Category only", categoryId: cc },
       { title: "Project only", projectId: pp },
       { title: "Orphan" },
@@ -185,7 +193,7 @@ describe.skipIf(!uri)("MCP HTTP + MongoDB integration", () => {
       (await client.callTool({ name: "orbit_list_tasks", arguments: {} }))
         .structuredContent,
     );
-    expect(tasks.pageInfo.totalCount).toBe(5);
+    expect(tasks.pageInfo.totalCount).toBe(3);
     const task = getTaskOutputSchema.parse(
       (
         await client.callTool({
@@ -251,7 +259,7 @@ describe.skipIf(!uri)("MCP HTTP + MongoDB integration", () => {
         fetch(url, {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${jwt.sign({ id: String(ids[who]) }, secret, { expiresIn: "5m" })}`,
+            Authorization: `Bearer ${jwt.sign({ id: String(ids[who]), sessionVersion: 0 }, secret, { expiresIn: "5m" })}`,
             "Content-Type": "application/json",
             Accept: "application/json, text/event-stream",
             "MCP-Protocol-Version": "2025-11-25",
@@ -278,15 +286,17 @@ describe.skipIf(!uri)("MCP HTTP + MongoDB integration", () => {
       ]);
     });
   });
-  it("P2-06: get matches list OR access, foreign/orphan/dangling IDs stay hidden", async () => {
+  it("P2-06: get matches list ownership access, foreign/inconsistent/orphan/dangling IDs stay hidden", async () => {
     const a = await connect("a");
-    for (const title of [
-      "A report",
-      "A standalone",
-      "A project",
-      "Cross owner",
-      "Dangling with access",
-    ]) {
+    const allowed = ["A report", "A standalone", "A project"];
+    const page = taskPageOutputSchema.parse(
+      (await a.callTool({ name: "orbit_list_tasks", arguments: {} }))
+        .structuredContent,
+    );
+    expect(page.data.map((task) => task.title).sort()).toEqual(
+      [...allowed].sort(),
+    );
+    for (const title of allowed) {
       expect(
         (
           await a.callTool({
@@ -299,8 +309,11 @@ describe.skipIf(!uri)("MCP HTTP + MongoDB integration", () => {
     const errors: unknown[] = [];
     for (const taskId of [
       taskIds["B report"],
+      taskIds["Cross owner"],
+      taskIds["Mixed category foreign project"],
       taskIds.Orphan,
       taskIds.Dangling,
+      taskIds["Dangling with access"],
       String(oid()),
     ]) {
       const result = await a.callTool({
@@ -313,11 +326,17 @@ describe.skipIf(!uri)("MCP HTTP + MongoDB integration", () => {
     errors.forEach((e) => expect(e).toEqual(errors[0]));
     const doc = await User.findById(ids.a);
     expect(doc).not.toBeNull();
-    await expect(
-      taskService.getById(taskIds["Cross owner"], doc!),
-    ).rejects.toMatchObject({ statusCode: 403 });
+    for (const title of [
+      "Cross owner",
+      "Mixed category foreign project",
+      "Dangling with access",
+    ]) {
+      await expect(
+        taskService.getById(taskIds[title], doc!),
+      ).rejects.toMatchObject({ code: "TASK_0001", statusCode: 404 });
+    }
     const admin = await User.findById(ids.admin);
-    expect((await taskService.getAll(admin!, {})).pageInfo.totalCount).toBe(10);
+    expect((await taskService.getAll(admin!, {})).pageInfo.totalCount).toBe(0);
   });
   it("P2-06/10: category-only, project-only and empty users stay scoped", async () => {
     for (const [who, title] of [
@@ -388,7 +407,7 @@ describe.skipIf(!uri)("MCP HTTP + MongoDB integration", () => {
     expect(
       (await list({ search: " ", pageNo: 2, pageSize: 1, sort: "title:asc" }))
         .pageInfo,
-    ).toEqual({ pageNo: 2, pageSize: 1, totalCount: 5, totalPage: 5 });
+    ).toEqual({ pageNo: 2, pageSize: 1, totalCount: 3, totalPage: 3 });
     expect((await list({ pageNo: 100 })).data).toEqual([]);
     expect(
       (
@@ -414,12 +433,28 @@ describe.skipIf(!uri)("MCP HTTP + MongoDB integration", () => {
       }
     }
   });
-  it("P2-04: admin and deleted user cannot initialize", async () => {
-    await expect(connect("admin")).rejects.toThrow();
+  it("P2-04: active admin can initialize personal MCP while deleted users cannot", async () => {
+    const adminClient = await connect("admin");
+    expect(
+      (await adminClient.listTools()).tools.map((tool) => tool.name).sort(),
+    ).toEqual(
+      (await (await connect("a")).listTools()).tools
+        .map((tool) => tool.name)
+        .sort(),
+    );
+    const adminTaskPage = taskPageOutputSchema.parse(
+      (
+        await adminClient.callTool({
+          name: "orbit_list_tasks",
+          arguments: {},
+        })
+      ).structuredContent,
+    );
+    expect(adminTaskPage.data).toEqual([]);
     const response = await fetch(url, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${jwt.sign({ id: String(oid()) }, secret, { expiresIn: "5m" })}`,
+        Authorization: `Bearer ${jwt.sign({ id: String(oid()), sessionVersion: 0 }, secret, { expiresIn: "5m" })}`,
         "Content-Type": "application/json",
       },
       body: "{}",

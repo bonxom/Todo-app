@@ -1,0 +1,25 @@
+{
+  "title": "Quản trị",
+  "badge": "ADMIN",
+  "backToOrbit": "Về Orbit",
+  "checkingSession": "Đang kiểm tra phiên của bạn…",
+  "navigation": {
+    "label": "Điều hướng quản trị",
+    "overview": "Tổng quan",
+    "users": "Người dùng",
+    "audit": "Nhật ký kiểm tra",
+    "menu": "Mục",
+    "close": "Đóng mục"
+  },
+  "forbidden": {
+    "title": "403 — Quyền truy cập bị từ chối",
+    "description": "Bạn không có quyền mở trang quản trị Orbit.",
+    "returnLabel": "Quay lại bảng điều khiển — Về Orbit"
+  },
+  "sessionError": {
+    "title": "Không thể xác minh phiên của bạn",
+    "description": "Chúng tôi không thể xác nhận quyền truy cập của bạn. Vui lòng kiểm tra kết nối và thử lại.",
+    "retry": "Thử lại",
+    "returnLabel": "Quay lại bảng điều khiển — Về Orbit"
+  }
+}

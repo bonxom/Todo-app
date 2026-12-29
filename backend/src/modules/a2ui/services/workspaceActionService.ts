@@ -22,6 +22,10 @@ import { AppError } from "../../../shared/errors/AppError.js";
 import { UI_ACTION_ERROR } from "../../../shared/errors/definitions/A2UI/uiActionErrors.js";
 import { COMMON_ERROR } from "../../../shared/errors/commonErrors.js";
 import { isUiCompositionEnabled } from "../config/composition.js";
+import {
+  assertPersonalUiAccount,
+  personalUiBeforeWrite,
+} from "../personalAccess.js";
 
 const canonical = (value: unknown): string => {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
@@ -101,8 +105,7 @@ export const workspaceActionService = {
     raw: unknown,
     user: IUserDocument,
   ): Promise<{ workspace: WorkspaceView; result?: WorkspaceBatchResult }> {
-    if (user.role !== "USER")
-      throw new AppError(UI_ACTION_ERROR.USER_ACCOUNT_ONLY);
+    assertPersonalUiAccount(user);
     if (!isUiCompositionEnabled()) throw new AppError(UI_ACTION_ERROR.DISABLED);
     const parsed = workspaceActionBodySchema.safeParse(raw);
     if (!parsed.success) throw invalid();
@@ -252,6 +255,7 @@ export const workspaceActionService = {
         {
           user,
           requestId: input.requestId,
+          beforeWrite: personalUiBeforeWrite(user),
           origin: {
             channel: "a2ui",
             ...location,

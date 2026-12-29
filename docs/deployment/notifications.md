@@ -53,6 +53,20 @@ returning to the tab. Nominal delivery delay is roughly two minutes plus scan ti
 failures may delay it further. On recovery only the current deadline/status is
 considered; missed upcoming reminders are not replayed after a task is overdue.
 
+Admin access changes interact with reminders. A `SUSPENDED` account is not an
+active recipient, so new reminders and push deliveries for it are suppressed while
+the worker continues scanning; already sent records remain readable. Any admin
+access action also revokes existing sessions. `RESTORE` sets a private nullable
+`restoredAt` watermark in the same transaction and never returns it from APIs.
+For an unsent reminder, eligibility is the later of the instant the current
+deadline was set (task creation or an actual deadline change) and `dueAt - 10h`
+for due-soon or `dueAt` for overdue. Eligibility strictly before `restoredAt` is
+suppressed; eligibility at or after it is allowed. Unrelated task edits and generic
+`updatedAt` changes do not reset the deadline-set instant. Existing
+recipient/task/type/deadline deduplication is preserved, so restoration resumes
+normal scheduling without replaying occurrences missed during suspension, while a
+genuinely late deadline remains eligible.
+
 Date-only inputs keep the existing server-midnight interpretation. Changing the
 server timezone changes interpretation of new date-only input, not stored instants.
 History has no TTL, because deleting deduplication records could resend reminders.

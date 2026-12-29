@@ -68,6 +68,7 @@ async function claimOpening(
   conversationId: string,
   locale: "vi" | "en",
   page: Extract<PageContext, { kind: "task" | "skill" }>,
+  sessionVersion = 0,
 ) {
   const task = page.kind === "task";
   const title = task
@@ -102,6 +103,7 @@ async function claimOpening(
     undefined,
     page,
     { session, locale },
+    sessionVersion,
   );
   return { conversationId, turn: turn.toObject() };
 }
@@ -116,11 +118,18 @@ export const conversationService = {
     if (existing) return { conversationId: existing._id };
     try {
       const result = await mongoose.connection.transaction((session) =>
-        claimOpening(session, userId, randomUUID(), locale, {
-          kind: "task",
-          id: String(task._id),
-          revision: randomUUID(),
-        }),
+        claimOpening(
+          session,
+          userId,
+          randomUUID(),
+          locale,
+          {
+            kind: "task",
+            id: String(task._id),
+            revision: randomUUID(),
+          },
+          context.user.sessionVersion ?? 0,
+        ),
       );
       chatRunService.start(result.turn, context);
       return { conversationId: result.conversationId };
@@ -153,12 +162,19 @@ export const conversationService = {
       );
       if (!claimed.isNew)
         return { conversationId: claimed.conversationId, turn: undefined };
-      return claimOpening(session, userId, claimed.conversationId, locale, {
-        kind: "skill",
-        draftId,
-        draftRevision: expectedHeadRevision,
-        revision: randomUUID(),
-      });
+      return claimOpening(
+        session,
+        userId,
+        claimed.conversationId,
+        locale,
+        {
+          kind: "skill",
+          draftId,
+          draftRevision: expectedHeadRevision,
+          revision: randomUUID(),
+        },
+        context.user.sessionVersion ?? 0,
+      );
     });
     if (result.turn) chatRunService.start(result.turn, context);
     return { conversationId: result.conversationId };
@@ -412,6 +428,8 @@ export const conversationService = {
       input.timeZone,
       undefined,
       input.pageContext,
+      undefined,
+      context.user.sessionVersion ?? 0,
     );
   },
 
@@ -420,6 +438,7 @@ export const conversationService = {
     view: ProposalView,
     actionRequestId: string,
     session: ClientSession,
+    pinnedVersion = 0,
   ) {
     if (view.status === "draft") return;
     const source = await chatTurnRepository.active(
@@ -451,6 +470,9 @@ export const conversationService = {
           createdTasks: view.createdTasks,
         },
       },
+      undefined,
+      undefined,
+      pinnedVersion,
     );
     return { turn: turn.toObject(), claimed };
   },
@@ -514,6 +536,7 @@ export const conversationService = {
       input.turnId,
       input.requestId,
       input.timeZone,
+      context.user.sessionVersion ?? 0,
     );
     const turnObject =
       turn && typeof turn === "object" && "toObject" in turn
@@ -551,6 +574,7 @@ export const conversationService = {
         userInput: input.userInput,
         mode: input.mode,
         timeZone: input.timeZone,
+        sessionVersion: context.user.sessionVersion ?? 0,
       },
     );
     const turnObject =

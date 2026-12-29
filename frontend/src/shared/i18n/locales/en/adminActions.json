@@ -1,0 +1,45 @@
+{
+  "currentState": "Current state: {{role}} · {{status}}",
+  "roles": {
+    "USER": "User",
+    "ADMIN": "Administrator"
+  },
+  "statuses": {
+    "ACTIVE": "Active",
+    "SUSPENDED": "Suspended"
+  },
+  "labels": {
+    "SUSPEND": "Suspend",
+    "RESTORE": "Restore",
+    "REVOKE_SESSIONS": "Sign out everywhere",
+    "PROMOTE": "Promote",
+    "DEMOTE": "Demote"
+  },
+  "consequences": {
+    "SUSPEND": "The account will be suspended and every session will end. The person cannot sign in until the account is restored.",
+    "RESTORE": "The account will be active again. Old sessions stay invalid, so the person must sign in again with a fresh login.",
+    "REVOKE_SESSIONS": "All sessions will end now. The account stays active and can sign in again.",
+    "PROMOTE": "The account becomes an administrator. All current sessions will end; the person must sign in again.",
+    "DEMOTE": "Administrator access will be removed. All current sessions will end; the person must sign in again."
+  },
+  "restoreAdminWarning": "This account is a suspended administrator. Restoring it returns administrator privileges. Old sessions stay invalid and a fresh sign in is required.",
+  "reasonLabel": "Reason",
+  "reasonPlaceholder": "Select a reason",
+  "reasons": {
+    "SUPPORT_REQUEST": "Support request",
+    "SECURITY": "Security",
+    "POLICY": "Policy",
+    "STAFF_CHANGE": "Staff change",
+    "CORRECTION": "Correction"
+  },
+  "cancel": "Cancel",
+  "submitting": "Applying change…",
+  "success": "Access change saved and recorded in the audit log.",
+  "errors": {
+    "conflict": "This account changed. Details were refreshed; review the update and confirm again.",
+    "uncertain": "The result could not be confirmed. Details and history were reloaded; review before trying again.",
+    "forbidden": "You cannot perform this action with your current access.",
+    "notFound": "This account no longer exists.",
+    "generic": "Could not apply this change. Try again."
+  }
+}

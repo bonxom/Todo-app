@@ -28,8 +28,18 @@ import { wireModules } from "../../../bootstrap.js";
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const dbName = `orbit_form_action_test_${process.pid}_${Date.now()}`;
 const oid = () => new mongoose.Types.ObjectId();
-const userA = { _id: oid(), role: "USER" } as IUserDocument;
-const userB = { _id: oid(), role: "USER" } as IUserDocument;
+const userA = {
+  _id: oid(),
+  role: "USER",
+  status: "ACTIVE",
+  sessionVersion: 0,
+} as IUserDocument;
+const userB = {
+  _id: oid(),
+  role: "USER",
+  status: "ACTIVE",
+  sessionVersion: 0,
+} as IUserDocument;
 const catA = oid();
 const catB = oid();
 
@@ -42,13 +52,19 @@ describe.skipIf(!uri)(
       }
       wireModules();
       await mongoose.connect(uri, { dbName, serverSelectionTimeoutMS: 5000 });
+      const now = new Date();
       await User.collection.insertMany(
         [userA, userB].map((u, i) => ({
           _id: u._id,
           role: u.role,
+          status: u.status,
+          sessionVersion: u.sessionVersion,
+          accessRevision: 0,
           name: `form-action-${i}`,
           email: `form-action-${i}@example.com`,
           password: "hash",
+          createdAt: now,
+          updatedAt: now,
         })),
       );
       await Category.create([
@@ -487,7 +503,7 @@ describe.skipIf(!uri)(
       ).rejects.toMatchObject({ statusCode: 400 });
     });
 
-    it("rejects non-USER, foreign/deleted targets, unfinished turns, unknown actions, and invalid values while leaving DB state untouched", async () => {
+    it("rejects suspended accounts, foreign/deleted targets, unfinished turns, unknown actions, and invalid values while leaving DB state untouched", async () => {
       const ownedTask = await Task.create({
         title: "Protected task",
         priority: "Medium",
@@ -638,19 +654,22 @@ describe.skipIf(!uri)(
       };
       const actionId = storedEdit.actionBindings[0].id;
 
-      // Non-USER account rejected
+      // Suspended account rejected before mutation
       await expect(
         uiActionService.execute(
           location,
           {
             requestId: randomUUID(),
             actionId,
-            values: { taskTitle: "Admin write", taskPriority: "High" },
+            values: { taskTitle: "Suspended write", taskPriority: "High" },
             baseUpdatedAt,
           },
-          { ...userA, role: "ADMIN" } as IUserDocument,
+          { ...userA, role: "ADMIN", status: "SUSPENDED" } as IUserDocument,
         ),
       ).rejects.toMatchObject({ statusCode: 403 });
+      expect((await Task.findById(ownedTask._id))?.title).toBe(
+        "Protected task",
+      );
 
       // Unfinished turn rejected
       await expect(
@@ -707,7 +726,7 @@ describe.skipIf(!uri)(
         ).rejects.toMatchObject({ statusCode: 400 });
       }
 
-      // Forged foreign task rejected with 403
+      // Forged foreign task rejected with uniform 404
       await expect(
         uiActionService.execute(
           {
@@ -723,7 +742,7 @@ describe.skipIf(!uri)(
           },
           userA,
         ),
-      ).rejects.toMatchObject({ statusCode: 403 });
+      ).rejects.toMatchObject({ statusCode: 404 });
 
       // Assert zero receipts, unchanged foreign task, unchanged stats before delete
       expect(await McpWriteReceipt.countDocuments()).toBe(0);

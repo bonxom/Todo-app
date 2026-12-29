@@ -31,4 +31,9 @@ export const CATEGORY_ERROR = {
     message: "Default category is unavailable",
     statusCode: 503,
   },
+  CONFLICT: {
+    code: "CATEGORY_0007",
+    message: "Category still has tasks with inconsistent ownership",
+    statusCode: 409,
+  },
 } as const satisfies Record<string, ErrorDefinition>;

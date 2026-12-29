@@ -2,141 +2,220 @@
   "info": {
     "_postman_id": "orbit-api-collection",
     "name": "Orbit API",
-    "description": "API Collection for the Orbit backend",
+    "description": "API Collection for the Orbit backend. All paths below are relative to {{baseUrl}}/api. Breaking change: the legacy /api/users CRUD surface is retired — authenticated active ADMIN receives 410, non-admins 403, and missing/invalid sessions 401. Use the Admin folder for account, access and audit operations, and /api/auth for self-service.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:3001",
+      "value": "http://localhost:3001/api",
       "type": "string"
     }
   ],
   "item": [
     {
-      "name": "Users",
+      "name": "Admin",
+      "description": "Restricted account administration for authenticated active ADMIN accounts. All responses are private, no-store and return allowlisted metadata only. Legacy /api/users is retired (uniform 410 for authenticated active ADMIN; no validation detail or account data). Replacement mapping for the removed Users folder:\n- POST /users → no admin equivalent (self-registration POST /api/auth/register creates USER accounts only; staff account creation is deliberately not provided)\n- GET /users → GET /api/admin/users\n- GET /users/:id → GET /api/admin/users/:id\n- PUT /users/:id → POST /api/admin/users/:id/actions (role via PROMOTE/DEMOTE, status via SUSPEND/RESTORE, session revocation via REVOKE_SESSIONS; arbitrary profile, email and password edits are not provided)\n- PUT /users/:id/change-password → no admin equivalent (self-service PUT /api/auth/change-password)\n- DELETE /users/:id → no admin equivalent (self-service DELETE /api/auth/self-delete; USER only, ADMIN cannot self-delete)",
       "item": [
         {
-          "name": "Create User",
+          "name": "Get Overview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/overview",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "overview"]
+            },
+            "description": "Snapshot of total, active, suspended and seven-day registration counts (UTC daily buckets ending on asOf) plus the latest five audit events. recentEvents is null when only the audit lookup fails."
+          }
+        },
+        {
+          "name": "List Accounts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users?limit=25",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "users"],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "Literal trimmed text up to 100 characters: exact account ID or normalized name/email prefix",
+                  "disabled": true
+                },
+                {
+                  "key": "role",
+                  "value": "USER",
+                  "description": "USER or ADMIN",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "ACTIVE",
+                  "description": "ACTIVE or SUSPENDED",
+                  "disabled": true
+                },
+                {
+                  "key": "createdFrom",
+                  "value": "",
+                  "description": "Inclusive ISO 8601 UTC instant",
+                  "disabled": true
+                },
+                {
+                  "key": "createdBefore",
+                  "value": "",
+                  "description": "Exclusive ISO 8601 UTC instant",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "Opaque cursor returned as nextCursor",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "25",
+                  "description": "Default 25, maximum 100"
+                }
+              ]
+            },
+            "description": "Newest-first account summaries. nextCursor is opaque and bound to the active filters."
+          }
+        },
+        {
+          "name": "Get Account Detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "users", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "ACCOUNT_ID_HERE"
+                }
+              ]
+            },
+            "description": "Account summary, owned task/project/category counts (null when unavailable), and recent access events."
+          }
+        },
+        {
+          "name": "Perform Access Action",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"password123\",\n  \"name\": \"John Doe\",\n  \"dob\": \"1990-01-01\",\n  \"nationality\": \"Vietnamese\",\n  \"role\": \"user\"\n}"
+              "raw": "{\n  \"action\": \"SUSPEND\",\n  \"reasonCode\": \"SUPPORT_REQUEST\",\n  \"expectedRevision\": 0\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/users",
+              "raw": "{{baseUrl}}/admin/users/:id/actions",
               "host": ["{{baseUrl}}"],
-              "path": ["users"]
-            }
+              "path": ["admin", "users", ":id", "actions"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "ACCOUNT_ID_HERE"
+                }
+              ]
+            },
+            "description": "Actions: SUSPEND, RESTORE, REVOKE_SESSIONS, PROMOTE, DEMOTE. Reason codes: SUPPORT_REQUEST, SECURITY, POLICY, STAFF_CHANGE, CORRECTION. expectedRevision is a nonnegative integer; stale revisions and duplicate original requests return 409. Success is { account, eventId }. Requires ADMIN_WRITES_ENABLED=true on the server; otherwise 403 without writing. Self-actions are rejected with 403."
           }
         },
         {
-          "name": "Get All Users",
+          "name": "List Audit Events",
           "request": {
             "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/users",
-              "host": ["{{baseUrl}}"],
-              "path": ["users"]
-            }
-          }
-        },
-        {
-          "name": "Get User By ID",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/users/:id",
-              "host": ["{{baseUrl}}"],
-              "path": ["users", ":id"],
-              "variable": [
-                {
-                  "key": "id",
-                  "value": "USER_ID_HERE"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "Update User",
-          "request": {
-            "method": "PUT",
             "header": [
               {
-                "key": "Content-Type",
-                "value": "application/json"
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
               }
             ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"newemail@example.com\",\n  \"name\": \"Jane Doe\",\n  \"dob\": \"1992-05-15\",\n  \"nationality\": \"American\"\n}"
+            "url": {
+              "raw": "{{baseUrl}}/admin/audit?limit=25",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "audit"],
+              "query": [
+                {
+                  "key": "actorId",
+                  "value": "",
+                  "description": "Actor account ID",
+                  "disabled": true
+                },
+                {
+                  "key": "targetId",
+                  "value": "",
+                  "description": "Target account ID",
+                  "disabled": true
+                },
+                {
+                  "key": "action",
+                  "value": "SUSPEND",
+                  "description": "One of the five access actions",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "",
+                  "description": "Inclusive ISO 8601 UTC instant",
+                  "disabled": true
+                },
+                {
+                  "key": "before",
+                  "value": "",
+                  "description": "Exclusive ISO 8601 UTC instant",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "Opaque cursor returned as nextCursor",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "25",
+                  "description": "Default 25, maximum 100"
+                }
+              ]
             },
-            "url": {
-              "raw": "{{baseUrl}}/users/:id",
-              "host": ["{{baseUrl}}"],
-              "path": ["users", ":id"],
-              "variable": [
-                {
-                  "key": "id",
-                  "value": "USER_ID_HERE"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "Change Password",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"newPassword\": \"newpassword123\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/users/:id/change-password",
-              "host": ["{{baseUrl}}"],
-              "path": ["users", ":id", "change-password"],
-              "variable": [
-                {
-                  "key": "id",
-                  "value": "USER_ID_HERE"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "Delete User",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/users/:id",
-              "host": ["{{baseUrl}}"],
-              "path": ["users", ":id"],
-              "variable": [
-                {
-                  "key": "id",
-                  "value": "USER_ID_HERE"
-                }
-              ]
-            }
+            "description": "Newest-first access audit history. Read-only; preserves identifiers after account deletion."
           }
         }
       ]
@@ -233,7 +312,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["categories"]
             },
-            "description": "Get all categories. Users see only their own categories, ADMIN sees all categories."
+            "description": "Get all categories owned by the authenticated account. Both USER and ADMIN see only their own categories."
           }
         },
         {
@@ -440,7 +519,7 @@
                 }
               ]
             },
-            "description": "Update any fields of a task. Only the owner or ADMIN can update."
+            "description": "Update task fields. Only the task's owning account can update it; ADMIN receives no ownership bypass."
           }
         },
         {
@@ -550,8 +629,8 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "{{baseUrl}}/",
-          "host": ["{{baseUrl}}"],
+          "raw": "http://localhost:3001/",
+          "host": ["localhost:3001"],
           "path": [""]
         }
       }

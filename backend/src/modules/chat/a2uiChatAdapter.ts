@@ -52,15 +52,30 @@ export const a2uiChatAdapter: A2uiChatPort = {
         { $set: set },
       );
   },
-  claimProposalContinuation: (userId, view, actionRequestId, session) =>
+  claimProposalContinuation: (
+    userId,
+    view,
+    actionRequestId,
+    session,
+    pinnedVersion,
+  ) =>
     conversationService.claimProposalContinuation(
       userId,
       view,
       actionRequestId,
       session,
+      pinnedVersion,
     ),
-  startProposalContinuation: (turn, req) =>
-    chatRunService.start(turn as never, createMcpContext(req, ["tasks:write"])),
+  startProposalContinuation: (turn, req) => {
+    const context = createMcpContext(req, ["tasks:write"]);
+    const pinned = (turn as { sessionVersion?: number }).sessionVersion;
+    chatRunService.start(
+      (pinned === undefined
+        ? { ...turn, sessionVersion: context.user.sessionVersion }
+        : turn) as never,
+      context,
+    );
+  },
   getRunSnapshot: (userId, conversationId, turnId) =>
     chatStreamRepository.getSnapshot(userId, conversationId, turnId) as never,
 };

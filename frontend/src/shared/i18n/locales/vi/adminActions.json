@@ -1,0 +1,45 @@
+{
+  "currentState": "Trạng thái hiện tại: {{role}} · {{status}}",
+  "roles": {
+    "USER": "Người dùng",
+    "ADMIN": "Quản trị viên"
+  },
+  "statuses": {
+    "ACTIVE": "Hoạt động",
+    "SUSPENDED": "Đã khóa"
+  },
+  "labels": {
+    "SUSPEND": "Tạm khóa (Suspend)",
+    "RESTORE": "Mở khóa",
+    "REVOKE_SESSIONS": "Đăng xuất mọi thiết bị",
+    "PROMOTE": "Cấp quyền quản trị",
+    "DEMOTE": "Gỡ quyền quản trị"
+  },
+  "consequences": {
+    "SUSPEND": "Tài khoản sẽ bị tạm khóa và mọi phiên đăng nhập sẽ kết thúc. Người dùng không thể đăng nhập cho đến khi tài khoản được mở khóa.",
+    "RESTORE": "Tài khoản sẽ hoạt động trở lại. Các phiên cũ vẫn không còn hiệu lực; người dùng cần đăng nhập lại.",
+    "REVOKE_SESSIONS": "Mọi phiên đăng nhập sẽ kết thúc ngay. Tài khoản vẫn hoạt động và có thể đăng nhập lại.",
+    "PROMOTE": "Tài khoản sẽ trở thành quản trị viên. Mọi phiên hiện tại sẽ kết thúc; người dùng cần đăng nhập lại.",
+    "DEMOTE": "Quyền quản trị sẽ bị gỡ khỏi tài khoản. Mọi phiên hiện tại sẽ kết thúc; người dùng cần đăng nhập lại."
+  },
+  "restoreAdminWarning": "Tài khoản này là quản trị viên đang bị tạm khóa. Mở khóa sẽ khôi phục quyền quản trị. Các phiên cũ vẫn hết hiệu lực và cần đăng nhập lại.",
+  "reasonLabel": "Lý do",
+  "reasonPlaceholder": "Chọn lý do",
+  "reasons": {
+    "SUPPORT_REQUEST": "Yêu cầu hỗ trợ",
+    "SECURITY": "Bảo mật",
+    "POLICY": "Chính sách",
+    "STAFF_CHANGE": "Thay đổi nhân sự",
+    "CORRECTION": "Điều chỉnh"
+  },
+  "cancel": "Hủy",
+  "submitting": "Đang áp dụng thay đổi…",
+  "success": "Đã lưu thay đổi quyền truy cập và ghi vào nhật ký.",
+  "errors": {
+    "conflict": "Tài khoản đã thay đổi. Chi tiết đã được làm mới; vui lòng xem lại và xác nhận lại.",
+    "uncertain": "Chưa thể xác nhận kết quả. Chi tiết và lịch sử đã được tải lại; vui lòng xem lại trước khi thử lại.",
+    "forbidden": "Bạn không thể thực hiện thao tác này với quyền truy cập hiện tại.",
+    "notFound": "Tài khoản này không còn tồn tại.",
+    "generic": "Không thể áp dụng thay đổi này. Vui lòng thử lại."
+  }
+}

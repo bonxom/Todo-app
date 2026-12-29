@@ -86,8 +86,9 @@ The whole E2E collection includes suites with separate live fixtures; an A2 harn
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Backend startup | `MONGO_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ACCESS_EXPIRES_IN` (for example, `15m`), `JWT_REFRESH_EXPIRES_IN` (for example, `7d`), and `SALT_ROUNDS` (positive integer).                                                                                                                                                                                                                                                                                                          |
 | Backend options | `MONGO_NAME` selects the database. `ALLOWED_ORIGINS` accepts a comma-separated list that replaces the default REST CORS allowlist when supplied. `HOST` and `PORT` configure the standalone listener. `VERCEL` disables that listener when set. Chat UI capabilities are enabled when their feature flags are unset; explicit `false` disables a capability. Web search enables automatically when `BRAVE_SEARCH_API_KEY` is supplied, with an optional `WEB_SEARCH_ENABLED=false` opt-out. External MCP connectors (`GOOGLE_OAUTH_*`, `MICROSOFT_OAUTH_*`, `INTEGRATIONS_ENCRYPTION_KEY`, `INTEGRATIONS_PUBLIC_API_URL`, `INTEGRATIONS_FRONTEND_URL`) are optional; see [External MCP connectors](#external-mcp-connectors). |
+| Admin rollout   | `ADMIN_WRITES_ENABLED=true` (exact match) enables `/api/admin` access mutations; unset or any other value returns `403` after authentication and authorization. Reads remain protected by active-ADMIN and session checks. `LEGACY_SESSION_CUTOFF` is unset by default, which denies all unversioned tokens; an explicit single UTC ISO 8601 instant accepts a missing token version as zero only while server UTC time is strictly before it and only for stored `sessionVersion: 0`. These are deployment settings requiring a process restart; never make identity, ownership, status, role or revocation checks configurable. |
 | AI provider     | Set `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL_NAME` for endpoints that invoke the AI provider.                                                                                                                                                                                                                                                                                                                                                                                             |
-| Frontend        | `VITE_SERVER_URL` sets the base URL. Leave it unset in Docker to use same-origin `/api/` requests. `VITE_API_DEBUG=true` enables verbose Axios logging.                                                                                                                                                                                                                                                                                                                                     |
+| Frontend        | `VITE_SERVER_URL` sets the base URL. Leave it unset in Docker to use same-origin `/api/` requests. `VITE_API_DEBUG=true` enables verbose Axios logging. `VITE_ADMIN_CONSOLE_ENABLED=true` (default off) enables `/admin` console navigation and route at build time. It controls navigation only and never authorizes an API request. |
 
 For feature-specific environment variables, follow the linked operational guide in the [documentation index](README.md). Use test credentials for local verification and keep real `.env` files out of Git.
 
@@ -111,6 +112,26 @@ Redirect URIs to register in provider consoles:
 ### Web search
 
 Set `BRAVE_SEARCH_API_KEY` to make `orbit_web_search` available automatically. No `WEB_SEARCH_ENABLED=true` entry is needed. With no key and no override, the app starts with web search unavailable. `WEB_SEARCH_ENABLED=false` disables search even when a key is present; explicit `true` requires a nonempty key. The tool allows 20 network calls per turn and up to 5 results per query. Identical normalized queries use the per-turn cache without consuming another network call; the existing agent time budget still applies.
+
+## Admin console and session migration
+
+The restricted admin console (`/admin`, backed by `/api/admin`) is off by default. Local setup:
+
+1. From `backend/`, run the idempotent access migration against the configured database:
+
+   ```bash
+   pnpm exec tsx scripts/migrate-admin-access.ts
+   ```
+
+   It backfills missing `status`, `sessionVersion` and `accessRevision` fields, initializes the `account-access` guard and indexes, and reports only counts. It exits nonzero without transactional MongoDB support or without at least one active admin. Running it again is a no-op on already-migrated rows.
+
+2. Confirm at least one active `ADMIN` account can complete a fresh login. First-admin provisioning stays outside the console (for example, by updating a development account directly in MongoDB); repository fixtures are not a substitute for verifying login.
+
+3. For mutations, set `ADMIN_WRITES_ENABLED=true` in `backend/.env` and restart the backend. For navigation, build or run the frontend with `VITE_ADMIN_CONSOLE_ENABLED=true` (for example `VITE_ADMIN_CONSOLE_ENABLED=true VITE_SERVER_URL=http://localhost:3001 pnpm run dev`). Without these flags the console UI is absent and mutations return `403`.
+
+4. Leave `LEGACY_SESSION_CUTOFF` unset to deny unversioned tokens. Only if a deployment explicitly needs a temporary window, set it to one UTC ISO 8601 instant covering the measured maximum pre-release access and refresh token lifetime, on every serving process, and remove the window after it expires. Unset or invalid configuration denies unversioned tokens.
+
+Legacy `/api/users` CRUD methods are retired: authenticated active ADMIN receives `410`, non-admins `403`, and missing/invalid sessions `401`. Use `/api/admin` for account metadata, access actions and audit history, and `/api/auth` for self-service profile, password and USER self-deletion. The [Postman collection](../backend/Orbit_API.postman_collection.json) contains the retired-to-current mapping. Deployment preconditions and rollback steps are in the [admin console spec](superpowers/specs/2026-12-28-admin-console-design.md#7-rollout-and-verification).
 
 ## Docker Compose
 

@@ -60,6 +60,8 @@ describe("conversation list pagination", () => {
         email: "user@example.com",
         name: "Test User",
         role: "USER",
+        status: "ACTIVE",
+        sessionVersion: 0,
       }),
     });
   });
@@ -147,7 +149,7 @@ describe("conversation list pagination", () => {
   });
 
   it("serves paginated GET /api/ai/conversations and rejects invalid cursor or limit", async () => {
-    const token = `Bearer ${jwt.sign({ id: userId }, secret, { expiresIn: "1h" })}`;
+    const token = `Bearer ${jwt.sign({ id: userId, sessionVersion: 0 }, secret, { expiresIn: "1h" })}`;
     const updatedAt = new Date("2026-11-25T10:00:00.000Z");
     const chain = makeLeanChain([
       {

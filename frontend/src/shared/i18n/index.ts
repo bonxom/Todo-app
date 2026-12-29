@@ -14,6 +14,14 @@ import enSettings from "./locales/en/settings.json";
 import viSettings from "./locales/vi/settings.json";
 import enLegal from "./locales/en/legal.json";
 import viLegal from "./locales/vi/legal.json";
+import enAdmin from "./locales/en/admin.json";
+import viAdmin from "./locales/vi/admin.json";
+import enAdminReports from "./locales/en/adminReports.json";
+import viAdminReports from "./locales/vi/adminReports.json";
+import enAdminUsers from "./locales/en/adminUsers.json";
+import viAdminUsers from "./locales/vi/adminUsers.json";
+import enAdminActions from "./locales/en/adminActions.json";
+import viAdminActions from "./locales/vi/adminActions.json";
 
 export type Language = "en" | "vi";
 const storageKey = "orbit.language";
@@ -49,6 +57,12 @@ void i18n.use(initReactI18next).init({
       v2: enV2,
       settings: enSettings,
       legal: enLegal,
+      admin: {
+        ...enAdmin,
+        reports: enAdminReports,
+        users: enAdminUsers,
+        actions: enAdminActions,
+      },
     },
     vi: {
       common: viCommon,
@@ -58,6 +72,12 @@ void i18n.use(initReactI18next).init({
       v2: viV2,
       settings: viSettings,
       legal: viLegal,
+      admin: {
+        ...viAdmin,
+        reports: viAdminReports,
+        users: viAdminUsers,
+        actions: viAdminActions,
+      },
     },
   },
   lng: getSavedLanguage(),

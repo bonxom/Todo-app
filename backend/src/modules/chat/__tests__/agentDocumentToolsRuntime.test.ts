@@ -29,6 +29,14 @@ vi.mock("../../attachments/index.js", async (importOriginal) => {
   };
 });
 
+vi.mock("../../users/index.js", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    assertCurrentSession: vi.fn().mockResolvedValue(undefined),
+  };
+});
+
 import { agentService } from "../agent/services/agentService.js";
 import { categoryService } from "../../categories/index.js";
 import { projectService } from "../../projects/index.js";
@@ -50,6 +58,8 @@ const context = {
   user: {
     _id: USER_ID,
     role: "USER",
+    status: "ACTIVE",
+    sessionVersion: 0,
   } as unknown as IUserDocument,
   requestId: "document-runtime-test",
   scopes: ["tasks:write"],

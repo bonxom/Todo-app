@@ -19,6 +19,8 @@ import {
   updateTaskInputSchema,
 } from "./taskCommand.validation.js";
 import { taskService } from "./task.service.js";
+import { assertCurrentSession } from "../users/index.js";
+import { AUTH_ERROR } from "../auth/index.js";
 
 export class TaskCommandError extends Error {
   constructor(
@@ -72,6 +74,21 @@ const sameOrigin = (
   );
 };
 
+export const assertActiveCommandActor = (
+  user: TaskCommandContext["user"],
+): void => {
+  const candidate = user as { role?: unknown; status?: unknown };
+  if (candidate.role !== "USER" && candidate.role !== "ADMIN") {
+    throw new TaskCommandError(
+      "FORBIDDEN",
+      "Task commands are available to USER and ADMIN accounts only.",
+    );
+  }
+  if (candidate.status !== "ACTIVE") {
+    throw new AppError(AUTH_ERROR.SESSION_REVOKED);
+  }
+};
+
 async function executeWrite<T extends { idempotencyKey: string }>(
   operation: TaskCommandOperation,
   raw: unknown,
@@ -79,12 +96,7 @@ async function executeWrite<T extends { idempotencyKey: string }>(
   context: TaskCommandContext,
   mutate: (input: T) => Promise<ITaskDocument | null>,
 ): Promise<TaskCommandOutput> {
-  if (context.user.role !== "USER") {
-    throw new TaskCommandError(
-      "FORBIDDEN",
-      "Task commands are available to USER accounts only.",
-    );
-  }
+  assertActiveCommandActor(context.user);
   const input = schema.parse(raw);
   const userId = String(context.user._id);
   const receiptId = hash(`${userId}:${input.idempotencyKey}`);
@@ -110,6 +122,7 @@ async function executeWrite<T extends { idempotencyKey: string }>(
     }
 
     await context.beforeWrite?.();
+    await assertCurrentSession(userId, context.user.sessionVersion);
     const task = await mutate(input);
     if (!task) throw new AppError(TASK_ERROR.NOT_FOUND);
 

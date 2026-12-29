@@ -1,0 +1,49 @@
+{
+  "title": "Người dùng",
+  "subtitle": "Tìm tài khoản, kiểm tra trạng thái truy cập và xem thay đổi gần đây.",
+  "filtersTitle": "Bộ lọc tài khoản",
+  "listTitle": "Danh sách tài khoản",
+  "search": "Tìm kiếm",
+  "searchPlaceholder": "Tìm theo tên, email hoặc mã tài khoản",
+  "role": "Vai trò",
+  "allRoles": "Tất cả vai trò",
+  "roles": {
+    "USER": "Người dùng",
+    "ADMIN": "Quản trị viên"
+  },
+  "status": "Trạng thái",
+  "allStatuses": "Tất cả trạng thái",
+  "statuses": {
+    "ACTIVE": "Hoạt động",
+    "SUSPENDED": "Đã khóa"
+  },
+  "createdFrom": "Ngày tạo từ",
+  "createdBefore": "Ngày tạo trước",
+  "clearFilters": "Xóa bộ lọc",
+  "previous": "Trước",
+  "next": "Sau",
+  "loading": "Đang tải...",
+  "errorList": "Không thể tải danh sách tài khoản.",
+  "retry": "Thử lại",
+  "emptySystem": "Chưa có tài khoản nào.",
+  "emptyFiltered": "Không có tài khoản nào khớp bộ lọc.",
+  "backToList": "Quay lại danh sách",
+  "detailTitle": "Chi tiết tài khoản",
+  "detailLoading": "Đang tải tài khoản...",
+  "detailError": "Không thể tải tài khoản.",
+  "notFound": "Không tìm thấy tài khoản.",
+  "accountId": "Mã tài khoản",
+  "roleLabel": "Vai trò",
+  "statusLabel": "Trạng thái",
+  "createdLabel": "Ngày đăng ký",
+  "countsTitle": "Tài nguyên cá nhân",
+  "counts": {
+    "tasks": "Công việc",
+    "projects": "Dự án",
+    "categories": "Danh mục"
+  },
+  "unavailable": "Không khả dụng",
+  "selfNotice": "Bạn không thể thay đổi quyền truy cập cho chính tài khoản của mình.",
+  "recentEvents": "Thay đổi truy cập gần đây",
+  "noRecentEvents": "Chưa có thay đổi truy cập."
+}

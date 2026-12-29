@@ -1,4 +1,4 @@
-import type { McpContext } from "../context.js";
+import { isActivePersonalAccount, type McpContext } from "../context.js";
 import {
   taskCommandService,
   WriteError,
@@ -10,7 +10,7 @@ export { WriteError, type WriteOperation };
 
 function assertWriteAccess(context: McpContext): TaskCommandContext {
   if (
-    context.user.role !== "USER" ||
+    !isActivePersonalAccount(context.user) ||
     !context.scopes?.includes("tasks:write")
   ) {
     throw new WriteError(

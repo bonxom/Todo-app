@@ -1242,9 +1242,11 @@ describe.skipIf(!hasChatTestMongo())(
       app.use(requestContext, express.json());
       app.use("/api/ai", createAiApiRouter());
       app.use(errorHandler);
-      const token1 = jwt.sign({ id: user1.userId }, jwtSecret, {
-        expiresIn: "1h",
-      });
+      const token1 = jwt.sign(
+        { id: user1.userId, sessionVersion: 0 },
+        jwtSecret,
+        { expiresIn: "1h" },
+      );
       const capsOff = await request(app)
         .get("/api/ai/conversations/capabilities")
         .set("Authorization", `Bearer ${token1}`);

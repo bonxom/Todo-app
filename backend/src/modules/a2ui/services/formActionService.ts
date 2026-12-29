@@ -2,6 +2,10 @@ import { z } from "zod";
 import { AppError } from "../../../shared/errors/AppError.js";
 import { COMMON_ERROR } from "../../../shared/errors/commonErrors.js";
 import { UI_ACTION_ERROR } from "../../../shared/errors/definitions/A2UI/uiActionErrors.js";
+import {
+  assertPersonalUiAccount,
+  personalUiBeforeWrite,
+} from "../personalAccess.js";
 import type { UiActionLocation } from "../types/IUiAction.js";
 import type {
   FormActionBinding,
@@ -149,6 +153,7 @@ export const formActionService = {
     location: UiActionLocation,
     user: IUserDocument,
   ): Promise<UiFormResult> {
+    assertPersonalUiAccount(user);
     const input = parseFormSubmissionForBinding(binding, formDef, rawInput);
     const mapped = mapFormValues(formDef, input.values);
 
@@ -169,6 +174,7 @@ export const formActionService = {
           {
             user,
             requestId: input.requestId,
+            beforeWrite: personalUiBeforeWrite(user),
             origin: {
               channel: "a2ui",
               conversationId: location.conversationId,

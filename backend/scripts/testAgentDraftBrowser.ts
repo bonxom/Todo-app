@@ -155,9 +155,11 @@ try {
         TASK_TEST_ID: String(task._id),
         DRAFT_TEST_URL: await listen(server),
         DRAFT_TEST_CONVERSATION: conversationIds[0],
-        DRAFT_TEST_TOKEN: jwt.sign({ id: userId }, process.env.JWT_SECRET, {
-          expiresIn: "5m",
-        }),
+        DRAFT_TEST_TOKEN: jwt.sign(
+          { id: userId, sessionVersion: 0 },
+          process.env.JWT_SECRET,
+          { expiresIn: "5m" },
+        ),
       },
     },
   );

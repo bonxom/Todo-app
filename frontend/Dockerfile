@@ -9,6 +9,10 @@ RUN pnpm install --frozen-lockfile
 
 COPY . .
 
+# Admin console navigation is a build-time setting; default is off.
+ARG VITE_ADMIN_CONSOLE_ENABLED=false
+ENV VITE_ADMIN_CONSOLE_ENABLED=${VITE_ADMIN_CONSOLE_ENABLED}
+
 RUN pnpm run build
 
 # Stage 2: Serve the application with Nginx

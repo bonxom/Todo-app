@@ -28,8 +28,18 @@ import { wireModules } from "../../../bootstrap.js";
 const uri = process.env.ORBIT_MCP_TEST_MONGO_URI;
 const dbName = `orbit_ui_action_test_${process.pid}_${Date.now()}`;
 const oid = () => new mongoose.Types.ObjectId();
-const userA = { _id: oid(), role: "USER" } as IUserDocument;
-const userB = { _id: oid(), role: "USER" } as IUserDocument;
+const userA = {
+  _id: oid(),
+  role: "USER",
+  status: "ACTIVE",
+  sessionVersion: 0,
+} as IUserDocument;
+const userB = {
+  _id: oid(),
+  role: "USER",
+  status: "ACTIVE",
+  sessionVersion: 0,
+} as IUserDocument;
 const catA = oid();
 const catB = oid();
 
@@ -40,12 +50,18 @@ describe.skipIf(!uri)("uiActionService MongoDB replica-set integration", () => {
     }
     wireModules();
     await mongoose.connect(uri, { dbName, serverSelectionTimeoutMS: 5000 });
+    const now = new Date();
     await User.collection.insertMany(
       [userA, userB].map((u, i) => ({
         _id: u._id,
         role: u.role,
+        status: u.status,
+        sessionVersion: u.sessionVersion,
+        accessRevision: 0,
         name: `ui-action-${i}`,
         email: `ui-action-${i}@example.test`,
+        createdAt: now,
+        updatedAt: now,
       })),
     );
     await Category.create([
@@ -259,7 +275,7 @@ describe.skipIf(!uri)("uiActionService MongoDB replica-set integration", () => {
         { requestId: randomUUID(), actionId: seeded.actionId },
         userA,
       ),
-    ).rejects.toMatchObject({ statusCode: 403 });
+    ).rejects.toMatchObject({ statusCode: 404 });
 
     // Pending and given-up tasks return 422 and never get started/completed
     for (const status of ["pending", "given-up"] as const) {

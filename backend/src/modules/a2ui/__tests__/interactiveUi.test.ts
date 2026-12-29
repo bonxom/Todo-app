@@ -20,6 +20,8 @@ describe("interactiveUiService", () => {
   const user = {
     _id: new mongoose.Types.ObjectId(),
     role: "USER",
+    status: "ACTIVE",
+    sessionVersion: 0,
   } as IUserDocument;
 
   afterEach(() => {

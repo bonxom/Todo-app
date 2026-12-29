@@ -10,12 +10,6 @@ export const userQueries = {
     return userRepository.findById(id);
   },
 
-  findByIdWithoutPassword(
-    id: mongoose.Types.ObjectId | string,
-  ): Promise<IUserDocument | null> {
-    return User.findById(id).select("-password");
-  },
-
   findByIdWithPassword(
     id: mongoose.Types.ObjectId | string,
   ): Promise<IUserDocument | null> {
@@ -40,10 +34,6 @@ export const userQueries = {
     return userRepository.create(data);
   },
 
-  async existsById(id: mongoose.Types.ObjectId | string): Promise<boolean> {
-    return (await User.exists({ _id: id })) !== null;
-  },
-
   updateById(
     id: mongoose.Types.ObjectId | string,
     update: Record<string, unknown>,
@@ -51,16 +41,13 @@ export const userQueries = {
     return userRepository.updateById(id, update);
   },
 
-  deleteById(
-    id: mongoose.Types.ObjectId | string,
-  ): Promise<IUserDocument | null> {
-    return userRepository.deleteById(id);
-  },
-
   async appendCategoryIds(
     userId: mongoose.Types.ObjectId | string,
     categoryIds: readonly mongoose.Types.ObjectId[],
   ): Promise<IUserDocument | null> {
+    if (categoryIds.length === 0) {
+      return User.findById(userId);
+    }
     if (categoryIds.length === 1) {
       return userRepository.addCategory(userId, categoryIds[0]);
     }
@@ -73,6 +60,9 @@ export const userQueries = {
     userId: mongoose.Types.ObjectId | string,
     categoryIds: readonly (mongoose.Types.ObjectId | string)[],
   ): Promise<IUserDocument | null> {
+    if (categoryIds.length === 0) {
+      return User.findById(userId);
+    }
     if (categoryIds.length === 1) {
       return userRepository.removeCategory(userId, categoryIds[0]);
     }
@@ -84,6 +74,6 @@ export const userQueries = {
   findUserByIdForAuth(
     id: mongoose.Types.ObjectId | string,
   ): Promise<IUserDocument | null> {
-    return User.findById(id).select("-password");
+    return userRepository.findUserByIdForAuth(id);
   },
 };

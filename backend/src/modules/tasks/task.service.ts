@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { taskRepository } from "./task.repository.js";
+import { ownedTaskFilter } from "./taskOwnership.js";
 import { categoryQueries, CATEGORY_ERROR } from "../categories/index.js";
 import { projectQueries } from "../projects/index.js";
 import {
@@ -29,21 +30,6 @@ interface ResolveResult<T> {
   error?: string;
 }
 
-interface PopulatedUserId {
-  _id: mongoose.Types.ObjectId;
-}
-
-interface PopulatedCategoryRef {
-  _id: mongoose.Types.ObjectId;
-  name: string;
-  userId?: mongoose.Types.ObjectId | PopulatedUserId;
-}
-
-interface PopulatedProjectRef {
-  _id: mongoose.Types.ObjectId;
-  userId?: mongoose.Types.ObjectId | PopulatedUserId;
-}
-
 const resolveCategory = async (
   categoryId: string | undefined,
   userId: mongoose.Types.ObjectId | string,
@@ -68,7 +54,7 @@ const resolveCategory = async (
 const resolveProject = async (
   projectId: string | undefined | null,
   userId: mongoose.Types.ObjectId | string,
-  currentProjectId: mongoose.Types.ObjectId | null = null,
+  currentProjectId: mongoose.Types.ObjectId | string | null = null,
 ): Promise<ResolveResult<mongoose.Types.ObjectId>> => {
   if (projectId === undefined) return { shouldUpdate: false };
   if (projectId === "" || projectId === null)
@@ -79,8 +65,9 @@ const resolveProject = async (
     throw new AppError(TASK_ERROR.PROJECT_NOT_FOUND);
   }
 
-  const normalizedCurrent: string | null =
-    currentProjectId?.toString?.() || null;
+  const normalizedCurrent: string | null = currentProjectId
+    ? currentProjectId.toString()
+    : null;
   const normalizedNext = project._id.toString();
   if (project.status === "completed" && normalizedNext !== normalizedCurrent) {
     throw new AppError(TASK_ERROR.PROJECT_COMPLETED);
@@ -92,24 +79,7 @@ const resolveProject = async (
 const buildTaskAccessQuery = async (
   user: IUserDocument,
 ): Promise<Record<string, unknown>> => {
-  if (user.role === "ADMIN") return {};
-
-  const [userCategories, userProjects] = await Promise.all([
-    categoryQueries.findByUserId(user._id),
-    projectQueries.findByUserId(user._id),
-  ]);
-
-  const clauses: Array<Record<string, unknown>> = [];
-  if (userCategories.length > 0) {
-    clauses.push({ categoryId: { $in: userCategories.map((c) => c._id) } });
-  }
-  if (userProjects.length > 0) {
-    clauses.push({ projectId: { $in: userProjects.map((p) => p._id) } });
-  }
-
-  if (clauses.length === 0) return { _id: { $in: [] } };
-  if (clauses.length === 1) return clauses[0];
-  return { $or: clauses };
+  return ownedTaskFilter(user._id.toString());
 };
 
 const parseDateRangeQuery = (
@@ -164,9 +134,10 @@ async function transition(
   user: IUserDocument,
   status: "in-progress" | "completed" | "given-up",
 ) {
-  const task = await taskRepository.findByIdPopulated(id);
+  const task = await taskRepository.findOne({
+    $and: [await ownedTaskFilter(user._id.toString()), { _id: id }],
+  });
   if (!task) throw new AppError(TASK_ERROR.NOT_FOUND);
-  verifyOwnership(task, user);
   if (status === "in-progress") {
     if (task.status !== "pending") throw new AppError(TASK_ERROR.CANNOT_START);
   } else if (task.status !== "in-progress") {
@@ -180,31 +151,6 @@ async function transition(
   await task.save();
   return taskRepository.findByIdPopulated(id);
 }
-
-const getOwnerId = (task: ITaskDocument): string | null => {
-  const categoryOwner = (
-    task.categoryId as unknown as PopulatedCategoryRef | null
-  )?.userId as PopulatedUserId | mongoose.Types.ObjectId | undefined;
-  const categoryOwnerId =
-    (categoryOwner as PopulatedUserId)?._id?.toString() ||
-    (categoryOwner as mongoose.Types.ObjectId)?.toString?.();
-  if (categoryOwnerId) return categoryOwnerId;
-
-  const projectOwner = (task.projectId as unknown as PopulatedProjectRef | null)
-    ?.userId as PopulatedUserId | mongoose.Types.ObjectId | undefined;
-  return (
-    (projectOwner as PopulatedUserId)?._id?.toString() ||
-    (projectOwner as mongoose.Types.ObjectId)?.toString?.() ||
-    null
-  );
-};
-
-const verifyOwnership = (task: ITaskDocument, user: IUserDocument): void => {
-  if (user.role === "ADMIN") return;
-  if (getOwnerId(task) !== user._id.toString()) {
-    throw new AppError(TASK_ERROR.ACCESS_DENIED);
-  }
-};
 
 export const taskService = {
   async create(
@@ -237,6 +183,7 @@ export const taskService = {
       projectId: projectUpdate.shouldUpdate ? projectUpdate.value : null,
       startDate: startDate.shouldUpdate ? startDate.value : undefined,
       dueDate: dueDate.shouldUpdate ? dueDate.value : undefined,
+      deadlineChangedAt: new Date(),
     });
 
     return taskRepository.findByIdPopulated(task._id);
@@ -318,9 +265,10 @@ export const taskService = {
     id: mongoose.Types.ObjectId | string,
     user: IUserDocument,
   ): Promise<ITaskDocument> {
-    const task = await taskRepository.findByIdPopulated(id);
+    const task = await taskRepository.findOnePopulated({
+      $and: [await buildTaskAccessQuery(user), { _id: id }],
+    });
     if (!task) throw new AppError(TASK_ERROR.NOT_FOUND);
-    verifyOwnership(task, user);
     return task;
   },
 
@@ -329,9 +277,10 @@ export const taskService = {
     data: Record<string, unknown>,
     user: IUserDocument,
   ): Promise<ITaskDocument | null> {
-    const task = await taskRepository.findByIdPopulated(id);
+    const task = await taskRepository.findOne({
+      $and: [await buildTaskAccessQuery(user), { _id: id }],
+    });
     if (!task) throw new AppError(TASK_ERROR.NOT_FOUND);
-    verifyOwnership(task, user);
 
     const update: Record<string, unknown> = {};
 
@@ -373,13 +322,10 @@ export const taskService = {
       }
     }
 
-    const projectRef = task.projectId as unknown as PopulatedProjectRef | null;
-    const currentProjectId: mongoose.Types.ObjectId | null =
-      projectRef?._id || (task.projectId as mongoose.Types.ObjectId) || null;
     const projectUpdate = await resolveProject(
       data.projectId as string | undefined | null,
       user._id,
-      currentProjectId,
+      task.projectId,
     );
     if (projectUpdate.error) throw new AppError(COMMON_ERROR.INVALID_PAYLOAD);
     if (projectUpdate.shouldUpdate) update.projectId = projectUpdate.value;
@@ -392,9 +338,27 @@ export const taskService = {
     if (startDate.shouldUpdate) update.startDate = startDate.value;
     if (dueDate.shouldUpdate) update.dueDate = dueDate.value;
 
+    if (
+      !(update.categoryId ?? task.categoryId) &&
+      !(update.projectId !== undefined ? update.projectId : task.projectId)
+    ) {
+      throw new AppError(TASK_ERROR.CATEGORY_NOT_FOUND);
+    }
+
     if (Object.keys(update).length === 0) {
       throw new AppError(TASK_ERROR.NO_FIELDS_TO_UPDATE);
     }
+
+    const existingDue = task.dueDate;
+    const nextDue = dueDate.shouldUpdate ? dueDate.value : existingDue;
+    const dueChanged =
+      dueDate.shouldUpdate &&
+      ((existingDue == null && nextDue != null) ||
+        (existingDue != null && nextDue == null) ||
+        (existingDue != null &&
+          nextDue != null &&
+          existingDue.getTime() !== nextDue.getTime()));
+    if (dueChanged) update.deadlineChangedAt = new Date();
 
     if (
       update.status !== undefined ||
@@ -432,9 +396,10 @@ export const taskService = {
     id: mongoose.Types.ObjectId | string,
     user: IUserDocument,
   ): Promise<void> {
-    const task = await taskRepository.findByIdPopulated(id);
+    const task = await taskRepository.findOne({
+      $and: [await buildTaskAccessQuery(user), { _id: id }],
+    });
     if (!task) throw new AppError(TASK_ERROR.NOT_FOUND);
-    verifyOwnership(task, user);
 
     await taskRepository.deleteById(id);
   },

@@ -1,6 +1,33 @@
 export { createUserRouter, type UserRouterMiddleware } from "./user.routes.js";
-export { userService } from "./user.service.js";
 export { userQueries } from "./user.queries.js";
+export { normalizeAccountKey } from "./accountKeys.js";
+export {
+  ACCESS_GUARD_ID,
+  applyAccess,
+  assertCurrentSession,
+  countActiveAdmins,
+  deleteOwnAccount,
+  lockAccess,
+  migrateAdminAccess,
+  readAccess,
+} from "./accountAccess.js";
+export {
+  decodeCursor,
+  encodeCursor,
+  getAccount,
+  listAccounts,
+  registrationStats,
+} from "./accountReads.js";
+export type {
+  AccountFilters,
+  AccountSummary,
+  Page,
+  Paging,
+  RegistrationStats,
+  Role,
+  Snapshot,
+  Status,
+} from "./accountReads.js";
 export {
   clearUserCreatedHooks,
   clearUserDeletedHooks,

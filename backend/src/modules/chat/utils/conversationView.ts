@@ -20,6 +20,7 @@ const SAFE_TERMINAL_REASONS = new Set([
   "deadline_exceeded",
   "process_shutdown",
   "process_restarted",
+  "session_revoked",
   "user_cancelled",
   "provider_timeout",
   "provider_error",

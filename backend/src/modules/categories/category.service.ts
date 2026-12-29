@@ -8,14 +8,14 @@ import { mapDatabaseError } from "../../shared/errors/errorGuards.js";
 import { ICategoryDocument } from "./category.types.js";
 import { IUserDocument } from "../users/index.js";
 
-const verifyOwnership = (
-  category: ICategoryDocument,
+const requireOwned = (
+  category: ICategoryDocument | null,
   user: IUserDocument,
-): void => {
-  if (user.role === "ADMIN") return;
-  if (referenceId(category.userId) !== user._id.toString()) {
-    throw new AppError(CATEGORY_ERROR.ACCESS_DENIED);
+): ICategoryDocument => {
+  if (!category || referenceId(category.userId) !== user._id.toString()) {
+    throw new AppError(CATEGORY_ERROR.NOT_FOUND);
   }
+  return category;
 };
 
 export const categoryService = {
@@ -33,7 +33,13 @@ export const categoryService = {
 
     let category: ICategoryDocument;
     try {
-      category = await categoryRepository.create({ ...data, userId });
+      category = await categoryRepository.create({
+        name: data.name,
+        ...(data.description !== undefined
+          ? { description: data.description }
+          : {}),
+        userId,
+      });
     } catch (error: unknown) {
       throw mapDatabaseError(error, CATEGORY_ERROR.NAME_EXISTED);
     }
@@ -42,9 +48,6 @@ export const categoryService = {
   },
 
   async getAll(user: IUserDocument): Promise<ICategoryDocument[]> {
-    if (user.role === "ADMIN") {
-      return categoryRepository.findAll();
-    }
     return categoryRepository.findByUser(user._id);
   },
 
@@ -53,9 +56,7 @@ export const categoryService = {
     user: IUserDocument,
   ): Promise<ICategoryDocument> {
     const category = await categoryRepository.findByIdPopulated(id);
-    if (!category) throw new AppError(CATEGORY_ERROR.NOT_FOUND);
-    verifyOwnership(category, user);
-    return category;
+    return requireOwned(category, user);
   },
 
   async update(
@@ -63,21 +64,21 @@ export const categoryService = {
     data: Record<string, unknown>,
     user: IUserDocument,
   ): Promise<ICategoryDocument | null> {
-    const category = await categoryRepository.findById(id);
-    if (!category) throw new AppError(CATEGORY_ERROR.NOT_FOUND);
+    const category = requireOwned(await categoryRepository.findById(id), user);
 
     if (category.name === "Uncategorized") {
       throw new AppError(CATEGORY_ERROR.UNCATEGORIZED_CATEGORY_IMMUTABLE);
     }
 
-    verifyOwnership(category, user);
-
-    if (Object.keys(data).length === 0) {
+    const update: Record<string, unknown> = {};
+    if (data.name !== undefined) update.name = data.name;
+    if (data.description !== undefined) update.description = data.description;
+    if (Object.keys(update).length === 0) {
       throw new AppError(CATEGORY_ERROR.NO_FIELDS_TO_UPDATE);
     }
 
     try {
-      const updated = await categoryRepository.updateById(id, data);
+      const updated = await categoryRepository.updateById(id, update);
       if (!updated) throw new AppError(CATEGORY_ERROR.NOT_FOUND);
       return updated;
     } catch (error: unknown) {
@@ -90,16 +91,13 @@ export const categoryService = {
     id: mongoose.Types.ObjectId | string,
     user: IUserDocument,
   ): Promise<void> {
-    const category = await categoryRepository.findById(id);
-    if (!category) throw new AppError(CATEGORY_ERROR.NOT_FOUND);
+    const category = requireOwned(await categoryRepository.findById(id), user);
 
     if (category.name === "Uncategorized") {
       throw new AppError(CATEGORY_ERROR.UNCATEGORIZED_CATEGORY_IMMUTABLE);
     }
 
-    verifyOwnership(category, user);
-
-    await userQueries.removeCategoryIds(category.userId, [id]);
     await categoryRepository.deleteById(id);
+    await userQueries.removeCategoryIds(category.userId, [id]);
   },
 };

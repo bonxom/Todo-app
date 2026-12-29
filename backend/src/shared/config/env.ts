@@ -95,6 +95,46 @@ export const validateServerEnv = (): void => {
   }
 };
 
+/**
+ * Returns the configured UTC cutoff for unversioned legacy session tokens.
+ * Unset, blank or invalid values return null so unversioned tokens are denied.
+ */
+export const getLegacySessionCutoff = (): Date | null => {
+  const raw = process.env.LEGACY_SESSION_CUTOFF;
+  if (typeof raw !== "string" || !raw) return null;
+  const match =
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(?:Z|\+00:00)$/.exec(
+      raw,
+    );
+  if (!match) return null;
+  const [, year, month, day, hour, minute, second, fraction] = match;
+  const millisecond = fraction ? Number(fraction.padEnd(3, "0")) : 0;
+  const parsed = new Date(
+    Date.UTC(
+      Number(year),
+      Number(month) - 1,
+      Number(day),
+      Number(hour),
+      Number(minute),
+      Number(second),
+      millisecond,
+    ),
+  );
+  if (Number.isNaN(parsed.getTime())) return null;
+  if (
+    parsed.getUTCFullYear() !== Number(year) ||
+    parsed.getUTCMonth() !== Number(month) - 1 ||
+    parsed.getUTCDate() !== Number(day) ||
+    parsed.getUTCHours() !== Number(hour) ||
+    parsed.getUTCMinutes() !== Number(minute) ||
+    parsed.getUTCSeconds() !== Number(second) ||
+    parsed.getUTCMilliseconds() !== millisecond
+  ) {
+    return null;
+  }
+  return parsed;
+};
+
 export const getAiApiKey = (): string | null =>
   process.env.AI_API_KEY?.trim() || null;
 

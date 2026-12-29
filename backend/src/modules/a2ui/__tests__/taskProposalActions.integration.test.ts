@@ -38,7 +38,7 @@ app.use("/api/ai", createAiApiRouter());
 app.use(errorHandler);
 
 const token = (index = 0) =>
-  `Bearer ${jwt.sign({ id: String(users[index]) }, secret, { expiresIn: "1h" })}`;
+  `Bearer ${jwt.sign({ id: String(users[index]), sessionVersion: 0 }, secret, { expiresIn: "1h" })}`;
 
 const postAction = (
   conversationId: string,
@@ -64,12 +64,18 @@ describe.skipIf(!uri)("Task proposal actions real MongoDB integration", () => {
       dbName: `orbit_proposal_test_${process.pid}_${Date.now()}`,
     });
 
+    const now = new Date();
     await User.collection.insertMany(
       users.map((_id, index) => ({
         _id,
         role: "USER",
+        status: "ACTIVE",
+        sessionVersion: 0,
+        accessRevision: 0,
         name: `user-${index}`,
         email: `user-${index}@example.test`,
+        createdAt: now,
+        updatedAt: now,
       })),
     );
 

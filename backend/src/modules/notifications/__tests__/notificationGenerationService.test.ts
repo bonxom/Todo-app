@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import mongoose from "mongoose";
 import { classifyDeadline } from "../notificationGenerationService.js";
 const due = new Date("2026-11-09T20:00:00Z");
 describe("deadline classification", () => {
@@ -29,15 +30,28 @@ describe("deadline classification", () => {
   });
 });
 
-import mongoose from "mongoose";
 import { generateNotifications } from "../notificationGenerationService.js";
 import { notificationTaskRepository as tasks } from "../notificationTaskRepository.js";
 import { notificationRepository as notifications } from "../notificationRepository.js";
 import { pushDispatchService } from "../pushDispatchService.js";
+import { userQueries } from "../../users/index.js";
 afterEach(() => vi.restoreAllMocks());
+const activeUser = (recipientId: unknown) =>
+  vi.spyOn(userQueries, "findById").mockImplementation(
+    async () =>
+      ({
+        _id: recipientId,
+        role: "USER",
+        status: "ACTIVE",
+        sessionVersion: 0,
+        accessRevision: 0,
+        restoredAt: null,
+      }) as never,
+  );
 it.each(["completed", "given-up", "deleted", "changed"] as const)(
   "rechecks %s tasks before inserting",
   async (status) => {
+    activeUser(new mongoose.Types.ObjectId());
     vi.spyOn(tasks, "findCandidateIds")
       .mockResolvedValueOnce(["task"])
       .mockResolvedValue([]);
@@ -51,6 +65,7 @@ it.each(["completed", "given-up", "deleted", "changed"] as const)(
               status === "changed" ? new Date(due.getTime() + 86_400_000) : due,
             title: "Report",
             recipientIds: [new mongoose.Types.ObjectId()],
+            deadlineChangedAt: new Date("2026-11-01T00:00:00Z"),
           },
     );
     const insert = vi.spyOn(notifications, "insertOnce");
@@ -59,6 +74,7 @@ it.each(["completed", "given-up", "deleted", "changed"] as const)(
   },
 );
 it("fails the scan on persistence errors so the worker can retry", async () => {
+  activeUser(new mongoose.Types.ObjectId());
   vi.spyOn(tasks, "findCandidateIds")
     .mockResolvedValueOnce(["task"])
     .mockResolvedValue([]);
@@ -68,6 +84,7 @@ it("fails the scan on persistence errors so the worker can retry", async () => {
     dueAt: due,
     title: "Report",
     recipientIds: [new mongoose.Types.ObjectId()],
+    deadlineChangedAt: new Date("2026-11-01T00:00:00Z"),
   });
   vi.spyOn(notifications, "insertOnce").mockRejectedValue(
     new Error("database offline"),
@@ -80,6 +97,7 @@ it("dispatches deadline push only for newly inserted notifications and ignores p
   const taskId2 = new mongoose.Types.ObjectId();
   const user1 = new mongoose.Types.ObjectId();
   const user2 = new mongoose.Types.ObjectId();
+  activeUser(user1);
 
   vi.spyOn(tasks, "findCandidateIds")
     .mockResolvedValueOnce(["t1", "t2"])
@@ -91,6 +109,7 @@ it("dispatches deadline push only for newly inserted notifications and ignores p
       dueAt: due,
       title: "Submit thesis",
       recipientIds: [user1, user2],
+      deadlineChangedAt: new Date("2026-11-01T00:00:00Z"),
     })
     .mockResolvedValueOnce({
       taskId: taskId2,
@@ -98,6 +117,7 @@ it("dispatches deadline push only for newly inserted notifications and ignores p
       dueAt: due,
       title: "Already notified",
       recipientIds: [user1],
+      deadlineChangedAt: new Date("2026-11-01T00:00:00Z"),
     });
 
   vi.spyOn(notifications, "insertOnce")

@@ -20,6 +20,8 @@ const scratchFiles: Array<[string, string]> = [
   ["src/modules/chat/chat.service.ts", "export {};\n"],
   ["src/modules/integrations/index.ts", "export {};\n"],
   ["src/modules/usage/index.ts", "export {};\n"],
+  ["src/modules/admin/index.ts", "export {};\n"],
+  ["src/modules/admin/admin.routes.ts", "export {};\n"],
 ];
 
 const created: string[] = [];
@@ -153,6 +155,86 @@ describe("backend module boundaries (ESLint)", () => {
     expect(
       messages.some(
         (m) => m.ruleId === "boundaries/element-types" && m.severity === 2,
+      ),
+    ).toBe(true);
+  });
+
+  it("allows admin to import only its allowlisted lower barrels", async () => {
+    const messages = await lintSnippet(
+      `import { listAccounts } from "../users/index.js";
+import { protect } from "../auth/index.js";
+import { categoryQueries } from "../categories/index.js";
+import { projectQueries } from "../projects/index.js";
+import { countOwnedTasks } from "../tasks/index.js";
+export const x = [listAccounts, protect, categoryQueries, projectQueries, countOwnedTasks];\n`,
+      "src/modules/admin/admin.service.ts",
+    );
+    expect(
+      messages.filter((m) => m.ruleId?.startsWith("boundaries/")),
+    ).toHaveLength(0);
+  });
+
+  it("blocks reverse imports into admin from lower modules", async () => {
+    for (const file of [
+      "src/modules/users/user.service.ts",
+      "src/modules/auth/auth.service.ts",
+      "src/modules/tasks/task.service.ts",
+    ]) {
+      const messages = await lintSnippet(
+        `import { adminRouter } from "../admin/index.js";\nexport const x = adminRouter;\n`,
+        file,
+      );
+      expect(
+        messages.some(
+          (m) => m.ruleId === "boundaries/element-types" && m.severity === 2,
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it("blocks admin deep imports and non-allowlisted modules", async () => {
+    const deep = await lintSnippet(
+      `import { userRepository } from "../users/user.repository.js";\nexport const x = userRepository;\n`,
+      "src/modules/admin/admin.service.ts",
+    );
+    expect(
+      deep.some(
+        (m) => m.ruleId === "boundaries/entry-point" && m.severity === 2,
+      ),
+    ).toBe(true);
+
+    for (const target of [
+      `import { chatRouter } from "../chat/index.js";\nexport const x = chatRouter;\n`,
+      `import { usageWriter } from "../usage/index.js";\nexport const x = usageWriter;\n`,
+    ]) {
+      const messages = await lintSnippet(
+        target,
+        "src/modules/admin/admin.service.ts",
+      );
+      expect(
+        messages.some(
+          (m) => m.ruleId === "boundaries/element-types" && m.severity === 2,
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it("allows app composition to import the admin barrel but not its internals", async () => {
+    const barrel = await lintSnippet(
+      `import { adminRouter } from "./modules/admin/index.js";\nexport const x = adminRouter;\n`,
+      "src/app.ts",
+    );
+    expect(
+      barrel.filter((m) => m.ruleId?.startsWith("boundaries/")),
+    ).toHaveLength(0);
+
+    const deep = await lintSnippet(
+      `import { adminRouter } from "./modules/admin/admin.routes.js";\nexport const x = adminRouter;\n`,
+      "src/app.ts",
+    );
+    expect(
+      deep.some(
+        (m) => m.ruleId === "boundaries/entry-point" && m.severity === 2,
       ),
     ).toBe(true);
   });

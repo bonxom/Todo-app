@@ -31,6 +31,7 @@ Object.assign(process.env, {
 const [
   { default: app, ensureAppReady },
   { authService },
+  { userQueries },
   { default: Category },
   { default: Task },
   { default: Conversation },
@@ -39,6 +40,7 @@ const [
 ] = await Promise.all([
   import("../src/app.js"),
   import("../src/modules/auth/index.js"),
+  import("../src/modules/users/index.js"),
   import("../src/modules/categories/category.model.js"),
   import("../src/modules/tasks/task.model.js"),
   import("../src/modules/chat/conversations/models/conversation.model.js"),
@@ -57,6 +59,9 @@ const foreign = await authService.register({
   email: `workspace-other-${process.pid}@example.test`,
   password,
 });
+const foundPrimaryUser = await userQueries.findById(primary.user._id);
+if (!foundPrimaryUser) throw new Error("Registered primary user not found");
+const primaryUser = foundPrimaryUser;
 const category = await Category.findOne({
   userId: primary.user._id,
   name: "Work",
@@ -76,7 +81,7 @@ async function draft(title: string, name: string) {
         { key: "category", action: "category.create", data: { name } },
       ],
     },
-    primary.user,
+    primaryUser,
   );
   const conversationId = randomUUID();
   const turnId = `workspace-${randomUUID()}`;

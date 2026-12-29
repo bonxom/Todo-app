@@ -2,7 +2,11 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { AppError } from "../../shared/errors/AppError.js";
 import { referenceId } from "../../shared/utils/entitySerialization.js";
-import { TaskCommandError, taskCommandService } from "./taskCommand.service.js";
+import {
+  assertActiveCommandActor,
+  TaskCommandError,
+  taskCommandService,
+} from "./taskCommand.service.js";
 import {
   isConfirmedPreCommitTxAbort,
   taskCommandRepository,
@@ -19,6 +23,7 @@ import {
   categoryService,
   type ICategoryDocument,
 } from "../categories/index.js";
+import { assertCurrentSession } from "../users/index.js";
 
 const toProjectDto = (
   project: Record<string, unknown>,
@@ -264,6 +269,10 @@ async function entityStep(
         return previous.resourceOutput as WorkspaceStepResult;
       }
       await context.beforeWrite?.();
+      await assertCurrentSession(
+        String(context.user._id),
+        context.user.sessionVersion,
+      );
       let resource: Record<string, unknown>;
       switch (command.action) {
         case "project.create":
@@ -341,11 +350,7 @@ export const workspaceCommandService = {
     context: TaskCommandContext,
     options?: WorkspaceExecuteOptions,
   ): Promise<WorkspaceBatchResult> {
-    if (context.user.role !== "USER")
-      throw new TaskCommandError(
-        "FORBIDDEN",
-        "Workspace commands are available to USER accounts only.",
-      );
+    assertActiveCommandActor(context.user);
     const input = workspaceBatchSchema.parse(raw);
     const fingerprint = hash(canonical(input));
     const receiptId = hash(
@@ -362,6 +367,10 @@ export const workspaceCommandService = {
           assertReplay(previous, fingerprint, context);
           return;
         }
+        await assertCurrentSession(
+          String(context.user._id),
+          context.user.sessionVersion,
+        );
         await taskCommandRepository.saveResourceReceipt({
           _id: receiptId,
           userId: String(context.user._id),

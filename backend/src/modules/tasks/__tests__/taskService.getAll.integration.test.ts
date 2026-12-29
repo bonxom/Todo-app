@@ -160,11 +160,13 @@ describe.skipIf(!uri)("getAll MongoDB authorization", () => {
     );
     expect(whitespace.pageInfo.totalCount).toBe(6);
   });
-  it("A8: admin keeps global access but honors filters", async () => {
-    expect((await taskService.getAll(admin, {})).pageInfo.totalCount).toBe(10);
-    await expectTitles(admin, { search: "report", projectId: pb.toString() }, [
-      "B report",
-    ]);
+  it("A8: admin receives only canonical personal access and honors filters", async () => {
+    expect((await taskService.getAll(admin, {})).pageInfo.totalCount).toBe(0);
+    await expectTitles(
+      admin,
+      { search: "report", projectId: pb.toString() },
+      [],
+    );
   });
   it("A9: count and pagination apply after authorization", async () => {
     const result = await taskService.getAll(a, {

@@ -1,6 +1,6 @@
 export { default as projectRouter } from "./project.routes.js";
 export { projectService } from "./project.service.js";
-export { projectQueries } from "./project.queries.js";
+export { projectQueries, countOwnedProjects } from "./project.queries.js";
 export {
   configureProjectTaskReadPort,
   getProjectTaskReadPort,

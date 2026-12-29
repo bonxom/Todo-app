@@ -470,7 +470,7 @@ describe.runIf(hasChatTestMongo())("skill authoring conversation", () => {
       const other = await createUserAndConversations(1, 2);
       await expect(
         open((await User.findById(other.userId))!),
-      ).rejects.toMatchObject({ statusCode: 403 });
+      ).rejects.toMatchObject({ statusCode: 404 });
       await Task.deleteOne({ _id: task._id });
       await expect(open()).rejects.toMatchObject({ statusCode: 404 });
     } finally {

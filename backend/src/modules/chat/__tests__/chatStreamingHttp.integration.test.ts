@@ -138,7 +138,7 @@ describe.skipIf(!hasChatTestMongo())(
         useTool = true;
         const { userId, conversationIds } = await createUserAndConversations(1);
         const headers = {
-          Authorization: `Bearer ${jwt.sign({ id: userId }, "fixture-only-jwt-secret", { expiresIn: "1h" })}`,
+          Authorization: `Bearer ${jwt.sign({ id: userId, sessionVersion: 0 }, "fixture-only-jwt-secret", { expiresIn: "1h" })}`,
           "Content-Type": "application/json",
         };
         const base = `${backendUrl}/api/ai/conversations/${conversationIds[0]}/turns`;
@@ -209,7 +209,7 @@ describe.skipIf(!hasChatTestMongo())(
       useTool = false;
       const { userId, conversationIds } = await createUserAndConversations(1);
       const headers = {
-        Authorization: `Bearer ${jwt.sign({ id: userId }, "fixture-only-jwt-secret", { expiresIn: "1h" })}`,
+        Authorization: `Bearer ${jwt.sign({ id: userId, sessionVersion: 0 }, "fixture-only-jwt-secret", { expiresIn: "1h" })}`,
         "Content-Type": "application/json",
       };
       const base = `${backendUrl}/api/ai/conversations/${conversationIds[0]}/turns`;
@@ -247,7 +247,7 @@ describe.skipIf(!hasChatTestMongo())(
       useTool = false;
       const { userId, conversationIds } = await createUserAndConversations(1);
       const headers = {
-        Authorization: `Bearer ${jwt.sign({ id: userId }, "fixture-only-jwt-secret", { expiresIn: "1h" })}`,
+        Authorization: `Bearer ${jwt.sign({ id: userId, sessionVersion: 0 }, "fixture-only-jwt-secret", { expiresIn: "1h" })}`,
         "Content-Type": "application/json",
       };
       await TaskProposal.create({
@@ -365,9 +365,13 @@ describe.skipIf(!hasChatTestMongo())(
 
       try {
         const { userId, conversationIds } = await createUserAndConversations(1);
-        const token = jwt.sign({ id: userId }, "fixture-only-jwt-secret", {
-          expiresIn: "1h",
-        });
+        const token = jwt.sign(
+          { id: userId, sessionVersion: 0 },
+          "fixture-only-jwt-secret",
+          {
+            expiresIn: "1h",
+          },
+        );
         const headers = {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
@@ -586,9 +590,13 @@ describe.skipIf(!hasChatTestMongo())(
         try {
           const { userId, conversationIds } =
             await createUserAndConversations(1);
-          const token = jwt.sign({ id: userId }, "fixture-only-jwt-secret", {
-            expiresIn: "1h",
-          });
+          const token = jwt.sign(
+            { id: userId, sessionVersion: 0 },
+            "fixture-only-jwt-secret",
+            {
+              expiresIn: "1h",
+            },
+          );
           const headers = {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
@@ -682,9 +690,13 @@ describe.skipIf(!hasChatTestMongo())(
 
     it("distinguishes streaming ordinary topic switch, custom answer, cancel-only, and stale selection conflict", async () => {
       const { userId, conversationIds } = await createUserAndConversations(2);
-      const token = jwt.sign({ id: userId }, "fixture-only-jwt-secret", {
-        expiresIn: "1h",
-      });
+      const token = jwt.sign(
+        { id: userId, sessionVersion: 0 },
+        "fixture-only-jwt-secret",
+        {
+          expiresIn: "1h",
+        },
+      );
       const headers = {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",

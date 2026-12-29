@@ -25,10 +25,14 @@ describe.skipIf(!uri)("workspace user actions", () => {
   const user = {
     _id: new mongoose.Types.ObjectId(),
     role: "USER",
+    status: "ACTIVE",
+    sessionVersion: 0,
   } as IUserDocument;
   const other = {
     _id: new mongoose.Types.ObjectId(),
     role: "USER",
+    status: "ACTIVE",
+    sessionVersion: 0,
   } as IUserDocument;
   beforeAll(async () => {
     wireModules();
@@ -37,13 +41,19 @@ describe.skipIf(!uri)("workspace user actions", () => {
     await mongoose.connect(uri!, {
       dbName: `orbit_workspace_actions_${process.pid}_${Date.now()}`,
     });
+    const now = new Date();
     await User.collection.insertMany(
       [user, other].map((u, i) => ({
         _id: u._id,
         role: u.role,
+        status: u.status,
+        sessionVersion: u.sessionVersion,
+        accessRevision: 0,
         email: `workspace-${i}@example.com`,
         name: "Workspace",
         password: "hash",
+        createdAt: now,
+        updatedAt: now,
       })),
     );
     await Category.create([

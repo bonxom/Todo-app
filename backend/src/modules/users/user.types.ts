@@ -7,6 +7,12 @@ export interface IUser {
   dob?: Date;
   nationality?: string;
   role: "USER" | "ADMIN";
+  status: "ACTIVE" | "SUSPENDED";
+  sessionVersion: number;
+  accessRevision: number;
+  nameKey: string;
+  emailKey: string;
+  restoredAt?: Date | null;
   categories: Types.ObjectId[];
   avatarUrl: string;
   createdAt: Date;

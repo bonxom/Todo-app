@@ -37,6 +37,8 @@ vi.mock("../../auth/index.js", () => ({
     req.user = {
       _id: "507f1f77bcf86cd799439011",
       role: "USER",
+      status: "ACTIVE",
+      sessionVersion: 0,
       name: "Stream Test User",
     };
     next();
@@ -51,13 +53,17 @@ describe("chatStreamController HTTP API", () => {
   app.use("/api/ai", createAiApiRouter());
   app.use(errorHandler);
 
-  const authHeader = `Bearer ${jwt.sign({}, "stream-test-secret", { expiresIn: "1h" })}`;
+  const authHeader = `Bearer ${jwt.sign({ id: "507f1f77bcf86cd799439011", sessionVersion: 0 }, "stream-test-secret", { expiresIn: "1h" })}`;
   const conversationId = "550e8400-e29b-41d4-a716-446655440000";
   const turnId = "550e8400-e29b-41d4-a716-446655440001";
   const requestId = "550e8400-e29b-41d4-a716-446655440002";
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(
+      chatStreamRepository,
+      "assertSubscriberSession",
+    ).mockResolvedValue();
   });
 
   describe("POST /conversations/:conversationId/turns", () => {

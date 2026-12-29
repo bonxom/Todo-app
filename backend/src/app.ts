@@ -28,6 +28,7 @@ import { createUserRouter } from "./modules/users/index.js";
 import { authRouter, protect, authorize } from "./modules/auth/index.js";
 import { wireModules } from "./bootstrap.js";
 import { scheduleUsageRecovery } from "./modules/usage/index.js";
+import { adminRouter } from "./modules/admin/index.js";
 
 const app = express();
 
@@ -52,9 +53,35 @@ const ensureAppReady = async (): Promise<void> => {
   return startupPromise;
 };
 
+const ADMIN_API_PREFIX = /^\/api\/admin(?:[/?]|$)/i;
+
+app.use((req, res, next) => {
+  if (ADMIN_API_PREFIX.test(req.originalUrl ?? "")) {
+    res.setHeader("Cache-Control", "private, no-store");
+  }
+  next();
+});
+
 app.use("/mcp", createMcpRouter(readMcpConfig(process.env), ensureAppReady));
 app.use(cors(createCorsOptions()));
-app.use(morgan("dev"));
+const logFormat = morgan((tokens, req, res) => {
+  const status = tokens.status(req, res);
+  const request = req as Request & { originalUrl?: string; baseUrl?: string };
+  if (ADMIN_API_PREFIX.test(request.originalUrl ?? "")) {
+    const routePath = request.route?.path ?? "";
+    const baseUrl = request.baseUrl || "/api/admin";
+    return `${tokens.method(req, res)} ${baseUrl}${routePath} ${status} ${request.requestId ?? ""}`;
+  }
+  return [
+    tokens.method(req, res),
+    tokens.url(req, res),
+    status,
+    tokens["response-time"](req, res),
+    "-",
+    tokens.res(req, res, "content-length"),
+  ].join(" ");
+});
+app.use(logFormat);
 app.use(express.json());
 
 app.get("/healthz", async (_req: Request, res: Response) => {
@@ -77,6 +104,7 @@ app.get("/", (_req: Request, res: Response) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api/users", createUserRouter({ protect, authorize }));
+app.use("/api/admin", protect, authorize("ADMIN"), adminRouter);
 app.use("/api/categories", categoryRouter);
 app.use("/api/projects", projectRouter);
 app.use("/api/tasks", taskRouter);

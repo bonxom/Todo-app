@@ -3,20 +3,32 @@ import { Types } from "mongoose";
 import { taskWriteService } from "../services/taskWriteService.js";
 import { write } from "../tools/shared/write.js";
 import { writeRepository } from "../repositories/writeRepository.js";
+import { taskCommandService } from "../../tasks/index.js";
 import type { IUserDocument } from "../../../modules/users/index.js";
 import type { McpContext } from "../context.js";
 const context: McpContext = {
-  user: { _id: new Types.ObjectId(), role: "USER" } as IUserDocument,
+  user: {
+    _id: new Types.ObjectId(),
+    role: "USER",
+    status: "ACTIVE",
+    sessionVersion: 0,
+  } as IUserDocument,
   requestId: "test",
   scopes: ["tasks:write"],
 };
 afterEach(() => vi.restoreAllMocks());
 
-it("denies absent write permission and ADMIN before touching the database", async () => {
+it("denies absent write permission and suspended accounts while allowing ADMIN with write scope", async () => {
   const transaction = vi.spyOn(writeRepository, "transaction");
+  const create = vi
+    .spyOn(taskCommandService, "create")
+    .mockResolvedValue({ task: { id: "task-1" } } as never);
   for (const denied of [
     { ...context, scopes: [] },
-    { ...context, user: { ...context.user, role: "ADMIN" } as IUserDocument },
+    {
+      ...context,
+      user: { ...context.user, status: "SUSPENDED" } as IUserDocument,
+    },
   ]) {
     await expect(
       taskWriteService.create(
@@ -25,7 +37,15 @@ it("denies absent write permission and ADMIN before touching the database", asyn
       ),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   }
+  expect(create).not.toHaveBeenCalled();
+  await expect(
+    taskWriteService.create(
+      { title: "test", idempotencyKey: "unique-key-000001" },
+      { ...context, user: { ...context.user, role: "ADMIN" } as IUserDocument },
+    ),
+  ).resolves.toMatchObject({ task: { id: "task-1" } });
   expect(transaction).not.toHaveBeenCalled();
+  expect(create).toHaveBeenCalledOnce();
 });
 
 it.each([

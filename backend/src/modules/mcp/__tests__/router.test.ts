@@ -18,7 +18,8 @@ const config = {
   port: 3001,
   allowedOrigins: ["http://localhost:6274"],
 };
-const token = () => jwt.sign({ id }, secret, { expiresIn: "5m" });
+const token = () =>
+  jwt.sign({ id, sessionVersion: 0 }, secret, { expiresIn: "5m" });
 const init = {
   jsonrpc: "2.0",
   id: 1,
@@ -44,9 +45,12 @@ function post(app: express.Express, auth = token()) {
 beforeEach(() => {
   vi.stubEnv("JWT_SECRET", secret);
   vi.spyOn(User, "findById").mockReturnValue({
-    select: vi
-      .fn()
-      .mockResolvedValue({ _id: new Types.ObjectId(id), role: "USER" }),
+    select: vi.fn().mockResolvedValue({
+      _id: new Types.ObjectId(id),
+      role: "USER",
+      status: "ACTIVE",
+      sessionVersion: 0,
+    }),
   } as never);
 });
 afterEach(() => {
@@ -94,32 +98,54 @@ describe("MCP HTTP boundary", () => {
     "no-exp",
     "bad-id",
     "deleted",
-    "admin",
+    "suspended",
   ])("blocks %s credentials", async (kind) => {
     const { app } = setup();
     let auth = token();
     if (kind === "bad") auth = "bad";
-    if (kind === "expired") auth = jwt.sign({ id }, secret, { expiresIn: -1 });
+    if (kind === "expired")
+      auth = jwt.sign({ id, sessionVersion: 0 }, secret, { expiresIn: -1 });
     if (kind === "refresh")
-      auth = jwt.sign({ id }, "different-refresh-secret", { expiresIn: "5m" });
-    if (kind === "no-exp") auth = jwt.sign({ id }, secret);
+      auth = jwt.sign({ id, sessionVersion: 0 }, "different-refresh-secret", {
+        expiresIn: "5m",
+      });
+    if (kind === "no-exp") auth = jwt.sign({ id, sessionVersion: 0 }, secret);
     if (kind === "bad-id")
-      auth = jwt.sign({ id: "bad" }, secret, { expiresIn: "5m" });
-    if (kind === "deleted" || kind === "admin")
+      auth = jwt.sign({ id: "bad", sessionVersion: 0 }, secret, {
+        expiresIn: "5m",
+      });
+    if (kind === "deleted" || kind === "suspended")
       vi.mocked(User.findById).mockReturnValue({
-        select: vi
-          .fn()
-          .mockResolvedValue(
-            kind === "deleted" ? null : { _id: id, role: "ADMIN" },
-          ),
+        select: vi.fn().mockResolvedValue(
+          kind === "deleted"
+            ? null
+            : {
+                _id: id,
+                role: "ADMIN",
+                status: "SUSPENDED",
+                sessionVersion: 0,
+              },
+        ),
       } as never);
     const req = post(app, auth);
     if (kind === "missing") req.unset("Authorization");
     const res = await req.send(init);
-    expect(res.status).toBe(kind === "admin" ? 403 : 401);
+    expect(res.status).toBe(401);
     if (res.status === 401)
       expect(res.headers["www-authenticate"]).toBe("Bearer");
     expect(JSON.stringify(res.body)).not.toContain(secret);
+  });
+  it("allows an active ADMIN session to initialize personal MCP", async () => {
+    vi.mocked(User.findById).mockReturnValue({
+      select: vi.fn().mockResolvedValue({
+        _id: new Types.ObjectId(id),
+        role: "ADMIN",
+        status: "ACTIVE",
+        sessionVersion: 0,
+      }),
+    } as never);
+    const { app } = setup();
+    expect((await post(app).send(init)).status).toBe(200);
   });
   it.each(["get", "delete", "head", "put"] as const)(
     "returns405 for %s after auth",

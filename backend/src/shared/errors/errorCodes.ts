@@ -11,6 +11,7 @@ import { TASK_PROPOSAL_ERROR } from "./definitions/A2UI/taskProposalErrors.js";
 import { NOTIFICATION_ERROR } from "./definitions/notificationErrors.js";
 import { SKILL_ERROR } from "./definitions/skillErrors.js";
 import { INTEGRATION_ERROR } from "./definitions/integrationErrors.js";
+import { ADMIN_ERROR } from "./definitions/adminErrors.js";
 
 export const ERROR_DEFINITION_GROUPS = {
   COMMON_ERROR,
@@ -25,6 +26,7 @@ export const ERROR_DEFINITION_GROUPS = {
   SKILL_ERROR,
   NOTIFICATION_ERROR,
   INTEGRATION_ERROR,
+  ADMIN_ERROR,
 } as const satisfies Record<string, Record<string, ErrorDefinition>>;
 
 export {
@@ -40,4 +42,5 @@ export {
   SKILL_ERROR,
   NOTIFICATION_ERROR,
   INTEGRATION_ERROR,
+  ADMIN_ERROR,
 };

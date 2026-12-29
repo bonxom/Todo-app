@@ -4,6 +4,7 @@ import { uiPresentationService } from "../services/uiPresentationService.js";
 import type { ProposalAction } from "../types/ITaskProposal.js";
 import type { A2uiProposalContinuation } from "../types/IA2uiChat.js";
 import { getA2uiChatPort } from "../a2ui.ports.js";
+import { assertCurrentSession } from "../../users/index.js";
 
 export const handleProposalAction = async (
   req: Request,
@@ -27,8 +28,10 @@ export const handleProposalAction = async (
         view,
         action.requestId,
         session,
+        req.user!.sessionVersion,
       );
     },
+    () => assertCurrentSession(String(req.user!._id), req.user!.sessionVersion),
   );
 
   if (continuation?.claimed)

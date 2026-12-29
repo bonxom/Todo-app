@@ -1,6 +1,12 @@
 import axiosInstance from "./httpClient";
 import { env } from "../../config/env";
-import { getAccessToken, refreshAccessToken } from "./authSession";
+import {
+  AUTH_SESSION_REVOKED,
+  getAccessToken,
+  handleTerminalAuthFailure,
+  refreshAccessToken,
+} from "./authSession";
+import { useAuthStore } from "../../stores/useAuthStore";
 import { ApiError } from "./apiError";
 import type { ChatStreamEvent, TurnSnapshot } from "../types/chatStream";
 import type { ChatPayload } from "../types/domain";
@@ -192,7 +198,28 @@ export const chatStreamService = {
     }
 
     const url = `${env.serverUrl || ""}/api/ai/conversations/${conversationId}/turns/${turnId}/events?after=${after}`;
-    let token = await getAccessToken();
+    const sessionRevision = useAuthStore.getState().sessionRevision;
+    const isCurrentSession = () =>
+      useAuthStore.getState().sessionRevision === sessionRevision;
+
+    const readError = async (response: Response) => {
+      let message = `HTTP ${response.status}`;
+      let serverCode: string | undefined;
+      try {
+        const errorJson = await response.json();
+        if (typeof errorJson?.message === "string") {
+          message = errorJson.message;
+        } else if (typeof errorJson?.error === "string") {
+          message = errorJson.error;
+        }
+        if (typeof errorJson?.code === "string") {
+          serverCode = errorJson.code;
+        }
+      } catch {
+        // Non-JSON error body
+      }
+      return { message, serverCode };
+    };
 
     const fetchStream = async (authToken: string | null) => {
       return fetch(url, {
@@ -205,23 +232,71 @@ export const chatStreamService = {
       });
     };
 
+    let token = await getAccessToken();
+    if (!isCurrentSession()) {
+      return;
+    }
+
     let response = await fetchStream(token);
+    if (!isCurrentSession()) {
+      return;
+    }
 
     if (response.status === 401) {
+      const failure = await readError(response);
+      if (failure.serverCode === AUTH_SESSION_REVOKED) {
+        await handleTerminalAuthFailure({ sessionRevision });
+        throw new ApiError(
+          failure.message,
+          401,
+          "http",
+          undefined,
+          undefined,
+          failure.serverCode,
+        );
+      }
       // Attempt token refresh and retry opening stream once
-      token = await refreshAccessToken();
+      try {
+        token = await refreshAccessToken();
+      } catch (error) {
+        if (!isCurrentSession()) {
+          return;
+        }
+        throw error;
+      }
+      if (!isCurrentSession()) {
+        return;
+      }
       response = await fetchStream(token);
+      if (!isCurrentSession()) {
+        return;
+      }
+      if (response.status === 401) {
+        const retryFailure = await readError(response);
+        if (retryFailure.serverCode === AUTH_SESSION_REVOKED) {
+          await handleTerminalAuthFailure({ sessionRevision });
+          throw new ApiError(
+            retryFailure.message,
+            401,
+            "http",
+            undefined,
+            undefined,
+            retryFailure.serverCode,
+          );
+        }
+      }
     }
 
     if (!response.ok) {
-      let errorMessage = `HTTP ${response.status}`;
-      try {
-        const errorJson = await response.json();
-        errorMessage = errorJson.message || errorJson.error || errorMessage;
-      } catch {
-        // Non-JSON error body
-      }
-      throw new ApiError(errorMessage, response.status, "http");
+      const failure = await readError(response);
+      throw new ApiError(
+        failure.message,
+        response.status,
+        "http",
+        undefined,
+        undefined,
+        failure.serverCode,
+      );
     }
 
     const contentType = response.headers.get("content-type") || "";
@@ -247,7 +322,7 @@ export const chatStreamService = {
     signal.addEventListener("abort", onAbort, { once: true });
 
     try {
-      while (!signal.aborted) {
+      while (!signal.aborted && isCurrentSession()) {
         const { done, value } = await reader.read();
         if (done) {
           break;
@@ -259,7 +334,15 @@ export const chatStreamService = {
         while ((match = /(?:\r\n\r\n|\n\n|\r\r)/.exec(buffer)) !== null) {
           const frameText = buffer.slice(0, match.index);
           buffer = buffer.slice(match.index + match[0].length);
-          parseAndEmitFrame(frameText, onEvent);
+          if (signal.aborted || !isCurrentSession()) {
+            return;
+          }
+          parseAndEmitFrame(frameText, (event) => {
+            if (signal.aborted || !isCurrentSession()) {
+              return;
+            }
+            onEvent(event);
+          });
         }
         if (buffer.length > 32 * 1024)
           throw new ApiError("SSE frame exceeds size limit", 0, "http");

@@ -99,6 +99,7 @@ async function runServe(): Promise<void> {
   const [
     { default: app, ensureAppReady },
     { authService },
+    { userQueries },
     { default: Category },
     { default: Project },
     { default: Task },
@@ -116,6 +117,7 @@ async function runServe(): Promise<void> {
   ] = await Promise.all([
     import("../src/app.js"),
     import("../src/modules/auth/index.js"),
+    import("../src/modules/users/index.js"),
     import("../src/modules/categories/category.model.js"),
     import("../src/modules/projects/project.model.js"),
     import("../src/modules/tasks/task.model.js"),
@@ -164,6 +166,10 @@ async function runServe(): Promise<void> {
       password: credential,
     }),
   ]);
+
+  const foundPrimaryUser = await userQueries.findById(primaryUser._id);
+  if (!foundPrimaryUser) throw new Error("Registered primary user not found");
+  const primaryUserDoc = foundPrimaryUser;
 
   let primaryCategory = await Category.findOne({
     userId: primaryUser._id,
@@ -368,7 +374,7 @@ async function runServe(): Promise<void> {
             taskId: c.taskId,
           })),
         }
-      : await interactiveUiService.prepare(spec, primaryUser);
+      : await interactiveUiService.prepare(spec, primaryUserDoc);
 
     await ChatTurn.create({
       _id: turnId,
@@ -444,7 +450,7 @@ async function runServe(): Promise<void> {
           },
         },
       },
-      primaryUser,
+      primaryUserDoc,
     );
 
     const convTwoSurfacesId = randomUUID();
@@ -862,7 +868,7 @@ async function runServe(): Promise<void> {
           },
         },
       },
-      primaryUser,
+      primaryUserDoc,
     );
 
     const staleSurface = await formUiService.prepare(
@@ -911,7 +917,7 @@ async function runServe(): Promise<void> {
           },
         },
       },
-      primaryUser,
+      primaryUserDoc,
     );
 
     const previewSurface = await formUiService.prepare(
@@ -977,7 +983,7 @@ async function runServe(): Promise<void> {
           },
         },
       },
-      primaryUser,
+      primaryUserDoc,
     );
 
     const dualSurface = await formUiService.prepare(
@@ -1080,7 +1086,7 @@ async function runServe(): Promise<void> {
           },
         },
       },
-      primaryUser,
+      primaryUserDoc,
     );
 
     const buildEditSurface = (taskId: string, cardTitle: string) =>
@@ -1130,7 +1136,7 @@ async function runServe(): Promise<void> {
             },
           },
         },
-        primaryUser,
+        primaryUserDoc,
       );
 
     const [retrySurface, consecutiveSurface, handoffSurface, blockEditSurface] =
@@ -1169,7 +1175,7 @@ async function runServe(): Promise<void> {
           },
         },
       },
-      primaryUser,
+      primaryUserDoc,
     );
 
     const blockMixedConvId = randomUUID();
@@ -1503,7 +1509,7 @@ async function runServe(): Promise<void> {
             },
           },
         },
-        primaryUser,
+        primaryUserDoc,
       ),
       contextualUiService.prepare(
         {
@@ -1577,7 +1583,7 @@ async function runServe(): Promise<void> {
             },
           },
         },
-        primaryUser,
+        primaryUserDoc,
       ),
       contextualUiService.prepare(
         {
@@ -1633,7 +1639,7 @@ async function runServe(): Promise<void> {
             },
           },
         },
-        primaryUser,
+        primaryUserDoc,
       ),
       contextualUiService.prepare(
         {
@@ -1675,7 +1681,7 @@ async function runServe(): Promise<void> {
             },
           },
         },
-        primaryUser,
+        primaryUserDoc,
       ),
       contextualUiService.prepare(
         {
@@ -1766,7 +1772,7 @@ async function runServe(): Promise<void> {
             },
           },
         },
-        primaryUser,
+        primaryUserDoc,
       ),
       contextualUiService.prepare(
         {
@@ -1901,7 +1907,7 @@ async function runServe(): Promise<void> {
             },
           },
         },
-        primaryUser,
+        primaryUserDoc,
       ),
       contextualUiService.prepare(
         {
@@ -2006,7 +2012,7 @@ async function runServe(): Promise<void> {
             },
           },
         },
-        primaryUser,
+        primaryUserDoc,
       ),
       contextualUiService.prepare(
         {
@@ -2075,7 +2081,7 @@ async function runServe(): Promise<void> {
             },
           },
         },
-        primaryUser,
+        primaryUserDoc,
       ),
       contextualUiService.prepare(
         {
@@ -2117,7 +2123,7 @@ async function runServe(): Promise<void> {
             },
           },
         },
-        primaryUser,
+        primaryUserDoc,
       ),
     ]);
 

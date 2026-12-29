@@ -18,10 +18,14 @@ export const AuthBootstrap: React.FC<AuthBootstrapProps> = ({ children }) => {
   const setAuthReady = useAuthStore((state) => state.setAuthReady);
 
   const initialTokenRef = useRef(token || refreshToken);
+  const requestRevisionRef = useRef<number | null>(null);
 
   const userQuery = useQuery({
     queryKey: userKeys.current(),
-    queryFn: () => authService.getMe(),
+    queryFn: async () => {
+      requestRevisionRef.current = useAuthStore.getState().sessionRevision;
+      return authService.getMe();
+    },
     enabled: Boolean(token || refreshToken),
     retry: (failureCount, error) =>
       error instanceof ApiError &&
@@ -38,7 +42,17 @@ export const AuthBootstrap: React.FC<AuthBootstrapProps> = ({ children }) => {
       return;
     }
 
+    const currentRevision = useAuthStore.getState().sessionRevision;
+
     if (userQuery.isSuccess && userQuery.data) {
+      if (
+        requestRevisionRef.current !== null &&
+        requestRevisionRef.current !== currentRevision
+      ) {
+        // Late identity response from a previous session must not mutate the new one.
+        if (!isAuthReady) setAuthReady(true);
+        return;
+      }
       syncUser(userQuery.data);
       if (!isAuthReady) {
         setAuthReady(true);
@@ -49,7 +63,13 @@ export const AuthBootstrap: React.FC<AuthBootstrapProps> = ({ children }) => {
         error instanceof ApiError &&
         (error.status === 401 || error.status === 403)
       ) {
-        clearSession();
+        const originRevision = requestRevisionRef.current;
+        if (
+          originRevision === null ||
+          useAuthStore.getState().sessionRevision === originRevision
+        ) {
+          clearSession();
+        }
       }
       if (!isAuthReady) {
         setAuthReady(true);

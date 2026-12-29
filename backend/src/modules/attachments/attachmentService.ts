@@ -32,9 +32,15 @@ async function removeClaimed(record: { _id: string; objectKey: string }) {
 export const attachmentService = {
   authorizeConversation: (userId: string, conversationId: string) =>
     getAttachmentConversationPort().get(userId, conversationId),
-  async upload(userId: string, conversationId: string, file: UploadedFile) {
+  async upload(
+    userId: string,
+    conversationId: string,
+    file: UploadedFile,
+    beforeWrite?: () => Promise<void>,
+  ) {
     await getAttachmentConversationPort().get(userId, conversationId);
     const metadata = validateAttachment(file);
+    await beforeWrite?.();
     const id = randomUUID();
     const record = await repository.create({
       _id: id,
@@ -77,8 +83,14 @@ export const attachmentService = {
       throw new AppError(ATTACHMENT_ERROR.UNAVAILABLE);
     }
   },
-  async removeUnused(userId: string, conversationId: string, id: string) {
+  async removeUnused(
+    userId: string,
+    conversationId: string,
+    id: string,
+    beforeWrite?: () => Promise<void>,
+  ) {
     await getAttachmentConversationPort().get(userId, conversationId);
+    await beforeWrite?.();
     const record = await repository.claimUnused(userId, conversationId, id);
     if (!record) throw new AppError(ATTACHMENT_ERROR.NOT_FOUND);
     try {

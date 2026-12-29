@@ -11,10 +11,22 @@ describe("parseEnv", () => {
     ).toEqual({
       serverUrl: "https://api.example.com",
       apiDebug: true,
+      adminConsoleEnabled: false,
     });
     expect(parseEnv({ VITE_SERVER_URL: "", VITE_API_DEBUG: "false" })).toEqual({
       serverUrl: undefined,
       apiDebug: false,
+      adminConsoleEnabled: false,
+    });
+    expect(parseEnv({ VITE_ADMIN_CONSOLE_ENABLED: " true " })).toEqual({
+      serverUrl: undefined,
+      apiDebug: false,
+      adminConsoleEnabled: false,
+    });
+    expect(parseEnv({ VITE_ADMIN_CONSOLE_ENABLED: "true" })).toEqual({
+      serverUrl: undefined,
+      apiDebug: false,
+      adminConsoleEnabled: true,
     });
   });
 });
