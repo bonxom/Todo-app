@@ -1,0 +1,162 @@
+{
+  "title": "System skills",
+  "subtitle": "Author and publish shared Orbit guidance. Published changes take effect on the next turn.",
+  "loading": "Loading system skills…",
+  "loadError": "System skills could not be loaded.",
+  "unavailable": "System skills are not available in this deployment.",
+  "retry": "Retry",
+  "readOnly": "Admin changes are disabled.",
+  "createSkill": "Create skill",
+  "back": "Back to catalog",
+  "listTitle": "Skill catalog",
+  "listSearchLabel": "Search skills",
+  "listSearchPlaceholder": "Search by ID or description",
+  "empty": "No system skills yet.",
+  "emptyArchived": "No archived system skills.",
+  "emptyFiltered": "No skills match this filter.",
+  "loadingDetail": "Loading skill…",
+  "detailError": "This skill could not be loaded.",
+  "filters": {
+    "active": "Catalog",
+    "archived": "Archived"
+  },
+  "counters": {
+    "total": "Total {{value}}",
+    "active": "Active {{value}}",
+    "archived": "Archived {{value}}",
+    "drafts": "With drafts {{value}}"
+  },
+  "status": {
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "archived": "Archived",
+    "draftOnly": "Draft only",
+    "draft": "Pending draft",
+    "notPublished": "Not published",
+    "published": "Published"
+  },
+  "activation": {
+    "always": "Always loaded",
+    "on_demand": "On demand"
+  },
+  "item": {
+    "activation": "Activation: {{activation}}",
+    "updated": "Updated {{updated}}",
+    "publication": "Publication {{publicationId}}"
+  },
+  "actions": {
+    "publish": "Publish",
+    "disable": "Disable",
+    "enable": "Enable",
+    "archive": "Archive",
+    "restore": "Restore",
+    "discardDraft": "Discard draft",
+    "cancel": "Cancel",
+    "confirmLeave": "Discard changes"
+  },
+  "feedback": {
+    "conflict": "This skill changed since it was opened. Your edits were kept; review the latest revision before saving again.",
+    "notFound": "This skill or version no longer exists. The latest catalog was reloaded.",
+    "duplicate": "That skill ID already exists or is reserved.",
+    "invalid": "Check the ID, description and instructions before saving.",
+    "forbidden": "You cannot perform this action with your current access.",
+    "readOnly": "Admin changes are disabled.",
+    "conflictAction": "This skill changed. The latest revision was reloaded; review it and confirm again.",
+    "uncertain": "The result could not be confirmed. The latest data was reloaded; review it before trying again.",
+    "generic": "Could not complete this action. Try again.",
+    "draftSaved": "Draft saved. The live catalog has not changed.",
+    "published": "Published. New turns will use this release.",
+    "discarded": "Draft discarded.",
+    "actionDone": "System skill updated.",
+    "leftCatalog": "Unsaved changes were discarded."
+  },
+  "editor": {
+    "preview": "Preview",
+    "saveDraft": "Save draft",
+    "discardDraft": "Discard draft",
+    "saving": "Saving draft…",
+    "history": "History",
+    "requiredConversation": "The conversation skill is required. It stays enabled, always loaded and published; its guidance remains editable.",
+    "rollbackBlockedDraft": "Discard or publish the pending draft before rolling back.",
+    "fields": {
+      "id": "ID",
+      "activation": "Activation",
+      "description": "Description",
+      "instructions": "Instructions (Markdown)"
+    },
+    "placeholders": {
+      "id": "example: weekly-review",
+      "description": "When should Orbit use this skill?",
+      "instructions": "# Guidance for Orbit"
+    },
+    "validation": {
+      "id": "Use lowercase letters, numbers and hyphens (1–64 characters).",
+      "description": "Add a description of 1–500 characters.",
+      "instructions": "Add non-blank Markdown up to 10,000 characters."
+    },
+    "counts": {
+      "description": "{{count}} / 500",
+      "instructions": "{{count}} / 10,000"
+    },
+    "activationOptions": {
+      "always": "Always loaded",
+      "on_demand": "On demand"
+    },
+    "hintCreate": "Saving creates a draft only. Nothing changes until you publish.",
+    "hintDirty": "Unsaved changes. Save the draft before publishing.",
+    "hintDraft": "The saved draft differs from the live version. Publish to apply it on the next turn.",
+    "hintClean": "Published guidance is current.",
+    "previewTitle": "Markdown preview",
+    "previewEmpty": "Nothing to preview yet.",
+    "diffTitle": "Changes from the live release",
+    "diffNoPublished": "No published version yet. Publishing creates the first release.",
+    "diffDescription": "Description changed",
+    "diffActivation": "Activation changed: {{before}} → {{after}}",
+    "diffEmpty": "No instruction changes.",
+    "historyTitle": "Version history",
+    "historyError": "Version history could not be loaded.",
+    "historyLoading": "Loading versions…",
+    "historyEmpty": "No published versions yet.",
+    "historyLine": "Version {{sequence}} · {{activation}} · {{createdAt}}",
+    "historyLatest": "Published now",
+    "historyMeta": "Publication {{publicationId}} · {{shorter}}",
+    "historyImmutable": "History is immutable; rollback creates a new release.",
+    "rollback": "Rollback",
+    "viewVersion": "View content",
+    "closeVersion": "Hide content",
+    "versionLoading": "Loading version…",
+    "versionError": "This version could not be loaded.",
+    "showDiff": "Show changes from live release",
+    "hideDiff": "Hide changes"
+  },
+  "dialog": {
+    "publishTitle": "Publish this skill?",
+    "publishBody": "Publish the saved draft? It applies to all Orbit accounts and takes effect on the next turn.",
+    "publishPreview": "Proposed release preview",
+    "rollbackTitle": "Roll back to version {{sequence}}?",
+    "rollbackBody": "Rollback copies the selected immutable snapshot into a new release for all Orbit accounts. It takes effect on the next turn and preserves the enabled state.",
+    "enableTitle": "Enable this skill?",
+    "enableBody": "The current published version will load for all Orbit accounts starting on the next turn.",
+    "disableTitle": "Disable this skill?",
+    "disableBody": "New turns for all Orbit accounts will stop loading this skill. The published version and history stay intact.",
+    "archiveTitle": "Archive this skill?",
+    "archiveBody": "It is removed from discovery for all Orbit accounts. History is kept and the slug stays reserved; restore returns it disabled.",
+    "restoreTitle": "Restore this skill?",
+    "restoreBody": "It returns to the catalog disabled. Enabling requires a separate confirmation.",
+    "discardTitle": "Discard this draft?",
+    "discardBody": "The saved draft and any unsaved edits will be removed. The published version and history stay unchanged.",
+    "leaveTitle": "Discard unsaved changes?",
+    "leaveBody": "Your unsaved edits will be lost. The saved draft and published version stay unchanged.",
+    "a2uiImpact": "Disabling or archiving this skill makes the dependent A2UI capability unavailable. Ordinary chat and independent workspace tools remain available.",
+    "audience": "Audience: All Orbit accounts",
+    "nextTurn": "Effective boundary: the next turn. In-progress turns keep the generation they started with.",
+    "versionLabel": "Version {{sequence}} · {{publicationId}}",
+    "submitting": "Applying change…",
+    "previewEmpty": "No instructions to preview.",
+    "requiredConversation": "The conversation skill is required. Disabling or archiving it is rejected; it stays enabled, always loaded and published."
+  },
+  "filterLabel": "Skill filters",
+  "selectedTitle": "Selected skill",
+  "selectedHint": "Select \"Open\" to load the saved draft and published guidance.",
+  "open": "Open"
+}

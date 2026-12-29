@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
   BarChart3,
+  BookOpen,
   HeartPulse,
   History,
   LayoutDashboard,
@@ -19,6 +20,7 @@ import { authService } from "@/shared/services/authService";
 import { ApiError } from "@/shared/services/apiError";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { adminKeys } from "./api/adminKeys";
+import { useSystemSkills } from "./api/systemSkills";
 import {
   readReturnPath,
   rememberReturnPath,
@@ -33,7 +35,8 @@ type AdminSection = {
     | "usage"
     | "health"
     | "announcements"
-    | "controls";
+    | "controls"
+    | "systemSkills";
   to: string;
   Icon: typeof LayoutDashboard;
 };
@@ -47,6 +50,12 @@ const ADMIN_SECTIONS: AdminSection[] = [
   { key: "announcements", to: "/admin/announcements", Icon: Megaphone },
   { key: "controls", to: "/admin/controls", Icon: SlidersHorizontal },
 ];
+
+const SYSTEM_SKILLS_SECTION: AdminSection = {
+  key: "systemSkills",
+  to: "/admin/system-skills",
+  Icon: BookOpen,
+};
 
 function isActiveSection(pathname: string, to: string): boolean {
   const normalized = pathname.replace(/\/+$/, "") || "/";
@@ -327,14 +336,20 @@ function AdminShell({
     }
   }, [actorId, initialFrom]);
 
+  const systemSkillsQuery = useSystemSkills();
+  const systemSkillsAvailable = systemSkillsQuery.isSuccess;
+  const sections = systemSkillsAvailable
+    ? [...ADMIN_SECTIONS, SYSTEM_SKILLS_SECTION]
+    : ADMIN_SECTIONS;
+
   const pathname = location.pathname.replace(/\/+$/, "") || "/";
   const menuOpen = openMenuPath === pathname;
-  const activeSection = ADMIN_SECTIONS.find((section) =>
+  const activeSection = sections.find((section) =>
     isActiveSection(pathname, section.to),
   );
 
   const renderLinks = () =>
-    ADMIN_SECTIONS.map(({ key, to, Icon }) => {
+    sections.map(({ key, to, Icon }) => {
       const active = isActiveSection(pathname, to);
       return (
         <Link
@@ -355,7 +370,11 @@ function AdminShell({
             aria-hidden="true"
             className="shrink-0"
           />
-          <span className="min-w-0 truncate">{t(`navigation.${key}`)}</span>
+          <span className="min-w-0 truncate">
+            {key === "systemSkills"
+              ? t("systemSkills.title")
+              : t(`navigation.${key}`)}
+          </span>
         </Link>
       );
     });
@@ -435,7 +454,11 @@ function AdminShell({
           <div
             role="region"
             aria-label={
-              activeSection ? t(`navigation.${activeSection.key}`) : t("title")
+              activeSection
+                ? activeSection.key === "systemSkills"
+                  ? t("systemSkills.title")
+                  : t(`navigation.${activeSection.key}`)
+                : t("title")
             }
             className="min-w-0 flex-1"
           >

@@ -1,0 +1,162 @@
+{
+  "title": "Skill hệ thống",
+  "subtitle": "Soạn và xuất bản hướng dẫn dùng chung cho Orbit. Thay đổi đã xuất bản có hiệu lực từ lượt chat tiếp theo.",
+  "loading": "Đang tải skill hệ thống…",
+  "loadError": "Không thể tải skill hệ thống.",
+  "unavailable": "Tính năng skill hệ thống không khả dụng trong triển khai này.",
+  "retry": "Thử lại",
+  "readOnly": "Thay đổi quản trị đang bị tắt.",
+  "createSkill": "Tạo skill",
+  "back": "Quay lại danh mục",
+  "listTitle": "Danh mục skill",
+  "listSearchLabel": "Tìm skill",
+  "listSearchPlaceholder": "Tìm theo mã hoặc mô tả",
+  "empty": "Chưa có skill hệ thống nào.",
+  "emptyArchived": "Không có skill hệ thống nào đã lưu trữ.",
+  "emptyFiltered": "Không có skill phù hợp bộ lọc.",
+  "loadingDetail": "Đang tải skill…",
+  "detailError": "Không thể tải skill này.",
+  "filters": {
+    "active": "Danh mục",
+    "archived": "Đã lưu trữ"
+  },
+  "counters": {
+    "total": "Tổng {{value}}",
+    "active": "Đang dùng {{value}}",
+    "archived": "Đã lưu trữ {{value}}",
+    "drafts": "Có bản nháp {{value}}"
+  },
+  "status": {
+    "enabled": "Đang bật",
+    "disabled": "Đã tắt",
+    "archived": "Đã lưu trữ",
+    "draftOnly": "Chỉ có nháp",
+    "draft": "Có bản nháp",
+    "notPublished": "Chưa xuất bản",
+    "published": "Đã xuất bản"
+  },
+  "activation": {
+    "always": "Luôn nạp",
+    "on_demand": "Khi cần"
+  },
+  "item": {
+    "activation": "Kích hoạt: {{activation}}",
+    "updated": "Cập nhật {{updated}}",
+    "publication": "Xuất bản {{publicationId}}"
+  },
+  "actions": {
+    "publish": "Xuất bản",
+    "disable": "Tắt",
+    "enable": "Bật",
+    "archive": "Lưu trữ",
+    "restore": "Khôi phục",
+    "discardDraft": "Bỏ bản nháp",
+    "cancel": "Hủy",
+    "confirmLeave": "Bỏ thay đổi"
+  },
+  "feedback": {
+    "conflict": "Skill này đã thay đổi kể từ khi mở. Nội dung bạn sửa vẫn được giữ; hãy xem bản mới nhất trước khi lưu lại.",
+    "notFound": "Skill hoặc phiên bản này không còn tồn tại. Danh mục mới nhất đã được tải lại.",
+    "duplicate": "Mã skill này đã tồn tại hoặc được dành riêng.",
+    "invalid": "Kiểm tra mã, mô tả và nội dung trước khi lưu.",
+    "forbidden": "Bạn không thể thực hiện thao tác này với quyền hiện tại.",
+    "readOnly": "Thay đổi quản trị đang bị tắt.",
+    "conflictAction": "Skill này đã thay đổi. Bản mới nhất đã được tải lại; hãy xem và xác nhận lại.",
+    "uncertain": "Không thể xác nhận kết quả. Dữ liệu mới nhất đã được tải lại; hãy xem trước khi thử lại.",
+    "generic": "Không thể hoàn tất thao tác này. Vui lòng thử lại.",
+    "draftSaved": "Đã lưu bản nháp. Danh mục đang chạy chưa thay đổi.",
+    "published": "Đã xuất bản. Các lượt chat mới sẽ dùng phiên bản này.",
+    "discarded": "Đã bỏ bản nháp.",
+    "actionDone": "Đã cập nhật skill hệ thống.",
+    "leftCatalog": "Đã bỏ các thay đổi chưa lưu."
+  },
+  "editor": {
+    "preview": "Xem trước",
+    "saveDraft": "Lưu bản nháp",
+    "discardDraft": "Bỏ bản nháp",
+    "saving": "Đang lưu bản nháp…",
+    "history": "Lịch sử",
+    "requiredConversation": "Skill hội thoại là bắt buộc. Skill luôn được bật, luôn nạp và đã xuất bản; nội dung hướng dẫn vẫn có thể chỉnh sửa.",
+    "rollbackBlockedDraft": "Hãy bỏ hoặc xuất bản bản nháp đang chờ trước khi khôi phục phiên bản cũ.",
+    "fields": {
+      "id": "ID",
+      "activation": "Kích hoạt",
+      "description": "Mô tả",
+      "instructions": "Hướng dẫn (Markdown)"
+    },
+    "placeholders": {
+      "id": "ví dụ: weekly-review",
+      "description": "Khi nào Orbit nên dùng skill này?",
+      "instructions": "# Hướng dẫn cho Orbit"
+    },
+    "validation": {
+      "id": "Dùng chữ thường, số và dấu gạch nối (1–64 ký tự).",
+      "description": "Thêm mô tả từ 1–500 ký tự.",
+      "instructions": "Thêm Markdown có nội dung, tối đa 10.000 ký tự."
+    },
+    "counts": {
+      "description": "{{count}} / 500",
+      "instructions": "{{count}} / 10.000"
+    },
+    "activationOptions": {
+      "always": "Luôn nạp",
+      "on_demand": "Khi cần"
+    },
+    "hintCreate": "Lưu tạo bản nháp. Chưa có gì thay đổi cho đến khi bạn xuất bản.",
+    "hintDirty": "Có thay đổi chưa lưu. Hãy lưu bản nháp trước khi xuất bản.",
+    "hintDraft": "Bản nháp đã lưu khác phiên bản đang chạy. Xuất bản để áp dụng từ lượt chat tiếp theo.",
+    "hintClean": "Hướng dẫn đã xuất bản là bản mới nhất.",
+    "previewTitle": "Xem trước Markdown",
+    "previewEmpty": "Chưa có nội dung để xem trước.",
+    "diffTitle": "Thay đổi so với bản đang chạy",
+    "diffNoPublished": "Chưa có phiên bản xuất bản. Xuất bản sẽ tạo bản phát hành đầu tiên.",
+    "diffDescription": "Mô tả đã thay đổi",
+    "diffActivation": "Kích hoạt thay đổi: {{before}} → {{after}}",
+    "diffEmpty": "Không có thay đổi nội dung hướng dẫn.",
+    "historyTitle": "Lịch sử phiên bản",
+    "historyError": "Không thể tải lịch sử phiên bản.",
+    "historyLoading": "Đang tải phiên bản…",
+    "historyEmpty": "Chưa có phiên bản nào được xuất bản.",
+    "historyLine": "Phiên bản {{sequence}} · {{activation}} · {{createdAt}}",
+    "historyLatest": "Đang xuất bản",
+    "historyMeta": "Bản xuất bản {{publicationId}} · {{shorter}}",
+    "historyImmutable": "Lịch sử là bất biến; khôi phục sẽ tạo một bản phát hành mới.",
+    "rollback": "Khôi phục",
+    "viewVersion": "Xem nội dung",
+    "closeVersion": "Ẩn nội dung",
+    "versionLoading": "Đang tải phiên bản…",
+    "versionError": "Không thể tải phiên bản này.",
+    "showDiff": "Xem thay đổi so với bản đang chạy",
+    "hideDiff": "Ẩn thay đổi"
+  },
+  "dialog": {
+    "publishTitle": "Xuất bản skill này?",
+    "publishBody": "Xuất bản bản nháp đã lưu? Thay đổi áp dụng cho tất cả tài khoản Orbit và có hiệu lực từ lượt chat tiếp theo.",
+    "publishPreview": "Xem trước bản phát hành đề xuất",
+    "rollbackTitle": "Khôi phục về phiên bản {{sequence}}?",
+    "rollbackBody": "Khôi phục sao chép bản chụp bất biến đã chọn thành bản phát hành mới cho tất cả tài khoản Orbit. Thay đổi có hiệu lực từ lượt chat tiếp theo và giữ nguyên trạng thái bật/tắt.",
+    "enableTitle": "Bật skill này?",
+    "enableBody": "Phiên bản đã xuất bản hiện tại sẽ được nạp cho tất cả tài khoản Orbit từ lượt chat tiếp theo.",
+    "disableTitle": "Tắt skill này?",
+    "disableBody": "Các lượt chat mới của tất cả tài khoản Orbit sẽ ngừng nạp skill này. Phiên bản đã xuất bản và lịch sử được giữ nguyên.",
+    "archiveTitle": "Lưu trữ skill này?",
+    "archiveBody": "Skill sẽ bị loại khỏi danh mục cho tất cả tài khoản Orbit. Lịch sử được giữ và mã skill vẫn được dành riêng; khôi phục sẽ đưa về trạng thái đã tắt.",
+    "restoreTitle": "Khôi phục skill này?",
+    "restoreBody": "Skill trở lại danh mục ở trạng thái đã tắt. Bật lại cần một lần xác nhận riêng.",
+    "discardTitle": "Bỏ bản nháp này?",
+    "discardBody": "Bản nháp đã lưu và mọi chỉnh sửa chưa lưu sẽ bị xóa. Phiên bản đã xuất bản và lịch sử không đổi.",
+    "leaveTitle": "Bỏ các thay đổi chưa lưu?",
+    "leaveBody": "Các chỉnh sửa chưa lưu sẽ bị mất. Bản nháp đã lưu và phiên bản xuất bản không đổi.",
+    "a2uiImpact": "Tắt hoặc lưu trữ skill này khiến khả năng A2UI phụ thuộc không khả dụng. Trò chuyện thông thường và các công cụ workspace độc lập vẫn hoạt động.",
+    "audience": "Đối tượng: tất cả tài khoản Orbit",
+    "nextTurn": "Mốc hiệu lực: lượt chat tiếp theo. Các lượt đang chạy giữ thế hệ đã bắt đầu.",
+    "versionLabel": "Phiên bản {{sequence}} · {{publicationId}}",
+    "submitting": "Đang áp dụng thay đổi…",
+    "previewEmpty": "Không có nội dung hướng dẫn để xem trước.",
+    "requiredConversation": "Skill hội thoại là bắt buộc. Tắt hoặc lưu trữ sẽ bị từ chối; skill luôn được bật, luôn nạp và đã xuất bản."
+  },
+  "filterLabel": "Bộ lọc skill",
+  "selectedTitle": "Skill đang chọn",
+  "selectedHint": "Chọn \"Mở\" để tải bản nháp đã lưu và hướng dẫn đã xuất bản.",
+  "open": "Mở"
+}

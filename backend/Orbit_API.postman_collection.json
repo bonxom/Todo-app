@@ -15,7 +15,7 @@
   "item": [
     {
       "name": "Admin",
-      "description": "Restricted account administration for authenticated active ADMIN accounts. All responses are private, no-store and return allowlisted metadata only. Legacy /api/users is retired (uniform 410 for authenticated active ADMIN; no validation detail or account data). Replacement mapping for the removed Users folder:\n- POST /users → no admin equivalent (self-registration POST /api/auth/register creates USER accounts only; staff account creation is deliberately not provided)\n- GET /users → GET /api/admin/users\n- GET /users/:id → GET /api/admin/users/:id\n- PUT /users/:id → POST /api/admin/users/:id/actions (role via PROMOTE/DEMOTE, status via SUSPEND/RESTORE, session revocation via REVOKE_SESSIONS; arbitrary profile, email and password edits are not provided)\n- PUT /users/:id/change-password → no admin equivalent (self-service PUT /api/auth/change-password)\n- DELETE /users/:id → no admin equivalent (self-service DELETE /api/auth/self-delete; USER only, ADMIN cannot self-delete)",
+      "description": "Restricted account administration for authenticated active ADMIN accounts. All responses are private, no-store and return allowlisted metadata only. Legacy /api/users is retired (uniform 410 for authenticated active ADMIN; no validation detail or account data). Replacement mapping for the removed Users folder:\n- POST /users → no admin equivalent (self-registration POST /api/auth/register creates USER accounts only; staff account creation is deliberately not provided)\n- GET /users → GET /api/admin/users\n- GET /users/:id → GET /api/admin/users/:id\n- PUT /users/:id → POST /api/admin/users/:id/actions (role via PROMOTE/DEMOTE, status via SUSPEND/RESTORE, session revocation via REVOKE_SESSIONS; arbitrary profile, email and password edits are not provided)\n- PUT /users/:id/change-password → no admin equivalent (self-service PUT /api/auth/change-password)\n- DELETE /users/:id → no admin equivalent (self-service DELETE /api/auth/self-delete; USER only, ADMIN cannot self-delete). System skills under /api/admin/system-skills are strict draft/publish/history/action endpoints requiring SYSTEM_SKILLS_CATALOG_ENABLED=true (otherwise 404 for active ADMIN) and ADMIN_WRITES_ENABLED=true for mutations (otherwise 503 ADMIN_WRITES_DISABLED); list responses are metadata-only with generation and writesEnabled, detail/version snapshots are for authorized editors, and every mutation is transaction-audited without skill text or descriptions in logs or audit. See the System Skills folder.",
       "item": [
         {
           "name": "Get Overview",
@@ -480,6 +480,203 @@
               "path": ["admin", "controls"]
             },
             "description": "Finite typed registry only, in registry order: suggestedReplies.enabled (boolean; unconfigured env-compatible default from CHAT_SUGGESTED_REPLIES_ENABLED, normally true; safe fallback false) and suggestedReplies.maxCount (integer 1-4; default 4). Returns { items: ControlEntry[] } with valueType, allowedValues, unconfiguredDefault, safeFallback, revision (0 = unconfigured/DEFAULT), value, rollout, source DEFAULT|DB, updatedAt, updatedBy and latest 20 revisions newest-first. Active ADMIN; read-only; no write flag. Private no-store."
+          }
+        }
+      ]
+    },
+    {
+      "name": "System Skills",
+      "description": "Admin-managed system skill catalog for active ADMIN accounts only. All routes under {{baseUrl}}/admin/system-skills return private no-store responses and require SYSTEM_SKILLS_CATALOG_ENABLED=true; otherwise authenticated active admins receive 404 and USER/unauthenticated callers 403/401. Mutations additionally require ADMIN_WRITES_ENABLED=true (else 503 ADMIN_WRITES_DISABLED without writing). GET list returns metadata only { items, generation, writesEnabled }; detail and mutation success return { skill, generation } (draft and published snapshot included); versions metadata is newest-first; detail and version contents are for authorized editors only. Actions are DISCARD_DRAFT, PUBLISH, ENABLE, DISABLE, ARCHIVE, RESTORE and ROLLBACK (ROLLBACK also requires the selected version content hash). Invalid input 400; stale revisions, duplicates or forbidden transitions 409; missing resources 404. Audit is metadata-only and never stores skill text or descriptions.",
+      "item": [
+        {
+          "name": "List System Skills",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/system-skills",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "system-skills"]
+            },
+            "description": "Returns { items: SkillSummary[], generation, writesEnabled } metadata only (including archived skills for local filters): SkillSummary = { id, description, activation, enabled, archived, revision, hasDraft, publishedVersion, publicationId, updatedAt }. No instructions or draft/published bodies. Used as the frontend availability probe; 404 means SYSTEM_SKILLS_CATALOG_ENABLED is off. Active ADMIN; private no-store."
+          }
+        },
+        {
+          "name": "Create System Skill Draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"orbit-tips\",\n  \"description\": \"Helpful Orbit tips\",\n  \"instructions\": \"# Orbit tips\\n\\nOffer concise, actionable guidance.\",\n  \"activation\": \"on_demand\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/system-skills",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "system-skills"]
+            },
+            "description": "Creates a draft only (201). Strict body { id, description, instructions, activation }; id is an immutable lowercase slug (^[a-z0-9]+(-[a-z0-9]+)*$, 1-64) not reserved or already used. description 1-500 trimmed chars; instructions nonblank Markdown up to 10,000 chars; activation always|on_demand. Returns { skill: SkillDetail, generation }. Requires SYSTEM_SKILLS_CATALOG_ENABLED=true and ADMIN_WRITES_ENABLED=true; a draft never changes the live catalog."
+          }
+        },
+        {
+          "name": "Get System Skill Detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/system-skills/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "system-skills", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "conversation"
+                }
+              ]
+            },
+            "description": "Returns { skill: SkillDetail, generation }. SkillDetail extends SkillSummary with draft: { description, instructions, activation, revision } | null and published: SkillVersion | null (published includes instructions). Active ADMIN; private no-store; 404 when the skill is missing or the catalog is disabled."
+          }
+        },
+        {
+          "name": "Save System Skill Draft",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedRevision\": 2,\n  \"description\": \"Draft conversation guidance\",\n  \"instructions\": \"# Draft\\n\\nOnly used after publish.\",\n  \"activation\": \"always\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/system-skills/:id/draft",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "system-skills", ":id", "draft"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "conversation"
+                }
+              ]
+            },
+            "description": "Saves a draft without moving the published pointer. Strict body { expectedRevision, description, instructions, activation }. Increments skill revision and returns { skill: SkillDetail, generation }; stale revision or invalid resulting catalog returns 409 (preserve local edits). Requires active ADMIN, SYSTEM_SKILLS_CATALOG_ENABLED=true and ADMIN_WRITES_ENABLED=true."
+          }
+        },
+        {
+          "name": "List System Skill Versions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/system-skills/:id/versions",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "system-skills", ":id", "versions"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "conversation"
+                }
+              ]
+            },
+            "description": "Returns { items: [{ version, publicationId, description, activation, sequence, createdAt }] } newest-first, metadata only (no instructions). version is the content hash; sequence starts at 1 and increments per publication with a unique publicationId. Active ADMIN; private no-store."
+          }
+        },
+        {
+          "name": "Get System Skill Version",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/system-skills/:id/versions/:version",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "system-skills", ":id", "versions", ":version"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "conversation"
+                },
+                {
+                  "key": "version",
+                  "value": "64-HEX-CONTENT-HASH"
+                }
+              ]
+            },
+            "description": "Returns { version: SkillVersion } including instructions for the selected immutable snapshot (latest sequence if the content hash repeats). Authorized editors only; private no-store; 404 for missing skill/version or disabled catalog."
+          }
+        },
+        {
+          "name": "Act on System Skill",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"PUBLISH\",\n  \"expectedRevision\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/system-skills/:id/actions",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "system-skills", ":id", "actions"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "conversation"
+                }
+              ]
+            },
+            "description": "Strict body { action, expectedRevision } where action is DISCARD_DRAFT|PUBLISH|ENABLE|DISABLE|ARCHIVE|RESTORE|ROLLBACK; ROLLBACK additionally requires version (selected content hash). PUBLISH creates a new immutable release and generation, first publication enables, later publications preserve enabled state; conversation cannot be disabled or archived; stale revision, duplicates or invalid transitions return 409. Returns { skill: SkillDetail, generation }. Requires active ADMIN, SYSTEM_SKILLS_CATALOG_ENABLED=true and ADMIN_WRITES_ENABLED=true (503 ADMIN_WRITES_DISABLED otherwise)."
           }
         }
       ]

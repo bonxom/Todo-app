@@ -76,6 +76,14 @@ export const adminRoutes: RouteObject[] = [
           return { Component: module.ControlsPage };
         },
       },
+      {
+        path: "system-skills",
+        HydrateFallback: AdminSectionPending,
+        lazy: async () => {
+          const module = await import("./SystemSkillsPage");
+          return { Component: module.SystemSkillsPage };
+        },
+      },
     ],
   },
 ];

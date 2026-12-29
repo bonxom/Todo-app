@@ -1,8 +1,8 @@
 import {
   claimDraftConversation,
-  getSkillRegistry,
   presentDrafts,
 } from "../../../skills/index.js";
+import { uiCompositionSkillAvailable } from "./uiCompositionSkillAvailable.js";
 import type { PageContext } from "../../validations/pageContext.js";
 import { TASK_PROPOSAL_ERROR } from "../../../a2ui/index.js";
 import { attachmentService } from "../../../attachments/index.js";
@@ -27,7 +27,6 @@ import { uiActionService } from "../../../a2ui/index.js";
 import { isTaskProposalsEnabled } from "../../../a2ui/index.js";
 import { resolveReplyControls } from "../../../../shared/libs/replyControlPort.js";
 import {
-  UI_SKILL_IDS,
   isBlockMessagesEnabled,
   isProgressiveUiEnabled,
   isSurfaceUpdatesEnabled,
@@ -108,23 +107,6 @@ async function claimOpening(
     sessionVersion,
   );
   return { conversationId, turn: turn.toObject() };
-}
-
-async function uiCompositionSkillAvailable(): Promise<boolean> {
-  if (process.env.SYSTEM_SKILLS_CATALOG_ENABLED !== "true") return true;
-  try {
-    const registry = await getSkillRegistry();
-    return UI_SKILL_IDS.every((skillId) => {
-      try {
-        registry.read(skillId);
-        return true;
-      } catch {
-        return false;
-      }
-    });
-  } catch {
-    return false;
-  }
 }
 
 export const conversationService = {

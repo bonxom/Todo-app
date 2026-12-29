@@ -7,6 +7,7 @@ export { UsagePage } from "./UsagePage";
 export { HealthPage } from "./HealthPage";
 export { AnnouncementsPage } from "./AnnouncementsPage";
 export { ControlsPage } from "./ControlsPage";
+export { SystemSkillsPage } from "./SystemSkillsPage";
 export { AccessDialog } from "./components/AccessDialog";
 export { QuotaDialog } from "./components/QuotaDialog";
 export { adminRoutes } from "./routes";

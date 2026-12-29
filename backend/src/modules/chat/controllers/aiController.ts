@@ -8,7 +8,6 @@ import { aiService } from "../agent/services/aiService.js";
 import { isTaskProposalsEnabled } from "../../a2ui/index.js";
 import { resolveReplyControls } from "../../../shared/libs/replyControlPort.js";
 import {
-  UI_SKILL_IDS,
   isBlockMessagesEnabled,
   isProgressiveUiEnabled,
   isSurfaceUpdatesEnabled,
@@ -17,24 +16,7 @@ import {
   isUiFormsEnabled,
   isUiInteractiveEnabled,
 } from "../../a2ui/index.js";
-import { getSkillRegistry } from "../../skills/index.js";
-
-async function uiCompositionSkillAvailable(): Promise<boolean> {
-  if (process.env.SYSTEM_SKILLS_CATALOG_ENABLED !== "true") return true;
-  try {
-    const registry = await getSkillRegistry();
-    return UI_SKILL_IDS.every((skillId) => {
-      try {
-        registry.read(skillId);
-        return true;
-      } catch {
-        return false;
-      }
-    });
-  } catch {
-    return false;
-  }
-}
+import { uiCompositionSkillAvailable } from "../conversations/services/uiCompositionSkillAvailable.js";
 
 export const openTaskConversation = async (req: Request, res: Response) => {
   const locale = req.validatedBody!.locale as "vi" | "en";
