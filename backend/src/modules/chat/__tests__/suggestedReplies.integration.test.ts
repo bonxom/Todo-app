@@ -1217,16 +1217,23 @@ describe.skipIf(!hasChatTestMongo())(
         validTurn._id,
       );
       expect(snapDisabled.result?.response).toBe("Redis answer.");
-      expect(snapDisabled.result?.suggestedReplies).toBeUndefined();
+      expect(snapDisabled.result?.suggestedReplies).toEqual({
+        version: 1,
+        replies: [{ text: "Compare Redis and MongoDB" }],
+      });
       const convDisabled = await conversationService.get(
         user1.userId,
         user1.conversationIds[1],
       );
       expect(convDisabled?.capabilities?.suggestedReplies).toBe(false);
+      expect(convDisabled?.capabilities?.suggestedRepliesMaxCount).toBe(4);
       expect(
         (convDisabled?.messages.at(-1) as { suggestedReplies?: unknown })
           ?.suggestedReplies,
-      ).toBeUndefined();
+      ).toEqual({
+        version: 1,
+        replies: [{ text: "Compare Redis and MongoDB" }],
+      });
 
       // Foreign user access remains denied
       await expect(
@@ -1252,6 +1259,7 @@ describe.skipIf(!hasChatTestMongo())(
         .set("Authorization", `Bearer ${token1}`);
       expect(capsOff.status).toBe(200);
       expect(capsOff.body.suggestedReplies).toBe(false);
+      expect(capsOff.body.suggestedRepliesMaxCount).toBe(4);
 
       vi.stubEnv("CHAT_SUGGESTED_REPLIES_ENABLED", "true");
       const capsOn = await request(app)
@@ -1259,6 +1267,7 @@ describe.skipIf(!hasChatTestMongo())(
         .set("Authorization", `Bearer ${token1}`);
       expect(capsOn.status).toBe(200);
       expect(capsOn.body.suggestedReplies).toBe(true);
+      expect(capsOn.body.suggestedRepliesMaxCount).toBe(4);
 
       // Ordinary chat request schema accepts exact suggestion wording and rejects extra suggestion metadata
       const validReq = conversationChatSchema.safeParse({

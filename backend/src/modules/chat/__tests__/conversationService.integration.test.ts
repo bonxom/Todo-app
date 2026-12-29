@@ -2146,6 +2146,7 @@ describe.skipIf(!uri)("persistent conversations HTTP + MCP + MongoDB", () => {
       progressiveUi: false,
       surfaceUpdates: false,
       suggestedReplies: false,
+      suggestedRepliesMaxCount: 4,
       uiActions: ["task.complete"],
     });
     expect(reloadRes.body.data.messages[1].uiActionOutcomes).toHaveLength(3);

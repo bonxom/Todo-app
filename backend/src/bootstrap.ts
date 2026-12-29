@@ -12,8 +12,20 @@ import {
 import { configureAttachmentConversationPort } from "./modules/attachments/index.js";
 import { configureA2uiChatPort } from "./modules/a2ui/index.js";
 import { cleanupIntegrationsForUser } from "./modules/integrations/index.js";
-import { usageWriter, cleanupUsageForUser } from "./modules/usage/index.js";
-import { configureUsageWriter } from "./shared/libs/usagePort.js";
+import {
+  usageWriter,
+  cleanupUsageForUser,
+  cleanupQuotaForUser,
+  reserveOperation,
+  settleOperation,
+  releaseOperation,
+} from "./modules/usage/index.js";
+import {
+  configureQuotaPort,
+  configureUsageWriter,
+} from "./shared/libs/usagePort.js";
+import { configureReplyControls } from "./shared/libs/replyControlPort.js";
+import { resolveSuggestedReplies } from "./modules/platform/index.js";
 import {
   a2uiChatAdapter,
   attachmentConversationAdapter,
@@ -29,7 +41,10 @@ export function wireModules(): void {
   registerUserDeletedHook(cleanupAgentDraftsForUser);
   registerUserDeletedHook(cleanupIntegrationsForUser);
   registerUserDeletedHook(cleanupUsageForUser);
+  registerUserDeletedHook(cleanupQuotaForUser);
   configureUsageWriter(usageWriter);
+  configureQuotaPort({ reserveOperation, settleOperation, releaseOperation });
+  configureReplyControls(resolveSuggestedReplies);
   configureProjectTaskReadPort(projectTaskReadAdapter);
   configureAttachmentConversationPort(attachmentConversationAdapter);
   configureA2uiChatPort(a2uiChatAdapter);

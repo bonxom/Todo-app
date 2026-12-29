@@ -3,15 +3,83 @@ import { randomUUID } from "node:crypto";
 import type { CompletionUsage } from "openai/resources/completions.js";
 import type { ChatCompletionChunk } from "openai/resources/chat/completions.js";
 import {
+  getQuotaPort,
   getUsageWriter,
+  type QuotaPort,
   type UsageGroup,
   type UsageFinish,
   type UsageStart,
 } from "./usagePort.js";
+import { AppError } from "../errors/AppError.js";
+import { AI_QUOTA_ERROR } from "../errors/definitions/quotaErrors.js";
 
 export function createUsageGroup(ownerId: string): UsageGroup {
   return { ownerId, groupId: randomUUID(), groupStartedAt: new Date() };
 }
+
+const quotaEnforced = (): boolean =>
+  process.env.ENTITLEMENTS_ENFORCEMENT === "enforce";
+
+const quotaUnavailable = (): AppError =>
+  new AppError(AI_QUOTA_ERROR.UNAVAILABLE);
+
+const abortError = (signal: AbortSignal): Error => {
+  const reason: unknown = signal.reason;
+  if (reason instanceof Error) return reason;
+  const error = new Error(
+    typeof reason === "string" ? reason : "The operation was aborted",
+  );
+  error.name = "AbortError";
+  return error;
+};
+
+const releasePreDispatch = async (
+  port: QuotaPort,
+  group: UsageGroup,
+): Promise<void> => {
+  try {
+    await port.releaseOperation(group);
+  } catch {
+    console.warn("AI quota release unavailable");
+  }
+};
+
+// Reserve before entering SDK code; settle immediately before dispatch.
+const gateQuota = async (call: Call): Promise<void> => {
+  if (call.signal?.aborted) throw abortError(call.signal);
+  const port = getQuotaPort();
+  if (!port) {
+    // Legacy offline unit tests run without a wired quota store. Never bypass
+    // enforcement when the deployment asks for it.
+    if (quotaEnforced()) throw quotaUnavailable();
+    return;
+  }
+
+  let reservation: { allowed: boolean };
+  try {
+    reservation = await port.reserveOperation(call.group);
+  } catch {
+    if (quotaEnforced()) throw quotaUnavailable();
+    console.warn("AI quota unavailable");
+    if (call.signal?.aborted) throw abortError(call.signal);
+    return;
+  }
+  if (!reservation.allowed) throw new AppError(AI_QUOTA_ERROR.EXCEEDED);
+  if (call.signal?.aborted) {
+    await releasePreDispatch(port, call.group);
+    throw abortError(call.signal);
+  }
+
+  try {
+    await port.settleOperation(call.group);
+  } catch {
+    if (quotaEnforced()) throw quotaUnavailable();
+    console.warn("AI quota settlement unavailable");
+    if (call.signal?.aborted) throw abortError(call.signal);
+    return;
+  }
+  if (call.signal?.aborted) throw abortError(call.signal);
+};
 
 interface Call {
   group: UsageGroup;
@@ -113,6 +181,7 @@ export const usageFetch: typeof fetch = async (input, init) => {
 export async function measureCompletion<
   T extends { usage?: CompletionUsage | null },
 >(call: Call, operation: () => Promise<T>): Promise<T> {
+  await gateQuota(call);
   const attempt = new Observation(call);
   try {
     const result = await observation.run(attempt, operation);
@@ -128,6 +197,7 @@ export async function measureStream(
   call: Call,
   open: () => Promise<AsyncIterable<ChatCompletionChunk>>,
 ): Promise<AsyncIterable<ChatCompletionChunk>> {
+  await gateQuota(call);
   const attempt = new Observation(call);
   let source: AsyncIterable<ChatCompletionChunk>;
   try {

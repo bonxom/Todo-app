@@ -39,6 +39,7 @@ import {
   type StoredUiSurface,
 } from "../../../a2ui/index.js";
 import type { StoredReply } from "../../types/IReplyBlock.js";
+import { resolveReplyControls } from "../../../../shared/libs/replyControlPort.js";
 
 const turnId = (userId: string, requestId: string) =>
   createHash("sha256").update(`${userId}:${requestId}`).digest("hex");
@@ -274,6 +275,7 @@ export const chatTurnRepository = {
         { session },
       );
 
+      const replyPolicy = await resolveReplyControls(userId);
       const [turn] = await ChatTurn.create(
         [
           {
@@ -283,6 +285,7 @@ export const chatTurnRepository = {
             requestId,
             sessionVersion,
             userInput,
+            replyPolicy,
             contextFingerprint: fingerprint,
             skillOpening:
               pageContext?.kind === "skill" ? opening?.locale : undefined,
@@ -504,6 +507,7 @@ export const chatTurnRepository = {
         { session },
       );
 
+      const replyPolicy = await resolveReplyControls(userId);
       const [turn] = await ChatTurn.create(
         [
           {
@@ -513,6 +517,7 @@ export const chatTurnRepository = {
             requestId,
             sessionVersion,
             userInput: target.userInput,
+            replyPolicy,
             skillOpening: target.skillOpening,
             taskOpening: target.taskOpening,
             pageContext: await pinDraft(
@@ -724,6 +729,7 @@ export const chatTurnRepository = {
         { session },
       );
 
+      const replyPolicy = await resolveReplyControls(userId);
       const [turn] = await ChatTurn.create(
         [
           {
@@ -733,6 +739,7 @@ export const chatTurnRepository = {
             requestId: input.requestId,
             sessionVersion: input.sessionVersion ?? 0,
             userInput: input.userInput,
+            replyPolicy,
             pageContext: await pinDraft(
               userId,
               pageContextOf(target),
@@ -867,6 +874,7 @@ export const chatTurnRepository = {
         const decision = suggestedReplyPublication({
           status,
           response,
+          replyPolicy: existing.replyPolicy,
           intent: existing.intent,
           proposalId: existing.proposalId,
           proposalResolution: existing.proposalResolution,

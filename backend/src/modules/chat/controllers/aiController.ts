@@ -6,7 +6,7 @@ import { conversationService } from "../conversations/services/conversationServi
 import { conversationContextService } from "../conversations/services/conversationContextService.js";
 import { aiService } from "../agent/services/aiService.js";
 import { isTaskProposalsEnabled } from "../../a2ui/index.js";
-import { isSuggestedRepliesEnabled } from "../agent/config/suggestedReplies.js";
+import { resolveReplyControls } from "../../../shared/libs/replyControlPort.js";
 import {
   isBlockMessagesEnabled,
   isProgressiveUiEnabled,
@@ -140,12 +140,13 @@ export const listConversations = async (
 };
 
 export const getConversationCapabilities = async (
-  _req: Request,
+  req: Request,
   res: Response,
 ): Promise<void> => {
   const interactiveUi = isUiCompositionEnabled() && isUiInteractiveEnabled();
   const uiForms = interactiveUi && isUiFormsEnabled();
   const contextualActions = uiForms && isUiContextualActionsEnabled();
+  const replyControls = await resolveReplyControls(String(req.user!._id));
   res.json({
     taskProposals: isTaskProposalsEnabled(),
     interactiveUi,
@@ -154,7 +155,8 @@ export const getConversationCapabilities = async (
     blockMessages: isBlockMessagesEnabled(),
     progressiveUi: isProgressiveUiEnabled(),
     surfaceUpdates: isSurfaceUpdatesEnabled(),
-    suggestedReplies: isSuggestedRepliesEnabled(),
+    suggestedReplies: replyControls.enabled,
+    suggestedRepliesMaxCount: replyControls.maxCount,
     uiActions: [
       ...(interactiveUi ? ["task.complete"] : []),
       ...(uiForms ? ["task.update", "tasks.preview"] : []),

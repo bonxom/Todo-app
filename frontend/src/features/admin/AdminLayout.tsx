@@ -4,9 +4,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
+  BarChart3,
+  HeartPulse,
   History,
   LayoutDashboard,
+  Megaphone,
   Menu,
+  SlidersHorizontal,
   UsersRound,
   X,
 } from "lucide-react";
@@ -22,7 +26,14 @@ import {
 } from "./returnPath";
 
 type AdminSection = {
-  key: "overview" | "users" | "audit";
+  key:
+    | "overview"
+    | "users"
+    | "audit"
+    | "usage"
+    | "health"
+    | "announcements"
+    | "controls";
   to: string;
   Icon: typeof LayoutDashboard;
 };
@@ -31,6 +42,10 @@ const ADMIN_SECTIONS: AdminSection[] = [
   { key: "overview", to: "/admin", Icon: LayoutDashboard },
   { key: "users", to: "/admin/users", Icon: UsersRound },
   { key: "audit", to: "/admin/audit", Icon: History },
+  { key: "usage", to: "/admin/usage", Icon: BarChart3 },
+  { key: "health", to: "/admin/health", Icon: HeartPulse },
+  { key: "announcements", to: "/admin/announcements", Icon: Megaphone },
+  { key: "controls", to: "/admin/controls", Icon: SlidersHorizontal },
 ];
 
 function isActiveSection(pathname: string, to: string): boolean {
@@ -352,7 +367,7 @@ function AdminShell({
       data-testid="admin-layout"
     >
       <div className="mx-auto flex min-h-[calc(100dvh-44px)] w-full max-w-[1440px] min-w-0 flex-col gap-4 lg:flex-row lg:items-start">
-        <aside className="v2-glass-panel hidden w-[232px] shrink-0 flex-col gap-4 p-4 lg:sticky lg:top-[22px] lg:flex">
+        <aside className="v2-glass-panel hidden w-[232px] shrink-0 flex-col gap-4 p-4 lg:sticky lg:top-[22px] lg:flex lg:max-h-[calc(100dvh-44px)] lg:overflow-y-auto">
           <div className="flex min-w-0 items-center gap-2.5 px-1 py-1">
             <OrbitMark className="h-8 w-8 shrink-0" />
             <span className="text-lg font-semibold tracking-[-1px] text-[var(--v2-ink)]">
@@ -411,7 +426,7 @@ function AdminShell({
             <nav
               id="admin-mobile-nav"
               aria-label={t("navigation.label")}
-              className="v2-glass-panel flex min-w-0 flex-col gap-1 p-2 lg:hidden"
+              className="v2-glass-panel flex max-h-[70dvh] min-w-0 flex-col gap-1 overflow-y-auto p-2 lg:hidden"
             >
               {renderLinks()}
             </nav>

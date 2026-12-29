@@ -12,6 +12,7 @@ import type { AgentActivity } from "./IAgentActivity.js";
 import type { ReasoningBlock, ToolProgress } from "./IChatStream.js";
 import type { SkillActivation } from "../../skills/index.js";
 import type { SuggestedReplies } from "./ISuggestedReplies.js";
+import type { ReplyPolicy } from "../../../shared/libs/replyControlPort.js";
 
 export interface DeveloperSkillUse {
   id: string;
@@ -86,6 +87,7 @@ export interface ChatTurn {
   skillsRead?: SkillReadMetadata[];
   developerSkillsUsed?: DeveloperSkillUse[];
   suggestedReplies?: SuggestedReplies | null;
+  replyPolicy?: ReplyPolicy;
   timeContext?: AgentTimeContext;
   expiresAt: Date;
   createdAt: Date;

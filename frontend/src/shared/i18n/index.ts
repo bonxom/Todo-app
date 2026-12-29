@@ -22,6 +22,14 @@ import enAdminUsers from "./locales/en/adminUsers.json";
 import viAdminUsers from "./locales/vi/adminUsers.json";
 import enAdminActions from "./locales/en/adminActions.json";
 import viAdminActions from "./locales/vi/adminActions.json";
+import enAdminUsage from "./locales/en/adminUsage.json";
+import viAdminUsage from "./locales/vi/adminUsage.json";
+import enAdminHealth from "./locales/en/adminHealth.json";
+import viAdminHealth from "./locales/vi/adminHealth.json";
+import enAdminAnnouncements from "./locales/en/adminAnnouncements.json";
+import viAdminAnnouncements from "./locales/vi/adminAnnouncements.json";
+import enAdminControls from "./locales/en/adminControls.json";
+import viAdminControls from "./locales/vi/adminControls.json";
 
 export type Language = "en" | "vi";
 const storageKey = "orbit.language";
@@ -62,6 +70,10 @@ void i18n.use(initReactI18next).init({
         reports: enAdminReports,
         users: enAdminUsers,
         actions: enAdminActions,
+        usage: enAdminUsage,
+        health: enAdminHealth,
+        announcements: enAdminAnnouncements,
+        controls: enAdminControls,
       },
     },
     vi: {
@@ -77,6 +89,10 @@ void i18n.use(initReactI18next).init({
         reports: viAdminReports,
         users: viAdminUsers,
         actions: viAdminActions,
+        usage: viAdminUsage,
+        health: viAdminHealth,
+        announcements: viAdminAnnouncements,
+        controls: viAdminControls,
       },
     },
   },

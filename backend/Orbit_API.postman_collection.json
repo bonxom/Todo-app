@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "orbit-api-collection",
     "name": "Orbit API",
-    "description": "API Collection for the Orbit backend. All paths below are relative to {{baseUrl}}/api. Breaking change: the legacy /api/users CRUD surface is retired — authenticated active ADMIN receives 410, non-admins 403, and missing/invalid sessions 401. Use the Admin folder for account, access and audit operations, and /api/auth for self-service.",
+    "description": "API Collection for the Orbit backend. All paths below are relative to {{baseUrl}}/api. Breaking change: the legacy /api/users CRUD surface is retired — authenticated active ADMIN receives 410, non-admins 403, and missing/invalid sessions 401. Use the Admin folder for account, access, audit, AI usage/quota, health, announcements and platform controls, the Announcements folder for personal visible announcements, and /api/auth for self-service.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -216,6 +216,322 @@
               ]
             },
             "description": "Newest-first access audit history. Read-only; preserves identifiers after account deletion."
+          }
+        },
+        {
+          "name": "Get Usage Report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/usage",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "usage"],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "",
+                  "description": "Inclusive UTC ISO 8601 instant (requires before)",
+                  "disabled": true
+                },
+                {
+                  "key": "before",
+                  "value": "",
+                  "description": "Exclusive UTC ISO 8601 instant (requires from)",
+                  "disabled": true
+                },
+                {
+                  "key": "ownerId",
+                  "value": "ACCOUNT_ID_HERE",
+                  "description": "Exact 24-hex owner account ID",
+                  "disabled": true
+                },
+                {
+                  "key": "feature",
+                  "value": "agent",
+                  "description": "agent, vision, chat or generate_tasks",
+                  "disabled": true
+                },
+                {
+                  "key": "model",
+                  "value": "",
+                  "description": "Exact configured model alias (1-64 chars)",
+                  "disabled": true
+                },
+                {
+                  "key": "groupBy",
+                  "value": "owner",
+                  "description": "owner, model or feature",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "Opaque cursor from nextCursor bound to filters/groupBy",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "25",
+                  "description": "Default 25, maximum 100"
+                }
+              ]
+            },
+            "description": "Content-free AI usage report (active ADMIN). Query: from/before (UTC ISO, both or neither, from < before, <=90 days; omit both for UTC midnight six days before asOf through asOf), ownerId exact 24-hex, feature agent|vision|chat|generate_tasks, model exact alias 1-64 chars, groupBy owner|model|feature (default owner), cursor opaque filter-bound, limit 1-100 (default 25). Returns exact UsageReport/UsageMetrics keys with Estimated USD cost (null when no priceable attempt, never 0 for unknown), explicit unknown token counts, UTC zero-filled days and rows. Read-only; no writes flag. Private no-store."
+          }
+        },
+        {
+          "name": "Get Quota Policies",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/quota",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "quota"],
+              "query": [
+                {
+                  "key": "ownerId",
+                  "value": "ACCOUNT_ID_HERE",
+                  "description": "Exact 24-hex owner account ID for detail (omit for list)",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "Opaque cursor from nextCursor (list only)",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "25",
+                  "description": "Default 25, maximum 100 (list only)",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Without ownerId lists accounts with an override (newest updatedAt then ownerId DESC; cursor page default 25/max 100). With ownerId returns that account's detail (404 if missing). Returns QuotaMeta (asOf, mode report_only|enforce from ENTITLEMENTS_ENFORCEMENT, writesEnabled from ADMIN_WRITES_ENABLED, planDefaults FREE/PRO) and QuotaPolicy today UTC used/wouldDeny/remaining/overLimit. Active ADMIN, read-only, no write flag. Private no-store."
+          }
+        },
+        {
+          "name": "Set Quota Override",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerId\": \"ACCOUNT_ID_HERE\",\n  \"dailyLimit\": 50,\n  \"expectedRevision\": 1,\n  \"reasonCode\": \"SUPPORT_REQUEST\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/quota",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "quota"]
+            },
+            "description": "Sets or clears (dailyLimit null) a per-account daily AI logical-operation override. Strict body: ownerId exact 24-hex, dailyLimit safe integer 0..1000000 or null, expectedRevision nonnegative integer (absent policy = 0; mismatch 409), reasonCode SUPPORT_REQUEST|SECURITY|POLICY|STAFF_CHANGE|CORRECTION. Requires active ADMIN and ADMIN_WRITES_ENABLED=true; disabled returns 403. Transactional, audited (365d metadata only), returns { policy, eventId }. Private no-store. No provider calls."
+          }
+        },
+        {
+          "name": "Get Platform Health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "health"]
+            },
+            "description": "Read-only active-ADMIN health snapshot. Returns exact Health keys: asOf, probesEnabled, cadenceSeconds 60, staleAfterSeconds 180, retentionDays 7, overall, and all eight fixed components in order (api, mongodb, storage, notificationWorker, push, connector:gmail, connector:outlook, connector:teams) with status/reason/observedAt/lastSuccessAt/ageSeconds/windowSeconds/instances/metrics. With ADMIN_HEALTH_PROBES_ENABLED off (default) returns HTTP 200 with probesEnabled false and every component unknown/PROBES_DISABLED. No write flag required; no external account probes; /healthz is unchanged. Private no-store."
+          }
+        },
+        {
+          "name": "List Admin Announcements",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/announcements",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "announcements"],
+              "query": [
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "Opaque cursor from nextCursor",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "25",
+                  "description": "Default 25, maximum 100"
+                }
+              ]
+            },
+            "description": "Newest-first cursor page of announcements (draft, published, withdrawn) with status, audience, period and UTC timestamps. Active ADMIN; read-only. limit default 25, max 100; cursor opaque. Private no-store; no member lists, emails or plan assignments. Returns { items, nextCursor }."
+          }
+        },
+        {
+          "name": "Create Announcement Draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Scheduled maintenance\",\n  \"body\": \"Orbit restarts at 02:00 UTC.\\nNo action needed.\",\n  \"audience\": \"ALL\",\n  \"startsAt\": \"2026-12-29T00:00:00.000Z\",\n  \"endsAt\": \"2026-12-30T00:00:00.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/announcements",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "announcements"]
+            },
+            "description": "Creates DRAFT revision 1 (201) or, when id is supplied, replaces an existing DRAFT (200). Strict plain-text body: title 1-120 trimmed single-line chars, body 1-2000 trimmed chars (newlines allowed), no < or > markup or control chars; audience ALL|FREE|PRO; valid UTC startsAt < endsAt. Include id and expectedRevision to replace a draft. Requires active ADMIN and ADMIN_WRITES_ENABLED=true (403 when disabled). Returns { announcement, eventId }. Private no-store."
+          }
+        },
+        {
+          "name": "Act on Announcement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"PUBLISH\",\n  \"expectedRevision\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/announcements/:id/actions",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "announcements", ":id", "actions"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "ANNOUNCEMENT_ID_HERE"
+                }
+              ]
+            },
+            "description": "PUBLISH (DRAFT -> PUBLISHED) or WITHDRAW (PUBLISHED -> WITHDRAWN; terminal, immediate server-side). Strict body { action, expectedRevision }; stale revision, wrong transition or duplicate return 409; expired draft publish rejected. Requires active ADMIN and ADMIN_WRITES_ENABLED=true. Returns { announcement, eventId }. Private no-store."
+          }
+        },
+        {
+          "name": "List Platform Controls",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/controls",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "controls"]
+            },
+            "description": "Finite typed registry only, in registry order: suggestedReplies.enabled (boolean; unconfigured env-compatible default from CHAT_SUGGESTED_REPLIES_ENABLED, normally true; safe fallback false) and suggestedReplies.maxCount (integer 1-4; default 4). Returns { items: ControlEntry[] } with valueType, allowedValues, unconfiguredDefault, safeFallback, revision (0 = unconfigured/DEFAULT), value, rollout, source DEFAULT|DB, updatedAt, updatedBy and latest 20 revisions newest-first. Active ADMIN; read-only; no write flag. Private no-store."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Announcements",
+      "description": "Personal announcements for authenticated accounts. Active accounts see only currently visible published plain-text items; no admin data, audience, plan or drafts leak. Private no-store.",
+      "item": [
+        {
+          "name": "Set or Roll Back Platform Control",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"SET\",\n  \"key\": \"suggestedReplies.maxCount\",\n  \"expectedRevision\": 0,\n  \"value\": 2,\n  \"rollout\": {\n    \"mode\": \"ALL\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/controls",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "controls"]
+            },
+            "description": "Strict ControlWrite. SET: { action:'SET', key, expectedRevision, value, rollout } where key is suggestedReplies.enabled or suggestedReplies.maxCount, value is boolean or integer 1..4, rollout is {mode:'ALL'} or {mode:'GROUP',groupCount:2..20,activeGroups:[...]} with unique in-range groups. ROLLBACK: { action:'ROLLBACK', key, expectedRevision, targetRevision } copies a prior revision into a new immutable revision. expectedRevision 0 only when unconfigured; missing rollback target 404; stale 409; invalid/unknown key 400. Requires active ADMIN and ADMIN_WRITES_ENABLED=true; writes take effect for new turns within the 5s cache, other instances converge within it. Returns { control, eventId }. No arbitrary env/flag editor. Private no-store."
+          }
+        },
+        {
+          "name": "Get Personal Announcements",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "description": "Active ADMIN access token from login"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/announcements",
+              "host": ["{{baseUrl}}"],
+              "path": ["announcements"]
+            },
+            "description": "Authenticated personal endpoint (any active USER or ADMIN; no console-navigation gate). Returns { items, asOf } where each PublicAnnouncement has only id, revision, title, body, startsAt, endsAt, publishedAt — currently visible PUBLISHED items only (startsAt inclusive, endsAt exclusive, audience/all-plan applied server-side), newest publishedAt then descending id, max 20. No drafts, withdrawn items, audience or plan data. Private no-store."
           }
         }
       ]

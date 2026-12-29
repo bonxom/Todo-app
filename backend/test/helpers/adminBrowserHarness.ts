@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import http from "node:http";
 import { unlinkSync, writeFileSync } from "node:fs";
 
@@ -26,6 +27,8 @@ process.env.ADMIN_WRITES_ENABLED = REQUESTED_ADMIN_WRITES;
 // its environment at import time, so the harness environment must be set first.
 const { app, seedAccounts, setupAdminDb, teardownAdminDb } =
   await import("./adminFixture.js");
+// The public usage barrel also loads quota configuration; keep it behind harness env setup.
+const { usageWriter } = await import("../../src/modules/usage/index.js");
 
 type AccountKey = "admin" | "peer" | "user" | "other";
 
@@ -121,6 +124,26 @@ export async function startAdminBrowserHarness(): Promise<AdminBrowserHarnessSta
     process.env.ADMIN_WRITES_ENABLED = REQUESTED_ADMIN_WRITES;
     const accounts = normalizeAccounts(await seedAccounts());
     process.env.ADMIN_WRITES_ENABLED = REQUESTED_ADMIN_WRITES;
+
+    const attemptId = randomUUID();
+    const startedAt = new Date();
+    await usageWriter.start({
+      attemptId,
+      ownerId: accounts.user.id,
+      groupId: randomUUID(),
+      groupStartedAt: startedAt,
+      startedAt,
+      feature: "chat",
+      model: "fixture-model",
+    });
+    await usageWriter.finish({
+      attemptId,
+      outcome: "success",
+      finishedAt: startedAt,
+      latencyMs: 0,
+      inputTokens: 3,
+      outputTokens: 2,
+    });
 
     writeFileSync(
       adminHarnessStatePath(),

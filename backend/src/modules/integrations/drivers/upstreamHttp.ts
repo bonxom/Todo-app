@@ -1,3 +1,4 @@
+import { recordConnector } from "../../../shared/libs/healthPort.js";
 import {
   UPSTREAM_CONNECT_TIMEOUT_MS,
   UpstreamRequestError,
@@ -5,6 +6,21 @@ import {
   normalizeUpstreamError,
   toConnectorFailure,
 } from "./upstreamError.js";
+
+const classifyConnectorFailure = (error: unknown): string => {
+  if (!(error instanceof UpstreamRequestError)) return "UNKNOWN";
+  switch (error.code) {
+    case "CONNECTOR_REAUTH_REQUIRED":
+      return "AUTH";
+    case "CONNECTOR_RATE_LIMITED":
+      return "RATE_LIMITED";
+    case "CONNECTOR_TIMEOUT":
+      return "TIMEOUT";
+    case "CONNECTOR_PERMISSION_DENIED":
+    case "CONNECTOR_UPSTREAM_ERROR":
+      return "UNAVAILABLE";
+  }
+};
 
 export interface UpstreamFetchOptions {
   source: string;
@@ -57,6 +73,7 @@ export async function upstreamFetchJson<T>(
     options.signal,
     options.timeoutMs ?? UPSTREAM_CONNECT_TIMEOUT_MS,
   );
+  let outcome: string | null = null;
   try {
     const headers: Record<string, string> = {
       Accept: "application/json",
@@ -91,10 +108,16 @@ export async function upstreamFetchJson<T>(
         response.status,
       );
     }
-    if (!text) return {} as T;
+    if (!text) {
+      outcome = "SUCCESS";
+      return {} as T;
+    }
     try {
-      return JSON.parse(text) as T;
+      const parsed = JSON.parse(text) as T;
+      outcome = "SUCCESS";
+      return parsed;
     } catch {
+      outcome = "INVALID_RESPONSE";
       throw new UpstreamRequestError(
         options.source,
         mapUpstreamFailure({ status: null }),
@@ -102,9 +125,11 @@ export async function upstreamFetchJson<T>(
       );
     }
   } catch (error) {
+    if (outcome === null) outcome = classifyConnectorFailure(error);
     if (error instanceof UpstreamRequestError) throw error;
     throw new UpstreamRequestError(options.source, toConnectorFailure(error));
   } finally {
     cleanup();
+    if (outcome !== null) recordConnector(options.source, outcome);
   }
 }

@@ -26,4 +26,9 @@ export const ADMIN_ERROR = {
     message: "Admin service unavailable",
     statusCode: 503,
   },
+  WRITES_DISABLED: {
+    code: "ADMIN_WRITES_DISABLED",
+    message: "Admin writes are disabled",
+    statusCode: 503,
+  },
 } as const satisfies Record<string, ErrorDefinition>;

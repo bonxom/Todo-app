@@ -10,6 +10,7 @@ import type {
   Overview,
   Page,
 } from "../types/admin";
+import type { Health } from "../types/adminHealth";
 
 const ADMIN_PATH = "/api/admin";
 
@@ -58,6 +59,12 @@ export const adminService = {
         input,
         { signal },
       )
+      .then((response) => response.data);
+  },
+
+  health(signal: AbortSignal): Promise<Health> {
+    return axiosInstance
+      .get<Health>(`${ADMIN_PATH}/health`, { signal })
       .then((response) => response.data);
   },
 } as const;

@@ -24,7 +24,7 @@ import {
 import { contextualActionService } from "../../../a2ui/index.js";
 import { uiActionService } from "../../../a2ui/index.js";
 import { isTaskProposalsEnabled } from "../../../a2ui/index.js";
-import { isSuggestedRepliesEnabled } from "../../agent/config/suggestedReplies.js";
+import { resolveReplyControls } from "../../../../shared/libs/replyControlPort.js";
 import {
   isBlockMessagesEnabled,
   isProgressiveUiEnabled,
@@ -277,6 +277,7 @@ export const conversationService = {
     const interactiveUi = isUiCompositionEnabled() && isUiInteractiveEnabled();
     const uiForms = interactiveUi && isUiFormsEnabled();
     const contextualActions = uiForms && isUiContextualActionsEnabled();
+    const replyControls = await resolveReplyControls(userId);
     return {
       capabilities: {
         taskProposals: isTaskProposalsEnabled(),
@@ -286,7 +287,8 @@ export const conversationService = {
         blockMessages: isBlockMessagesEnabled(),
         progressiveUi: isProgressiveUiEnabled(),
         surfaceUpdates: isSurfaceUpdatesEnabled(),
-        suggestedReplies: isSuggestedRepliesEnabled(),
+        suggestedReplies: replyControls.enabled,
+        suggestedRepliesMaxCount: replyControls.maxCount,
         uiActions: [
           ...(interactiveUi ? ["task.complete"] : []),
           ...(uiForms ? ["task.update", "tasks.preview"] : []),

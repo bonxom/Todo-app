@@ -91,9 +91,9 @@ import {
   type StoredContextualSurface,
 } from "../../../a2ui/index.js";
 import { UI_INTERACTIVE_V2_CATALOG_ID } from "../../../a2ui/index.js";
-import { isSuggestedRepliesEnabled } from "../config/suggestedReplies.js";
+import { resolveReplyControls } from "../../../../shared/libs/replyControlPort.js";
 import {
-  suggestRepliesTool,
+  buildSuggestRepliesTool,
   type SuggestionSuppressionReason,
 } from "./agentSuggestedReplyService.js";
 import { parseSuggestRepliesInput } from "../../validations/suggestedReplyValidation.js";
@@ -625,8 +625,11 @@ export const agentService = {
           (!taskWriteTools.includes(name) ||
             (resolution.status === "created" && name === "orbit_update_task")));
       const proposal = memory.intent === "task_proposal";
+      const replyPolicy =
+        context.replyPolicy ??
+        (await resolveReplyControls(String(context.user._id)));
       const canSuggestReplies =
-        isSuggestedRepliesEnabled() &&
+        replyPolicy.enabled &&
         Boolean(context.user?._id && memory.conversationId) &&
         !proposal &&
         !resolution;
@@ -1113,7 +1116,10 @@ ${webSearchInstruction}${externalSourcesInstruction}`,
               ) {
                 throw new Error("Expected object");
               }
-              parsedSuggestions = parseSuggestRepliesInput(parsedObj);
+              parsedSuggestions = parseSuggestRepliesInput(
+                parsedObj,
+                replyPolicy.maxCount,
+              );
             } catch {
               metrics.suggestion_invalid_count++;
               await rejectCall(
@@ -2420,7 +2426,7 @@ ${webSearchInstruction}${externalSourcesInstruction}`,
             ? [grillUserTool]
             : []),
           ...(canSuggestReplies && metrics.suggestion_invalid_count === 0
-            ? [suggestRepliesTool]
+            ? [buildSuggestRepliesTool(replyPolicy.maxCount)]
             : []),
           ...(canAnalyzeImages ? [analyzeImageTool] : []),
           ...(canDocumentTools && !opening ? documentTools : []),
@@ -2550,6 +2556,7 @@ ${webSearchInstruction}${externalSourcesInstruction}`,
                     { timeout, maxRetries: 0, signal: memory.stream!.signal },
                   );
                 } catch (err: unknown) {
+                  if (err instanceof AppError) throw err;
                   const anyErr = err as {
                     status?: number;
                     code?: string;

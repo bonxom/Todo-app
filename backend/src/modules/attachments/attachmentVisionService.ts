@@ -6,6 +6,8 @@ import { createUsageGroup } from "../../shared/libs/aiUsage.js";
 import { decodeFilename } from "./attachmentFile.utils.js";
 import { readAttachmentBytes } from "./attachmentBytes.js";
 import { documentUnit } from "./documents/contract.js";
+import { AppError } from "../../shared/errors/AppError.js";
+import { AI_QUOTA_ERROR } from "../../shared/errors/definitions/quotaErrors.js";
 
 const MAX_EARLIER_DOCUMENTS = 8;
 
@@ -176,7 +178,14 @@ export const attachmentVisionService = {
         name: decodeFilename(record.name),
         analysis: result.analysis,
       };
-    } catch {
+    } catch (error) {
+      if (
+        error instanceof AppError &&
+        (error.code === AI_QUOTA_ERROR.EXCEEDED.code ||
+          error.code === AI_QUOTA_ERROR.UNAVAILABLE.code)
+      ) {
+        throw error;
+      }
       return {
         ok: false,
         code: "VISION_FAILED",

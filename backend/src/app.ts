@@ -29,6 +29,8 @@ import { authRouter, protect, authorize } from "./modules/auth/index.js";
 import { wireModules } from "./bootstrap.js";
 import { scheduleUsageRecovery } from "./modules/usage/index.js";
 import { adminRouter } from "./modules/admin/index.js";
+import { announcementRouter } from "./modules/platform/index.js";
+import { startHealthMonitoring } from "./modules/monitoring/index.js";
 
 const app = express();
 
@@ -44,6 +46,7 @@ const ensureAppReady = async (): Promise<void> => {
       await getSkillRegistry();
       await connectDB();
       scheduleUsageRecovery();
+      startHealthMonitoring("api");
     })().catch((error: unknown) => {
       startupPromise = undefined;
       throw error;
@@ -55,10 +58,8 @@ const ensureAppReady = async (): Promise<void> => {
 
 const ADMIN_API_PREFIX = /^\/api\/admin(?:[/?]|$)/i;
 
-app.use((req, res, next) => {
-  if (ADMIN_API_PREFIX.test(req.originalUrl ?? "")) {
-    res.setHeader("Cache-Control", "private, no-store");
-  }
+app.use(["/api/admin", "/api/announcements"], (_req, res, next) => {
+  res.setHeader("Cache-Control", "private, no-store");
   next();
 });
 
@@ -121,6 +122,7 @@ app.use("/api/ai", aiApiRouter);
 app.use("/api/stats", statRouter);
 app.use("/api/notifications", notificationRouter);
 app.use("/api/integrations", integrationsRouter);
+app.use("/api/announcements", protect, announcementRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

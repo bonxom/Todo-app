@@ -8,6 +8,7 @@ import { AppError } from "./AppError.js";
 import { COMMON_ERROR } from "./commonErrors.js";
 import { AUTH_ERROR } from "./definitions/authErrors.js";
 import { AI_ERROR } from "./definitions/aiErrors.js";
+import { AI_QUOTA_ERROR } from "./definitions/quotaErrors.js";
 import { hasErrorCode, isMalformedJsonError } from "./errorGuards.js";
 
 export interface ValidationIssueDetail {
@@ -140,6 +141,18 @@ export const errorHandler = (
       },
       cause: summarizeCause(error.cause, isAdminRequest),
     });
+  }
+
+  if (error.code === AI_QUOTA_ERROR.EXCEEDED.code) {
+    const now = Date.now();
+    const instant = new Date(now);
+    const nextUtcMidnight = Date.UTC(
+      instant.getUTCFullYear(),
+      instant.getUTCMonth(),
+      instant.getUTCDate() + 1,
+    );
+    const retryAfter = Math.max(0, Math.ceil((nextUtcMidnight - now) / 1000));
+    res.setHeader("Retry-After", String(retryAfter));
   }
 
   const isAdminNotFound =

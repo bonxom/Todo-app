@@ -3,6 +3,7 @@ import { notificationRepository } from "./notificationRepository.js";
 import { notificationTaskRepository } from "./notificationTaskRepository.js";
 import { pushDispatchService } from "./pushDispatchService.js";
 import { userQueries } from "../users/index.js";
+import { recordScan } from "../../shared/libs/healthPort.js";
 import type { NotificationType } from "./notification.types.js";
 
 const TEN_HOURS_MS = 10 * 60 * 60 * 1000;
@@ -128,6 +129,7 @@ export async function generateNotifications(now = new Date()) {
     }
     afterId = ids.at(-1);
   }
+  recordScan(true, scanned, inserted);
   return { scanned, inserted };
 }
 

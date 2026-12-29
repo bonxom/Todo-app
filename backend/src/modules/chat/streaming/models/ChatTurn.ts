@@ -117,6 +117,15 @@ const schema = new Schema<ChatTurn>(
       },
       default: null,
     },
+    replyPolicy: {
+      type: {
+        _id: false,
+        enabled: { type: Boolean },
+        maxCount: { type: Number },
+        revision: { type: Number },
+      },
+      default: undefined,
+    },
     timeContext: { type: Schema.Types.Mixed },
     expiresAt: { type: Date, required: true },
   },

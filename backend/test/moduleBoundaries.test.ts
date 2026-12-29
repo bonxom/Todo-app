@@ -20,6 +20,9 @@ const scratchFiles: Array<[string, string]> = [
   ["src/modules/chat/chat.service.ts", "export {};\n"],
   ["src/modules/integrations/index.ts", "export {};\n"],
   ["src/modules/usage/index.ts", "export {};\n"],
+  ["src/modules/platform/index.ts", "export {};\n"],
+  ["src/modules/platform/announcements.ts", "export {};\n"],
+  ["src/modules/monitoring/index.ts", "export {};\n"],
   ["src/modules/admin/index.ts", "export {};\n"],
   ["src/modules/admin/admin.routes.ts", "export {};\n"],
 ];
@@ -166,7 +169,10 @@ import { protect } from "../auth/index.js";
 import { categoryQueries } from "../categories/index.js";
 import { projectQueries } from "../projects/index.js";
 import { countOwnedTasks } from "../tasks/index.js";
-export const x = [listAccounts, protect, categoryQueries, projectQueries, countOwnedTasks];\n`,
+import { queryUsage } from "../usage/index.js";
+import { migratePlatform } from "../platform/index.js";
+import { collectHealth } from "../monitoring/index.js";
+export const x = [listAccounts, protect, categoryQueries, projectQueries, countOwnedTasks, queryUsage, migratePlatform, collectHealth];\n`,
       "src/modules/admin/admin.service.ts",
     );
     expect(
@@ -174,11 +180,68 @@ export const x = [listAccounts, protect, categoryQueries, projectQueries, countO
     ).toHaveLength(0);
   });
 
+  it("allows usage and platform to import users and monitoring to import shared", async () => {
+    for (const [source, target] of [
+      [
+        "src/modules/usage/usage.service.ts",
+        `import { getUserSummary } from "../users/index.js";\nexport const x = getUserSummary;\n`,
+      ],
+      [
+        "src/modules/platform/announcements.ts",
+        `import { getUserSummary } from "../users/index.js";\nexport const x = getUserSummary;\n`,
+      ],
+      [
+        "src/modules/monitoring/healthSamples.ts",
+        `import { AppError } from "../../shared/errors/AppError.js";\nexport const x = AppError;\n`,
+      ],
+    ]) {
+      const messages = await lintSnippet(target, source);
+      expect(
+        messages.filter((m) => m.ruleId?.startsWith("boundaries/")),
+      ).toHaveLength(0);
+    }
+  });
+
+  it("blocks reverse imports into usage, platform and monitoring", async () => {
+    for (const [source, target] of [
+      [
+        "src/modules/users/user.service.ts",
+        `import { queryUsage } from "../usage/index.js";\nexport const x = queryUsage;\n`,
+      ],
+      [
+        "src/modules/users/user.service.ts",
+        `import { migratePlatform } from "../platform/index.js";\nexport const x = migratePlatform;\n`,
+      ],
+      [
+        "src/shared/utils/badHelper.ts",
+        `import { collectHealth } from "../../modules/monitoring/index.js";\nexport const x = collectHealth;\n`,
+      ],
+      [
+        "src/modules/monitoring/healthSamples.ts",
+        `import { getUserSummary } from "../users/index.js";\nexport const x = getUserSummary;\n`,
+      ],
+      [
+        "src/modules/platform/announcements.ts",
+        `import { collectHealth } from "../monitoring/index.js";\nexport const x = collectHealth;\n`,
+      ],
+    ]) {
+      const messages = await lintSnippet(target, source);
+      expect(
+        messages.some(
+          (m) => m.ruleId === "boundaries/element-types" && m.severity === 2,
+        ),
+      ).toBe(true);
+    }
+  });
+
   it("blocks reverse imports into admin from lower modules", async () => {
     for (const file of [
       "src/modules/users/user.service.ts",
       "src/modules/auth/auth.service.ts",
       "src/modules/tasks/task.service.ts",
+      "src/modules/usage/usage.service.ts",
+      "src/modules/platform/announcements.ts",
+      "src/modules/monitoring/healthSamples.ts",
     ]) {
       const messages = await lintSnippet(
         `import { adminRouter } from "../admin/index.js";\nexport const x = adminRouter;\n`,
@@ -203,9 +266,18 @@ export const x = [listAccounts, protect, categoryQueries, projectQueries, countO
       ),
     ).toBe(true);
 
+    const deepUsage = await lintSnippet(
+      `import { Usage } from "../usage/usage.model.js";\nexport const x = Usage;\n`,
+      "src/modules/admin/admin.service.ts",
+    );
+    expect(
+      deepUsage.some(
+        (m) => m.ruleId === "boundaries/entry-point" && m.severity === 2,
+      ),
+    ).toBe(true);
+
     for (const target of [
       `import { chatRouter } from "../chat/index.js";\nexport const x = chatRouter;\n`,
-      `import { usageWriter } from "../usage/index.js";\nexport const x = usageWriter;\n`,
     ]) {
       const messages = await lintSnippet(
         target,

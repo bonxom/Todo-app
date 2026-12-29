@@ -91,7 +91,25 @@ export default defineConfig([
         {
           type: "module-layer4",
           pattern:
-            "src/modules/@(stats|notifications|attachments|skills|a2ui|integrations|usage)/**",
+            "src/modules/@(stats|notifications|attachments|skills|a2ui|integrations)/**",
+          mode: "full",
+          capture: ["moduleName"],
+        },
+        {
+          type: "module-usage",
+          pattern: "src/modules/@(usage)/**",
+          mode: "full",
+          capture: ["moduleName"],
+        },
+        {
+          type: "module-platform",
+          pattern: "src/modules/@(platform)/**",
+          mode: "full",
+          capture: ["moduleName"],
+        },
+        {
+          type: "module-monitoring",
+          pattern: "src/modules/@(monitoring)/**",
           mode: "full",
           capture: ["moduleName"],
         },
@@ -129,6 +147,9 @@ export default defineConfig([
                 ["module-layer2", { moduleName: "${from.moduleName}" }],
                 ["module-tasks", { moduleName: "${from.moduleName}" }],
                 ["module-layer4", { moduleName: "${from.moduleName}" }],
+                ["module-usage", { moduleName: "${from.moduleName}" }],
+                ["module-platform", { moduleName: "${from.moduleName}" }],
+                ["module-monitoring", { moduleName: "${from.moduleName}" }],
                 ["module-layer5", { moduleName: "${from.moduleName}" }],
                 ["module-mcp", { moduleName: "${from.moduleName}" }],
                 ["module-admin", { moduleName: "${from.moduleName}" }],
@@ -142,6 +163,9 @@ export default defineConfig([
                 "module-layer2",
                 "module-tasks",
                 "module-layer4",
+                "module-usage",
+                "module-platform",
+                "module-monitoring",
                 "module-layer5",
                 "module-mcp",
                 "module-admin",
@@ -157,7 +181,10 @@ export default defineConfig([
           default: "disallow",
           rules: [
             { from: "shared", allow: ["shared"] },
-            { from: "module-users", allow: ["shared", "module-users"] },
+            {
+              from: "module-users",
+              allow: ["shared", "module-users"],
+            },
             {
               from: "module-auth",
               allow: ["shared", "module-users", "module-auth"],
@@ -193,6 +220,29 @@ export default defineConfig([
               ],
             },
             {
+              from: "module-usage",
+              allow: [
+                "shared",
+                "module-users",
+                ["module-usage", { moduleName: "${from.moduleName}" }],
+              ],
+            },
+            {
+              from: "module-platform",
+              allow: [
+                "shared",
+                "module-users",
+                ["module-platform", { moduleName: "${from.moduleName}" }],
+              ],
+            },
+            {
+              from: "module-monitoring",
+              allow: [
+                "shared",
+                ["module-monitoring", { moduleName: "${from.moduleName}" }],
+              ],
+            },
+            {
               from: "module-layer5",
               allow: [
                 "shared",
@@ -225,6 +275,9 @@ export default defineConfig([
                 "module-auth",
                 "module-layer2",
                 "module-tasks",
+                "module-usage",
+                "module-platform",
+                "module-monitoring",
                 ["module-admin", { moduleName: "${from.moduleName}" }],
               ],
             },
@@ -238,6 +291,9 @@ export default defineConfig([
                 "module-layer2",
                 "module-tasks",
                 "module-layer4",
+                "module-usage",
+                "module-platform",
+                "module-monitoring",
                 "module-layer5",
                 "module-mcp",
                 "module-admin",

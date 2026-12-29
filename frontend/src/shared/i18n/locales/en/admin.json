@@ -9,7 +9,11 @@
     "users": "Users",
     "audit": "Audit logs",
     "menu": "Menu",
-    "close": "Close menu"
+    "close": "Close menu",
+    "usage": "Usage",
+    "health": "Health",
+    "announcements": "Announcements",
+    "controls": "Controls"
   },
   "forbidden": {
     "title": "403 — Access denied",

@@ -3,6 +3,7 @@ import {
   getWebPushConfig,
   webPushTransport,
 } from "../../shared/config/webPush.js";
+import { recordPush } from "../../shared/libs/healthPort.js";
 import { userQueries } from "../users/index.js";
 import { pushSubscriptionRepository } from "./pushSubscriptionRepository.js";
 import type {
@@ -57,10 +58,12 @@ export const pushDispatchService = {
     payload: PushPayload,
   ): Promise<PushDispatchResult> {
     if (!getWebPushConfig().supported || !configureWebPush()) {
+      recordPush("suppressed");
       return ZERO_RESULT;
     }
 
     if (!(await isActiveRecipient(userId))) {
+      recordPush("suppressed");
       return ZERO_RESULT;
     }
 
@@ -71,6 +74,7 @@ export const pushDispatchService = {
         category,
       );
     } catch {
+      recordPush("failed");
       console.warn(
         `[push] Failed to load subscriptions for category=${category}`,
       );
@@ -78,6 +82,7 @@ export const pushDispatchService = {
     }
 
     if (targets.length === 0) {
+      recordPush("suppressed");
       return ZERO_RESULT;
     }
 
@@ -100,9 +105,11 @@ export const pushDispatchService = {
           );
           sent++;
           deliveredEndpoints.push(target.endpoint);
+          recordPush("delivered");
         } catch (error) {
           const statusCode = extractStatusCode(error);
           if (statusCode === 404 || statusCode === 410) {
+            recordPush("gone");
             try {
               const deleted =
                 await pushSubscriptionRepository.deleteByUserAndEndpoint(
@@ -116,6 +123,7 @@ export const pushDispatchService = {
             return;
           }
           failed++;
+          recordPush("failed");
         }
       }),
     );

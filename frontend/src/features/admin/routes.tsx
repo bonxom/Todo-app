@@ -44,6 +44,38 @@ export const adminRoutes: RouteObject[] = [
           return { Component: module.AuditPage };
         },
       },
+      {
+        path: "usage",
+        HydrateFallback: AdminSectionPending,
+        lazy: async () => {
+          const module = await import("./UsagePage");
+          return { Component: module.UsagePage };
+        },
+      },
+      {
+        path: "health",
+        HydrateFallback: AdminSectionPending,
+        lazy: async () => {
+          const module = await import("./HealthPage");
+          return { Component: module.HealthPage };
+        },
+      },
+      {
+        path: "announcements",
+        HydrateFallback: AdminSectionPending,
+        lazy: async () => {
+          const module = await import("./AnnouncementsPage");
+          return { Component: module.AnnouncementsPage };
+        },
+      },
+      {
+        path: "controls",
+        HydrateFallback: AdminSectionPending,
+        lazy: async () => {
+          const module = await import("./ControlsPage");
+          return { Component: module.ControlsPage };
+        },
+      },
     ],
   },
 ];

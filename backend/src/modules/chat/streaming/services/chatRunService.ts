@@ -11,6 +11,7 @@ import type { AgentInteraction } from "../../types/IAgent.js";
 import type { ChatEventInput, TurnSnapshot } from "../../types/IChatStream.js";
 import { AppError } from "../../../../shared/errors/AppError.js";
 import { AI_ERROR } from "../../../../shared/errors/definitions/aiErrors.js";
+import { AI_QUOTA_ERROR } from "../../../../shared/errors/definitions/quotaErrors.js";
 import { terminalReasonFromError } from "../../utils/conversationView.js";
 import { assertCurrentSession } from "../../../users/index.js";
 import { AUTH_ERROR } from "../../../../shared/errors/definitions/authErrors.js";
@@ -142,26 +143,38 @@ export const chatRunService = {
           return;
         }
 
+        const quotaReason =
+          err instanceof AppError &&
+          (err.code === AI_QUOTA_ERROR.EXCEEDED.code ||
+            err.code === AI_QUOTA_ERROR.UNAVAILABLE.code)
+            ? err.code
+            : undefined;
         const isDeadline =
-          abortReason.includes("deadline") ||
-          Date.now() >= deadlineAt.getTime();
-        const isShutdown = abortReason.includes("process_shutdown");
+          !quotaReason &&
+          (abortReason.includes("deadline") ||
+            Date.now() >= deadlineAt.getTime());
+        const isShutdown =
+          !quotaReason && abortReason.includes("process_shutdown");
 
-        const terminalStatus = isDeadline
-          ? "timed_out"
-          : isShutdown
-            ? "interrupted"
-            : isAbort
-              ? "cancelled"
-              : "failed";
+        const terminalStatus = quotaReason
+          ? "failed"
+          : isDeadline
+            ? "timed_out"
+            : isShutdown
+              ? "interrupted"
+              : isAbort
+                ? "cancelled"
+                : "failed";
 
-        const terminalReason = isDeadline
-          ? "deadline_exceeded"
-          : isShutdown
-            ? "process_shutdown"
-            : isAbort
-              ? "user_cancelled"
-              : terminalReasonFromError(err);
+        const terminalReason = quotaReason
+          ? quotaReason
+          : isDeadline
+            ? "deadline_exceeded"
+            : isShutdown
+              ? "process_shutdown"
+              : isAbort
+                ? "user_cancelled"
+                : terminalReasonFromError(err);
 
         const live = chatStreamBus.getLiveSnapshot(turn._id);
         const finalResponse =

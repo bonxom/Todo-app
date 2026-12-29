@@ -1,7 +1,4 @@
 import express from "express";
-import type { NextFunction, Request, Response } from "express";
-import { AppError } from "../../shared/errors/AppError.js";
-import { ADMIN_ERROR } from "./admin.errors.js";
 import {
   accountDetail,
   accounts,
@@ -17,17 +14,12 @@ import {
   emptyQuerySchema,
   validateAdmin,
 } from "./admin.validation.js";
-
-const requireWritesEnabled = (
-  _req: Request,
-  _res: Response,
-  next: NextFunction,
-): void => {
-  if (process.env.ADMIN_WRITES_ENABLED !== "true") {
-    throw new AppError(ADMIN_ERROR.FORBIDDEN);
-  }
-  next();
-};
+import { adminAnnouncementRouter } from "./announcement.routes.js";
+import { controlsRouter } from "./controls.routes.js";
+import { healthRouter } from "./health.routes.js";
+import { quotaRouter } from "./quota.routes.js";
+import { requireWritesEnabled } from "./requireWrites.js";
+import { usageRouter } from "./usage.routes.js";
 
 export const adminRouter = express.Router();
 
@@ -35,6 +27,12 @@ adminRouter.use((_req, res, next) => {
   res.setHeader("Cache-Control", "private, no-store");
   next();
 });
+
+adminRouter.use("/usage", usageRouter);
+adminRouter.use("/quota", quotaRouter);
+adminRouter.use("/health", healthRouter);
+adminRouter.use("/announcements", adminAnnouncementRouter);
+adminRouter.use("/controls", controlsRouter);
 
 adminRouter.get(
   "/overview",

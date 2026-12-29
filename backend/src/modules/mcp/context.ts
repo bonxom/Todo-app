@@ -2,10 +2,12 @@ import type { Request } from "express";
 import jwt from "jsonwebtoken";
 import { assertCurrentSession, type IUserDocument } from "../users/index.js";
 import { AppError, MCP_ERROR } from "../../shared/errors/index.js";
+import type { ReplyPolicy } from "../../shared/libs/replyControlPort.js";
 export type McpContext = Readonly<{
   user: IUserDocument;
   requestId: string;
   scopes?: readonly string[];
+  replyPolicy?: ReplyPolicy;
   /** Internal runner guard; never accepted from model arguments or HTTP input. */
   beforeWrite?: () => Promise<void>;
 }>;

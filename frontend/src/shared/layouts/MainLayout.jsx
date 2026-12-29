@@ -6,6 +6,7 @@ import Sidebar, {
   drawerWidthExpanded,
 } from "../components/Sidebar";
 import Topbar from "../components/Topbar";
+import PlatformAnnouncement from "../components/PlatformAnnouncement";
 
 const TOPBAR_HEIGHT = 64;
 
@@ -91,6 +92,7 @@ const MainLayout = ({ children = null, assistant = null }) => {
         }}
       >
         <div className="ui-main-content p-[clamp(1rem,2.2vw,1.5rem)] min-w-[0]">
+          <PlatformAnnouncement />
           {children || <Outlet />}
         </div>
       </main>

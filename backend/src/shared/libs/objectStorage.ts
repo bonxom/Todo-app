@@ -41,4 +41,8 @@ export const objectStorage = {
     const { client, bucket } = storage();
     await client.removeObject(bucket, key);
   },
+  async headBucket(): Promise<boolean> {
+    const { client, bucket } = storage();
+    return client.bucketExists(bucket);
+  },
 };

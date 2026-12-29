@@ -1,0 +1,73 @@
+{
+  "label": "Thông báo",
+  "dismiss": "Ẩn thông báo",
+  "heading": "Thông báo",
+  "subtitle": "Tạo, xem trước và xuất bản thông báo văn bản thuần cho các gói tài khoản được chọn.",
+  "create": "Tạo thông báo",
+  "edit": "Chỉnh sửa",
+  "listTitle": "Danh sách thông báo",
+  "loading": "Đang tải thông báo…",
+  "loadError": "Không thể tải thông báo.",
+  "retry": "Thử lại",
+  "empty": "Chưa có thông báo.",
+  "preview": "Xem trước",
+  "previewTitle": "Xem trước",
+  "previewEmpty": "Chưa có nội dung để xem trước.",
+  "save": "Lưu bản nháp",
+  "saving": "Đang lưu bản nháp…",
+  "cancel": "Hủy",
+  "publish": "Xuất bản",
+  "withdraw": "Thu hồi",
+  "readOnly": "Thay đổi quản trị đang tắt.",
+  "conflict": "Thông báo đã thay đổi. Hãy xem phiên bản mới nhất.",
+  "fields": {
+    "title": "Tiêu đề",
+    "body": "Nội dung",
+    "audience": "Đối tượng",
+    "startsAt": "Bắt đầu (UTC)",
+    "endsAt": "Kết thúc (UTC)"
+  },
+  "placeholders": {
+    "startsAt": "2030-01-01T00:00:00.000Z",
+    "endsAt": "2030-02-01T00:00:00.000Z"
+  },
+  "form": {
+    "createTitle": "Thông báo mới",
+    "editTitle": "Chỉnh sửa bản nháp"
+  },
+  "audiences": {
+    "ALL": "Tất cả tài khoản",
+    "FREE": "Free",
+    "PRO": "Pro"
+  },
+  "statuses": {
+    "DRAFT": "Bản nháp",
+    "PUBLISHED": "Đã xuất bản",
+    "WITHDRAWN": "Đã thu hồi"
+  },
+  "item": {
+    "audience": "Đối tượng: {{audience}}",
+    "period": "{{starts}} — {{ends}}",
+    "updated": "Cập nhật lần cuối {{updated}}"
+  },
+  "validation": {
+    "required": "Cần nhập tiêu đề và nội dung. Kiểm tra cả các trường thời gian.",
+    "date": "Nhập ngày giờ UTC hợp lệ.",
+    "period": "Thời gian bắt đầu phải trước thời gian kết thúc.",
+    "notFound": "Thông báo này không còn tồn tại. Danh sách đã được tải lại.",
+    "generic": "Không thể lưu thông báo này. Hãy thử lại."
+  },
+  "dialog": {
+    "publishTitle": "Xuất bản thông báo",
+    "publishBody": "Các tài khoản thuộc đối tượng này sẽ thấy thông báo trong khoảng thời gian đang hiệu lực. Xuất bản là bước cuối của phiên bản này và hiển thị ngay lập tức.",
+    "withdrawTitle": "Thu hồi thông báo",
+    "withdrawBody": "Sau khi thu hồi, thông báo sẽ không còn hiển thị với tài khoản nào. Không thể hoàn tác thao tác này; hãy tạo thông báo mới để đăng nội dung khác.",
+    "audience": "Đối tượng: {{audience}}",
+    "period": "Thời gian: {{starts}} — {{ends}}",
+    "publishing": "Đang xuất bản…",
+    "withdrawing": "Đang thu hồi…",
+    "forbidden": "Bạn không thể thực hiện thao tác này với quyền hiện tại.",
+    "notFound": "Thông báo này không còn tồn tại. Danh sách đã được tải lại.",
+    "generic": "Không thể cập nhật thông báo này. Hãy thử lại."
+  }
+}

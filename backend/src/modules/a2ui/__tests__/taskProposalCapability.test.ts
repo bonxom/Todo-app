@@ -1,11 +1,21 @@
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Types } from "mongoose";
+import type * as Platform from "../../platform/index.js";
 import User from "../../users/user.model.js";
 import { isTaskProposalsEnabled } from "../config/a2ui.js";
 
 vi.mock("../../../shared/config/db.js", () => ({
   connectDB: vi.fn().mockResolvedValue({}),
+}));
+
+vi.mock("../../platform/index.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof Platform>()),
+  resolveSuggestedReplies: async () => ({
+    enabled: (process.env.CHAT_SUGGESTED_REPLIES_ENABLED ?? "true") === "true",
+    maxCount: 4,
+    revision: 0,
+  }),
 }));
 
 describe("Task Proposal Capability", () => {
@@ -70,6 +80,7 @@ describe("Task Proposal Capability", () => {
       progressiveUi: false,
       surfaceUpdates: false,
       suggestedReplies: false,
+      suggestedRepliesMaxCount: 4,
       uiActions: [],
     });
 
@@ -87,6 +98,7 @@ describe("Task Proposal Capability", () => {
       progressiveUi: false,
       surfaceUpdates: false,
       suggestedReplies: false,
+      suggestedRepliesMaxCount: 4,
       uiActions: ["task.complete"],
     });
 
@@ -104,6 +116,7 @@ describe("Task Proposal Capability", () => {
       progressiveUi: false,
       surfaceUpdates: false,
       suggestedReplies: false,
+      suggestedRepliesMaxCount: 4,
       uiActions: [],
     });
   });
@@ -141,6 +154,7 @@ describe("Task Proposal Capability", () => {
       progressiveUi: true,
       surfaceUpdates: true,
       suggestedReplies: true,
+      suggestedRepliesMaxCount: 4,
       uiActions: [
         "task.complete",
         "task.update",

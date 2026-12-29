@@ -9,7 +9,11 @@
     "users": "Người dùng",
     "audit": "Nhật ký kiểm tra",
     "menu": "Mục",
-    "close": "Đóng mục"
+    "close": "Đóng mục",
+    "usage": "Sử dụng AI",
+    "health": "Tình trạng",
+    "announcements": "Thông báo",
+    "controls": "Cấu hình"
   },
   "forbidden": {
     "title": "403 — Quyền truy cập bị từ chối",

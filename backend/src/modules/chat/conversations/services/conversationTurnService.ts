@@ -21,6 +21,7 @@ import { interruptedReply } from "../../utils/interruptedReply.js";
 import { AppError } from "../../../../shared/errors/AppError.js";
 import { assertCurrentSession } from "../../../users/index.js";
 import { AI_ERROR } from "../../../../shared/errors/definitions/aiErrors.js";
+import { AI_QUOTA_ERROR } from "../../../../shared/errors/definitions/quotaErrors.js";
 import { TASK_PROPOSAL_ERROR } from "../../../a2ui/index.js";
 import {
   prepareHistory,
@@ -317,6 +318,7 @@ export async function runConversationTurn(
       turn.userInput,
       {
         ...context,
+        replyPolicy: turn.replyPolicy,
         beforeWrite: async () => {
           if (execution?.signal.aborted) {
             throw new AppError(AI_ERROR.PROVIDER_TIMEOUT);
@@ -827,6 +829,13 @@ export async function runConversationTurn(
     });
   } catch (error) {
     if (execution) throw error;
+    if (
+      error instanceof AppError &&
+      (error.code === AI_QUOTA_ERROR.EXCEEDED.code ||
+        error.code === AI_QUOTA_ERROR.UNAVAILABLE.code)
+    ) {
+      throw error;
+    }
     latestSuggestedReplies = null;
     const response = interruptedReply(latestMessages);
     await finish(

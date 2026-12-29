@@ -90,3 +90,26 @@ stored. This prevents the worker from recreating the same reminder on its next
 scan. A later overdue reminder or a different deadline can still generate a new
 notification. This action clears application history; it is not permanent database
 erasure. Existing entries without deletedAt remain visible without migration.
+
+## Platform health collection
+
+The notification worker participates in the admin health panel only when
+`ADMIN_HEALTH_PROBES_ENABLED=true` on both API and worker (default off; when off
+the health API still returns HTTP 200 with every component `unknown` /
+`PROBES_DISABLED`). With probes enabled, each worker loop tick writes a bounded
+heartbeat sample, including failed scans. `lastSuccessAt` advances only after a
+completed scan, and an old heartbeat is rendered stale (after 180s) or unknown,
+never healthy. Push delivery contributes session-free delta counters
+(attempts/delivered/failed/gone/suppressed); stopped push traffic is `unknown` /
+`NO_RECENT_TRAFFIC`, not unavailable. Connector health is passive from real user
+requests; no external account probe or object listing runs in the worker.
+
+Samples are stored in `health_samples` with a unique
+`(instanceId, component, cycle)` key, monotonic `$max` counters for duplicate
+cycles, and a 7-day TTL. Logs contain counts and sanitized categories only — no
+task text, emails, tokens, URLs or payloads. The existing `/healthz` endpoint is
+unchanged. To stop collection, unset/disable `ADMIN_HEALTH_PROBES_ENABLED` on
+API and worker and restart; scans, reminder delivery, push and connectors keep
+working, and old samples expire naturally. Recovery of a failed worker or
+storage probe needs no data migration: restore the dependency and wait for the
+next fresh cycle.

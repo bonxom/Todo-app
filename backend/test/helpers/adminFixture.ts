@@ -1,6 +1,8 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import request from "supertest";
+import { migratePlatform } from "../../src/modules/platform/index.js";
+import { ensureQuotaIndexes } from "../../src/modules/usage/index.js";
 import { migrateAdminAccess } from "../../src/modules/users/index.js";
 import { connectChatTestMongo, getChatTestMongoUri } from "./chatMongo.js";
 
@@ -71,6 +73,10 @@ const clearCollectionsPreservingGuard = async (): Promise<void> => {
   for (const { name } of collections) {
     if (name.startsWith("system.")) continue;
     const collection = db.collection<AccountAccessGuard>(name);
+    if (name === "platform_guard") {
+      await collection.deleteMany({ _id: { $ne: "platform" } });
+      continue;
+    }
     if (name.toLowerCase().includes("audit")) {
       await collection.deleteMany({});
       continue;
@@ -109,6 +115,8 @@ export async function setupAdminDb(): Promise<void> {
     Object.values(mongoose.models).map((model) => model.init()),
   );
   await migrateAdminAccess();
+  await migratePlatform();
+  await ensureQuotaIndexes();
 }
 
 export async function teardownAdminDb(): Promise<void> {

@@ -8,6 +8,7 @@ import V2Sidebar from "../components/V2Sidebar";
 import V2Topbar from "../components/V2Topbar";
 import V2AgentChatBubble from "../components/V2AgentChatBubble";
 import V2MobileBottomNav from "../components/V2MobileBottomNav";
+import PlatformAnnouncement from "@/shared/components/PlatformAnnouncement";
 import { useMobileViewport } from "../hooks/useMobileViewport";
 
 const MOBILE_NAV_MEDIA_QUERY = "(max-width: 1023px)";
@@ -109,6 +110,7 @@ export default function V2Layout() {
               className="v2-content-wrapper m-auto min-w-[0] [container-type:inline-size] [container-name:workspace]"
               tabIndex={-1}
             >
+              <PlatformAnnouncement />
               <Outlet />
             </main>
           </div>
