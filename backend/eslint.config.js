@@ -278,6 +278,7 @@ export default defineConfig([
                 "module-usage",
                 "module-platform",
                 "module-monitoring",
+                ["module-layer4", { moduleName: "skills" }],
                 ["module-admin", { moduleName: "${from.moduleName}" }],
               ],
             },

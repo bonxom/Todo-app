@@ -19,6 +19,7 @@ import { controlsRouter } from "./controls.routes.js";
 import { healthRouter } from "./health.routes.js";
 import { quotaRouter } from "./quota.routes.js";
 import { requireWritesEnabled } from "./requireWrites.js";
+import { systemSkillsRouter } from "./systemSkills.routes.js";
 import { usageRouter } from "./usage.routes.js";
 
 export const adminRouter = express.Router();
@@ -33,6 +34,7 @@ adminRouter.use("/quota", quotaRouter);
 adminRouter.use("/health", healthRouter);
 adminRouter.use("/announcements", adminAnnouncementRouter);
 adminRouter.use("/controls", controlsRouter);
+adminRouter.use("/system-skills", systemSkillsRouter);
 
 adminRouter.get(
   "/overview",

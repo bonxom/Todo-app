@@ -27,8 +27,8 @@ export interface ISystemSkill {
   enabled: boolean;
   archived: boolean;
   revision: number;
-  currentReleaseId: string;
-  currentVersion: string;
+  currentReleaseId: string | null;
+  currentVersion: string | null;
   draft: {
     description: string;
     instructions: string;
@@ -74,28 +74,35 @@ const skillDocumentSchema = new Schema<ISystemSkillDocument>(
 );
 
 const releaseSchema = new Schema<ISystemSkillRelease>({
-  _id: { type: String, required: true },
-  skillId: { type: String, required: true, index: true },
-  publicationId: { type: String, required: true },
-  sequence: { type: Number, required: true, min: 1 },
-  version: { type: String, required: true },
-  description: { type: String, required: true },
-  activation: { type: String, enum: ["always", "on_demand"], required: true },
-  entrypoint: { type: String, required: true },
-  documents: { type: [skillDocumentSchema], required: true },
-  createdAt: { type: Date, required: true, default: Date.now },
+  _id: { type: String, required: true, immutable: true },
+  skillId: { type: String, required: true, immutable: true },
+  publicationId: { type: String, required: true, immutable: true },
+  sequence: { type: Number, required: true, min: 1, immutable: true },
+  version: { type: String, required: true, immutable: true },
+  description: { type: String, required: true, immutable: true },
+  activation: {
+    type: String,
+    enum: ["always", "on_demand"],
+    required: true,
+    immutable: true,
+  },
+  entrypoint: { type: String, required: true, immutable: true },
+  documents: { type: [skillDocumentSchema], required: true, immutable: true },
+  createdAt: { type: Date, required: true, default: Date.now, immutable: true },
 });
+releaseSchema.index({ skillId: 1, sequence: 1 }, { unique: true });
+releaseSchema.index({ publicationId: 1 }, { unique: true });
 
 const skillSchema = new Schema<ISystemSkill>({
-  _id: { type: String, required: true },
-  slug: { type: String, required: true },
+  _id: { type: String, required: true, immutable: true },
+  slug: { type: String, required: true, immutable: true },
   description: { type: String, required: true },
   activation: { type: String, enum: ["always", "on_demand"], required: true },
   enabled: { type: Boolean, required: true },
   archived: { type: Boolean, required: true, default: false },
   revision: { type: Number, required: true, min: 0 },
-  currentReleaseId: { type: String, required: true },
-  currentVersion: { type: String, required: true },
+  currentReleaseId: { type: String, default: null },
+  currentVersion: { type: String, default: null },
   draft: {
     type: new Schema(
       {
@@ -116,6 +123,7 @@ const skillSchema = new Schema<ISystemSkill>({
   createdAt: { type: Date, required: true, default: Date.now },
   updatedAt: { type: Date, required: true, default: Date.now },
 });
+skillSchema.index({ slug: 1 }, { unique: true });
 
 const catalogReleaseRefSchema = new Schema<ICatalogReleaseRef>(
   {
@@ -127,12 +135,24 @@ const catalogReleaseRefSchema = new Schema<ICatalogReleaseRef>(
 );
 
 const catalogSchema = new Schema<ISystemSkillCatalog>({
-  _id: { type: String, required: true },
-  generation: { type: Number, required: true, min: 1 },
-  releases: { type: [catalogReleaseRefSchema], required: true },
-  createdAt: { type: Date, required: true, default: Date.now },
-  updatedAt: { type: Date, required: true, default: Date.now },
+  _id: { type: String, required: true, immutable: true },
+  generation: { type: Number, required: true, min: 1, immutable: true },
+  releases: {
+    type: [catalogReleaseRefSchema],
+    required: true,
+    immutable: true,
+  },
+  createdAt: { type: Date, required: true, default: Date.now, immutable: true },
+  updatedAt: { type: Date, required: true, default: Date.now, immutable: true },
 });
+catalogSchema.index(
+  { generation: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { _id: { $type: "string" } },
+  },
+);
+catalogSchema.index({ generation: -1 });
 
 const auditSchema = new Schema<ISystemSkillAudit>({
   actorId: { type: Schema.Types.ObjectId, required: true },

@@ -19,6 +19,31 @@ export {
   type SystemSkillImportSummary,
 } from "./systemCatalog.service.js";
 export {
+  listSystemSkills,
+  getSystemSkill,
+  listSkillVersions,
+  getSkillVersion,
+  type SkillSummary as SystemSkillSummary,
+  type SkillDetail as SystemSkillDetail,
+  type SkillVersion as SystemSkillVersion,
+  type SkillVersionMetadata as SystemSkillVersionMetadata,
+  type SystemSkillDraft,
+} from "./systemSkill.reads.js";
+export {
+  createSystemSkill,
+  saveSystemSkillDraft,
+  applySystemSkillAction,
+} from "./systemSkill.service.js";
+export {
+  createSkillInputSchema,
+  saveSkillDraftSchema,
+  skillActionSchema,
+  isReservedSystemSkillId,
+  type CreateSkillInput,
+  type SaveSkillDraftInput,
+  type SkillActionInput,
+} from "./systemSkill.validation.js";
+export {
   SystemSkillCatalogModel,
   SystemSkillModel,
   SystemSkillReleaseModel,

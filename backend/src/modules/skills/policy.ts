@@ -1,3 +1,5 @@
+import { listTemplates } from "./templates/registry.js";
+
 export type RequiredSkillDocument = Readonly<{
   skillId: string;
   document: string;
@@ -37,6 +39,23 @@ const specialistTools = new Map<string, readonly RequiredSkillDocument[]>([
   ],
 ]);
 
+const codeBoundSystemSkills: Record<string, true> = {
+  conversation: true,
+  "orbit-workspace": true,
+  "ui-composition": true,
+};
+
+/** Code-owned bindings, installed catalog IDs and template IDs cannot be created as system skills. */
+export function isReservedSystemSkillId(id: string): boolean {
+  if (Object.hasOwn(codeBoundSystemSkills, id)) return true;
+  for (const requirements of specialistTools.values()) {
+    if (requirements.some((requirement) => requirement.skillId === id)) {
+      return true;
+    }
+  }
+  return listTemplates().some((template) => template.id === id);
+}
+
 /** Undefined is deny-by-default; an empty array means core tools permitted without skill prerequisites. */
 export function requiredSkillDocuments(
   name: string,
@@ -63,4 +82,5 @@ export function resolveRequiredSkillDocuments(
 export const skillPolicy = {
   requiredSkillDocuments,
   resolveRequiredSkillDocuments,
+  isReservedSystemSkillId,
 };

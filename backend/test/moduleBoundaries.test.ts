@@ -291,6 +291,46 @@ export const x = [listAccounts, protect, categoryQueries, projectQueries, countO
     }
   });
 
+  it("allows admin to import only the skills barrel from layer4", async () => {
+    const barrel = await lintSnippet(
+      `import { listSystemSkills } from "../skills/index.js";\nexport const x = listSystemSkills;\n`,
+      "src/modules/admin/systemSkills.routes.ts",
+    );
+    expect(
+      barrel.filter((m) => m.ruleId?.startsWith("boundaries/")),
+    ).toHaveLength(0);
+
+    const deep = await lintSnippet(
+      `import { createSystemSkill } from "../skills/systemSkill.service.js";\nexport const x = createSystemSkill;\n`,
+      "src/modules/admin/systemSkills.routes.ts",
+    );
+    expect(
+      deep.some(
+        (m) => m.ruleId === "boundaries/entry-point" && m.severity === 2,
+      ),
+    ).toBe(true);
+
+    const otherLayer4 = await lintSnippet(
+      `import { getUserSummary } from "../stats/index.js";\nexport const x = getUserSummary;\n`,
+      "src/modules/admin/systemSkills.routes.ts",
+    );
+    expect(
+      otherLayer4.some(
+        (m) => m.ruleId === "boundaries/element-types" && m.severity === 2,
+      ),
+    ).toBe(true);
+
+    const reverse = await lintSnippet(
+      `import { adminRouter } from "../admin/index.js";\nexport const x = adminRouter;\n`,
+      "src/modules/skills/policy.ts",
+    );
+    expect(
+      reverse.some(
+        (m) => m.ruleId === "boundaries/element-types" && m.severity === 2,
+      ),
+    ).toBe(true);
+  });
+
   it("allows app composition to import the admin barrel but not its internals", async () => {
     const barrel = await lintSnippet(
       `import { adminRouter } from "./modules/admin/index.js";\nexport const x = adminRouter;\n`,

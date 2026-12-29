@@ -19,6 +19,18 @@ import { SkillError, type SkillRegistry } from "./types.js";
 const CATALOG_HEAD_FILTER = {};
 const INITIAL_GENERATION = 1;
 const INITIAL_SEQUENCE = 1;
+const RELEASE_PROJECTION = {
+  _id: 1,
+  skillId: 1,
+  publicationId: 1,
+  sequence: 1,
+  version: 1,
+  description: 1,
+  activation: 1,
+  entrypoint: 1,
+  documents: 1,
+  createdAt: 1,
+} as const;
 
 const INITIAL_SKILL_IDS = Object.freeze([
   "conversation",
@@ -91,8 +103,13 @@ function releaseSource(release: ISystemSkillRelease) {
 }
 
 /** Recompute a stored release's canonical version from its stored content. */
-function verifyRelease(release: ISystemSkillRelease): NormalizedSkill {
+export function verifyRelease(release: ISystemSkillRelease): NormalizedSkill {
   if (
+    typeof release.skillId !== "string" ||
+    release.skillId.length === 0 ||
+    !Number.isInteger(release.sequence) ||
+    release.sequence < 1 ||
+    typeof release.version !== "string" ||
     release._id !== releaseId(release.skillId, release.sequence) ||
     release.publicationId !== publicationId(release.skillId, release.sequence)
   ) {
@@ -135,12 +152,29 @@ async function resolveGeneration(generation: number): Promise<SkillRegistry> {
   const catalog = catalogs[0]!;
   if (
     catalog._id !== catalogId(generation) ||
+    catalog.generation !== generation ||
     !Array.isArray(catalog.releases)
   ) {
     throw new SkillError(
       "SKILL_CATALOG_CORRUPT",
       "System skill catalog head is malformed.",
     );
+  }
+  for (const ref of catalog.releases) {
+    if (
+      !ref ||
+      typeof ref.skillId !== "string" ||
+      ref.skillId.length === 0 ||
+      typeof ref.releaseId !== "string" ||
+      ref.releaseId.length === 0 ||
+      typeof ref.version !== "string" ||
+      ref.version.length === 0
+    ) {
+      throw new SkillError(
+        "SKILL_CATALOG_CORRUPT",
+        "System skill catalog contains a malformed release reference.",
+      );
+    }
   }
   const ids = catalog.releases.map((ref) => ref.skillId);
   if (new Set(ids).size !== ids.length) {
@@ -149,19 +183,31 @@ async function resolveGeneration(generation: number): Promise<SkillRegistry> {
       "System skill catalog contains duplicate skills.",
     );
   }
+  const releaseIds = catalog.releases.map((ref) => ref.releaseId);
+  const releases =
+    releaseIds.length === 0
+      ? []
+      : await SystemSkillReleaseModel.find({
+          _id: { $in: releaseIds },
+        })
+          .select(RELEASE_PROJECTION)
+          .lean<ISystemSkillRelease[]>();
+  const releasesById = new Map<string, ISystemSkillRelease[]>();
+  for (const release of releases) {
+    const existing = releasesById.get(release._id);
+    if (existing) existing.push(release);
+    else releasesById.set(release._id, [release]);
+  }
   const skills: NormalizedSkill[] = [];
   for (const ref of catalog.releases) {
-    const releases = await SystemSkillReleaseModel.find({
-      skillId: ref.skillId,
-      _id: ref.releaseId,
-    }).lean<ISystemSkillRelease[]>();
-    if (releases.length !== 1) {
+    const candidates = releasesById.get(ref.releaseId) ?? [];
+    if (candidates.length !== 1 || candidates[0]?.skillId !== ref.skillId) {
       throw new SkillError(
         "SKILL_CATALOG_CORRUPT",
         `System skill catalog references a missing or duplicate release: ${ref.skillId}`,
       );
     }
-    const release = releases[0]!;
+    const release = candidates[0]!;
     const normalized = verifyRelease(release);
     if (
       release.skillId !== ref.skillId ||
@@ -175,8 +221,17 @@ async function resolveGeneration(generation: number): Promise<SkillRegistry> {
     }
     skills.push(normalized);
   }
-  const registry = buildSkillRegistry(skills);
-  assertRequiredDeveloperSkills(registry);
+  let registry: SkillRegistry;
+  try {
+    registry = buildSkillRegistry(skills);
+    assertRequiredDeveloperSkills(registry);
+  } catch (error) {
+    throw new SkillError(
+      "SKILL_CATALOG_CORRUPT",
+      "Stored system skill catalog is invalid.",
+      { cause: error },
+    );
+  }
   return registry;
 }
 
@@ -232,20 +287,82 @@ async function readExistingCatalogState(): Promise<{
   const releases = await SystemSkillReleaseModel.find({}).lean<
     ISystemSkillRelease[]
   >();
+  const releaseById = new Map<string, ISystemSkillRelease>();
   const sequenceKeys = new Set<string>();
+  const publicationIds = new Set<string>();
   for (const release of releases) {
     verifyRelease(release);
     const key = `${release.skillId}:${release.sequence}`;
-    if (sequenceKeys.has(key)) {
+    if (
+      sequenceKeys.has(key) ||
+      publicationIds.has(release.publicationId) ||
+      releaseById.has(release._id)
+    ) {
       throw new SkillError(
         "SKILL_CATALOG_CORRUPT",
         `Duplicate system skill release sequence for ${release.skillId}.`,
       );
     }
     sequenceKeys.add(key);
+    publicationIds.add(release.publicationId);
+    releaseById.set(release._id, release);
   }
   const skills = await SystemSkillModel.find({}).lean<ISystemSkill[]>();
-  const skillById = new Map(skills.map((skill) => [skill._id, skill]));
+  const skillById = new Map<string, ISystemSkill>();
+  for (const skill of skills) {
+    if (
+      skillById.has(skill._id) ||
+      skill.slug !== skill._id ||
+      typeof skill.description !== "string" ||
+      (skill.activation !== "always" && skill.activation !== "on_demand") ||
+      typeof skill.enabled !== "boolean" ||
+      typeof skill.archived !== "boolean" ||
+      !Number.isInteger(skill.revision) ||
+      skill.revision < 0 ||
+      (skill.currentReleaseId !== null &&
+        typeof skill.currentReleaseId !== "string") ||
+      (skill.currentVersion !== null &&
+        typeof skill.currentVersion !== "string")
+    ) {
+      throw new SkillError(
+        "SKILL_CATALOG_CORRUPT",
+        `System skill ${skill._id} metadata is malformed.`,
+      );
+    }
+    const currentReleaseId = skill.currentReleaseId;
+    const currentVersion = skill.currentVersion;
+    if ((currentReleaseId === null) !== (currentVersion === null)) {
+      throw new SkillError(
+        "SKILL_CATALOG_CORRUPT",
+        `System skill ${skill._id} has inconsistent publication pointers.`,
+      );
+    }
+    if (currentReleaseId !== null) {
+      if (
+        typeof currentReleaseId !== "string" ||
+        typeof currentVersion !== "string" ||
+        currentReleaseId.length === 0 ||
+        currentVersion.length === 0
+      ) {
+        throw new SkillError(
+          "SKILL_CATALOG_CORRUPT",
+          `System skill ${skill._id} has malformed publication pointers.`,
+        );
+      }
+      const release = releaseById.get(currentReleaseId);
+      if (
+        !release ||
+        release.skillId !== skill._id ||
+        release.version !== currentVersion
+      ) {
+        throw new SkillError(
+          "SKILL_CATALOG_CORRUPT",
+          `System skill ${skill._id} points to an invalid current release.`,
+        );
+      }
+    }
+    skillById.set(skill._id, skill);
+  }
   for (const id of INITIAL_SKILL_IDS) {
     const skill = skillById.get(id);
     if (!skill) {
@@ -254,23 +371,57 @@ async function readExistingCatalogState(): Promise<{
         `System skill catalog is missing skill: ${id}`,
       );
     }
-    const release = releases.find(
-      (candidate) => candidate._id === skill.currentReleaseId,
-    );
-    if (
-      !release ||
-      release.skillId !== skill._id ||
-      release.version !== skill.currentVersion
-    ) {
+    if (skill.currentReleaseId === null || skill.currentVersion === null) {
       throw new SkillError(
         "SKILL_CATALOG_CORRUPT",
         `System skill ${id} points to an invalid current release.`,
       );
     }
-    if (skill.slug !== skill._id || typeof skill.archived !== "boolean") {
+  }
+  const headCatalog = catalogs.find((catalog) => catalog.generation === head);
+  if (!headCatalog) {
+    throw new SkillError(
+      "SKILL_CATALOG_CORRUPT",
+      "System skill catalog head is missing.",
+    );
+  }
+  const expectedHead = new Map<
+    string,
+    { releaseId: string; version: string }
+  >();
+  for (const skill of skills) {
+    if (!skill.enabled || skill.archived) continue;
+    const releaseId = skill.currentReleaseId;
+    const version = skill.currentVersion;
+    if (
+      typeof releaseId !== "string" ||
+      releaseId.length === 0 ||
+      typeof version !== "string" ||
+      version.length === 0
+    ) {
       throw new SkillError(
         "SKILL_CATALOG_CORRUPT",
-        `System skill ${id} metadata is malformed.`,
+        `Enabled system skill ${skill._id} has no current release.`,
+      );
+    }
+    expectedHead.set(skill._id, { releaseId, version });
+  }
+  if (headCatalog.releases.length !== expectedHead.size) {
+    throw new SkillError(
+      "SKILL_CATALOG_CORRUPT",
+      "Published system skill catalogue does not match enabled skills.",
+    );
+  }
+  for (const ref of headCatalog.releases) {
+    const expected = expectedHead.get(ref.skillId);
+    if (
+      !expected ||
+      expected.releaseId !== ref.releaseId ||
+      expected.version !== ref.version
+    ) {
+      throw new SkillError(
+        "SKILL_CATALOG_CORRUPT",
+        `Published system skill catalogue does not match skill ${ref.skillId}.`,
       );
     }
   }
