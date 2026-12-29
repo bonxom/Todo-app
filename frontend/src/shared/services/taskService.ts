@@ -58,17 +58,26 @@ export const taskService = {
     endDate: string,
     options?: RequestOptions,
   ): Promise<Task[]> => {
-    const response = await axiosInstance.get<PaginatedResponse<Task> | Task[]>(
-      "/api/tasks",
-      {
+    const tasks: Task[] = [];
+    let totalPage = 1;
+    for (let pageNo = 1; pageNo <= totalPage; pageNo++) {
+      const { data } = await axiosInstance.get<
+        PaginatedResponse<Task> | Task[]
+      >("/api/tasks", {
         ...options,
-        params: { ...options?.params, startDate, endDate, pageSize: 100 },
-      },
-    );
-    if (Array.isArray(response.data)) {
-      return response.data;
+        params: {
+          ...options?.params,
+          startDate,
+          endDate,
+          pageSize: 100,
+          pageNo,
+        },
+      });
+      if (Array.isArray(data)) return tasks.concat(data);
+      tasks.push(...(data?.data ?? []));
+      totalPage = data?.pageInfo?.totalPage ?? 1;
     }
-    return response.data?.data || [];
+    return tasks;
   },
 
   // Get tasks by status (paginated)
