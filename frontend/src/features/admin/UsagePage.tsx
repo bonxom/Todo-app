@@ -10,6 +10,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { QuotaDialog } from "./components/QuotaDialog";
 import { useAdminActor } from "./api/adminQueries";
+import { useCanAdmin } from "./api/capabilities";
 import {
   useUsageReport,
   type UsageFilters,
@@ -100,11 +101,15 @@ function MetricSummary({
 
 export function UsagePage() {
   const actor = useAdminActor();
+  const canReadUsage = useCanAdmin("usage.read");
+  if (!canReadUsage) return null;
   return <UsagePageContent key={`${actor.id}:${actor.revision}`} />;
 }
 
 function UsagePageContent() {
   const { t } = useTranslation("admin");
+  const canReadQuota = useCanAdmin("quotas.read");
+  const canManageQuota = useCanAdmin("quotas.manage");
   const fieldPrefix = useId();
   const fieldId = (name: string) => `${fieldPrefix}-${name}`;
   const [draft, setDraft] = useState<FilterDraft>(() => defaultDraft());
@@ -173,6 +178,7 @@ function UsagePageContent() {
   };
 
   const openQuota = (ownerId: string, trigger: HTMLElement) => {
+    if (!canReadQuota) return;
     quotaTriggerRef.current = trigger;
     setQuotaOwner(ownerId);
   };
@@ -292,7 +298,9 @@ function UsagePageContent() {
   );
 
   const totals = data?.totals;
-  const showQuotaColumn = data?.groupBy === "owner";
+  const showQuotaColumn = data?.groupBy === "owner" && canReadQuota;
+  const lookupOwnerId = draft.ownerId.trim();
+  const canLookupQuota = canReadQuota && /^[0-9a-f]{24}$/i.test(lookupOwnerId);
   const isEmpty =
     data !== undefined && data.totals.attempts === 0 && data.rows.length === 0;
 
@@ -436,6 +444,16 @@ function UsagePageContent() {
           >
             {t("usage.reset")}
           </button>
+          {canReadQuota && (
+            <button
+              type="button"
+              className="v2-btn ui-focus-ring min-h-[44px]"
+              disabled={!canLookupQuota}
+              onClick={(event) => openQuota(lookupOwnerId, event.currentTarget)}
+            >
+              {t("usage.quota.lookup")}
+            </button>
+          )}
         </div>
       </section>
 
@@ -701,12 +719,12 @@ function UsagePageContent() {
         </>
       ) : null}
 
-      {quotaOwner !== null && (
+      {quotaOwner !== null && canReadQuota && (
         <QuotaDialog
           key={quotaOwner}
           ownerId={quotaOwner}
           onClose={closeQuota}
-          onPolicySaved={handlePolicySaved}
+          onPolicySaved={canManageQuota ? handlePolicySaved : undefined}
         />
       )}
     </main>

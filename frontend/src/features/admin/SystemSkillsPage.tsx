@@ -9,6 +9,7 @@ import {
 import { useTranslation } from "react-i18next";
 import MarkdownText from "@/features/tasks/components/chat/MarkdownText";
 import { useAdminActor } from "./api/adminQueries";
+import { useCanAdmin } from "./api/capabilities";
 import {
   isSystemSkillSessionAbort,
   systemSkillErrorCode,
@@ -138,10 +139,18 @@ function PublishPreview({ draft }: { draft: SkillDetail["draft"] }) {
 
 export function SystemSkillsPage() {
   const actor = useAdminActor();
-  return <SystemSkillsSession key={`${actor.id}:${actor.revision}`} />;
+  const canRead = useCanAdmin("skills.read");
+  const canManage = useCanAdmin("skills.manage");
+  if (!canRead) return null;
+  return (
+    <SystemSkillsSession
+      key={`${actor.id}:${actor.revision}`}
+      canManage={canManage}
+    />
+  );
 }
 
-function SystemSkillsSession() {
+function SystemSkillsSession({ canManage }: { canManage: boolean }) {
   const { t } = useTranslation("admin");
   const listQuery = useSystemSkills();
   const mutation = useSystemSkillMutation();
@@ -163,7 +172,7 @@ function SystemSkillsSession() {
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [dialogError, setDialogError] = useState<string | null>(null);
 
-  const detailQuery = useSystemSkill(detailId);
+  const detailQuery = useSystemSkill(canManage ? detailId : null);
 
   const idFieldBase = useId();
   const searchFieldId = `${idFieldBase}-search`;
@@ -214,7 +223,7 @@ function SystemSkillsSession() {
       errorCode === "ADMIN_0003");
 
   const writesDisabled =
-    writesBlocked || listQuery.data?.writesEnabled === false;
+    !canManage || writesBlocked || listQuery.data?.writesEnabled === false;
 
   const defaultSelectedId = listQuery.isSuccess
     ? ((items.find((item) => !item.archived) ?? items[0])?.id ?? null)
@@ -257,9 +266,9 @@ function SystemSkillsSession() {
   });
 
   const detailLoading =
-    detailId !== null && detailQuery.isPending && !overrideDetail;
+    canManage && detailId !== null && detailQuery.isPending && !overrideDetail;
   const detailFailed =
-    detailId !== null && detailQuery.isError && !overrideDetail;
+    canManage && detailId !== null && detailQuery.isError && !overrideDetail;
 
   const handleDirtyChange = useCallback(
     (next: boolean) => {
@@ -387,6 +396,7 @@ function SystemSkillsSession() {
   };
 
   const openSkill = (item: SkillSummary, trigger: HTMLElement | null) => {
+    if (!canManage) return;
     if (!creating && detailId === item.id) return;
     requestNavigation(() => {
       if (item.id !== selectedId) {
@@ -400,6 +410,7 @@ function SystemSkillsSession() {
   };
 
   const startCreate = (trigger: HTMLElement | null) => {
+    if (!canManage) return;
     requestNavigation(() => {
       setOverride(null);
       setSavedNonce(0);
@@ -497,7 +508,7 @@ function SystemSkillsSession() {
   };
 
   const handleSaveDraft = async (input: SystemSkillEditorSaveInput) => {
-    if (pendingRef.current || writesDisabled) return;
+    if (!canManage || pendingRef.current || writesDisabled) return;
     if (!creating && !displayedDetail) return;
     setFeedback(null);
     const controller = new AbortController();
@@ -580,6 +591,10 @@ function SystemSkillsSession() {
   const confirmDialog = async () => {
     const request = confirm;
     if (!request || pendingRef.current) return;
+    if (request.kind !== "leave" && !canManage) {
+      closeConfirm(true);
+      return;
+    }
     if (request.kind === "leave") {
       abortRef.current?.abort();
       pendingRef.current = false;
@@ -807,7 +822,8 @@ function SystemSkillsSession() {
         <button
           type="button"
           className="v2-btn v2-btn-primary ui-focus-ring min-h-11 w-full shrink-0 sm:w-auto"
-          disabled={writesDisabled || creating || pending}
+          hidden={!canManage}
+          disabled={writesDisabled || creating || pending || !canManage}
           onClick={(event) => startCreate(event.currentTarget)}
         >
           {t("systemSkills.createSkill")}
@@ -989,9 +1005,10 @@ function SystemSkillsSession() {
                             ? "border-[var(--v2-glass-border)] bg-[var(--v2-shell-fill)]"
                             : "border-[var(--v2-border)] hover:bg-[var(--v2-shell-fill)]",
                         ].join(" ")}
-                        onClick={(event) =>
-                          openSkill(item, event.currentTarget)
-                        }
+                        onClick={(event) => {
+                          if (!canManage) return;
+                          openSkill(item, event.currentTarget);
+                        }}
                       >
                         <span className="flex min-w-0 flex-wrap items-center gap-1.5">
                           <span className="min-w-0 break-all font-mono text-sm font-semibold text-[var(--v2-ink)]">
@@ -1038,7 +1055,11 @@ function SystemSkillsSession() {
                 : t("systemSkills.selectedTitle")}
             </h2>
 
-            {creating ? (
+            {!canManage ? (
+              <p className="m-0 text-sm text-[var(--v2-muted)]">
+                {t("systemSkills.readOnly")}
+              </p>
+            ) : creating ? (
               <>
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <button
@@ -1113,6 +1134,8 @@ function SystemSkillsSession() {
                 <button
                   type="button"
                   className="v2-btn v2-btn-primary ui-focus-ring min-h-11 w-fit"
+                  hidden={!canManage}
+                  disabled={!canManage}
                   onClick={(event) =>
                     openSkill(selectedSummary, event.currentTarget)
                   }

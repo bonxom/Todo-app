@@ -2,6 +2,7 @@ import { useEffect, useRef, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAccountDetail, useAdminActor } from "./api/adminQueries";
+import { useCanAdmin } from "./api/capabilities";
 import { AuditRows } from "./components/AuditRows";
 import { AccessDialog } from "./components/AccessDialog";
 
@@ -22,7 +23,9 @@ function AccountDetailContent({ id }: { id: string }) {
   const { t } = useTranslation("admin");
   const navigate = useNavigate();
   const actor = useAdminActor();
-  const detailQuery = useAccountDetail(id);
+  const canReadAccounts = useCanAdmin("accounts.read");
+  const canManageAccounts = useCanAdmin("accounts.manage");
+  const detailQuery = useAccountDetail(id, { enabled: canReadAccounts });
   const backRef = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
@@ -41,6 +44,7 @@ function AccountDetailContent({ id }: { id: string }) {
     navigate("/admin/users");
   };
 
+  if (!canReadAccounts) return null;
   const detail = detailQuery.data;
   const isSelf = Boolean(detail && actor.id === detail.id);
   const counts = detail?.counts ?? {
@@ -208,7 +212,7 @@ function AccountDetailContent({ id }: { id: string }) {
               </p>
             )}
 
-            <AccessDialog account={detail} />
+            {canManageAccounts && <AccessDialog account={detail} />}
 
             <section className="flex min-w-0 flex-col gap-2">
               <h3 className="text-sm font-semibold text-[var(--v2-ink)]">

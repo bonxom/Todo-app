@@ -8,6 +8,8 @@ export { HealthPage } from "./HealthPage";
 export { AnnouncementsPage } from "./AnnouncementsPage";
 export { ControlsPage } from "./ControlsPage";
 export { SystemSkillsPage } from "./SystemSkillsPage";
+export { StaffPage } from "./StaffPage";
+export * from "./api/capabilities";
 export { AccessDialog } from "./components/AccessDialog";
 export { QuotaDialog } from "./components/QuotaDialog";
 export { adminRoutes } from "./routes";

@@ -7,7 +7,11 @@ import {
   refreshAccessToken,
 } from "./authSession";
 import { useAuthStore } from "../../stores/useAuthStore";
-import { ApiError } from "./apiError";
+import {
+  ApiError,
+  normalizeQuotaError,
+  readRetryAfterHeader,
+} from "./apiError";
 import type { ChatStreamEvent, TurnSnapshot } from "../types/chatStream";
 import type { ChatPayload } from "../types/domain";
 
@@ -218,7 +222,16 @@ export const chatStreamService = {
       } catch {
         // Non-JSON error body
       }
-      return { message, serverCode };
+      const quota = normalizeQuotaError(
+        response.status,
+        serverCode,
+        readRetryAfterHeader(response.headers),
+      );
+      return {
+        message: quota?.message ?? message,
+        serverCode,
+        retryAfterSeconds: quota?.retryAfterSeconds,
+      };
     };
 
     const fetchStream = async (authToken: string | null) => {
@@ -296,6 +309,8 @@ export const chatStreamService = {
         undefined,
         undefined,
         failure.serverCode,
+        undefined,
+        failure.retryAfterSeconds,
       );
     }
 

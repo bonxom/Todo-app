@@ -212,6 +212,32 @@ async function installHealthMock(
       if (pathname === "/api/auth/logout" && method === "POST") {
         return respondJson(route, 200, { message: "Logged out" });
       }
+      if (pathname === "/api/admin/capabilities" && method === "GET") {
+        return respondJson(route, 200, {
+          capabilities: [
+            "overview.read",
+            "accounts.read",
+            "accounts.manage",
+            "audit.read",
+            "usage.read",
+            "quotas.read",
+            "quotas.manage",
+            "health.read",
+            "announcements.read",
+            "announcements.manage",
+            "controls.read",
+            "controls.manage",
+            "skills.read",
+            "skills.manage",
+            "staff.read",
+            "staff.manage",
+            "plans.read",
+            "plans.manage",
+            "support.read",
+          ],
+          recovery: false,
+        });
+      }
       if (pathname === "/api/admin/health" && method === "GET") {
         state.healthRequests.push(url.search);
         if (state.outage) {

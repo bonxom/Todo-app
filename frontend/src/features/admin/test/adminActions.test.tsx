@@ -1,6 +1,10 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/shared/i18n";
+import {
+  installCapabilities,
+  type CapabilityFixture,
+} from "@/test/adminCapabilities";
 import { ApiError } from "@/shared/services/apiError";
 import {
   ADMIN_REASONS,
@@ -19,10 +23,16 @@ import {
   type AdminRenderResult,
 } from "./support";
 
+let capabilities: CapabilityFixture;
 beforeEach(async () => {
   resetAdminTestEnvironment();
   setAdminSession("admin-1", 1);
+  capabilities = installCapabilities(["accounts.read", "accounts.manage"]);
   await i18n.changeLanguage("en");
+});
+
+afterEach(() => {
+  capabilities.restore();
 });
 
 async function renderDetail(

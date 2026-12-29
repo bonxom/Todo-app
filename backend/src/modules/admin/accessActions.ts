@@ -9,6 +9,15 @@ import {
 } from "../users/index.js";
 import AdminAudit from "./audit.model.js";
 import { ADMIN_ERROR } from "./admin.errors.js";
+import { appendStaffEvent } from "./staffEvents.js";
+import {
+  canAdmin,
+  effectiveGrant,
+  readGrant,
+  recoveryAccountIds,
+  saveGrant,
+  type StaffGrant,
+} from "./staffGrants.js";
 import type {
   ActionInput,
   ActionResult,
@@ -16,6 +25,25 @@ import type {
   Snapshot,
   Status,
 } from "./admin.types.js";
+
+const hasRemainingActiveRecovery = async (
+  targetId: string,
+  session: mongoose.ClientSession,
+): Promise<boolean> => {
+  const target = targetId.toLowerCase();
+  const seen = new Set<string>();
+  const ids = await recoveryAccountIds(session);
+  for (const id of ids) {
+    const key = id.toLowerCase();
+    if (key === target || seen.has(key)) continue;
+    seen.add(key);
+    const account = await readAccess(id, session);
+    if (account && account.role === "ADMIN" && account.status === "ACTIVE") {
+      return true;
+    }
+  }
+  return false;
+};
 
 interface Transition {
   readonly role: Role;
@@ -79,10 +107,36 @@ export const performAccessAction = async (
     ) {
       throw new AppError(AUTH_ERROR.SESSION_REVOKED);
     }
+    const actorGrant = await effectiveGrant(actorId, session);
+    if (
+      !canAdmin(
+        {
+          role: actor.role,
+          status: actor.status,
+          capabilities: actorGrant.capabilities,
+          recovery: actorGrant.recovery,
+        },
+        "accounts.manage",
+      )
+    ) {
+      throw new AppError(ADMIN_ERROR.FORBIDDEN);
+    }
 
     const target = await readAccess(targetId, session);
     if (!target) {
       throw new AppError(ADMIN_ERROR.NOT_FOUND);
+    }
+    const targetGrant = await readGrant(targetId, session);
+    if (targetGrant.recovery && !actorGrant.recovery) {
+      throw new AppError(ADMIN_ERROR.FORBIDDEN);
+    }
+    if (target.role === "ADMIN") {
+      const held = new Set(actorGrant.capabilities);
+      if (
+        !targetGrant.capabilities.every((capability) => held.has(capability))
+      ) {
+        throw new AppError(ADMIN_ERROR.FORBIDDEN);
+      }
     }
     if (target.accessRevision !== input.expectedRevision) {
       throw new AppError(ADMIN_ERROR.CONFLICT);
@@ -91,6 +145,16 @@ export const performAccessAction = async (
     const transition = resolveTransition(input.action, target);
     if (!transition) {
       throw new AppError(ADMIN_ERROR.CONFLICT);
+    }
+
+    if (
+      target.role === "ADMIN" &&
+      targetGrant.recovery &&
+      (input.action === "SUSPEND" || input.action === "DEMOTE")
+    ) {
+      if (!(await hasRemainingActiveRecovery(targetId, session))) {
+        throw new AppError(ADMIN_ERROR.LAST_RECOVERY_ADMIN);
+      }
     }
 
     if (
@@ -112,6 +176,31 @@ export const performAccessAction = async (
     );
     if (!account) {
       throw new AppError(ADMIN_ERROR.CONFLICT);
+    }
+
+    const clearGrant =
+      input.action === "DEMOTE" ||
+      (input.action === "PROMOTE" &&
+        (targetGrant.recovery || targetGrant.capabilities.length > 0));
+    if (clearGrant) {
+      const afterGrant: StaffGrant = {
+        capabilities: [],
+        recovery: false,
+        revision: targetGrant.revision + 1,
+      };
+      await saveGrant(targetId, afterGrant, session);
+      await appendStaffEvent(
+        {
+          actorId,
+          targetId,
+          requestId,
+          operation: "GRANTS_CLEARED",
+          reasonCode: input.reasonCode,
+          before: targetGrant,
+          after: afterGrant,
+        },
+        session,
+      );
     }
 
     const event = await AdminAudit.create(

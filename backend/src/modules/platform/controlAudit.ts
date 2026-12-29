@@ -3,7 +3,8 @@ import type { ClientSession } from "mongoose";
 import { AppError } from "../../shared/errors/AppError.js";
 import { AUTH_ERROR } from "../../shared/errors/definitions/authErrors.js";
 import { COMMON_ERROR } from "../../shared/errors/commonErrors.js";
-import { readAccess } from "../users/index.js";
+import { lockAccess, readAccess } from "../users/index.js";
+import { assertStaffAccess } from "../../shared/libs/staffPort.js";
 import {
   PLATFORM_COLLECTIONS,
   PLATFORM_GUARD_ID,
@@ -86,11 +87,14 @@ export async function appendPlatformEvent(
 
 export async function withPlatformWrite<T>(
   actor: PlatformActor,
+  capability: string,
   work: (session: ClientSession) => Promise<T>,
 ): Promise<T> {
   return mongoose.connection.transaction(async (session) => {
+    await lockAccess(session);
     await lockPlatformGuard(session);
     await assertPlatformActor(actor, session);
+    await assertStaffAccess(actor.actorId, capability, session);
     return work(session);
   });
 }

@@ -143,6 +143,10 @@ function createApi(
   initialDetail: SkillDetail = detail(),
 ): State {
   const mock = new MockAdapter(axiosInstance);
+  mock.onGet("/api/admin/capabilities").reply(200, {
+    capabilities: ["skills.read", "skills.manage"],
+    recovery: false,
+  });
   const state: State = {
     mock,
     unavailable,

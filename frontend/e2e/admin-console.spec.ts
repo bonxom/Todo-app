@@ -169,9 +169,32 @@ const TEXT: Record<Language, ConsoleText> = {
   },
 };
 
+const STAFF_CAPABILITIES = [
+  "overview.read",
+  "accounts.read",
+  "accounts.manage",
+  "audit.read",
+  "usage.read",
+  "quotas.read",
+  "quotas.manage",
+  "health.read",
+  "announcements.read",
+  "announcements.manage",
+  "controls.read",
+  "controls.manage",
+  "skills.read",
+  "skills.manage",
+  "staff.read",
+  "staff.manage",
+  "plans.read",
+  "plans.manage",
+  "support.read",
+] as const;
+
 interface AdminFixture {
   state: {
     role: Role;
+    capabilities: Set<string>;
     overviewOutage: boolean;
     overviewAuditOutage: boolean;
     detailCountsAvailable: boolean;
@@ -317,6 +340,7 @@ async function installAdminFixture(
     role?: Role;
     theme?: Theme;
     language?: Language;
+    capabilities?: readonly string[];
   } = {},
 ): Promise<AdminFixture> {
   const { role = "ADMIN", theme = "light", language = "en" } = options;
@@ -325,6 +349,7 @@ async function installAdminFixture(
   const actor = accounts.find((account) => account.id === ACCOUNT_IDS.actor)!;
   const state = {
     role,
+    capabilities: new Set(options.capabilities ?? STAFF_CAPABILITIES),
     overviewOutage: false,
     overviewAuditOutage: false,
     detailCountsAvailable: false,
@@ -426,6 +451,35 @@ async function installAdminFixture(
         return respondJson(route, 403, {
           code: "ADMIN_FORBIDDEN",
           message: "Forbidden",
+        });
+      }
+      if (pathname === "/api/admin/capabilities" && method === "GET") {
+        return respondJson(route, 200, {
+          capabilities: STAFF_CAPABILITIES.filter((capability) =>
+            state.capabilities.has(capability),
+          ),
+          recovery: false,
+        });
+      }
+
+      const routeCapability =
+        pathname === "/api/admin/overview" && method === "GET"
+          ? "overview.read"
+          : (pathname === "/api/admin/users" && method === "GET") ||
+              (pathname.startsWith("/api/admin/users/") &&
+                method === "GET" &&
+                !pathname.endsWith("/actions"))
+            ? "accounts.read"
+            : pathname.match(/^\/api\/admin\/users\/[^/]+\/actions$/) &&
+                method === "POST"
+              ? "accounts.manage"
+              : pathname === "/api/admin/audit" && method === "GET"
+                ? "audit.read"
+                : null;
+      if (routeCapability && !state.capabilities.has(routeCapability)) {
+        return respondJson(route, 403, {
+          code: "ADMIN_CAPABILITY_REQUIRED",
+          message: "Missing capability",
         });
       }
 
@@ -1397,6 +1451,127 @@ test.describe("Admin console deterministic routes — enabled build", () => {
     await expect(
       page.getByText("req-synthetic-seed-3", { exact: true }),
     ).toBeVisible();
+  });
+
+  test("active ADMIN without a section capability sees localized no-access without section queries", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const fixture = await installAdminFixture(page, {
+      role: "ADMIN",
+      capabilities: [],
+    });
+    await page.goto("/admin");
+    await expect(
+      page
+        .getByText(
+          /You don't have access to this section|Bạn không có quyền truy cập mục này/i,
+        )
+        .first(),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /Back to Orbit|Về Orbit/i }).first(),
+    ).toBeVisible();
+    expect(
+      fixture.adminRequests.filter(
+        (request) => request.pathname !== "/api/admin/capabilities",
+      ),
+    ).toEqual([]);
+  });
+
+  test("revoking console capabilities returns 403 per route and clears open admin data on focus", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const fixture = await installAdminFixture(page, { role: "ADMIN" });
+    await page.goto("/admin/users");
+    await expect(page.getByText("Blake Synthetic").first()).toBeVisible();
+
+    const matrix = [
+      {
+        method: "GET",
+        pathname: "/api/admin/overview",
+        capability: "overview.read",
+      },
+      {
+        method: "GET",
+        pathname: "/api/admin/users",
+        capability: "accounts.read",
+      },
+      {
+        method: "GET",
+        pathname: `/api/admin/users/${ACCOUNT_IDS.blake}`,
+        capability: "accounts.read",
+      },
+      { method: "GET", pathname: "/api/admin/audit", capability: "audit.read" },
+      {
+        method: "POST",
+        pathname: `/api/admin/users/${ACCOUNT_IDS.dylan}/actions`,
+        capability: "accounts.manage",
+      },
+    ];
+    for (const entry of matrix) {
+      const status = await page.evaluate(
+        async ({ method, pathname, token }) => {
+          const response = await fetch(pathname, {
+            method,
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "content-type": "application/json",
+            },
+            body:
+              method === "POST"
+                ? JSON.stringify({
+                    action: "SUSPEND",
+                    expectedRevision: 1,
+                    reasonCode: "POLICY",
+                  })
+                : undefined,
+          });
+          return response.status;
+        },
+        { ...entry, token: ACCESS_TOKEN },
+      );
+      expect(status).not.toBe(403);
+      fixture.state.capabilities.delete(entry.capability);
+      const denied = await page.evaluate(
+        async ({ method, pathname, token }) => {
+          const response = await fetch(pathname, {
+            method,
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "content-type": "application/json",
+            },
+            body:
+              method === "POST"
+                ? JSON.stringify({
+                    action: "SUSPEND",
+                    expectedRevision: 1,
+                    reasonCode: "POLICY",
+                  })
+                : undefined,
+          });
+          return response.status;
+        },
+        { ...entry, token: ACCESS_TOKEN },
+      );
+      expect(denied, `${entry.method} ${entry.pathname}`).toBe(403);
+      fixture.state.capabilities.add(entry.capability);
+    }
+
+    fixture.state.capabilities.delete("accounts.read");
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("focus"));
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect(
+      page
+        .getByText(
+          /You don't have access to this section|Bạn không có quyền truy cập mục này/i,
+        )
+        .first(),
+    ).toBeVisible();
+    await expect(page.getByText("Blake Synthetic")).toHaveCount(0);
   });
 
   test("shows unavailable account counts instead of zero and retries the count", async ({

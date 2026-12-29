@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { AdminActor } from "@/shared/types/admin";
 import { useAdminActor } from "./api/adminQueries";
+import { useCanAdmin } from "./api/capabilities";
 import {
   controlErrorCode,
   controlErrorStatus,
@@ -136,6 +137,7 @@ export function ControlsPage() {
 function ControlsSession({ actor }: { actor: AdminActor }) {
   const { t } = useTranslation("admin");
   const queryClient = useQueryClient();
+  const canManage = useCanAdmin("controls.manage");
   const controlsQuery = useControls();
   const writeMutation = useControlWrite();
 
@@ -227,6 +229,7 @@ function ControlsSession({ actor }: { actor: AdminActor }) {
   }, [confirm]);
 
   const startEdit = (entry: ControlEntry) => {
+    if (!canManage) return;
     setWriteBlocked(false);
     setEditError(null);
     setFeedback(null);
@@ -285,7 +288,7 @@ function ControlsSession({ actor }: { actor: AdminActor }) {
   };
 
   const openSetConfirm = (entry: ControlEntry) => {
-    if (!draft || editingKey !== entry.key) return;
+    if (!canManage || !draft || editingKey !== entry.key) return;
     setEditError(null);
     setConfirmError(null);
     const write = buildSetWrite(entry, draft);
@@ -305,6 +308,7 @@ function ControlsSession({ actor }: { actor: AdminActor }) {
     entry: ControlEntry,
     revision: ControlRevision,
   ) => {
+    if (!canManage) return;
     setEditError(null);
     setFeedback(null);
     setSavedNotice(null);
@@ -319,7 +323,7 @@ function ControlsSession({ actor }: { actor: AdminActor }) {
   };
 
   const submitConfirm = async () => {
-    if (!confirm || pendingRef.current) return;
+    if (!canManage || !confirm || pendingRef.current) return;
     pendingRef.current = true;
     setPending(true);
     setConfirmError(null);
@@ -787,6 +791,8 @@ function ControlsSession({ actor }: { actor: AdminActor }) {
                         }
                       }}
                       className="v2-btn ui-focus-ring min-h-11"
+                      hidden={!canManage}
+                      disabled={!canManage}
                       onClick={() => startEdit(entry)}
                     >
                       {t("controls.edit")}
@@ -796,7 +802,7 @@ function ControlsSession({ actor }: { actor: AdminActor }) {
                       <button
                         type="button"
                         className="v2-btn v2-btn-primary ui-focus-ring min-h-11"
-                        disabled={pending || writeBlocked}
+                        disabled={pending || writeBlocked || !canManage}
                         onClick={() => openSetConfirm(entry)}
                       >
                         {t("controls.save")}
@@ -853,7 +859,8 @@ function ControlsSession({ actor }: { actor: AdminActor }) {
                               }
                             }}
                             className="v2-btn ui-focus-ring min-h-11"
-                            disabled={pending || writeBlocked}
+                            hidden={!canManage}
+                            disabled={pending || writeBlocked || !canManage}
                             onClick={() => openRollbackConfirm(entry, revision)}
                           >
                             {t("controls.rollbackTo", {
@@ -965,7 +972,7 @@ function ControlsSession({ actor }: { actor: AdminActor }) {
               <button
                 type="button"
                 className="v2-btn v2-btn-primary ui-focus-ring min-h-11"
-                disabled={pending || writeBlocked}
+                disabled={pending || writeBlocked || !canManage}
                 onClick={() => {
                   void submitConfirm();
                 }}

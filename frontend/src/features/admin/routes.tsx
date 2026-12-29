@@ -1,5 +1,12 @@
 import type { RouteObject } from "react-router-dom";
+import type { StaffCapability } from "./api/capabilities";
 import { AdminRoutePending, AdminSectionPending } from "./AdminFallbacks";
+
+type AdminRouteHandle = { capability: StaffCapability };
+
+const handle = (capability: StaffCapability): AdminRouteHandle => ({
+  capability,
+});
 
 export const adminRoutes: RouteObject[] = [
   {
@@ -12,6 +19,7 @@ export const adminRoutes: RouteObject[] = [
     children: [
       {
         index: true,
+        handle: handle("overview.read"),
         HydrateFallback: AdminSectionPending,
         lazy: async () => {
           const module = await import("./OverviewPage");
@@ -20,6 +28,7 @@ export const adminRoutes: RouteObject[] = [
       },
       {
         path: "users",
+        handle: handle("accounts.read"),
         HydrateFallback: AdminSectionPending,
         lazy: async () => {
           const module = await import("./UsersPage");
@@ -28,6 +37,7 @@ export const adminRoutes: RouteObject[] = [
         children: [
           {
             path: ":id",
+            handle: handle("accounts.read"),
             HydrateFallback: AdminSectionPending,
             lazy: async () => {
               const module = await import("./AccountDetail");
@@ -38,6 +48,7 @@ export const adminRoutes: RouteObject[] = [
       },
       {
         path: "audit",
+        handle: handle("audit.read"),
         HydrateFallback: AdminSectionPending,
         lazy: async () => {
           const module = await import("./AuditPage");
@@ -46,6 +57,7 @@ export const adminRoutes: RouteObject[] = [
       },
       {
         path: "usage",
+        handle: handle("usage.read"),
         HydrateFallback: AdminSectionPending,
         lazy: async () => {
           const module = await import("./UsagePage");
@@ -54,6 +66,7 @@ export const adminRoutes: RouteObject[] = [
       },
       {
         path: "health",
+        handle: handle("health.read"),
         HydrateFallback: AdminSectionPending,
         lazy: async () => {
           const module = await import("./HealthPage");
@@ -62,6 +75,7 @@ export const adminRoutes: RouteObject[] = [
       },
       {
         path: "announcements",
+        handle: handle("announcements.read"),
         HydrateFallback: AdminSectionPending,
         lazy: async () => {
           const module = await import("./AnnouncementsPage");
@@ -70,6 +84,7 @@ export const adminRoutes: RouteObject[] = [
       },
       {
         path: "controls",
+        handle: handle("controls.read"),
         HydrateFallback: AdminSectionPending,
         lazy: async () => {
           const module = await import("./ControlsPage");
@@ -78,10 +93,29 @@ export const adminRoutes: RouteObject[] = [
       },
       {
         path: "system-skills",
+        handle: handle("skills.read"),
         HydrateFallback: AdminSectionPending,
         lazy: async () => {
           const module = await import("./SystemSkillsPage");
           return { Component: module.SystemSkillsPage };
+        },
+      },
+      {
+        path: "staff",
+        handle: handle("staff.read"),
+        HydrateFallback: AdminSectionPending,
+        lazy: async () => {
+          const module = await import("./StaffPage");
+          return { Component: module.StaffPage };
+        },
+      },
+      {
+        path: "staff/:id",
+        handle: handle("staff.read"),
+        HydrateFallback: AdminSectionPending,
+        lazy: async () => {
+          const module = await import("./StaffPage");
+          return { Component: module.StaffPage };
         },
       },
     ],

@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import { AppError } from "../../shared/errors/AppError.js";
 import { ADMIN_ERROR } from "../../shared/errors/definitions/adminErrors.js";
 import { AUTH_ERROR } from "../../shared/errors/definitions/authErrors.js";
+import { assertStaffAccess } from "../../shared/libs/staffPort.js";
 import {
   decodeCursor,
   encodeCursor,
@@ -314,6 +315,7 @@ export async function setQuotaOverride(
       ) {
         throw new AppError(AUTH_ERROR.SESSION_REVOKED);
       }
+      await assertStaffAccess(actor.actorId, "quotas.manage", session);
       if (actor.actorId.toLowerCase() === ownerId) {
         throw new AppError(ADMIN_ERROR.FORBIDDEN);
       }

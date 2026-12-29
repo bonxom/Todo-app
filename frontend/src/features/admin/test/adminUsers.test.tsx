@@ -1,6 +1,10 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/shared/i18n";
+import {
+  installCapabilities,
+  type CapabilityFixture,
+} from "@/test/adminCapabilities";
 import { ApiError } from "@/shared/services/apiError";
 import { adminKeys } from "../api/adminKeys";
 import { safePersonalPath } from "../returnPath";
@@ -16,10 +20,16 @@ import {
   settle,
 } from "./support";
 
+let capabilities: CapabilityFixture;
 beforeEach(async () => {
   resetAdminTestEnvironment();
   setAdminSession();
+  capabilities = installCapabilities(["accounts.read"]);
   await i18n.changeLanguage("en");
+});
+
+afterEach(() => {
+  capabilities.restore();
 });
 
 describe("user search", () => {

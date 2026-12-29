@@ -270,6 +270,32 @@ function installDeterministicUsageFixture(
               message: "Session is no longer valid",
             });
           }
+          if (pathname === "/api/admin/capabilities" && method === "GET") {
+            return respondJson(route, 200, {
+              capabilities: [
+                "overview.read",
+                "accounts.read",
+                "accounts.manage",
+                "audit.read",
+                "usage.read",
+                "quotas.read",
+                "quotas.manage",
+                "health.read",
+                "announcements.read",
+                "announcements.manage",
+                "controls.read",
+                "controls.manage",
+                "skills.read",
+                "skills.manage",
+                "staff.read",
+                "staff.manage",
+                "plans.read",
+                "plans.manage",
+                "support.read",
+              ],
+              recovery: false,
+            });
+          }
           if (pathname === "/api/admin/usage" && method === "GET") {
             const query = parseQuery(url);
             fixture.usageQueries.push(query);

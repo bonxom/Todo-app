@@ -6,7 +6,12 @@ import axios, {
 } from "axios";
 import { env } from "../../config/env";
 import { useAuthStore } from "../../stores/useAuthStore";
-import { ApiError, type ValidationIssueDetail } from "./apiError";
+import {
+  ApiError,
+  normalizeQuotaError,
+  readRetryAfterHeader,
+  type ValidationIssueDetail,
+} from "./apiError";
 import {
   AUTH_SESSION_REVOKED,
   handleTerminalAuthFailure,
@@ -99,14 +104,23 @@ const normalizeToApiError = (error: unknown): ApiError => {
       );
     }
 
+    const quota = normalizeQuotaError(
+      status,
+      serverCode,
+      readRetryAfterHeader(axiosErr.response.headers),
+    );
     return new ApiError(
-      backendMessage || axiosErr.message || i18n.t("network.generic"),
+      quota?.message ??
+        backendMessage ??
+        axiosErr.message ??
+        i18n.t("network.generic"),
       status,
       "http",
       axiosErr.code,
       axiosErr,
       serverCode,
       details?.length ? details : undefined,
+      quota?.retryAfterSeconds,
     );
   }
 

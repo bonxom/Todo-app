@@ -16,6 +16,11 @@ import SettingsWorkspace from "@/features/settings/SettingsWorkspace";
 import V2Layout from "@/features/v2/layouts/V2Layout";
 import { routes } from "@/app/router";
 import {
+  ALL_STAFF_CAPABILITIES,
+  mockCapabilities,
+  type StaffCapability,
+} from "@/test/adminCapabilities";
+import {
   AdminLayout,
   OverviewPage,
   UsersPage,
@@ -122,8 +127,12 @@ function mockAdminReads(instanceMock: MockAdapter) {
     .reply(() => [200, { items: [], nextCursor: null }]);
 }
 
-function mockAppRequests(instanceMock: MockAdapter) {
+function mockAppRequests(
+  instanceMock: MockAdapter,
+  capabilities: readonly StaffCapability[] = ALL_STAFF_CAPABILITIES,
+) {
   mockAdminReads(instanceMock);
+  mockCapabilities(instanceMock, capabilities);
   instanceMock
     .onGet(/\/api\/tasks/)
     .reply(() => [200, { data: [], pageInfo: { totalPage: 0 } }]);
@@ -334,6 +343,84 @@ describe("admin routes, guard revalidation and navigation", () => {
     expect(
       await screen.findByText(/Admin Console|Quản trị/i),
     ).toBeInTheDocument();
+  });
+
+  it("denies a direct URL without firing the section query when the capability is missing", async () => {
+    setSession(useAuthStore, adminUser);
+    instanceMock.resetHandlers();
+    mockMe(instanceMock, "ADMIN");
+    mockAppRequests(instanceMock, ["overview.read"]);
+
+    renderRouter(["/admin/users"], makeQueryClient(), routes);
+
+    expect(
+      await screen.findByText(
+        /You don't have access to this section|Bạn không có quyền truy cập mục này/i,
+      ),
+    ).toBeVisible();
+    expect(
+      screen
+        .getAllByRole("link", { name: /Back to Orbit|Về Orbit/i })
+        .some((link) => link.getAttribute("href") === "/v2/dashboard"),
+    ).toBe(true);
+    expect(document.querySelector('a[href="/admin/users"]')).toBeNull();
+    expect(
+      screen.queryByPlaceholderText(i18n.t("admin:users.searchPlaceholder")),
+    ).not.toBeInTheDocument();
+    expect(
+      instanceMock.history.get.some((request) =>
+        /\/api\/admin\/users/.test(request.url ?? ""),
+      ),
+    ).toBe(false);
+  });
+
+  it("drops a section immediately when a capability grant is revoked on refetch", async () => {
+    setSession(useAuthStore, adminUser);
+    instanceMock.resetHandlers();
+    mockMe(instanceMock, "ADMIN");
+    instanceMock.onGet(/\/api\/admin\/users(?:\?|$)/).reply(200, {
+      items: [
+        {
+          id: regularUser.id,
+          name: regularUser.name,
+          email: regularUser.email,
+          role: regularUser.role,
+          status: "ACTIVE",
+          createdAt: "2026-12-01T10:00:00.000Z",
+          accessRevision: 1,
+        },
+      ],
+      nextCursor: null,
+    });
+    mockAppRequests(instanceMock);
+
+    renderRouter(["/admin/users"], makeQueryClient(), routes);
+    expect(await screen.findByText(regularUser.email)).toBeVisible();
+    expect(document.querySelector('a[href="/admin/users"]')).not.toBeNull();
+
+    instanceMock.resetHistory();
+    instanceMock.resetHandlers();
+    mockMe(instanceMock, "ADMIN");
+    mockAppRequests(instanceMock, ["overview.read"]);
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+
+    expect(
+      await screen.findByText(
+        /You don't have access to this section|Bạn không có quyền truy cập mục này/i,
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(regularUser.email)).not.toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText(i18n.t("admin:users.searchPlaceholder")),
+    ).not.toBeInTheDocument();
+    expect(document.querySelector('a[href="/admin/users"]')).toBeNull();
+    expect(
+      instanceMock.history.get.some((request) =>
+        /\/api\/admin\/users/.test(request.url ?? ""),
+      ),
+    ).toBe(false);
   });
 
   it("revalidates on window focus and drops access after privilege loss", async () => {

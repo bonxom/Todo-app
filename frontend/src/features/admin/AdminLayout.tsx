@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation, useMatches } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
@@ -20,6 +20,11 @@ import { authService } from "@/shared/services/authService";
 import { ApiError } from "@/shared/services/apiError";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { adminKeys } from "./api/adminKeys";
+import {
+  STAFF_CAPABILITIES,
+  useCapabilities,
+  type StaffCapability,
+} from "./api/capabilities";
 import { useSystemSkills } from "./api/systemSkills";
 import {
   readReturnPath,
@@ -36,25 +41,70 @@ type AdminSection = {
     | "health"
     | "announcements"
     | "controls"
-    | "systemSkills";
+    | "systemSkills"
+    | "staff";
   to: string;
   Icon: typeof LayoutDashboard;
+  capability: StaffCapability;
 };
 
 const ADMIN_SECTIONS: AdminSection[] = [
-  { key: "overview", to: "/admin", Icon: LayoutDashboard },
-  { key: "users", to: "/admin/users", Icon: UsersRound },
-  { key: "audit", to: "/admin/audit", Icon: History },
-  { key: "usage", to: "/admin/usage", Icon: BarChart3 },
-  { key: "health", to: "/admin/health", Icon: HeartPulse },
-  { key: "announcements", to: "/admin/announcements", Icon: Megaphone },
-  { key: "controls", to: "/admin/controls", Icon: SlidersHorizontal },
+  {
+    key: "overview",
+    to: "/admin",
+    Icon: LayoutDashboard,
+    capability: "overview.read",
+  },
+  {
+    key: "users",
+    to: "/admin/users",
+    Icon: UsersRound,
+    capability: "accounts.read",
+  },
+  {
+    key: "audit",
+    to: "/admin/audit",
+    Icon: History,
+    capability: "audit.read",
+  },
+  {
+    key: "usage",
+    to: "/admin/usage",
+    Icon: BarChart3,
+    capability: "usage.read",
+  },
+  {
+    key: "health",
+    to: "/admin/health",
+    Icon: HeartPulse,
+    capability: "health.read",
+  },
+  {
+    key: "announcements",
+    to: "/admin/announcements",
+    Icon: Megaphone,
+    capability: "announcements.read",
+  },
+  {
+    key: "controls",
+    to: "/admin/controls",
+    Icon: SlidersHorizontal,
+    capability: "controls.read",
+  },
 ];
 
 const SYSTEM_SKILLS_SECTION: AdminSection = {
   key: "systemSkills",
   to: "/admin/system-skills",
   Icon: BookOpen,
+  capability: "skills.read",
+};
+
+const STAFF_SECTION: AdminSection = {
+  key: "staff",
+  to: "/admin/staff",
+  Icon: UsersRound,
+  capability: "staff.read",
 };
 
 function isActiveSection(pathname: string, to: string): boolean {
@@ -315,6 +365,64 @@ export function AdminLayout() {
   );
 }
 
+function AdminNavLink({
+  to,
+  Icon,
+  label,
+  pathname,
+  onNavigate,
+}: {
+  to: string;
+  Icon: typeof LayoutDashboard;
+  label: string;
+  pathname: string;
+  onNavigate: () => void;
+}) {
+  const active = isActiveSection(pathname, to);
+  return (
+    <Link
+      to={to}
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      data-active={active ? "true" : "false"}
+      className={`flex min-h-11 min-w-0 items-center gap-3 rounded-[var(--v2-radius-control)] border px-3 py-2 text-sm font-semibold [text-decoration:none] transition-colors duration-150 ${
+        active
+          ? "border-[var(--v2-glass-border)] bg-[var(--v2-shell-fill)] text-[var(--v2-accent)]"
+          : "border-transparent text-[var(--v2-ink)] hover:bg-[var(--v2-shell-fill)]"
+      }`}
+    >
+      <Icon
+        size={18}
+        strokeWidth={1.8}
+        aria-hidden="true"
+        className="shrink-0"
+      />
+      <span className="min-w-0 truncate">{label}</span>
+    </Link>
+  );
+}
+
+function SystemSkillsNavItem({
+  pathname,
+  onNavigate,
+}: {
+  pathname: string;
+  onNavigate: () => void;
+}) {
+  const { t } = useTranslation("admin");
+  const query = useSystemSkills();
+  if (!query.isSuccess) return null;
+  return (
+    <AdminNavLink
+      to={SYSTEM_SKILLS_SECTION.to}
+      Icon={SYSTEM_SKILLS_SECTION.Icon}
+      label={t("systemSkills.title")}
+      pathname={pathname}
+      onNavigate={onNavigate}
+    />
+  );
+}
+
 function AdminShell({
   actorId,
   stateFrom,
@@ -336,46 +444,86 @@ function AdminShell({
     }
   }, [actorId, initialFrom]);
 
-  const systemSkillsQuery = useSystemSkills();
-  const systemSkillsAvailable = systemSkillsQuery.isSuccess;
-  const sections = systemSkillsAvailable
-    ? [...ADMIN_SECTIONS, SYSTEM_SKILLS_SECTION]
-    : ADMIN_SECTIONS;
+  const matches = useMatches();
+  const capabilitiesQuery = useCapabilities();
+  const access = capabilitiesQuery.data;
+  const effectiveCapabilities: readonly StaffCapability[] = access
+    ? access.recovery
+      ? STAFF_CAPABILITIES
+      : STAFF_CAPABILITIES.filter((capability) =>
+          access.capabilities.includes(capability),
+        )
+    : [];
+  const can = (capability: StaffCapability) =>
+    effectiveCapabilities.includes(capability);
+  const outletKey = effectiveCapabilities.join(",");
+  const routeCapability = [...matches]
+    .reverse()
+    .map(
+      (match) =>
+        (match.handle as { capability?: StaffCapability } | undefined)
+          ?.capability,
+    )
+    .find((capability): capability is StaffCapability => Boolean(capability));
+  const sections = [
+    ...ADMIN_SECTIONS,
+    SYSTEM_SKILLS_SECTION,
+    STAFF_SECTION,
+  ].filter((section) => can(section.capability));
 
   const pathname = location.pathname.replace(/\/+$/, "") || "/";
   const menuOpen = openMenuPath === pathname;
   const activeSection = sections.find((section) =>
     isActiveSection(pathname, section.to),
   );
+  const capabilitiesPending =
+    capabilitiesQuery.isPending && !capabilitiesQuery.isError;
+  const sectionAllowed = Boolean(
+    access &&
+    !capabilitiesQuery.isError &&
+    routeCapability &&
+    can(routeCapability),
+  );
+
+  const renderDenied = () => (
+    <section
+      role="alert"
+      className="v2-glass-panel flex w-full max-w-md min-w-0 flex-col gap-3 p-6"
+    >
+      <h1 className="m-0 text-xl font-semibold text-[var(--v2-ink)]">
+        {t("staff.noAccess")}
+      </h1>
+      <Link
+        to={returnTo}
+        aria-label={t("forbidden.returnLabel")}
+        className="v2-btn ui-focus-ring inline-flex min-h-11 w-fit items-center gap-1.5 [text-decoration:none]"
+      >
+        <ArrowLeft size={16} aria-hidden="true" />
+        <span>{t("backToOrbit")}</span>
+      </Link>
+    </section>
+  );
 
   const renderLinks = () =>
     sections.map(({ key, to, Icon }) => {
-      const active = isActiveSection(pathname, to);
+      if (key === "systemSkills") {
+        return (
+          <SystemSkillsNavItem
+            key={key}
+            pathname={pathname}
+            onNavigate={() => setOpenMenuPath(null)}
+          />
+        );
+      }
       return (
-        <Link
+        <AdminNavLink
           key={key}
           to={to}
-          onClick={() => setOpenMenuPath(null)}
-          aria-current={active ? "page" : undefined}
-          data-active={active ? "true" : "false"}
-          className={`flex min-h-11 min-w-0 items-center gap-3 rounded-[var(--v2-radius-control)] border px-3 py-2 text-sm font-semibold [text-decoration:none] transition-colors duration-150 ${
-            active
-              ? "border-[var(--v2-glass-border)] bg-[var(--v2-shell-fill)] text-[var(--v2-accent)]"
-              : "border-transparent text-[var(--v2-ink)] hover:bg-[var(--v2-shell-fill)]"
-          }`}
-        >
-          <Icon
-            size={18}
-            strokeWidth={1.8}
-            aria-hidden="true"
-            className="shrink-0"
-          />
-          <span className="min-w-0 truncate">
-            {key === "systemSkills"
-              ? t("systemSkills.title")
-              : t(`navigation.${key}`)}
-          </span>
-        </Link>
+          Icon={Icon}
+          label={key === "staff" ? t("staff.title") : t(`navigation.${key}`)}
+          pathname={pathname}
+          onNavigate={() => setOpenMenuPath(null)}
+        />
       );
     });
 
@@ -457,12 +605,22 @@ function AdminShell({
               activeSection
                 ? activeSection.key === "systemSkills"
                   ? t("systemSkills.title")
-                  : t(`navigation.${activeSection.key}`)
+                  : activeSection.key === "staff"
+                    ? t("staff.title")
+                    : t(`navigation.${activeSection.key}`)
                 : t("title")
             }
             className="min-w-0 flex-1"
           >
-            <Outlet />
+            {capabilitiesPending ? (
+              <div role="status" aria-live="polite" className="p-4 text-sm">
+                {t("checkingSession")}
+              </div>
+            ) : sectionAllowed ? (
+              <Outlet key={outletKey} />
+            ) : (
+              renderDenied()
+            )}
           </div>
         </div>
       </div>

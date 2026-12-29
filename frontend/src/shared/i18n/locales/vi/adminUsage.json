@@ -78,6 +78,7 @@
   },
   "quota": {
     "open": "Hạn mức",
+    "lookup": "Xem hạn mức",
     "title": "Hạn mức mỗi ngày",
     "ownerId": "Mã chủ sở hữu",
     "plan": "Gói",

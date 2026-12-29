@@ -4,6 +4,7 @@ import { AppError } from "../../shared/errors/AppError.js";
 import { ADMIN_ERROR } from "../../shared/errors/definitions/adminErrors.js";
 import { AUTH_ERROR } from "../../shared/errors/definitions/authErrors.js";
 import { hasErrorCode } from "../../shared/errors/errorGuards.js";
+import { assertStaffAccess } from "../../shared/libs/staffPort.js";
 import { lockAccess, readAccess } from "../users/index.js";
 import {
   SystemSkillAuditModel,
@@ -155,6 +156,7 @@ async function withSkillWrite<T>(
     ) {
       throw new AppError(AUTH_ERROR.SESSION_REVOKED);
     }
+    await assertStaffAccess(actor.actorId, "skills.manage", session);
     return work(session);
   });
 }

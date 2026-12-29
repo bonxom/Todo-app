@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useAdminActor } from "./api/adminQueries";
+import { useCanAdmin } from "./api/capabilities";
 import {
   announcementErrorCode,
   announcementErrorStatus,
@@ -75,6 +76,7 @@ export function AnnouncementsPage() {
 function AnnouncementsPageContent() {
   const { t } = useTranslation("admin");
   const actor = useAdminActor();
+  const canManage = useCanAdmin("announcements.manage");
   const query = useAdminAnnouncements();
   const mutation = useAnnouncementMutation();
 
@@ -168,6 +170,7 @@ function AnnouncementsPageContent() {
   };
 
   const startCreate = () => {
+    if (!canManage || writesDisabled) return;
     abortRef.current?.abort();
     setEditingId(null);
     setForm(EMPTY_FORM);
@@ -177,6 +180,7 @@ function AnnouncementsPageContent() {
   };
 
   const startEdit = (item: Announcement) => {
+    if (!canManage || writesDisabled) return;
     abortRef.current?.abort();
     setEditingId(item.id);
     setForm({
@@ -200,7 +204,7 @@ function AnnouncementsPageContent() {
 
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (pendingRef.current || writesDisabled) return;
+    if (!canManage || pendingRef.current || writesDisabled) return;
     if (!isActiveAdminActor(actor)) return;
 
     const title = form.title.trim();
@@ -326,7 +330,7 @@ function AnnouncementsPageContent() {
     item: Announcement,
     trigger: HTMLElement | null,
   ) => {
-    if (writesDisabled || pendingRef.current) return;
+    if (!canManage || writesDisabled || pendingRef.current) return;
     setDialogFeedback(null);
     setActionRequest({ kind, id: item.id, item, trigger });
   };
@@ -370,7 +374,7 @@ function AnnouncementsPageContent() {
 
   const confirmAction = async () => {
     if (!actionRequest || !actionItem) return;
-    if (pendingRef.current || writesDisabled) return;
+    if (!canManage || pendingRef.current || writesDisabled) return;
     if (!isActiveAdminActor(actor)) return;
 
     const request = actionRequest;
@@ -442,7 +446,7 @@ function AnnouncementsPageContent() {
     }
   };
 
-  const showReadOnly = writesDisabled;
+  const showReadOnly = writesDisabled || !canManage;
   const visiblePageFeedback =
     pageFeedback && !(pageFeedback === "readOnly" && showReadOnly)
       ? pageFeedbackText(pageFeedback)
@@ -462,7 +466,8 @@ function AnnouncementsPageContent() {
         <button
           type="button"
           className="v2-btn v2-btn-primary ui-focus-ring min-h-11 w-full shrink-0 sm:w-auto"
-          disabled={writesDisabled}
+          hidden={!canManage}
+          disabled={writesDisabled || !canManage}
           onClick={startCreate}
         >
           {t("announcements.create")}
@@ -623,7 +628,7 @@ function AnnouncementsPageContent() {
               <button
                 type="submit"
                 className="v2-btn v2-btn-primary ui-focus-ring min-h-11"
-                disabled={pending || writesDisabled}
+                disabled={pending || writesDisabled || !canManage}
                 aria-busy={pending}
               >
                 {t("announcements.save")}
@@ -749,6 +754,8 @@ function AnnouncementsPageContent() {
                       <button
                         type="button"
                         className="v2-btn ui-focus-ring min-h-11"
+                        hidden={!canManage}
+                        disabled={!canManage}
                         onClick={() => startEdit(item)}
                       >
                         {t("announcements.edit")}
@@ -756,7 +763,8 @@ function AnnouncementsPageContent() {
                       <button
                         type="button"
                         className="v2-btn v2-btn-primary ui-focus-ring min-h-11"
-                        disabled={writesDisabled || pending}
+                        hidden={!canManage}
+                        disabled={writesDisabled || pending || !canManage}
                         onClick={(event) =>
                           openAction("PUBLISH", item, event.currentTarget)
                         }
@@ -769,7 +777,8 @@ function AnnouncementsPageContent() {
                     <button
                       type="button"
                       className="v2-btn ui-focus-ring min-h-11 text-[var(--color-danger)]"
-                      disabled={writesDisabled || pending}
+                      hidden={!canManage}
+                      disabled={writesDisabled || pending || !canManage}
                       onClick={(event) =>
                         openAction("WITHDRAW", item, event.currentTarget)
                       }
@@ -865,7 +874,8 @@ function AnnouncementsPageContent() {
                     ? "v2-btn-primary"
                     : "text-[var(--color-danger)]",
                 ].join(" ")}
-                disabled={pending || writesDisabled}
+                hidden={!canManage}
+                disabled={pending || writesDisabled || !canManage}
                 aria-busy={pending}
                 onClick={() => {
                   void confirmAction();

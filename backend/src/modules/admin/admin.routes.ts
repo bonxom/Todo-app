@@ -1,4 +1,5 @@
 import express from "express";
+import type { Request, Response } from "express";
 import {
   accountDetail,
   accounts,
@@ -19,6 +20,13 @@ import { controlsRouter } from "./controls.routes.js";
 import { healthRouter } from "./health.routes.js";
 import { quotaRouter } from "./quota.routes.js";
 import { requireWritesEnabled } from "./requireWrites.js";
+import { capabilityGate } from "./staffAccess.js";
+import {
+  readGrant,
+  STAFF_CAPABILITIES,
+  type StaffCapability,
+} from "./staffGrants.js";
+import { staffRouter } from "./staff.routes.js";
 import { systemSkillsRouter } from "./systemSkills.routes.js";
 import { usageRouter } from "./usage.routes.js";
 
@@ -29,6 +37,21 @@ adminRouter.use((_req, res, next) => {
   next();
 });
 
+adminRouter.use(capabilityGate);
+
+adminRouter.get(
+  "/capabilities",
+  validateAdmin({ query: emptyQuerySchema }),
+  async (req: Request, res: Response): Promise<void> => {
+    const grant = await readGrant(String(req.user!._id));
+    const capabilities: StaffCapability[] = grant.recovery
+      ? [...STAFF_CAPABILITIES]
+      : [...grant.capabilities];
+    res.json({ capabilities, recovery: grant.recovery });
+  },
+);
+
+adminRouter.use("/staff", staffRouter);
 adminRouter.use("/usage", usageRouter);
 adminRouter.use("/quota", quotaRouter);
 adminRouter.use("/health", healthRouter);

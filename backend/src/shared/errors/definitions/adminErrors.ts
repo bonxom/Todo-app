@@ -31,4 +31,9 @@ export const ADMIN_ERROR = {
     message: "Admin writes are disabled",
     statusCode: 503,
   },
+  LAST_RECOVERY_ADMIN: {
+    code: "ADMIN_LAST_RECOVERY_ADMIN",
+    message: "At least one active recovery admin is required",
+    statusCode: 409,
+  },
 } as const satisfies Record<string, ErrorDefinition>;

@@ -48,6 +48,28 @@ interface SeededAccounts {
   other: SeededAccount;
 }
 
+const FIXTURE_STAFF_CAPABILITIES = [
+  "overview.read",
+  "accounts.read",
+  "accounts.manage",
+  "audit.read",
+  "usage.read",
+  "quotas.read",
+  "quotas.manage",
+  "health.read",
+  "announcements.read",
+  "announcements.manage",
+  "controls.read",
+  "controls.manage",
+  "skills.read",
+  "skills.manage",
+  "staff.read",
+  "staff.manage",
+  "accounts.readPlans",
+  "accounts.managePlans",
+  "support.read",
+] as const;
+
 let activeDbName: string | undefined;
 
 const usersCollection = () => mongoose.connection.collection("users");
@@ -219,7 +241,35 @@ async function loginAccount(
   };
 }
 
-export async function seedAccounts(): Promise<SeededAccounts> {
+async function seedExplicitStaffGrants(
+  adminId: string,
+  peerId: string,
+): Promise<void> {
+  const staffAccess = mongoose.connection.collection("admin_staff_access");
+  const now = new Date();
+  const write = async (accountId: string, recovery: boolean): Promise<void> => {
+    await staffAccess.updateOne(
+      { accountId: new mongoose.Types.ObjectId(accountId) },
+      {
+        $set: {
+          accountId: new mongoose.Types.ObjectId(accountId),
+          recovery,
+          capabilities: [...FIXTURE_STAFF_CAPABILITIES],
+          revision: 0,
+          updatedAt: now,
+        },
+        $setOnInsert: { createdAt: now },
+      },
+      { upsert: true },
+    );
+  };
+  await write(adminId, true);
+  await write(peerId, false);
+}
+
+export async function seedAccounts(
+  options: { staff?: boolean } = {},
+): Promise<SeededAccounts> {
   await clearCollectionsPreservingGuard();
   await ensureSystemSkillCatalog();
 
@@ -253,6 +303,9 @@ export async function seedAccounts(): Promise<SeededAccounts> {
 
   await Promise.all([setRole(admin.id, "ADMIN"), setRole(peer.id, "ADMIN")]);
   await migrateAdminAccess();
+  if (options.staff !== false) {
+    await seedExplicitStaffGrants(admin.id, peer.id);
+  }
 
   return {
     admin: await loginAccount(admin, adminPassword),

@@ -14,6 +14,11 @@ import axiosInstance from "@/shared/services/httpClient";
 import { AuthCacheBoundary } from "@/app/AuthCacheBoundary";
 import { QuotaDialog, UsagePage } from "../index";
 import {
+  STAFF_CAPABILITIES,
+  mockCapabilities,
+  type StaffCapability,
+} from "@/test/adminCapabilities";
+import {
   createDeferred,
   resetAdminTestEnvironment,
   setAdminSession,
@@ -22,7 +27,9 @@ import {
 
 const OWNER_A = "64b7a9f1c2d3e4f5a6b7c8d9";
 const OWNER_B = "64b7a9f1c2d3e4f5a6b7c8d0";
+const OWNER_QUOTA_ONLY = "64b7a9f1c2d3e4f5a6b7c8d1";
 const SENTINEL = "PRIVATE_PROMPT_BODY_SENTINEL_42";
+const ADMIN_CAPABILITIES = STAFF_CAPABILITIES;
 
 type Metrics = {
   operations: number;
@@ -154,6 +161,7 @@ function createApi(
     report?: Record<string, unknown>;
     quotaGet?: ApiState["quotaGet"];
     put?: ApiState["put"];
+    capabilities?: readonly StaffCapability[];
   } = {},
 ): ApiState {
   const mock = new MockAdapter(axiosInstance);
@@ -168,6 +176,7 @@ function createApi(
       (() => ({ policy: makePolicy({ revision: 3 }), eventId: "evt-1" })),
     puts: [],
   };
+  mockCapabilities(mock, options.capabilities ?? ADMIN_CAPABILITIES);
   mock.onGet("/api/admin/usage").reply(() => [200, state.report]);
   mock.onGet("/api/admin/quota").reply(async (config) => {
     const ownerId = (config.params as Record<string, unknown> | undefined)
@@ -424,6 +433,7 @@ describe("usage report", () => {
     const state = createApi();
     api = state;
     api.mock.resetHandlers();
+    mockCapabilities(state.mock, ADMIN_CAPABILITIES);
     let failures = 2;
     api.mock.onGet("/api/admin/usage").reply(() => {
       if (failures-- > 0)
@@ -553,6 +563,34 @@ describe("quota dialog", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+  });
+
+  it("does not allow a read-only quotas grant to change the policy", async () => {
+    const readOnly = ADMIN_CAPABILITIES.filter(
+      (capability) => capability !== "quotas.manage",
+    );
+    const state = createApi({
+      capabilities: readOnly,
+      quotaGet: () => quotaDetail({ writesEnabled: true }, { revision: 2 }),
+    });
+    api = state;
+    await renderUsage();
+    const dialog = await openQuota();
+    expect(limitInput(dialog)).toBeDisabled();
+    expect(reasonSelect(dialog)).toBeDisabled();
+    const save = within(dialog).getByRole("button", { name: /^save/i });
+    const clear = within(dialog).getByRole("button", {
+      name: /clear override/i,
+    });
+    expect(save).toBeDisabled();
+    expect(clear).toBeDisabled();
+    fireEvent.click(save);
+    fireEvent.click(clear);
+    await settle();
+    expect(
+      within(dialog).queryByRole("button", { name: /^confirm/i }),
+    ).toBeNull();
+    expect(state.mock.history.put).toHaveLength(0);
   });
 
   it("requires reason and confirmation, sends one allowlisted PUT while pending, and invalidates queries", async () => {
@@ -831,6 +869,58 @@ describe("quota dialog", () => {
         within(dialog).getByRole("button", { name: /^save/i }),
       ).toBeVisible(),
     );
+  });
+
+  it("looks up a valid owner ID directly when the report has no usage rows and keeps the ID out of URLs", async () => {
+    const state = createApi({
+      report: makeReport({ rows: [] }),
+      quotaGet: (ownerId) =>
+        quotaDetail(
+          { writesEnabled: true },
+          {
+            ownerId: ownerId ?? OWNER_QUOTA_ONLY,
+            overrideLimit: 70,
+            effectiveDailyLimit: 70,
+            revision: 3,
+          },
+        ),
+    });
+    api = state;
+    await renderUsage();
+    await screen.findByRole("heading", { name: /^usage$/i });
+    await waitFor(() => expect(usageRequests(state.mock)).not.toHaveLength(0));
+    expect(
+      screen.queryByRole("row", { name: new RegExp(OWNER_QUOTA_ONLY) }),
+    ).toBeNull();
+
+    fireEvent.change(screen.getByLabelText(/^owner$/i), {
+      target: { value: OWNER_QUOTA_ONLY },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^view quota$/i }));
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() => {
+      expect(
+        within(dialog).queryByText(/Loading quota|Đang tải hạn mức/i),
+      ).not.toBeInTheDocument();
+      expect(
+        dialog.querySelector("dl") ?? within(dialog).queryByRole("alert"),
+      ).not.toBeNull();
+    });
+
+    const quotaRequests = usageRequests(state.mock, "/api/admin/quota");
+    expect(quotaRequests).toHaveLength(1);
+    expect(requestQuery(quotaRequests[0]).get("ownerId")).toBe(
+      OWNER_QUOTA_ONLY,
+    );
+    expect(dialog.textContent ?? "").toContain(OWNER_QUOTA_ONLY);
+    fieldValue(dialog, /^Override$/i, 70);
+    fieldValue(dialog, /^Effective limit$/i, 70);
+    expect(window.location.href).not.toContain(OWNER_QUOTA_ONLY);
+    expect(
+      Array.from(document.querySelectorAll("[href]")).some((element) =>
+        (element.getAttribute("href") ?? "").includes(OWNER_QUOTA_ONLY),
+      ),
+    ).toBe(false);
   });
 });
 

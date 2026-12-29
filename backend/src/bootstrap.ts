@@ -25,12 +25,14 @@ import {
   configureUsageWriter,
 } from "./shared/libs/usagePort.js";
 import { configureReplyControls } from "./shared/libs/replyControlPort.js";
+import { configureStaffAccess } from "./shared/libs/staffPort.js";
 import { resolveSuggestedReplies } from "./modules/platform/index.js";
 import {
   a2uiChatAdapter,
   attachmentConversationAdapter,
   skillChatAdapter,
 } from "./modules/chat/index.js";
+import { assertStaffCapability } from "./modules/admin/index.js";
 
 let wired = false;
 
@@ -45,6 +47,7 @@ export function wireModules(): void {
   configureUsageWriter(usageWriter);
   configureQuotaPort({ reserveOperation, settleOperation, releaseOperation });
   configureReplyControls(resolveSuggestedReplies);
+  configureStaffAccess(assertStaffCapability);
   configureProjectTaskReadPort(projectTaskReadAdapter);
   configureAttachmentConversationPort(attachmentConversationAdapter);
   configureA2uiChatPort(a2uiChatAdapter);

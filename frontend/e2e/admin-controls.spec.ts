@@ -258,6 +258,32 @@ async function installFixture(
             code: "ADMIN_FORBIDDEN",
             message: "Forbidden",
           });
+        if (pathname === "/api/admin/capabilities" && method === "GET") {
+          return respond(route, 200, {
+            capabilities: [
+              "overview.read",
+              "accounts.read",
+              "accounts.manage",
+              "audit.read",
+              "usage.read",
+              "quotas.read",
+              "quotas.manage",
+              "health.read",
+              "announcements.read",
+              "announcements.manage",
+              "controls.read",
+              "controls.manage",
+              "skills.read",
+              "skills.manage",
+              "staff.read",
+              "staff.manage",
+              "plans.read",
+              "plans.manage",
+              "support.read",
+            ],
+            recovery: false,
+          });
+        }
         if (pathname === "/api/admin/controls" && method === "GET") {
           if (state.readOutage)
             return respond(route, 503, {

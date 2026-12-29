@@ -370,85 +370,89 @@ export async function writeControl(
     change = input;
   }
 
-  const event = await withPlatformWrite(actor, async (session) => {
-    const db = mongoose.connection.db;
-    if (!db) throw new AppError(PLATFORM_ERROR.UNAVAILABLE);
-    const heads = mongoose.connection.collection<RawHeadRow>(
-      PLATFORM_COLLECTIONS.controlHeads,
-    );
-    const revisions = mongoose.connection.collection<RawRevisionRow>(
-      PLATFORM_COLLECTIONS.controlRevisions,
-    );
-    const current = await heads.findOne({ _id: key }, { session });
-    const currentRevision = current?.revision ?? 0;
-    if (input.expectedRevision !== currentRevision) {
-      throw new AppError(PLATFORM_ERROR.CONFLICT);
-    }
-    let value: ControlValue;
-    let rollout: Rollout;
-    if (!("action" in change)) {
-      value = change.value;
-      rollout = change.rollout;
-    } else {
-      const target = await revisions.findOne(
-        { key, revision: change.targetRevision },
-        { session },
+  const event = await withPlatformWrite(
+    actor,
+    "controls.manage",
+    async (session) => {
+      const db = mongoose.connection.db;
+      if (!db) throw new AppError(PLATFORM_ERROR.UNAVAILABLE);
+      const heads = mongoose.connection.collection<RawHeadRow>(
+        PLATFORM_COLLECTIONS.controlHeads,
       );
-      if (!target) throw new AppError(PLATFORM_ERROR.NOT_FOUND);
-      const parsed = parseControl(key, {
-        value: target.value,
-        rollout: target.rollout,
-      });
-      value = parsed.value;
-      rollout = parsed.rollout;
-    }
-    const nextRevision = currentRevision + 1;
-    const now = new Date();
-    const revisionRow: ControlRevisionDocument = {
-      _id: `${key}:${nextRevision}`,
-      key,
-      revision: nextRevision,
-      value,
-      rollout,
-      createdAt: now,
-      actorId: actor.actorId,
-      previousRevision: currentRevision === 0 ? null : currentRevision,
-    };
-    await revisions.insertOne(revisionRow, { session });
-    const head: ControlHeadDocument = {
-      _id: key,
-      revision: nextRevision,
-      value,
-      rollout,
-      updatedAt: now,
-      updatedBy: actor.actorId,
-    };
-    await heads.updateOne(
-      { _id: key },
-      {
-        $set: {
-          revision: head.revision,
-          value: head.value,
-          rollout: normalizeRollout(head.rollout),
-          updatedAt: head.updatedAt,
-          updatedBy: head.updatedBy,
-        },
-      },
-      { upsert: true, session },
-    );
-    const eventId = await appendPlatformEvent(
-      actor,
-      {
-        entityType: "CONTROL",
-        entityId: key,
-        operation: input.action,
+      const revisions = mongoose.connection.collection<RawRevisionRow>(
+        PLATFORM_COLLECTIONS.controlRevisions,
+      );
+      const current = await heads.findOne({ _id: key }, { session });
+      const currentRevision = current?.revision ?? 0;
+      if (input.expectedRevision !== currentRevision) {
+        throw new AppError(PLATFORM_ERROR.CONFLICT);
+      }
+      let value: ControlValue;
+      let rollout: Rollout;
+      if (!("action" in change)) {
+        value = change.value;
+        rollout = change.rollout;
+      } else {
+        const target = await revisions.findOne(
+          { key, revision: change.targetRevision },
+          { session },
+        );
+        if (!target) throw new AppError(PLATFORM_ERROR.NOT_FOUND);
+        const parsed = parseControl(key, {
+          value: target.value,
+          rollout: target.rollout,
+        });
+        value = parsed.value;
+        rollout = parsed.rollout;
+      }
+      const nextRevision = currentRevision + 1;
+      const now = new Date();
+      const revisionRow: ControlRevisionDocument = {
+        _id: `${key}:${nextRevision}`,
+        key,
         revision: nextRevision,
+        value,
+        rollout,
+        createdAt: now,
+        actorId: actor.actorId,
         previousRevision: currentRevision === 0 ? null : currentRevision,
-      },
-      session,
-    );
-    return eventId;
-  });
+      };
+      await revisions.insertOne(revisionRow, { session });
+      const head: ControlHeadDocument = {
+        _id: key,
+        revision: nextRevision,
+        value,
+        rollout,
+        updatedAt: now,
+        updatedBy: actor.actorId,
+      };
+      await heads.updateOne(
+        { _id: key },
+        {
+          $set: {
+            revision: head.revision,
+            value: head.value,
+            rollout: normalizeRollout(head.rollout),
+            updatedAt: head.updatedAt,
+            updatedBy: head.updatedBy,
+          },
+        },
+        { upsert: true, session },
+      );
+      const eventId = await appendPlatformEvent(
+        actor,
+        {
+          entityType: "CONTROL",
+          entityId: key,
+          operation: input.action,
+          revision: nextRevision,
+          previousRevision: currentRevision === 0 ? null : currentRevision,
+        },
+        session,
+      );
+      return eventId;
+    },
+  );
 
   invalidateControlCache(key);
   const control = await readControlEntry(key);

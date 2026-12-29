@@ -13,6 +13,7 @@ import type { AdminActor, Reason } from "@/shared/types/admin";
 import { isAdminActorCurrent, readAdminActor } from "../api/adminMutations";
 import { adminKeys } from "../api/adminKeys";
 import { useAdminActor } from "../api/adminQueries";
+import { useCanAdmin } from "../api/capabilities";
 import {
   useQuotaDetail,
   useQuotaMutation,
@@ -61,6 +62,7 @@ export function QuotaDialog({
   const { t } = useTranslation("admin");
   const queryClient = useQueryClient();
   const actor = useAdminActor();
+  const canManageQuota = useCanAdmin("quotas.manage");
   const quotaQuery = useQuotaDetail(ownerId);
   const quotaMutation = useQuotaMutation();
   const data = quotaQuery.data;
@@ -149,7 +151,7 @@ export function QuotaDialog({
   };
 
   const writesEnabled = data?.writesEnabled ?? false;
-  const editable = writesEnabled && !capabilityDenied;
+  const editable = writesEnabled && canManageQuota && !capabilityDenied;
   const inputsLocked = !editable || pending || reloading;
   const policyKey = policy ? `${policy.ownerId}:${policy.revision}` : "";
   const limitInput =
@@ -516,7 +518,7 @@ export function QuotaDialog({
                   ))}
                 </select>
               </div>
-              {confirmAction !== null && (
+              {confirmAction !== null && editable && (
                 <p className="m-0 text-sm font-medium text-[var(--v2-ink)]">
                   {confirmAction.kind === "clear"
                     ? t("usage.quota.confirmClear")
@@ -582,7 +584,7 @@ export function QuotaDialog({
               >
                 {t("usage.quota.save")}
               </button>
-              {confirmAction !== null && (
+              {confirmAction !== null && editable && (
                 <button
                   type="button"
                   className="v2-btn v2-btn-primary ui-focus-ring min-h-[44px]"

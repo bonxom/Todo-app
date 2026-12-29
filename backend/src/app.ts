@@ -64,7 +64,7 @@ app.use(["/api/admin", "/api/announcements"], (_req, res, next) => {
 });
 
 app.use("/mcp", createMcpRouter(readMcpConfig(process.env), ensureAppReady));
-app.use(cors(createCorsOptions()));
+app.use(cors({ ...createCorsOptions(), exposedHeaders: ["Retry-After"] }));
 const logFormat = morgan((tokens, req, res) => {
   const status = tokens.status(req, res);
   const request = req as Request & { originalUrl?: string; baseUrl?: string };

@@ -12,6 +12,8 @@ import {
   loginAdmin,
   readAdminHarness,
   requireAdminHarness,
+  revokeStaffCapabilityForTest,
+  STAFF_CAPABILITIES,
 } from "./adminHarness";
 
 const API_BASE =
@@ -250,6 +252,11 @@ async function installFixture(
           return respond(route, 403, {
             code: "ADMIN_FORBIDDEN",
             message: "Forbidden",
+          });
+        if (pathname === "/api/admin/capabilities" && method === "GET")
+          return respond(route, 200, {
+            capabilities: [...STAFF_CAPABILITIES],
+            recovery: false,
           });
         if (!pathname.startsWith("/api/admin/system-skills"))
           return respond(route, 404, {
@@ -941,5 +948,56 @@ test.describe("system skills live harness", () => {
       },
     );
     expect(userDenied.status()).toBe(403);
+  });
+
+  test("live skills capability revocation denies reads and mutations until restored", async ({
+    request,
+  }) => {
+    const harness = readAdminHarness();
+    test.skip(
+      harness.writesEnabled === false,
+      "Run against a writes-enabled harness",
+    );
+    const peerHeaders = { Authorization: `Bearer ${harness.peer.token}` };
+    const restore = await revokeStaffCapabilityForTest(
+      request,
+      API_BASE,
+      harness.admin.token,
+      harness.peer.id,
+      "skills.read",
+    );
+    try {
+      const deniedRead = await request.get(
+        `${API_BASE}/api/admin/system-skills`,
+        { headers: peerHeaders },
+      );
+      expect(deniedRead.status()).toBe(403);
+    } finally {
+      await restore();
+    }
+    const restoreManage = await revokeStaffCapabilityForTest(
+      request,
+      API_BASE,
+      harness.admin.token,
+      harness.peer.id,
+      "skills.manage",
+    );
+    try {
+      const deniedWrite = await request.post(
+        `${API_BASE}/api/admin/system-skills`,
+        {
+          headers: peerHeaders,
+          data: {
+            id: `denied-skill-${Date.now()}`,
+            description: "Denied",
+            instructions: "Denied.",
+            activation: "on_demand",
+          },
+        },
+      );
+      expect(deniedWrite.status()).toBe(403);
+    } finally {
+      await restoreManage();
+    }
   });
 });

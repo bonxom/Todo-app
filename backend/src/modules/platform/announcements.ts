@@ -340,7 +340,7 @@ export const saveAnnouncement = async (
     endsAt,
   };
 
-  return withPlatformWrite(actor, async (session) => {
+  return withPlatformWrite(actor, "announcements.manage", async (session) => {
     const by = new mongoose.Types.ObjectId(actor.actorId);
     const now = new Date();
     if (input.id === undefined) {
@@ -443,7 +443,7 @@ export const actOnAnnouncement = async (
   if (!mongoose.isObjectIdOrHexString(id)) {
     throw new AppError(PLATFORM_ERROR.INVALID);
   }
-  return withPlatformWrite(actor, async (session) => {
+  return withPlatformWrite(actor, "announcements.manage", async (session) => {
     const objectId = new mongoose.Types.ObjectId(id);
     const by = new mongoose.Types.ObjectId(actor.actorId);
     const existing = (await announcements().findOne(

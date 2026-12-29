@@ -32,6 +32,8 @@ import enAdminControls from "./locales/en/adminControls.json";
 import viAdminControls from "./locales/vi/adminControls.json";
 import enAdminSystemSkills from "./locales/en/adminSystemSkills.json";
 import viAdminSystemSkills from "./locales/vi/adminSystemSkills.json";
+import enAdminStaff from "./locales/en/adminStaff.json";
+import viAdminStaff from "./locales/vi/adminStaff.json";
 
 export type Language = "en" | "vi";
 const storageKey = "orbit.language";
@@ -77,6 +79,7 @@ void i18n.use(initReactI18next).init({
         announcements: enAdminAnnouncements,
         controls: enAdminControls,
         systemSkills: enAdminSystemSkills,
+        staff: enAdminStaff,
       },
     },
     vi: {
@@ -97,6 +100,7 @@ void i18n.use(initReactI18next).init({
         announcements: viAdminAnnouncements,
         controls: viAdminControls,
         systemSkills: viAdminSystemSkills,
+        staff: viAdminStaff,
       },
     },
   },

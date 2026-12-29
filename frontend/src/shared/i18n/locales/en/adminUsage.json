@@ -78,6 +78,7 @@
   },
   "quota": {
     "open": "Quota",
+    "lookup": "View quota",
     "title": "Daily limit",
     "ownerId": "Owner ID",
     "plan": "Plan",

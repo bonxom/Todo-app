@@ -15,6 +15,10 @@ import { adminService } from "@/shared/services/adminService";
 import { ApiError } from "@/shared/services/apiError";
 import { HealthPage } from "../HealthPage";
 import {
+  installCapabilities,
+  type CapabilityFixture,
+} from "@/test/adminCapabilities";
+import {
   createDeferred,
   resetAdminTestEnvironment,
   setAdminSession,
@@ -216,9 +220,11 @@ function setVisibility(next: "visible" | "hidden") {
   document.dispatchEvent(new Event("visibilitychange"));
 }
 
+let capabilities: CapabilityFixture;
 beforeEach(async () => {
   resetAdminTestEnvironment();
   setAdminSession();
+  capabilities = installCapabilities(["health.read"]);
   await i18n.changeLanguage("en");
   visibility = "visible";
   Object.defineProperty(document, "visibilityState", {
@@ -228,6 +234,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  capabilities.restore();
   vi.useRealTimers();
   if (visibilityDescriptor) {
     Object.defineProperty(document, "visibilityState", visibilityDescriptor);
