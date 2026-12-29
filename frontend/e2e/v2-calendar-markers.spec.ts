@@ -67,3 +67,36 @@ test("Month marks only open tasks on their local due day and keeps completed det
     "Completed",
   );
 });
+
+test("Month includes late December tasks beyond the first 100 results", async ({
+  page,
+}) => {
+  await installV2Fixture(page, { preferredVersion: "v2" });
+  await page.clock.setFixedTime(new Date("2026-12-29T03:00:00Z"));
+  const tasks = Array.from({ length: 101 }, (_, i) => ({
+    _id: String(i),
+    title: "Task " + i,
+    priority: "Medium",
+    status: i < 100 ? "completed" : "in-progress",
+    dueDate: i < 100 ? "2026-12-19T11:00:00Z" : "2026-12-28T11:00:00Z",
+  }));
+  await page.route("**/api/tasks?**", (route) => {
+    const pageNo = Number(
+      new URL(route.request().url()).searchParams.get("pageNo") || 1,
+    );
+    return route.fulfill({
+      json: {
+        data: tasks.slice((pageNo - 1) * 100, pageNo * 100),
+        pageInfo: { pageNo, pageSize: 100, totalCount: 101, totalPage: 2 },
+      },
+    });
+  });
+  await page.goto("/v2/calendar");
+  await expect(page.getByRole("grid")).toBeVisible({ timeout: 20000 });
+  const day = page.getByRole("gridcell", { name: "December 28," });
+  await expect(day).toHaveAttribute("data-has-tasks", "true");
+  await day.click();
+  await expect(page.locator(".v2-calendar-day-panel")).toContainText(
+    "Task 100",
+  );
+});
