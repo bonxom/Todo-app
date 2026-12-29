@@ -43,7 +43,7 @@ describe("application skill readiness", () => {
     });
   });
 
-  it("fails health readiness when baseline guidance cannot load without leaking internals", async () => {
+  it("connects to MongoDB before validating baseline guidance and fails closed without leaking internals", async () => {
     getRegistry.mockRejectedValueOnce(
       new Error("invalid developer skill assets"),
     );
@@ -54,7 +54,24 @@ describe("application skill readiness", () => {
     expect(JSON.stringify(response.body)).not.toContain(
       "invalid developer skill assets",
     );
-    expect(connectDB).not.toHaveBeenCalled();
+    expect(connectDB).toHaveBeenCalledTimes(1);
+    expect(getRegistry).toHaveBeenCalledTimes(1);
+    expect(connectDB.mock.invocationCallOrder[0]).toBeLessThan(
+      getRegistry.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("fails health readiness when the database connection is unavailable without loading guidance", async () => {
+    connectDB.mockRejectedValueOnce(
+      new Error("mongodb://secret invalid connection"),
+    );
+    const { default: app } = await import("../src/app.js");
+    const response = await request(app).get("/healthz");
+    expect(response.status).toBe(503);
+    expect(response.body).not.toHaveProperty("stack");
+    expect(JSON.stringify(response.body)).not.toContain("mongodb://secret");
+    expect(connectDB).toHaveBeenCalledTimes(1);
+    expect(getRegistry).not.toHaveBeenCalled();
   });
 
   it("retries readiness after failure and shares one initialization across concurrent requests", async () => {
@@ -81,7 +98,13 @@ describe("application skill readiness", () => {
     expect(a.body).toEqual({ ok: true });
     expect(b.body).toEqual({ ok: true });
     expect(getRegistry).toHaveBeenCalledTimes(2);
-    expect(connectDB).toHaveBeenCalledTimes(1);
+    expect(connectDB).toHaveBeenCalledTimes(2);
+    expect(connectDB.mock.invocationCallOrder[0]).toBeLessThan(
+      getRegistry.mock.invocationCallOrder[0]!,
+    );
+    expect(connectDB.mock.invocationCallOrder[1]).toBeLessThan(
+      getRegistry.mock.invocationCallOrder[1]!,
+    );
   });
 
   it("keeps disabled MCP outside readiness and REST middleware", async () => {

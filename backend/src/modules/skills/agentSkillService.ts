@@ -80,7 +80,7 @@ const definitions: ChatCompletionTool[] = [
     function: {
       name: "load_skill",
       description:
-        "Load developer-configured guidance for conversation, workspace workflows, UI authoring, or available specialist tools.",
+        "Load administrator-authored guidance for conversation, workspace workflows, UI authoring, or available specialist tools.",
       parameters: z.toJSONSchema(loadSchema),
     },
   },

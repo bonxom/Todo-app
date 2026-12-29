@@ -23,6 +23,9 @@ delete process.env.LEGACY_SESSION_CUTOFF;
 
 // App composition reads env when loaded; test env must be set first.
 const { default: app } = await import("../../src/app.js");
+// Loading after env setup follows the fixture's established import boundary.
+const { importSystemSkills } =
+  await import("../../src/modules/skills/index.js");
 export { app };
 
 interface SeededIdentity {
@@ -117,6 +120,12 @@ export async function setupAdminDb(): Promise<void> {
   await migrateAdminAccess();
   await migratePlatform();
   await ensureQuotaIndexes();
+  await ensureSystemSkillCatalog();
+}
+
+async function ensureSystemSkillCatalog(): Promise<void> {
+  if (process.env.SYSTEM_SKILLS_CATALOG_ENABLED !== "true") return;
+  await importSystemSkills({ apply: true });
 }
 
 export async function teardownAdminDb(): Promise<void> {
@@ -212,6 +221,7 @@ async function loginAccount(
 
 export async function seedAccounts(): Promise<SeededAccounts> {
   await clearCollectionsPreservingGuard();
+  await ensureSystemSkillCatalog();
 
   const suffix = `${Date.now().toString(36)}-${randomUUID().slice(0, 8)}`;
   const uniquePassword = (): string =>

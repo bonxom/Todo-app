@@ -8,6 +8,8 @@ export type McpContext = Readonly<{
   requestId: string;
   scopes?: readonly string[];
   replyPolicy?: ReplyPolicy;
+  /** Internal system skill catalog generation pinned for this turn. */
+  skillGeneration?: number;
   /** Internal runner guard; never accepted from model arguments or HTTP input. */
   beforeWrite?: () => Promise<void>;
 }>;

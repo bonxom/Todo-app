@@ -11,6 +11,7 @@ const schema = new Schema<ChatTurn>(
     requestId: { type: String, required: true },
     sequence: { type: Number, required: true },
     sessionVersion: { type: Number, default: 0, min: 0 },
+    skillGeneration: { type: Number, min: 1 },
     contextFingerprint: String,
     taskOpening: { type: String, enum: ["vi", "en"] },
     skillOpening: { type: String, enum: ["vi", "en"] },

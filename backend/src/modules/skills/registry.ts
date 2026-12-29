@@ -329,8 +329,23 @@ export function assertRequiredDeveloperSkills(registry: SkillRegistry): void {
 }
 
 let cached: Promise<SkillRegistry> | undefined;
-/** Restart the process after editing deployed content; failed loads can be retried. */
-export function getSkillRegistry(): Promise<SkillRegistry> {
+/**
+ * Resolve pinned database generations when the catalog is enabled or a
+ * generation is requested; otherwise keep the file-backed registry with its
+ * retryable process cache.
+ */
+export async function getSkillRegistry(
+  generation?: number,
+): Promise<SkillRegistry> {
+  if (
+    process.env.SYSTEM_SKILLS_CATALOG_ENABLED === "true" ||
+    generation !== undefined
+  ) {
+    // Dynamic import breaks the static cycle: systemCatalog.service.js
+    // imports the registry builder and validator from this module.
+    const { getPublishedRegistry } = await import("./systemCatalog.service.js");
+    return await getPublishedRegistry(generation);
+  }
   cached ??= loadSkillRegistry(new URL("./content/", import.meta.url))
     .then((registry) => {
       assertRequiredDeveloperSkills(registry);

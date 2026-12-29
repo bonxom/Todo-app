@@ -5,6 +5,8 @@ import { unlinkSync, writeFileSync } from "node:fs";
 const HARNESS_PORT = 3012;
 const JWT_SECRET = "test-jwt-secret-for-admin-browser-harness-123456789";
 const REQUESTED_ADMIN_WRITES = process.env.ADMIN_WRITES_ENABLED ?? "true";
+const REQUESTED_SYSTEM_SKILLS_CATALOG =
+  process.env.SYSTEM_SKILLS_CATALOG_ENABLED ?? "false";
 
 process.env.NODE_ENV = "test";
 process.env.PORT = String(HARNESS_PORT);
@@ -22,6 +24,7 @@ process.env.SALT_ROUNDS = process.env.SALT_ROUNDS ?? "10";
 process.env.AI_API_KEY = process.env.AI_API_KEY ?? "fixture-only-key";
 process.env.AI_MODEL_NAME = process.env.AI_MODEL_NAME ?? "fixture";
 process.env.ADMIN_WRITES_ENABLED = REQUESTED_ADMIN_WRITES;
+process.env.SYSTEM_SKILLS_CATALOG_ENABLED = REQUESTED_SYSTEM_SKILLS_CATALOG;
 
 // adminFixture imports the Express app while loading, and app composition reads
 // its environment at import time, so the harness environment must be set first.
@@ -29,6 +32,14 @@ const { app, seedAccounts, setupAdminDb, teardownAdminDb } =
   await import("./adminFixture.js");
 // The public usage barrel also loads quota configuration; keep it behind harness env setup.
 const { usageWriter } = await import("../../src/modules/usage/index.js");
+// Loading after env setup follows the harness's established import boundary.
+const { importSystemSkills } =
+  await import("../../src/modules/skills/index.js");
+
+async function ensureSystemSkillCatalog(): Promise<void> {
+  if (REQUESTED_SYSTEM_SKILLS_CATALOG !== "true") return;
+  await importSystemSkills({ apply: true });
+}
 
 type AccountKey = "admin" | "peer" | "user" | "other";
 
@@ -114,16 +125,20 @@ async function closeServer(server: http.Server): Promise<void> {
 
 export async function startAdminBrowserHarness(): Promise<AdminBrowserHarnessState> {
   process.env.ADMIN_WRITES_ENABLED = REQUESTED_ADMIN_WRITES;
+  process.env.SYSTEM_SKILLS_CATALOG_ENABLED = REQUESTED_SYSTEM_SKILLS_CATALOG;
   await setupAdminDb();
   process.env.ADMIN_WRITES_ENABLED = REQUESTED_ADMIN_WRITES;
+  process.env.SYSTEM_SKILLS_CATALOG_ENABLED = REQUESTED_SYSTEM_SKILLS_CATALOG;
 
   const server = http.createServer(app);
   let stateWritten = false;
   try {
-    await listen(server);
-    process.env.ADMIN_WRITES_ENABLED = REQUESTED_ADMIN_WRITES;
+    await ensureSystemSkillCatalog();
     const accounts = normalizeAccounts(await seedAccounts());
     process.env.ADMIN_WRITES_ENABLED = REQUESTED_ADMIN_WRITES;
+    process.env.SYSTEM_SKILLS_CATALOG_ENABLED = REQUESTED_SYSTEM_SKILLS_CATALOG;
+    await ensureSystemSkillCatalog();
+    await listen(server);
 
     const attemptId = randomUUID();
     const startedAt = new Date();

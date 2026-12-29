@@ -1,5 +1,6 @@
 import {
   claimDraftConversation,
+  getSkillRegistry,
   presentDrafts,
 } from "../../../skills/index.js";
 import type { PageContext } from "../../validations/pageContext.js";
@@ -26,6 +27,7 @@ import { uiActionService } from "../../../a2ui/index.js";
 import { isTaskProposalsEnabled } from "../../../a2ui/index.js";
 import { resolveReplyControls } from "../../../../shared/libs/replyControlPort.js";
 import {
+  UI_SKILL_IDS,
   isBlockMessagesEnabled,
   isProgressiveUiEnabled,
   isSurfaceUpdatesEnabled,
@@ -106,6 +108,23 @@ async function claimOpening(
     sessionVersion,
   );
   return { conversationId, turn: turn.toObject() };
+}
+
+async function uiCompositionSkillAvailable(): Promise<boolean> {
+  if (process.env.SYSTEM_SKILLS_CATALOG_ENABLED !== "true") return true;
+  try {
+    const registry = await getSkillRegistry();
+    return UI_SKILL_IDS.every((skillId) => {
+      try {
+        registry.read(skillId);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+  } catch {
+    return false;
+  }
 }
 
 export const conversationService = {
@@ -274,9 +293,13 @@ export const conversationService = {
       }
     }
 
-    const interactiveUi = isUiCompositionEnabled() && isUiInteractiveEnabled();
-    const uiForms = interactiveUi && isUiFormsEnabled();
-    const contextualActions = uiForms && isUiContextualActionsEnabled();
+    const skillAvailable = await uiCompositionSkillAvailable();
+    const interactiveUi =
+      isUiCompositionEnabled(skillAvailable) &&
+      isUiInteractiveEnabled(skillAvailable);
+    const uiForms = interactiveUi && isUiFormsEnabled(skillAvailable);
+    const contextualActions =
+      uiForms && isUiContextualActionsEnabled(skillAvailable);
     const replyControls = await resolveReplyControls(userId);
     return {
       capabilities: {
@@ -284,9 +307,9 @@ export const conversationService = {
         interactiveUi,
         uiForms,
         contextualActions,
-        blockMessages: isBlockMessagesEnabled(),
-        progressiveUi: isProgressiveUiEnabled(),
-        surfaceUpdates: isSurfaceUpdatesEnabled(),
+        blockMessages: isBlockMessagesEnabled(skillAvailable),
+        progressiveUi: isProgressiveUiEnabled(skillAvailable),
+        surfaceUpdates: isSurfaceUpdatesEnabled(skillAvailable),
         suggestedReplies: replyControls.enabled,
         suggestedRepliesMaxCount: replyControls.maxCount,
         uiActions: [

@@ -319,6 +319,7 @@ export async function runConversationTurn(
       {
         ...context,
         replyPolicy: turn.replyPolicy,
+        skillGeneration: turn.skillGeneration,
         beforeWrite: async () => {
           if (execution?.signal.aborted) {
             throw new AppError(AI_ERROR.PROVIDER_TIMEOUT);

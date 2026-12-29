@@ -35,6 +35,8 @@ export interface ChatTurn {
   sequence: number;
   /** Session version captured when this run was claimed. */
   sessionVersion?: number;
+  /** Published system skill catalog generation pinned when this run was claimed. */
+  skillGeneration?: number;
   userInput: string;
   contextFingerprint?: string;
   taskOpening?: "vi" | "en";

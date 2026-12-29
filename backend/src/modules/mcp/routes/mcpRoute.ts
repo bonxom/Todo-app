@@ -4,6 +4,7 @@ import { getSkillRegistry } from "../../skills/index.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { McpContext } from "../context.js";
 import { createOrbitMcpServer } from "../server.js";
+import { filterPublicSkillRegistry } from "../resources/skills.js";
 
 export function createMcpRoute(): Router {
   const router = Router();
@@ -29,7 +30,7 @@ export function createMcpRoute(): Router {
       if (closed) return;
       server = createOrbitMcpServer(
         res.locals.mcpContext as McpContext,
-        registry,
+        filterPublicSkillRegistry(registry),
       );
       transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,

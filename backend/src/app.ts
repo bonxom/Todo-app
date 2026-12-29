@@ -43,8 +43,8 @@ const ensureAppReady = async (): Promise<void> => {
     startupPromise = (async () => {
       validateServerEnv();
       wireModules();
-      await getSkillRegistry();
       await connectDB();
+      await getSkillRegistry();
       scheduleUsageRecovery();
       startHealthMonitoring("api");
     })().catch((error: unknown) => {
