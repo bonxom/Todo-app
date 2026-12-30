@@ -11,7 +11,7 @@ import type { AuthSession, AuthSnapshot, User } from "../shared/types/domain";
 export interface AuthState extends AuthSnapshot {
   isAuthReady: boolean;
   sessionRevision: number;
-  setSession: (session: AuthSession) => void;
+  setSession: (session: AuthSession, remember?: boolean) => void;
   updateTokens: (tokens: {
     token?: string;
     accessToken?: string;
@@ -26,8 +26,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   ...readAuthSnapshot(),
   isAuthReady: false,
   sessionRevision: 0,
-  setSession: (session) => {
-    const snapshot = persistAuthSession(session);
+  setSession: (session, remember) => {
+    const snapshot = persistAuthSession(session, remember);
     set((state) => ({
       ...snapshot,
       isAuthReady: true,

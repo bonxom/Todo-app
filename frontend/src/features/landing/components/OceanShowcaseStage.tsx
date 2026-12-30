@@ -122,7 +122,7 @@ export default function OceanShowcaseStage({
   return (
     <section
       id="showcase"
-      className="landing-v2-container py-16 md:py-24"
+      className="landing-v2-container scroll-mt-24 py-8 md:py-20"
       aria-labelledby="showcase-heading"
     >
       <div

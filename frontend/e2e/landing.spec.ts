@@ -12,7 +12,7 @@ test.describe("Orbit V2 Ocean Liquid Glass landing", () => {
 
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "Tasks, calendar, and AI",
+      "Plan your day.",
     );
 
     // Real V2 Ocean Light screenshots load without broken images
@@ -68,10 +68,7 @@ test.describe("Orbit V2 Ocean Liquid Glass landing", () => {
     ).toBeVisible();
 
     // Primary CTA leads to /register
-    await page
-      .getByRole("link", { name: "Create your workspace" })
-      .first()
-      .click();
+    await page.getByRole("link", { name: "Get started free" }).first().click();
     await expect(page).toHaveURL(/\/register$/);
     expect(errors).toEqual([]);
   });
@@ -106,7 +103,7 @@ test.describe("Orbit V2 Ocean Liquid Glass landing", () => {
     );
   });
 
-  test("supports mobile navigation, Escape focus return, and sign in link", async ({
+  test("supports mobile navigation and Escape focus return", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -123,12 +120,26 @@ test.describe("Orbit V2 Ocean Liquid Glass landing", () => {
     await page.getByRole("link", { name: "A2UI & Skills" }).click();
     await expect(page).toHaveURL(/#a2ui-skills$/);
     await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
+  });
 
-    await menuToggle.click();
+  test("opens sign in directly on mobile and switches account forms", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/");
+    await expect(
+      page.getByRole("link", { name: "Try Orbit", exact: true }),
+    ).toHaveAttribute("href", "#try-it");
     await page
-      .getByRole("link", { name: "Sign in", exact: true })
+      .locator("header")
+      .getByRole("link", { name: /sign in/i })
       .first()
       .click();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.locator("form button[type=submit]")).toBeInViewport();
+    await page.getByRole("button", { name: "Sign Up", exact: true }).click();
+    await expect(page).toHaveURL(/\/register$/);
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
     await expect(page).toHaveURL(/\/login$/);
   });
 
@@ -192,13 +203,12 @@ test.describe("Orbit V2 Ocean Liquid Glass landing", () => {
     await expect(page.getByTestId("landing-v2-page")).toBeVisible();
   });
 
-  test("supports switching to V1 from mobile drawer", async ({ page }) => {
+  test("supports switching to V1 from mobile footer", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
 
-    await page.getByRole("button", { name: "Open navigation" }).click();
     await page
-      .locator("#landing-mobile-nav")
+      .locator("footer")
       .getByRole("button", { name: "Back to V1" })
       .click();
 

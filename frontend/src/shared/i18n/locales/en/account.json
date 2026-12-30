@@ -335,11 +335,11 @@
     },
     "hero": {
       "eyebrow": "Orbit · AI & Calendar Workspace",
-      "titleLine1": "Tasks, calendar, and AI",
-      "titleLine2": "moving in quiet focus.",
-      "subtitle": "Plan your day with calm clarity. Orbit Agent turns ideas into interactive A2UI cards, follows your personal skills, and keeps every block on your calendar.",
-      "primaryCta": "Create your workspace",
-      "secondaryCta": "Explore workspace",
+      "titleLine1": "Plan your day.",
+      "titleLine2": "Just ask Orbit.",
+      "subtitle": "Turn a conversation into tasks, calendar plans and reminders with your personal AI assistant.",
+      "primaryCta": "Get started free",
+      "secondaryCta": "Try Orbit",
       "footnote": "Light & Dark modes · 4 color themes · English & Tiếng Việt",
       "stageAlt": "Orbit Dashboard showing KPIs, Today's Focus, and AI assistant launchpad",
       "satelliteA2uiTitle": "A2UI Task Proposal",
@@ -448,10 +448,10 @@
       }
     },
     "sandbox": {
-      "eyebrow": "Interactive Workspace Sandbox",
-      "title": "Feel the workflow",
+      "eyebrow": "Interactive demo",
+      "title": "Try Orbit",
       "titleMuted": "before you sign up.",
-      "subtitle": "Check off tasks, add your own idea, or confirm a simulated A2UI Agent proposal right here.",
+      "subtitle": "Add a task, mark it done or review a sample AI plan. Changes stay in this demo.",
       "progressLabel": "Today's orbit",
       "allTasks": "All tasks",
       "todo": "To do",
@@ -511,5 +511,8 @@
       "backToTop": "Back to top",
       "copyright": "Orbit · Crafted for calm focus."
     }
-  }
+  },
+  "welcomeBackShort": "Welcome back",
+  "newHere": "New to Orbit?",
+  "alreadyRegistered": "Already have an account?"
 }

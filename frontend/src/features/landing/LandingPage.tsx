@@ -64,9 +64,9 @@ export default function LandingPage() {
   const mode = theme === "dark" ? "dark" : "light";
 
   const navLinks = [
+    { href: "#try-it", label: t("landingV2.nav.sandbox") },
     { href: "#showcase", label: t("landingV2.nav.showcase") },
     { href: "#a2ui-skills", label: t("landingV2.nav.a2uiSkills") },
-    { href: "#try-it", label: t("landingV2.nav.sandbox") },
     { href: "#mobile", label: t("landingV2.nav.mobile") },
   ];
 
@@ -121,7 +121,7 @@ export default function LandingPage() {
         className="landing-v2-header sticky top-0 z-40 min-h-[76px] sm:min-h-20"
       >
         <div className="landing-v2-container">
-          <div className="landing-v2-navbar relative flex items-center justify-between gap-3 px-3.5 sm:px-5">
+          <div className="landing-v2-navbar relative flex items-center justify-between gap-1 px-2 sm:px-5">
             <div className="flex shrink-0 items-center gap-2.5">
               <Link
                 to="/"
@@ -150,14 +150,14 @@ export default function LandingPage() {
 
             {/* Header Controls */}
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <LanguageSelect />
+              <div className="hidden sm:block">
+                <LanguageSelect />
+              </div>
               <ThemeToggle />
-
-              {renderBackToV1Button("hidden md:inline-flex")}
 
               <Link
                 to="/login"
-                className="landing-v2-btn-ghost hidden whitespace-nowrap rounded-full px-3 py-2 text-[0.84rem] font-semibold transition-colors hover:bg-[var(--lv2-pill-hover)] md:inline-flex"
+                className="landing-v2-btn-ghost inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 py-2 text-[0.84rem] font-semibold transition-colors hover:bg-[var(--lv2-pill-hover)]"
               >
                 {t("signInCasedSignin")}
               </Link>
@@ -180,7 +180,7 @@ export default function LandingPage() {
                   menuOpen ? t("closeNavigation") : t("openNavigation")
                 }
                 onClick={() => setMenuOpen((prev) => !prev)}
-                className="landing-v2-btn-ghost grid h-9 w-9 place-items-center rounded-full border border-[var(--lv2-border)] bg-[var(--lv2-input-fill)] xl:hidden"
+                className="landing-v2-btn-ghost grid h-11 w-11 place-items-center rounded-full border border-[var(--lv2-border)] bg-[var(--lv2-input-fill)] xl:hidden"
               >
                 {menuOpen ? (
                   <X size={18} aria-hidden="true" />
@@ -221,17 +221,10 @@ export default function LandingPage() {
               ))}
               <div className="my-1.5 border-t border-[var(--lv2-border)] md:hidden" />
               <div className="flex flex-col gap-2 pt-1 md:hidden">
-                {renderBackToV1Button("inline-flex w-full min-h-[42px]", () =>
-                  setMenuOpen(false),
-                )}
-                <div className="grid grid-cols-2 gap-2">
-                  <Link
-                    to="/login"
-                    onClick={() => setMenuOpen(false)}
-                    className="landing-v2-btn-ghost flex min-h-[44px] items-center justify-center rounded-[14px] border border-[var(--lv2-border)] bg-[var(--lv2-surface-solid)] px-3 text-[0.88rem] font-semibold"
-                  >
-                    {t("signInCasedSignin")}
-                  </Link>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="sm:hidden">
+                    <LanguageSelect />
+                  </div>
                   <Link
                     to="/register"
                     onClick={() => setMenuOpen(false)}
@@ -249,7 +242,7 @@ export default function LandingPage() {
 
       <main id="landing-main" className="relative z-10">
         {/* HERO: Ocean V2 Editorial Copy + 3D Spatial Liquid Glass Stage */}
-        <section className="landing-v2-container pb-12 pt-10 sm:pt-14 md:pb-20 md:pt-18">
+        <section className="landing-v2-container pb-4 pt-8 sm:pt-14 md:pb-20 md:pt-18">
           <div className="mx-auto max-w-4xl text-center">
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--lv2-glass-border)] bg-[var(--lv2-glass-fill)] px-4 py-1.5 text-[0.78rem] font-semibold text-[var(--lv2-accent)] shadow-[var(--lv2-shadow-sm)] backdrop-blur-md">
               <span className="landing-v2-dot" aria-hidden="true" />
@@ -276,7 +269,7 @@ export default function LandingPage() {
                 <ArrowUpRight size={17} aria-hidden="true" />
               </Link>
               <a
-                href="#showcase"
+                href="#try-it"
                 className="landing-v2-glass-subtle landing-v2-btn-ghost inline-flex min-h-[48px] items-center gap-2 rounded-full px-6 text-[0.92rem] font-semibold transition-all hover:-translate-y-0.5 hover:border-[var(--lv2-accent)]"
               >
                 <Sparkles
@@ -288,7 +281,7 @@ export default function LandingPage() {
               </a>
             </div>
 
-            <p className="mt-5 inline-flex items-center justify-center gap-1.5 text-[0.8rem] text-[var(--lv2-muted)]">
+            <p className="mt-5 hidden sm:inline-flex items-center justify-center gap-1.5 text-[0.8rem] text-[var(--lv2-muted)]">
               <Check
                 size={14}
                 className="shrink-0 text-[var(--lv2-success)]"
@@ -300,7 +293,7 @@ export default function LandingPage() {
 
           {/* SIGNATURE 3D SPATIAL OCEAN GLASS HERO STAGE */}
           <div
-            className="landing-v2-3d-shell relative mx-auto mt-12 max-w-[1120px] [perspective:1600px] sm:mt-14"
+            className="landing-v2-3d-shell hidden sm:block relative mx-auto mt-12 max-w-[1120px] [perspective:1600px] sm:mt-14"
             {...heroTilt}
           >
             <div className="landing-v2-hero-prism landing-v2-glass relative rounded-[28px] p-2.5 sm:rounded-[32px] sm:p-4 before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-linear-to-br before:from-white/25 before:via-transparent before:to-[var(--lv2-accent-soft)]">
@@ -360,22 +353,16 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* SECTION 2: Interactive 6-Surface V2 Ocean Showcase */}
+        <Reveal>
+          <OceanInteractiveSandbox />
+        </Reveal>
         <Reveal>
           <OceanShowcaseStage />
         </Reveal>
-
-        {/* SECTION 3: A2UI & Personal Skills Asymmetric 3D Bento */}
         <Reveal>
           <A2uiSkillsBento />
         </Reveal>
 
-        {/* SECTION 4: Interactive Ocean Liquid Glass Mini Sandbox */}
-        <Reveal>
-          <OceanInteractiveSandbox />
-        </Reveal>
-
-        {/* SECTION 5: Mobile Continuity & 4 V2 Palettes */}
         <Reveal>
           <MobileContinuityShowcase />
         </Reveal>

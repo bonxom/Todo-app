@@ -125,7 +125,7 @@ export default function OceanInteractiveSandbox({
   return (
     <section
       id="try-it"
-      className="landing-v2-container py-16 md:py-24"
+      className="landing-v2-container scroll-mt-24 py-8 md:py-20"
       aria-labelledby="sandbox-heading"
     >
       <div

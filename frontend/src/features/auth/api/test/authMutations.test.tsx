@@ -51,6 +51,7 @@ describe("authMutations", () => {
       await result.current.mutateAsync({
         email: "test@example.com",
         password: "password",
+        remember: true,
       });
     });
 

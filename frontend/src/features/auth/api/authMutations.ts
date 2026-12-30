@@ -11,15 +11,17 @@ import type {
   RegisterPayload,
 } from "../../../shared/types/domain";
 
+type LoginOptions = LoginPayload & { remember?: boolean };
+
 export const useLoginMutation = (
-  options?: UseMutationOptions<AuthSession, Error, LoginPayload>,
+  options?: UseMutationOptions<AuthSession, Error, LoginOptions>,
 ) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (credentials: LoginPayload) => {
+    mutationFn: async ({ remember = false, ...credentials }: LoginOptions) => {
       const response = await authService.login(credentials);
       queryClient.removeQueries();
-      useAuthStore.getState().setSession(response);
+      useAuthStore.getState().setSession(response, remember);
       return response;
     },
     ...options,

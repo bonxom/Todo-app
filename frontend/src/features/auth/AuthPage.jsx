@@ -72,65 +72,28 @@ const AuthPage = () => {
 
   return (
     <AuthLayout mode={mode}>
-      <div className="auth-card flex w-[min(100%,28rem)] flex-col gap-[1.5rem]">
-        <div
-          className="auth-card-header [&_h2]:m-[0] [&_h2]:text-[var(--color-text)] [&_h2]:text-[clamp(1.625rem,2.4vw,2rem)]
-          [&_h2]:[font-weight:650] [&_h2]:[letter-spacing:-0.02em] [&_h2]:[line-height:1.1] flex flex-col gap-[1rem]"
-        >
-          <div>
-            <p className="ui-page-kicker m-[0] text-[var(--color-accent)] [font-weight:600] [line-height:1.2] uppercase">
-              {t("account")}
-            </p>
-            <h2>{mode === "login" ? t("signIn") : t("createWorkspace")}</h2>
-            <p>
-              {mode === "login"
-                ? t("continueToYourTasksProjectsCalendarAndStatistics")
-                : t("setUpYourAccountAndStartOrganizingTasksInOneWorkspace")}
-            </p>
-          </div>
-
-          <div
-            className="auth-mode-toggle grid grid-cols-[repeat(2,minmax(0,1fr))] gap-[0.375rem] [border:1px_solid_var(--color-line)]
-              rounded-[var(--radius-lg)] [background:var(--color-surface-muted)] p-[0.375rem]"
-            role="group"
-            aria-label={t("authenticationMode")}
-          >
-            <button
-              type="button"
-              className="auth-mode-button min-h-[2.5rem] [border:1px_solid_transparent] rounded-[var(--radius-md)]
-                [background:transparent]
-                [transition:background-color_160ms_ease,border-color_160ms_ease,color_160ms_ease,box-shadow_160ms_ease]
-                [&[data-active=true]]:border-[color-mix(in_srgb,var(--color-accent)_16%,var(--color-line))]
-                [&[data-active=true]]:[background:var(--color-surface)] [&[data-active=true]]:[box-shadow:var(--shadow-xs)]"
-              data-active={mode === "login"}
-              aria-pressed={mode === "login"}
-              onClick={() => switchMode("login")}
-            >
-              {t("signIn")}
-            </button>
-            <button
-              type="button"
-              className="auth-mode-button min-h-[2.5rem] [border:1px_solid_transparent] rounded-[var(--radius-md)]
-                [background:transparent]
-                [transition:background-color_160ms_ease,border-color_160ms_ease,color_160ms_ease,box-shadow_160ms_ease]
-                [&[data-active=true]]:border-[color-mix(in_srgb,var(--color-accent)_16%,var(--color-line))]
-                [&[data-active=true]]:[background:var(--color-surface)] [&[data-active=true]]:[box-shadow:var(--shadow-xs)]"
-              data-active={mode === "register"}
-              aria-pressed={mode === "register"}
-              onClick={() => switchMode("register")}
-            >
-              {t("signUp")}
-            </button>
-          </div>
-        </div>
-
+      <div className="auth-card flex w-[min(100%,28rem)] flex-col gap-4">
+        <h1 className="text-3xl font-bold tracking-tight text-balance">
+          {mode === "login" ? t("welcomeBackShort") : t("createAnAccount")}
+        </h1>
         {mode === "login" ? (
           <LoginForm onSubmit={handleLoginSubmit} isLoading={isLoading} />
         ) : (
           <RegisterForm onSubmit={handleRegisterSubmit} isLoading={isLoading} />
         )}
 
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-1 text-xs text-[var(--color-text-muted)]">
+        <div className="text-sm text-center text-[var(--color-text-muted)]">
+          {mode === "login" ? t("newHere") : t("alreadyRegistered")}{" "}
+          <button
+            type="button"
+            disabled={isLoading}
+            className="min-h-11 font-semibold text-[var(--color-accent)] hover:underline"
+            onClick={() => switchMode(mode === "login" ? "register" : "login")}
+          >
+            {mode === "login" ? t("signUp") : t("signIn")}
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[var(--color-text-muted)]">
           <Link
             to="/privacy"
             className="text-[var(--color-text-muted)] hover:text-[var(--color-accent)]"
