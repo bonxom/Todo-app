@@ -7527,6 +7527,38 @@ body:has(.calendar-timeline-event[data-resizing="true"])
     @apply p-[4px_0_4px];
   }
 
+  .v2-app:has(.v2-agents[data-mobile-chat="true"]) .v2-topbar {
+    display: none;
+  }
+
+  .v2-app:has(.v2-agents[data-reading="true"]) .v2-mobile-bottom-nav {
+    visibility: hidden;
+    transform: translateY(calc(100% + max(10px, env(safe-area-inset-bottom))));
+  }
+
+  .v2-app[data-keyboard-open="false"]
+    .v2-content-wrapper:has(.v2-agents[data-mobile-chat="true"]) {
+    padding-bottom: calc(62px + max(10px, env(safe-area-inset-bottom)));
+  }
+
+  .v2-app[data-keyboard-open="false"]
+    .v2-content-wrapper:has(.v2-agents[data-reading="true"]) {
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .v2-app:has(.v2-agents[data-mobile-chat="true"]) .v2-mobile-bottom-nav {
+      transition:
+        transform 160ms ease,
+        visibility 160ms;
+    }
+
+    .v2-app[data-keyboard-open="false"]
+      .v2-content-wrapper:has(.v2-agents[data-mobile-chat="true"]) {
+      transition: padding-bottom 160ms ease;
+    }
+  }
+
   .v2-agents .agent-workspace-composer {
     @apply rounded-[18px] p-[6px_8px];
   }

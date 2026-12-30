@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
+  Bell,
   CalendarDays,
   Folder,
   ListChecks,
@@ -46,6 +48,9 @@ export default function AgentsPage() {
     cancelDiscard,
   } = useAgentNavigation();
 
+  const [phone, setPhone] = useState(false);
+  const [reading, setReading] = useState(false);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   const [compact, setCompact] = useState(false);
   const [historyPreference, setHistoryPreference] = useState<boolean | null>(
     null,
@@ -62,7 +67,11 @@ export default function AgentsPage() {
   useLayoutEffect(() => {
     const element = workspace.current;
     if (!element || typeof ResizeObserver === "undefined") return;
-    const measure = () => setCompact(element.clientWidth < 720);
+    const measure = () => {
+      const narrow = window.innerWidth < 768;
+      setPhone(narrow);
+      setCompact(element.clientWidth < 720);
+    };
     const observer = new ResizeObserver(measure);
     measure();
     observer.observe(element);
@@ -95,6 +104,7 @@ export default function AgentsPage() {
     !chat.messages.length &&
     !chat.sending &&
     !chat.interaction;
+  const mobileChat = phone && compact && !newChat;
   const projectUnavailable =
     newChat && activeProjectId && projects.isSuccess && !project;
   const conversationUnavailable = Boolean(
@@ -121,6 +131,9 @@ export default function AgentsPage() {
     <div
       className="v2-agents flex min-h-0 min-w-0 flex-1 flex-col gap-2 sm:gap-3"
       data-testid="v2-agents-page"
+      data-mobile-chat={mobileChat}
+      data-reading={mobileChat && reading && !showHistory}
+      onFocusCapture={() => setReading(false)}
       onKeyDown={(event) => {
         if (
           event.defaultPrevented ||
@@ -183,7 +196,7 @@ export default function AgentsPage() {
               if (showHistory) closeHistory();
               else {
                 setHistoryPreference(true);
-                if (compact)
+                if (compact && !mobileChat)
                   requestAnimationFrame(() =>
                     historyPanel.current?.querySelector("input")?.focus(),
                   );
@@ -192,7 +205,13 @@ export default function AgentsPage() {
           >
             <PanelLeft size={18} aria-hidden="true" />
           </button>
-          <V2AgentTabs />
+          {mobileChat ? (
+            <h2 className="truncate text-base font-semibold" title={title}>
+              {title}
+            </h2>
+          ) : (
+            <V2AgentTabs />
+          )}
         </div>
         {!showHistory && !newChat && (
           <button
@@ -229,6 +248,18 @@ export default function AgentsPage() {
           hidden={!showHistory}
           className="v2-agent-panel v2-agent-history z-20 flex h-full w-[clamp(224px,22vw,252px)] shrink-0 flex-col rounded-[var(--v2-radius-card)] border border-[var(--v2-glass-border)] p-3 [&[hidden]]:hidden [@container_workspace_(width<720px)]:absolute [@container_workspace_(width<720px)]:top-0 [@container_workspace_(width<720px)]:left-0 [@container_workspace_(width<720px)]:w-[min(282px,100%)] [@container_workspace_(width<720px)]:[background:var(--v2-surface-solid)]!"
         >
+          {mobileChat && (
+            <div className="mb-2 flex shrink-0 items-center gap-1">
+              <V2AgentTabs />
+              <Link
+                to="/v2/notifications"
+                aria-label={t("common:notifications.title")}
+                className="v2-btn v2-glass-pill v2-glass-pill-icon ui-focus-ring shrink-0"
+              >
+                <Bell size={18} aria-hidden="true" />
+              </Link>
+            </div>
+          )}
           <AgentProjectSidebar
             projects={projects.data ?? []}
             conversations={conversations.conversations}
@@ -265,6 +296,26 @@ export default function AgentsPage() {
 
         <section
           ref={center}
+          onTouchStart={(event) => {
+            const touch = event.touches[0];
+            swipe.current =
+              mobileChat &&
+              event.touches.length === 1 &&
+              event.target instanceof Element &&
+              event.target.closest(".chat-messages")
+                ? { x: touch.clientX, y: touch.clientY }
+                : null;
+          }}
+          onTouchMove={(event) => {
+            const start = swipe.current;
+            if (!start || event.touches.length !== 1) return;
+            const touch = event.touches[0];
+            const dy = touch.clientY - start.y;
+            const dx = touch.clientX - start.x;
+            if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+            swipe.current = null;
+            if (Math.abs(dy) > Math.abs(dx)) setReading(dy < 0);
+          }}
           inert={compact && showHistory}
           data-chat-stage={newChat ? "starter" : "active"}
           className={`v2-agent-center relative flex h-full min-h-0 min-w-0 flex-1 flex-col border [transition:background-color_260ms_cubic-bezier(0.22,1,0.36,1),border-color_260ms_cubic-bezier(0.22,1,0.36,1),box-shadow_260ms_cubic-bezier(0.22,1,0.36,1)] ${
@@ -274,24 +325,26 @@ export default function AgentsPage() {
           }`}
           aria-label={t("agentConversation")}
         >
-          <div
-            className={`v2-agent-conversation-bar flex items-center gap-2 ${
-              newChat && !project
-                ? "hidden md:flex md:min-h-11 md:px-4 md:text-sm md:font-semibold md:text-[var(--v2-ink)]"
-                : `min-h-8 px-1 py-1 text-xs font-medium text-[var(--v2-muted)] md:min-h-11 md:px-4 md:py-0 md:text-sm md:font-semibold md:text-[var(--v2-ink)] ${newChat ? "" : "border-b border-[var(--v2-border)]"}`
-            }`}
-          >
-            {project && (
-              <Folder
-                size={16}
-                aria-hidden="true"
-                className="shrink-0 text-[var(--v2-accent)]"
-              />
-            )}
-            <h2 className="truncate" title={title}>
-              {title}
-            </h2>
-          </div>
+          {!mobileChat && (
+            <div
+              className={`v2-agent-conversation-bar flex items-center gap-2 ${
+                newChat && !project
+                  ? "hidden md:flex md:min-h-11 md:px-4 md:text-sm md:font-semibold md:text-[var(--v2-ink)]"
+                  : `min-h-8 px-1 py-1 text-xs font-medium text-[var(--v2-muted)] md:min-h-11 md:px-4 md:py-0 md:text-sm md:font-semibold md:text-[var(--v2-ink)] ${newChat ? "" : "border-b border-[var(--v2-border)]"}`
+              }`}
+            >
+              {project && (
+                <Folder
+                  size={16}
+                  aria-hidden="true"
+                  className="shrink-0 text-[var(--v2-accent)]"
+                />
+              )}
+              <h2 className="truncate" title={title}>
+                {title}
+              </h2>
+            </div>
+          )}
           {resolving ||
           (chat.loading && !chat.conversationId) ||
           (newChat && activeProjectId && projects.isPending) ? (
