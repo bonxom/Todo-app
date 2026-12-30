@@ -1512,30 +1512,6 @@ textarea.ui-input {
   @apply text-[var(--color-text)] text-[1rem] [font-weight:700];
 }
 
-.auth-card-header p {
-  @apply m-[0];
-}
-
-.auth-aside h1 {
-  @apply max-w-[16ch];
-}
-
-.auth-card-header p {
-  @apply text-[var(--color-text-muted)] text-[0.9375rem] [line-height:1.6];
-}
-
-.auth-mode-button {
-  @apply text-[var(--color-text-muted)] text-[0.875rem] [font-weight:650];
-}
-
-.auth-mode-button:hover {
-  @apply text-[var(--color-text)];
-}
-
-.auth-mode-button[data-active="true"] {
-  @apply text-[var(--color-accent)];
-}
-
 .auth-form {
   @apply flex flex-col gap-[1rem];
 }
@@ -1576,12 +1552,6 @@ textarea.ui-input {
 
 .auth-button--success {
   @apply [background:var(--color-success)] [border:1px_solid_var(--color-success)] text-[var(--color-on-status,#fff)];
-}
-
-@media (max-width: 900px) {
-  .auth-aside h1 {
-    @apply max-w-[16ch];
-  }
 }
 
 /* Landing page */
@@ -8478,5 +8448,33 @@ body:has(.calendar-timeline-event[data-resizing="true"])
   .landing-v2-hero-prism,
   .landing-v2-phone-stage {
     transform: none !important;
+  }
+}
+
+.auth-page-shell {
+  --color-primary: #066ab8;
+  --color-primary-hover: #075694;
+  --color-primary-text: white;
+  background:
+    radial-gradient(ellipse at 75% 0%, rgb(37 173 255 / 18%), transparent 65%),
+    var(--color-canvas);
+}
+.auth-page-shell input:not([type="checkbox"]) {
+  font-size: 1rem;
+}
+.auth-page-shell .auth-password-toggle {
+  min-width: 44px;
+  min-height: 44px;
+}
+@media (max-width: 900px) {
+  .auth-page-shell .auth-shell {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .auth-page-shell .auth-form-panel {
+    background: transparent;
+    padding: clamp(1rem, 6dvh, 4rem) 0;
   }
 }

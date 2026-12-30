@@ -335,11 +335,11 @@
     },
     "hero": {
       "eyebrow": "Orbit · Không gian công việc & AI",
-      "titleLine1": "Công việc, lịch trình & AI",
-      "titleLine2": "vận hành thật mượt mà.",
-      "subtitle": "Lên kế hoạch mỗi ngày rõ ràng và nhẹ nhàng. Orbit Agent biến ý tưởng thành thẻ A2UI tương tác, làm theo kỹ năng cá nhân của bạn và sắp xếp gọn gàng lên lịch tuần.",
-      "primaryCta": "Tạo không gian làm việc",
-      "secondaryCta": "Khám phá không gian",
+      "titleLine1": "Lên kế hoạch mỗi ngày.",
+      "titleLine2": "Chỉ cần hỏi Orbit.",
+      "subtitle": "Biến lời nhắn thành công việc, lịch trình và lời nhắc cùng trợ lý AI cá nhân.",
+      "primaryCta": "Bắt đầu miễn phí",
+      "secondaryCta": "Thử Orbit",
       "footnote": "Chế độ Sáng & Tối · 4 bảng màu tùy chọn · Tiếng Việt & English",
       "stageAlt": "Bảng điều khiển Orbit hiển thị chỉ số tiến độ, tâm điểm hôm nay và trợ lý AI",
       "satelliteA2uiTitle": "Đề xuất A2UI",
@@ -448,10 +448,10 @@
       }
     },
     "sandbox": {
-      "eyebrow": "Dùng thử tương tác trực tiếp",
-      "title": "Cảm nhận nhịp làm việc",
-      "titleMuted": "ngay trước khi tạo tài khoản.",
-      "subtitle": "Đánh dấu hoàn thành, thêm ý tưởng mới hoặc bấm xác nhận thẻ đề xuất A2UI mô phỏng ngay tại đây.",
+      "eyebrow": "Trải nghiệm trực tiếp",
+      "title": "Thử Orbit",
+      "titleMuted": "trước khi đăng ký.",
+      "subtitle": "Thêm việc, đánh dấu hoàn thành hoặc duyệt kế hoạch mẫu của AI. Các thay đổi chỉ áp dụng trong bản thử.",
       "progressLabel": "Tiến độ hôm nay",
       "allTasks": "Tất cả",
       "todo": "Cần làm",
@@ -511,5 +511,8 @@
       "backToTop": "Lên đầu trang",
       "copyright": "Orbit · Thiết kế cho sự tập trung nhẹ nhàng."
     }
-  }
+  },
+  "welcomeBackShort": "Chào mừng trở lại",
+  "newHere": "Bạn mới dùng Orbit?",
+  "alreadyRegistered": "Đã có tài khoản?"
 }

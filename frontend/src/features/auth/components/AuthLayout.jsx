@@ -1,3 +1,4 @@
+import { useTheme } from "@/shared/theme/theme";
 import LanguageSelect from "@/shared/components/LanguageSelect";
 import { useTranslation } from "react-i18next";
 import ThemeToggle from "@/shared/components/ThemeToggle";
@@ -6,6 +7,7 @@ import OrbitMark from "@/shared/components/OrbitMark";
 
 const AuthLayout = ({ children, mode = "login" }) => {
   const { t } = useTranslation("account");
+  const { theme } = useTheme();
   const isRegister = mode === "register";
 
   return (
@@ -20,7 +22,7 @@ const AuthLayout = ({ children, mode = "login" }) => {
       >
         {t("skipToAccountForm")}
       </a>
-      <div className="auth-page-container flex w-[min(100%,76rem)] min-h-[calc(100vh_-_clamp(2rem,6vw,4rem))] flex-col gap-[1rem] mx-auto [@media(max-width:640px)]:min-h-[calc(100vh_-_2rem)]">
+      <div className="auth-page-container flex w-[min(100%,76rem)] min-h-[calc(100dvh_-_clamp(2rem,6vw,4rem))] flex-col gap-[1rem] mx-auto [@media(max-width:640px)]:min-h-[calc(100dvh_-_2rem)]">
         <div className="auth-page-header flex items-center justify-between gap-[1rem]">
           <Link
             to="/"
@@ -42,34 +44,29 @@ const AuthLayout = ({ children, mode = "login" }) => {
 
         <section className="auth-shell grid flex-1 overflow-hidden grid-cols-[minmax(18rem,0.88fr)_minmax(22rem,1.12fr)] [@media(max-width:900px)]:grid-cols-[1fr] ui-section-card">
           <aside
-            className="auth-aside flex min-w-[0] flex-col items-center justify-center gap-[clamp(1.5rem,4vw,2.75rem)]
-            border-r border-[var(--color-line)] bg-linear-to-br from-[var(--color-accent-soft)] to-transparent p-[clamp(1.25rem,3vw,2rem)] text-center
-            [&_h1]:m-[0] [&_h1]:text-[var(--color-text)] [&_h1]:text-[clamp(2rem,3.5vw,2.75rem)] [&_h1]:[font-weight:720]
-            [&_h1]:[letter-spacing:-0.04em] [&_h1]:[line-height:0.98] [&_h1]:text-balance
-            [@media(max-width:900px)]:[border-right:0]
-            [@media(max-width:900px)]:[border-bottom:1px_solid_var(--color-line)]"
+            className="hidden min-[901px]:flex flex-col justify-center gap-9 p-10 bg-linear-to-br from-sky-400/20 to-blue-500/5"
             aria-label={t("orbitWorkspaceSummary")}
           >
-            <h1>
+            <p className="text-balance text-[clamp(2rem,3.5vw,3rem)] font-bold leading-tight tracking-tight">
               {isRegister
                 ? t("buildYourTaskWorkspace")
-                : t("welcomeBackToYourWorkspace")}
-            </h1>
-            <video
-              className="auth-aside-video block w-[min(100%,22rem)] max-h-80 object-contain max-[901px]:hidden motion-reduce:hidden"
-              autoPlay
-              loop
-              muted
-              playsInline
-              aria-hidden="true"
-            >
-              <source src="/robothihi1.mp4" type="video/mp4" />
-            </video>
+                : t("landingV2.hero.titleLine1")}{" "}
+              <span className="text-[var(--color-accent)]">
+                {!isRegister && t("landingV2.hero.titleLine2")}
+              </span>
+            </p>
+            <picture>
+              <source
+                media="(min-width:901px)"
+                srcSet={`/landing-v2/calendar-${theme === "dark" ? "dark" : "light"}.webp`}
+              />
+              <img className="w-full rounded-2xl shadow-xl" alt="" />
+            </picture>
           </aside>
-
           <div
-            className="auth-form-panel flex min-w-[0] items-center justify-center [background:var(--color-surface)] p-[clamp(1.25rem,4vw,2.5rem)] [@media(max-width:640px)]:p-[1rem]"
+            className="auth-form-panel max-[901px]:items-start! flex min-w-[0] items-center justify-center [background:var(--color-surface)] p-[clamp(1.25rem,4vw,2.5rem)] [@media(max-width:640px)]:p-[1rem]"
             id="auth-form"
+            tabIndex={-1}
           >
             {children}
           </div>

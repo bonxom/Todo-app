@@ -41,7 +41,7 @@ export default function MobileContinuityShowcase({
   return (
     <section
       id="mobile"
-      className="landing-v2-container py-16 md:py-24"
+      className="landing-v2-container scroll-mt-24 py-8 md:py-20"
       aria-labelledby="mobile-heading"
     >
       <div className="landing-v2-glass relative overflow-hidden rounded-[32px] p-6 sm:p-10 lg:p-12">

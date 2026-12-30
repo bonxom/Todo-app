@@ -17,7 +17,7 @@ export default function A2uiSkillsBento({
   return (
     <section
       id="a2ui-skills"
-      className="landing-v2-container py-16 md:py-24"
+      className="landing-v2-container scroll-mt-24 py-8 md:py-20"
       aria-labelledby="bento-heading"
     >
       <div
@@ -45,7 +45,7 @@ export default function A2uiSkillsBento({
       </div>
 
       {/* Asymmetric 12-Col Liquid Glass 3D Bento */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:overflow-x-auto max-sm:pb-4 max-sm:[&>*]:w-[88%] max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start">
         {/* Card 1 (7 cols): A2UI Task Proposals & Interactive Inline Forms — Dual Layered 3D Stack */}
         <Glass3DCard
           className="lg:col-span-7"

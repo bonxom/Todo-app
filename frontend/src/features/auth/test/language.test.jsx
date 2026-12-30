@@ -25,7 +25,7 @@ it("updates login labels without discarding entered credentials", async () => {
   expect(screen.getByLabelText("Mật khẩu")).toHaveValue("secret123");
   fireEvent.click(screen.getByRole("button", { name: "Đăng nhập" }));
   expect(onSubmit).toHaveBeenCalledWith(
-    { email: "person@example.com", password: "secret123" },
+    { email: "person@example.com", password: "secret123", remember: false },
     expect.any(Function),
   );
 });

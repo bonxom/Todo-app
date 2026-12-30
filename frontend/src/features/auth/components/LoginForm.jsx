@@ -40,7 +40,10 @@ const LoginForm = ({ onSubmit, isLoading }) => {
       return;
     }
 
-    onSubmit(credentials, setErrors);
+    onSubmit(
+      { ...credentials, remember: e.currentTarget.elements.remember.checked },
+      setErrors,
+    );
   };
 
   return (
@@ -77,7 +80,7 @@ const LoginForm = ({ onSubmit, isLoading }) => {
       />
 
       <div className="auth-form-row flex flex-wrap items-center justify-between gap-[0.75rem]">
-        <label className="auth-checkbox-label inline-flex items-center gap-[0.5rem] text-[var(--color-text-muted)] text-[0.875rem] [font-weight:600] [&_input]:w-[1rem] [&_input]:h-[1rem]">
+        <label className="auth-checkbox-label min-h-11 cursor-pointer inline-flex items-center gap-[0.5rem] text-[var(--color-text-muted)] text-[0.875rem] [font-weight:600] [&_input]:w-[1rem] [&_input]:h-[1rem]">
           <input type="checkbox" name="remember" />
           {t("rememberMe")}
         </label>

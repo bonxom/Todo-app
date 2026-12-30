@@ -28,14 +28,14 @@ describe("LandingPage (V2 Ocean Liquid Glass)", () => {
     ).toHaveAttribute("href", "#landing-main");
     expect(screen.getByRole("main")).toHaveAttribute("id", "landing-main");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      /Tasks, calendar, and AI/i,
+      /Plan your day./i,
     );
     expect(
       screen.getByRole("heading", { name: /AI with real UI/i }),
     ).toBeVisible();
     expect(
       screen
-        .getAllByRole("link", { name: /create your workspace/i })
+        .getAllByRole("link", { name: /get started free/i })
         .every((link) => link.getAttribute("href") === "/register"),
     ).toBe(true);
     expect(
