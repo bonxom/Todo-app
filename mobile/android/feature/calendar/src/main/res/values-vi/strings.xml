@@ -10,7 +10,9 @@
     <string name="calendar_refresh">Làm mới</string>
     <string name="calendar_add_task">Thêm công việc</string>
     <string name="calendar_selected_day">Ngày đã chọn</string>
-    <string name="calendar_tasks_count">%1$d công việc</string>
+    <plurals name="calendar_tasks_count">
+        <item quantity="other">%1$d công việc</item>
+    </plurals>
     <string name="calendar_empty_day">Không có công việc nào trong ngày này.</string>
     <string name="calendar_empty_day_hint">Chọn một ngày và thêm công việc để lấp đầy lịch.</string>
     <string name="calendar_move_task">Dời lịch</string>
@@ -27,10 +29,10 @@
     <string name="calendar_loading">Đang tải lịch…</string>
     <string name="calendar_move_error_title">Không thể dời lịch công việc</string>
     <string name="calendar_dst_gap_error">Giờ này không tồn tại trong múi giờ này. Hãy chọn giờ khác.</string>
-    <string name="calendar_day_selected_description">%1$s, đã chọn, %2$d công việc</string>
-    <string name="calendar_day_description">%1$s, %2$d công việc</string>
-    <string name="calendar_day_today_description">%1$s, hôm nay, %2$d công việc</string>
-    <string name="calendar_day_today_selected_description">%1$s, hôm nay, đã chọn, %2$d công việc</string>
+    <string name="calendar_day_selected_description">%1$s, đã chọn, %2$s</string>
+    <string name="calendar_day_description">%1$s, %2$s</string>
+    <string name="calendar_day_today_description">%1$s, hôm nay, %2$s</string>
+    <string name="calendar_day_today_selected_description">%1$s, hôm nay, đã chọn, %2$s</string>
     <string name="calendar_pick_date">Chọn ngày</string>
     <string name="calendar_date_confirm">Xong</string>
     <string name="calendar_no_tasks_timeline">Không có công việc nào trong kỳ này.</string>

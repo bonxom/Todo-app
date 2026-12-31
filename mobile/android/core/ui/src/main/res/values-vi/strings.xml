@@ -76,7 +76,7 @@
     <string name="workspace_priority_high">Cao</string>
     <string name="workspace_due_format">Hạn %1$s</string>
     <string name="workspace_pending_sync">Đang lưu…</string>
-    <string name="workspace_offline_no_sync">Không có kết nối mạng. Đang hiển thị dữ liệu đã lưu. Các thay đổi đã bị tắt.</string>
+    <string name="workspace_offline_no_sync">Không có kết nối mạng. Bạn không thể thay đổi dữ liệu.</string>
     <string name="workspace_offline_with_sync">Không có kết nối mạng. Đang hiển thị dữ liệu đã lưu từ %1$s. Các thay đổi đã bị tắt.</string>
     <string name="workspace_stale_no_sync">Đang hiển thị dữ liệu đã lưu. Hãy làm mới khi có mạng trở lại.</string>
     <string name="workspace_stale_with_sync">Đang hiển thị dữ liệu đã lưu · Đồng bộ lần cuối %1$s</string>

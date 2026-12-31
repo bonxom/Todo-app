@@ -4,8 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -13,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.dp
 import click.orbittodo.android.core.designsystem.theme.OrbitTheme
 import click.orbittodo.android.core.model.OrbitError
 import click.orbittodo.android.core.model.Task
@@ -70,12 +75,20 @@ class CalendarScreenTest {
             }
         }
 
+        composeRule.onNodeWithTag("calendar-previous").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("calendar-next").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("calendar-today").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("calendar-refresh").assertHeightIsAtLeast(48.dp)
         composeRule.onNodeWithTag("calendar-mode-month").assertIsSelected()
-        composeRule.onNodeWithTag("calendar-mode-week").assertIsDisplayed()
+        composeRule.onNodeWithTag("calendar-mode-week").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         composeRule.onNodeWithTag("calendar-mode-timeline").assertIsDisplayed()
-        composeRule.onNodeWithTag("calendar-day-2026-12-31").assertIsDisplayed()
+        composeRule
+            .onNodeWithTag("calendar-day-2026-12-31")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
         composeRule.onNodeWithTag("task-row-t1").assertIsDisplayed()
-        composeRule.onNodeWithTag("calendar-add").assertIsDisplayed()
+        composeRule.onNodeWithTag("calendar-add").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
 
         composeRule.onNodeWithTag("calendar-day-2026-12-31").performClick()
         assertEquals(LocalDate.of(2026, 12, 31), selectedDay)
@@ -120,6 +133,14 @@ class CalendarScreenTest {
 
         composeRule.onNodeWithText("December 2026").assertIsDisplayed()
         composeRule.onNodeWithText("November 2026").assertDoesNotExist()
+        composeRule.onNodeWithText("1 task").assertIsDisplayed()
+        composeRule.onNodeWithText("1 tasks").assertDoesNotExist()
+        composeRule
+            .onNodeWithTag("calendar-day-2026-12-31")
+            .assertIsSelected()
+            .assert(hasContentDescription("1 task", substring = true))
+            .assert(!hasContentDescription("1 tasks", substring = true))
+            .assert(!hasContentDescription("task tasks", substring = true))
     }
 
     @Test
@@ -410,10 +431,56 @@ class CalendarScreenTest {
         }
 
         composeRule.onNodeWithTag("calendar-incomplete").assertIsDisplayed()
-        composeRule.onNodeWithTag("task-row-t1").assertIsDisplayed()
+        composeRule.onNodeWithTag("task-row-t1").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("calendar-retry").performClick()
         assertTrue(retried)
         composeRule.onNodeWithTag("calendar-empty-day").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "en")
+    fun offlineMonthWithoutSavedDataOffersRetryWithoutClaimingDaysAreEmpty() {
+        var retried = false
+        val days = sampleDays(Instant.parse("2026-12-31T10:00:00Z")).map { it.copy(tasks = emptyList()) }
+
+        composeRule.setContent {
+            OrbitTheme(darkTheme = false) {
+                CalendarContent(
+                    state =
+                        CalendarUiState(
+                            mode = CalendarMode.Month,
+                            zoneId = "Asia/Ho_Chi_Minh",
+                            today = LocalDate.of(2026, 12, 31),
+                            selectedDate = LocalDate.of(2026, 12, 31),
+                            visibleStart = days.first().date,
+                            visibleEnd = days.last().date,
+                            days = days,
+                            tasks = emptyList(),
+                            incomplete = true,
+                            online = false,
+                            error = OrbitError.Network("Offline"),
+                            syncedAt = null,
+                        ),
+                    onModeSelected = {},
+                    onPreviousPeriod = {},
+                    onNextPeriod = {},
+                    onToday = {},
+                    onDateSelected = {},
+                    onTaskSelected = {},
+                    onCreateForDay = {},
+                    onMoveTask = { _, _ -> },
+                    onEditTask = {},
+                    onRefresh = { retried = true },
+                    onDismissMoveError = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("calendar-incomplete").assertIsDisplayed()
+        composeRule.onNodeWithTag("calendar-empty-day").assertDoesNotExist()
+        composeRule.onNode(hasContentDescription("0 tasks", substring = true)).assertDoesNotExist()
+        composeRule.onNodeWithTag("calendar-retry").assertIsDisplayed().performClick()
+        assertTrue(retried)
     }
 
     @Test

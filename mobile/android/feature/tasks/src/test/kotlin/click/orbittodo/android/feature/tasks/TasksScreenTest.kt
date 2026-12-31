@@ -341,6 +341,38 @@ class TasksScreenTest {
     }
 
     @Test
+    fun offlineWithoutCachedTasksShowsRetryWithoutClaimingSavedData() {
+        composeRule.setContent {
+            OrbitTheme(darkTheme = false) {
+                TasksContent(
+                    state =
+                        TasksUiState(
+                            online = false,
+                            initialLoading = false,
+                            error = OrbitError.Network("Offline"),
+                            tasks = emptyList(),
+                            syncedAt = null,
+                        ),
+                    onSearchDraftChange = {},
+                    onSearchSubmit = {},
+                    onStatusSelected = {},
+                    onProjectSelected = {},
+                    onClearFilters = {},
+                    onRefresh = {},
+                    onLoadMore = {},
+                    onTaskSelected = {},
+                    onCreateTask = {},
+                    onManageCategories = {},
+                    onManageProjects = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Retry").assertIsDisplayed()
+        composeRule.onNodeWithText("Showing saved data", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun failedRefreshWithContentKeepsRowsAndOffersRetry() {
         var retried = false
         composeRule.setContent {

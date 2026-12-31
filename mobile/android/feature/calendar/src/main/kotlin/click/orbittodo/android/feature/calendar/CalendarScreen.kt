@@ -2,22 +2,28 @@ package click.orbittodo.android.feature.calendar
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Refresh
@@ -39,10 +45,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -213,7 +221,7 @@ private fun CalendarTopBar(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(40.dp),
+                .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -221,8 +229,6 @@ private fun CalendarTopBar(
             text = stringResource(R.string.calendar_title),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         IconButton(
@@ -230,7 +236,7 @@ private fun CalendarTopBar(
             enabled = state.query != null,
             modifier =
                 Modifier
-                    .size(40.dp)
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .testTag("calendar-refresh"),
         ) {
             Icon(
@@ -255,54 +261,72 @@ private fun CalendarPeriodBar(
     onNextPeriod: () -> Unit,
     onToday: () -> Unit,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(36.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        IconButton(
-            onClick = onPreviousPeriod,
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val fontScale = LocalDensity.current.fontScale
+        val compactToday = maxWidth < 360.dp || fontScale > 1f
+        Row(
             modifier =
                 Modifier
-                    .size(40.dp)
-                    .testTag("calendar-previous"),
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Icon(
-                imageVector = Icons.Outlined.ChevronLeft,
-                contentDescription = stringResource(R.string.calendar_previous_period),
+            IconButton(
+                onClick = onPreviousPeriod,
+                modifier =
+                    Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .testTag("calendar-previous"),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.ChevronLeft,
+                    contentDescription = stringResource(R.string.calendar_previous_period),
+                )
+            }
+            Text(
+                text = periodLabel(state, locale),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
             )
-        }
-        Text(
-            text = periodLabel(state, locale),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(
-            onClick = onToday,
-            modifier =
-                Modifier
-                    .height(32.dp)
-                    .testTag("calendar-today"),
-        ) {
-            Text(text = stringResource(R.string.calendar_today))
-        }
-        IconButton(
-            onClick = onNextPeriod,
-            modifier =
-                Modifier
-                    .size(40.dp)
-                    .testTag("calendar-next"),
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.ChevronRight,
-                contentDescription = stringResource(R.string.calendar_next_period),
-            )
+            if (compactToday) {
+                IconButton(
+                    onClick = onToday,
+                    modifier =
+                        Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .testTag("calendar-today"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.CalendarToday,
+                        contentDescription = stringResource(R.string.calendar_today),
+                    )
+                }
+            } else {
+                TextButton(
+                    onClick = onToday,
+                    modifier =
+                        Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("calendar-today"),
+                ) {
+                    Text(text = stringResource(R.string.calendar_today))
+                }
+            }
+            IconButton(
+                onClick = onNextPeriod,
+                modifier =
+                    Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .testTag("calendar-next"),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.ChevronRight,
+                    contentDescription = stringResource(R.string.calendar_next_period),
+                )
+            }
         }
     }
 }
@@ -316,7 +340,8 @@ private fun CalendarModeBar(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(32.dp),
+                .heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         CalendarMode.entries.forEach { mode ->
@@ -349,7 +374,7 @@ private fun ModeChip(
     Surface(
         modifier =
             modifier
-                .fillMaxHeight()
+                .heightIn(min = 48.dp)
                 .selectable(selected = selected, role = Role.Tab, onClick = onClick)
                 .testTag(tag),
         shape = RoundedCornerShape(10.dp),
@@ -361,13 +386,19 @@ private fun ModeChip(
                 color = if (selected) colors.primary else OrbitTheme.semanticColors.borderSubtle,
             ),
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
             )
         }
     }
@@ -454,6 +485,12 @@ private fun CalendarBody(
             CalendarMode.Week -> "calendar-week"
             CalendarMode.Timeline -> "calendar-timeline"
         }
+    val unavailable =
+        !state.initialLoading &&
+            state.incomplete &&
+            state.syncedAt == null &&
+            state.tasks.isEmpty() &&
+            state.days.none { it.tasks.isNotEmpty() }
     LazyColumn(
         modifier =
             Modifier
@@ -464,7 +501,7 @@ private fun CalendarBody(
     ) {
         if (state.initialLoading) {
             item(key = "loading") { CalendarLoading() }
-        } else if (state.mode == CalendarMode.Timeline) {
+        } else if (!unavailable && state.mode == CalendarMode.Timeline) {
             item(key = "timeline-summary") {
                 SelectedDayHeader(
                     state = state,
@@ -492,7 +529,7 @@ private fun CalendarBody(
                     onRequestMove = onRequestMove,
                 )
             }
-        } else {
+        } else if (!unavailable) {
             if (state.mode == CalendarMode.Month) {
                 item(key = "month-card") {
                     MonthGridCard(state, tasksByDate, locale, onDateSelected)
@@ -534,17 +571,38 @@ private fun MonthGridCard(
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, OrbitTheme.semanticColors.borderSubtle),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
-            MonthWeekHeader(state.visibleStart, locale)
-            monthRows(state).forEach { row ->
-                MonthRow(
-                    days = row,
-                    selectedDate = state.selectedDate,
-                    today = state.today,
-                    tasksByDate = tasksByDate,
-                    locale = locale,
-                    onDateSelected = onDateSelected,
-                )
+        BoxWithConstraints(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp),
+        ) {
+            val gridWidth = maxOf(maxWidth, 336.dp)
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+            ) {
+                Column(
+                    modifier =
+                        Modifier
+                            .widthIn(min = 336.dp)
+                            .width(gridWidth)
+                            .padding(vertical = 4.dp),
+                ) {
+                    MonthWeekHeader(state.visibleStart, locale)
+                    monthRows(state).forEach { row ->
+                        MonthRow(
+                            days = row,
+                            selectedDate = state.selectedDate,
+                            today = state.today,
+                            tasksByDate = tasksByDate,
+                            locale = locale,
+                            onDateSelected = onDateSelected,
+                        )
+                    }
+                }
             }
         }
     }

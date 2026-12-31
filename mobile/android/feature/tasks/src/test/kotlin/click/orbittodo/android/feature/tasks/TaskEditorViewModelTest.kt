@@ -87,6 +87,15 @@ class TaskEditorViewModelTest {
             assertNull(completedProject.uiState.value.projectId)
             assertNull(completedProject.uiState.value.categoryId)
             assertNull(completedProject.uiState.value.dueDate)
+
+            prefilled.onTitleChange("Calendar task")
+            prefilled.save()
+            advanceUntilIdle()
+
+            val draft = (repo.taskMutations.single() as TaskChange.Create).draft
+            assertFalse(draft.useDefaultStart)
+            assertNull(draft.startDate)
+            assertEquals(state.dueDate, draft.dueDate)
         }
 
     @Test
@@ -270,6 +279,7 @@ class TaskEditorViewModelTest {
             assertEquals(Priority.Medium, create.draft.priority)
             assertNull(create.draft.categoryId)
             assertNull(create.draft.projectId)
+            assertFalse(create.draft.useDefaultStart)
             assertNull(create.draft.startDate)
             assertNull(create.draft.dueDate)
             assertTrue(viewModel.uiState.value.saved)

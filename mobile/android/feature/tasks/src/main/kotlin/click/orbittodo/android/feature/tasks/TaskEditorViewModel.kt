@@ -470,7 +470,8 @@ internal class TaskEditorViewModel
             }
         }
 
-        private fun TaskDraft.normalizedForSave(): TaskDraft = copy(title = title.trim())
+        // "Not set" means explicit null: the backend defaults an omitted start to today, after any past due date.
+        private fun TaskDraft.normalizedForSave(): TaskDraft = copy(title = title.trim(), useDefaultStart = false)
 
         private fun TaskEditorUiState.toDraft(): TaskDraft =
             TaskDraft(

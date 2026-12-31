@@ -1,15 +1,18 @@
 package click.orbittodo.android.feature.calendar
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -23,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -48,7 +52,7 @@ internal fun MonthWeekHeader(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(14.dp),
+                .heightIn(min = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(DAYS_IN_WEEK) { index ->
@@ -83,7 +87,7 @@ internal fun MonthRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(42.dp),
+                .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         days.forEach { day ->
@@ -120,33 +124,40 @@ internal fun WeekGrid(
             val count = (end.toEpochDay() - start.toEpochDay() + 1).toInt()
             List(count) { offset -> start.plusDays(offset.toLong()) }
         }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        dates.forEach { date ->
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                DayCell(
-                    date = date,
-                    isToday = date == state.today,
-                    isSelected = date == state.selectedDate,
-                    taskCount = tasksByDate[date].orEmpty().size,
-                    locale = locale,
-                    compact = false,
-                    onClick = { onDateSelected(date) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val gridWidth = maxOf(maxWidth, MIN_WEEK_GRID_WIDTH)
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+        ) {
+            Row(modifier = Modifier.width(gridWidth)) {
+                dates.forEach { date ->
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        DayCell(
+                            date = date,
+                            isToday = date == state.today,
+                            isSelected = date == state.selectedDate,
+                            taskCount = tasksByDate[date].orEmpty().size,
+                            locale = locale,
+                            compact = false,
+                            onClick = { onDateSelected(date) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
             }
         }
     }
@@ -165,6 +176,7 @@ private fun DayCell(
 ) {
     val colors = MaterialTheme.colorScheme
     val formatted = date.format(locale)
+    val tasksCountText = pluralStringResource(R.plurals.calendar_tasks_count, taskCount, taskCount)
     val description =
         stringResource(
             when {
@@ -174,7 +186,7 @@ private fun DayCell(
                 else -> R.string.calendar_day_description
             },
             formatted,
-            taskCount,
+            tasksCountText,
         )
     val containerColor =
         when {
@@ -189,10 +201,7 @@ private fun DayCell(
             else -> colors.onSurface
         }
     Surface(
-        modifier =
-            modifier
-                .height(42.dp)
-                .padding(horizontal = 1.dp, vertical = 1.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         shape = RoundedCornerShape(10.dp),
         color = containerColor,
         contentColor = contentColor,
@@ -206,7 +215,8 @@ private fun DayCell(
         Box(
             modifier =
                 Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
                     .testTag("calendar-day-$date")
                     .selectable(
                         selected = isSelected,
@@ -215,40 +225,28 @@ private fun DayCell(
                     ).semantics { contentDescription = description },
             contentAlignment = Alignment.Center,
         ) {
-            if (compact) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                modifier = Modifier.padding(horizontal = 1.dp, vertical = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = date.dayOfMonth.toString(),
+                    style =
+                        if (compact) {
+                            MaterialTheme.typography.labelMedium
+                        } else {
+                            MaterialTheme.typography.titleMedium
+                        },
+                    fontWeight = if (isSelected || isToday) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1,
+                )
+                if (taskCount > 0) {
                     Text(
-                        text = date.dayOfMonth.toString(),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (isSelected || isToday) FontWeight.SemiBold else FontWeight.Normal,
+                        text = taskCount.toString(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = contentColor.copy(alpha = 0.8f),
                         maxLines = 1,
                     )
-                    if (taskCount > 0) {
-                        Text(
-                            text = taskCount.toString(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = contentColor.copy(alpha = 0.8f),
-                            maxLines = 1,
-                        )
-                    }
-                }
-            } else {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = date.dayOfMonth.toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = if (isSelected || isToday) FontWeight.SemiBold else FontWeight.Normal,
-                        maxLines = 1,
-                    )
-                    if (taskCount > 0) {
-                        Text(
-                            text = stringResource(R.string.calendar_tasks_count, taskCount),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = contentColor.copy(alpha = 0.8f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
             }
         }
@@ -283,7 +281,7 @@ internal fun SelectedDayHeader(
             modifier = Modifier.weight(1f),
         )
         Text(
-            text = stringResource(R.string.calendar_tasks_count, taskCount),
+            text = pluralStringResource(R.plurals.calendar_tasks_count, taskCount, taskCount),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -361,11 +359,12 @@ internal fun TimelineDayHeader(
     onClick: () -> Unit,
 ) {
     val formatted = day.date.format(locale)
+    val tasksCountText = pluralStringResource(R.plurals.calendar_tasks_count, day.tasks.size, day.tasks.size)
     val description =
         stringResource(
             if (selected) R.string.calendar_day_selected_description else R.string.calendar_day_description,
             formatted,
-            day.tasks.size,
+            tasksCountText,
         )
     Surface(
         modifier =
@@ -411,7 +410,7 @@ internal fun TimelineDayHeader(
                 )
             }
             Text(
-                text = stringResource(R.string.calendar_tasks_count, day.tasks.size),
+                text = pluralStringResource(R.plurals.calendar_tasks_count, day.tasks.size, day.tasks.size),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -437,5 +436,7 @@ internal fun TimelineEmptyPeriod() {
         )
     }
 }
+
+private val MIN_WEEK_GRID_WIDTH = 336.dp
 
 internal const val DAYS_IN_WEEK = 7

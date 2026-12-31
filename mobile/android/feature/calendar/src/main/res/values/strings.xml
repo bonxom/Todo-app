@@ -10,7 +10,10 @@
     <string name="calendar_refresh">Refresh</string>
     <string name="calendar_add_task">Add task</string>
     <string name="calendar_selected_day">Selected day</string>
-    <string name="calendar_tasks_count">%1$d tasks</string>
+    <plurals name="calendar_tasks_count">
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
+    </plurals>
     <string name="calendar_empty_day">No tasks scheduled for this day.</string>
     <string name="calendar_empty_day_hint">Pick a day and add a task to fill it.</string>
     <string name="calendar_move_task">Reschedule</string>
@@ -27,10 +30,10 @@
     <string name="calendar_loading">Loading calendar…</string>
     <string name="calendar_move_error_title">Could not move task</string>
     <string name="calendar_dst_gap_error">That time does not exist in this time zone. Pick another time.</string>
-    <string name="calendar_day_selected_description">%1$s, selected, %2$d tasks</string>
-    <string name="calendar_day_description">%1$s, %2$d tasks</string>
-    <string name="calendar_day_today_description">%1$s, today, %2$d tasks</string>
-    <string name="calendar_day_today_selected_description">%1$s, today, selected, %2$d tasks</string>
+    <string name="calendar_day_selected_description">%1$s, selected, %2$s</string>
+    <string name="calendar_day_description">%1$s, %2$s</string>
+    <string name="calendar_day_today_description">%1$s, today, %2$s</string>
+    <string name="calendar_day_today_selected_description">%1$s, today, selected, %2$s</string>
     <string name="calendar_pick_date">Pick a date</string>
     <string name="calendar_date_confirm">OK</string>
     <string name="calendar_no_tasks_timeline">No scheduled tasks in this period.</string>

@@ -76,7 +76,7 @@
     <string name="workspace_priority_high">High</string>
     <string name="workspace_due_format">Due %1$s</string>
     <string name="workspace_pending_sync">Saving…</string>
-    <string name="workspace_offline_no_sync">No internet connection. Showing saved data. Changes are disabled.</string>
+    <string name="workspace_offline_no_sync">No internet connection. Changes are disabled.</string>
     <string name="workspace_offline_with_sync">No internet connection. Showing saved data from %1$s. Changes are disabled.</string>
     <string name="workspace_stale_no_sync">Showing saved data. Pull to refresh when you are back online.</string>
     <string name="workspace_stale_with_sync">Showing saved data · Last synced %1$s</string>
