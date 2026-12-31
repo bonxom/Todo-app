@@ -82,7 +82,7 @@ internal class RoomWorkspaceDao(
         invalidateWorkspace: Boolean,
     ) {
         database.withTransaction {
-            taskDao.upsertTasks(listOf(task.copy(ownerId = owner)))
+            upsertTasksWithTimestampGuard(owner, listOf(task.copy(ownerId = owner)))
             if (invalidateWorkspace) {
                 invalidateWorkspaceInternal(
                     owner = owner,
@@ -297,11 +297,53 @@ internal class RoomWorkspaceDao(
         }
 
         if (taskEntities.isNotEmpty()) {
-            taskDao.upsertTasks(taskEntities)
+            upsertTasksWithTimestampGuard(owner, taskEntities)
         }
         pageDao.upsertQueryPages(pageEntities)
         if (memberEntities.isNotEmpty()) {
             pageDao.insertQueryMembers(memberEntities)
+        }
+    }
+
+    private suspend fun upsertTasksWithTimestampGuard(
+        owner: String,
+        tasks: List<WorkspaceTaskEntity>,
+    ) {
+        if (tasks.isEmpty()) return
+
+        val storedUpdatedAtById = mutableMapOf<String, Long?>()
+        val incomingIds = tasks.map { it.id }.distinct()
+        for (chunk in incomingIds.chunked(SQLITE_IN_CHUNK_SIZE)) {
+            for (stored in taskDao.getTaskUpdatedAtByIds(owner, chunk)) {
+                storedUpdatedAtById[stored.id] = stored.updatedAt
+            }
+        }
+
+        val acceptedTasks = ArrayList<WorkspaceTaskEntity>(tasks.size)
+        for (task in tasks) {
+            val hasStoredTask = storedUpdatedAtById.containsKey(task.id)
+            if (hasStoredTask && !shouldReplaceTask(owner, task, storedUpdatedAtById[task.id])) {
+                continue
+            }
+            acceptedTasks.add(task)
+            storedUpdatedAtById[task.id] = task.updatedAt
+        }
+        if (acceptedTasks.isNotEmpty()) {
+            taskDao.upsertTasks(acceptedTasks)
+        }
+    }
+
+    private fun shouldReplaceTask(
+        owner: String,
+        incoming: WorkspaceTaskEntity,
+        storedUpdatedAt: Long?,
+    ): Boolean {
+        require(incoming.ownerId == owner) { "Task owner must match upsert owner" }
+        val incomingUpdatedAt = incoming.updatedAt
+        return when {
+            storedUpdatedAt == null -> true
+            incomingUpdatedAt == null -> false
+            else -> incomingUpdatedAt >= storedUpdatedAt
         }
     }
 

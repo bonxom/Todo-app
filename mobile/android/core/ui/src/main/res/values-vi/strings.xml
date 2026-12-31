@@ -66,13 +66,22 @@
     <string name="nav_stats">Thống kê</string>
     <string name="nav_settings">Cài đặt</string>
 
+    <!-- Workspace shared UI -->
+    <string name="workspace_status_pending">Chờ xử lý</string>
+    <string name="workspace_status_in_progress">Đang thực hiện</string>
+    <string name="workspace_status_completed">Đã hoàn thành</string>
+    <string name="workspace_status_given_up">Đã từ bỏ</string>
+    <string name="workspace_priority_low">Thấp</string>
+    <string name="workspace_priority_medium">Trung bình</string>
+    <string name="workspace_priority_high">Cao</string>
+    <string name="workspace_due_format">Hạn %1$s</string>
+    <string name="workspace_pending_sync">Đang lưu…</string>
+    <string name="workspace_offline_no_sync">Không có kết nối mạng. Đang hiển thị dữ liệu đã lưu. Các thay đổi đã bị tắt.</string>
+    <string name="workspace_offline_with_sync">Không có kết nối mạng. Đang hiển thị dữ liệu đã lưu từ %1$s. Các thay đổi đã bị tắt.</string>
+    <string name="workspace_stale_no_sync">Đang hiển thị dữ liệu đã lưu. Hãy làm mới khi có mạng trở lại.</string>
+    <string name="workspace_stale_with_sync">Đang hiển thị dữ liệu đã lưu · Đồng bộ lần cuối %1$s</string>
+
     <!-- Milestone placeholders -->
-    <string name="milestone_tasks_title">Công việc</string>
-    <string name="milestone_tasks_tag">M1</string>
-    <string name="milestone_tasks_description">Danh mục, dự án, mức độ ưu tiên và quản lý công việc ngoại tuyến sẽ ra mắt ở cột mốc M1.</string>
-    <string name="milestone_calendar_title">Lịch</string>
-    <string name="milestone_calendar_tag">M1</string>
-    <string name="milestone_calendar_description">Chế độ xem lịch tháng và lịch trình đồng bộ với công việc Orbit sẽ ra mắt ở cột mốc M1.</string>
     <string name="milestone_ai_chat_title">AI Chat</string>
     <string name="milestone_ai_chat_tag">M2</string>
     <string name="milestone_ai_chat_description">Hội thoại trợ lý AI trực tuyến, tệp đính kèm và kỹ năng cá nhân sẽ ra mắt ở cột mốc M2.</string>
@@ -145,4 +154,34 @@
     <string name="error_quota_exceeded_retry_after">Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau %1$d giây.</string>
     <string name="error_server_generic">Đã xảy ra lỗi phía máy chủ. Vui lòng thử lại sau.</string>
     <string name="error_unknown">Đã xảy ra lỗi không mong muốn. Vui lòng thử lại.</string>
+
+    <!-- Workspace errors -->
+    <string name="error_task_not_found">Không tìm thấy công việc này. Có thể nó đã bị xóa.</string>
+    <string name="error_task_access_denied">Bạn không có quyền truy cập công việc này.</string>
+    <string name="error_task_status_invalid">Không thể cập nhật công việc ở trạng thái hiện tại. Hãy làm mới và thử lại.</string>
+    <string name="error_task_already_completed">Công việc này đã hoàn thành.</string>
+    <string name="error_task_category_not_found">Danh mục đã chọn không còn khả dụng.</string>
+    <string name="error_task_project_not_found">Dự án đã chọn không còn khả dụng.</string>
+    <string name="error_task_project_completed">Không thể gán công việc cho dự án đã hoàn thành.</string>
+    <string name="error_task_cannot_start">Chỉ công việc đang chờ mới có thể bắt đầu.</string>
+    <string name="error_task_cannot_give_up">Chỉ công việc đang thực hiện mới có thể từ bỏ.</string>
+    <string name="error_task_cannot_finish">Chỉ công việc đang thực hiện mới có thể hoàn thành.</string>
+    <string name="error_task_no_fields_to_update">Không có thay đổi công việc nào để lưu.</string>
+    <string name="error_task_conflict">Công việc này đã thay đổi kể từ khi bạn mở. Hãy làm mới và thử lại.</string>
+    <string name="error_category_not_found">Không tìm thấy danh mục này. Có thể nó đã bị xóa.</string>
+    <string name="error_category_name_existed">Đã tồn tại danh mục với tên này.</string>
+    <string name="error_category_access_denied">Bạn không có quyền truy cập danh mục này.</string>
+    <string name="error_category_uncategorized_immutable">Không thể thay đổi danh mục Chưa phân loại.</string>
+    <string name="error_category_no_fields_to_update">Không có thay đổi danh mục nào để lưu.</string>
+    <string name="error_category_default_unavailable">Danh mục mặc định không khả dụng. Vui lòng thử lại.</string>
+    <string name="error_category_conflict">Danh mục này vẫn có công việc chưa thể cập nhật. Hãy làm mới và thử lại.</string>
+    <string name="error_project_not_found">Không tìm thấy dự án này. Có thể nó đã bị xóa.</string>
+    <string name="error_project_name_existed">Đã tồn tại dự án với tên này.</string>
+    <string name="error_project_access_denied">Bạn không có quyền truy cập dự án này.</string>
+    <string name="error_project_already_completed">Dự án này đã hoàn thành.</string>
+    <string name="error_project_cannot_be_completed">Chỉ có thể hoàn thành dự án khi đã có công việc và tất cả đều hoàn thành hoặc bị từ bỏ.</string>
+    <string name="error_project_status_invalid">Không thể thay đổi trạng thái dự án này. Hãy làm mới và thử lại.</string>
+    <string name="error_project_no_fields_to_update">Không có thay đổi dự án nào để lưu.</string>
+    <string name="error_project_conflict">Dự án này vẫn có công việc chưa thể cập nhật. Hãy làm mới và thử lại.</string>
+    <string name="error_invalid_payload">Một số thông tin chưa hợp lệ. Vui lòng kiểm tra lại và thử lại.</string>
 </resources>

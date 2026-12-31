@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_title">Categories</string>
+    <string name="category_back">Back</string>
+    <string name="category_detail_back">Back to categories</string>
+    <string name="category_create">New category</string>
+    <string name="category_retry">Retry</string>
+    <string name="category_loading">Loading categories…</string>
+    <string name="category_empty_title">No categories yet</string>
+    <string name="category_empty_body">Create a category to group related tasks.</string>
+    <string name="category_error_title">Could not load categories</string>
+    <string name="category_default_name">Uncategorized</string>
+    <string name="category_default_badge">Protected</string>
+    <string name="category_protected_note">Uncategorized is protected and cannot be edited or deleted.</string>
+    <string name="category_edit">Edit</string>
+    <string name="category_delete">Delete</string>
+    <string name="category_delete_dialog_title">Delete category?</string>
+    <string name="category_delete_dialog_message">Deleting this category moves its tasks to Uncategorized. Tasks are not deleted.</string>
+    <string name="category_delete_confirm">Delete category</string>
+    <string name="category_cancel">Cancel</string>
+    <string name="category_discard_title">Discard changes?</string>
+    <string name="category_discard_message">Your unsaved category changes will be lost.</string>
+    <string name="category_discard_confirm">Discard</string>
+    <string name="category_linked_tasks">Linked tasks</string>
+    <string name="category_linked_empty">No tasks in this category yet.</string>
+    <string name="category_linked_error">Could not load linked tasks.</string>
+    <string name="category_load_more">Load more</string>
+    <string name="category_loading_more">Loading more…</string>
+    <string name="category_create_task">Add task to category</string>
+    <string name="category_editor_create_title">Create category</string>
+    <string name="category_editor_edit_title">Edit category</string>
+    <string name="category_field_name">Name</string>
+    <string name="category_field_description">Description</string>
+    <string name="category_save">Save</string>
+    <string name="category_name_required">Enter a category name.</string>
+    <string name="category_name_too_long">Category name must be 100 characters or fewer.</string>
+    <string name="category_description_too_long">Description must be 500 characters or fewer.</string>
+    <string name="category_name_exists">A category with this name already exists.</string>
+    <string name="category_offline_message">No internet connection. Showing saved categories. Changes are disabled.</string>
+    <string name="category_synced_at">Last synced: %1$s</string>
+    <string name="category_not_found">This category is no longer available.</string>
+</resources>

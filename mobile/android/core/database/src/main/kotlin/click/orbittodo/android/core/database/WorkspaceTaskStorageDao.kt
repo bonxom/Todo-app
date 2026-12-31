@@ -1,9 +1,16 @@
 package click.orbittodo.android.core.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
+
+data class WorkspaceTaskUpdatedAt(
+    val id: String,
+    @ColumnInfo(name = "updated_at")
+    val updatedAt: Long?,
+)
 
 @Dao
 interface WorkspaceTaskStorageDao {
@@ -17,6 +24,18 @@ interface WorkspaceTaskStorageDao {
         owner: String,
         taskId: String,
     ): Flow<WorkspaceTaskEntity?>
+
+    @Query(
+        """
+        SELECT id, updated_at
+        FROM workspace_tasks
+        WHERE owner_id = :owner AND id IN (:taskIds)
+        """,
+    )
+    suspend fun getTaskUpdatedAtByIds(
+        owner: String,
+        taskIds: List<String>,
+    ): List<WorkspaceTaskUpdatedAt>
 
     @Upsert
     suspend fun upsertTasks(tasks: List<WorkspaceTaskEntity>)

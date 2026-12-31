@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -45,19 +47,19 @@ import click.orbittodo.android.R
 import click.orbittodo.android.core.model.User
 import click.orbittodo.android.core.model.UserRole
 import click.orbittodo.android.core.ui.state.OrbitMilestonePlaceholder
+import click.orbittodo.android.feature.calendar.navigation.CalendarRoute
+import click.orbittodo.android.feature.categories.navigation.CategoriesRoute
 import click.orbittodo.android.feature.profile.navigation.ChangePasswordRoute
 import click.orbittodo.android.feature.profile.navigation.EditProfileRoute
 import click.orbittodo.android.feature.profile.navigation.SettingsRoute
 import click.orbittodo.android.feature.profile.navigation.profileGraph
+import click.orbittodo.android.feature.projects.navigation.ProjectsRoute
+import click.orbittodo.android.feature.tasks.navigation.TaskDetailRoute
+import click.orbittodo.android.feature.tasks.navigation.TaskEditorRoute
+import click.orbittodo.android.feature.tasks.navigation.TasksRoute
 import kotlinx.serialization.Serializable
 import kotlin.reflect.KClass
 import click.orbittodo.android.core.ui.R as UiR
-
-@Serializable
-data object TasksTabRoute
-
-@Serializable
-data object CalendarTabRoute
 
 @Serializable
 data object AiChatTabRoute
@@ -82,15 +84,15 @@ private data class OrbitTabItem(
 private val OrbitShellTabs =
     listOf(
         OrbitTabItem(
-            route = TasksTabRoute,
-            routeClass = TasksTabRoute::class,
+            route = TasksRoute,
+            routeClass = TasksRoute::class,
             labelRes = UiR.string.nav_tasks,
             selectedIcon = Icons.Rounded.TaskAlt,
             unselectedIcon = Icons.Outlined.TaskAlt,
         ),
         OrbitTabItem(
-            route = CalendarTabRoute,
-            routeClass = CalendarTabRoute::class,
+            route = CalendarRoute,
+            routeClass = CalendarRoute::class,
             labelRes = UiR.string.nav_calendar,
             selectedIcon = Icons.Rounded.CalendarMonth,
             unselectedIcon = Icons.Outlined.CalendarMonth,
@@ -122,6 +124,7 @@ private val OrbitShellTabs =
 fun MainShellScreen(
     user: User,
     appVersionLabel: String,
+    workspaceGraphs: OrbitWorkspaceGraphs,
     modifier: Modifier = Modifier,
     settingsContent: (
         @Composable (
@@ -135,9 +138,14 @@ fun MainShellScreen(
     val currentDestination = backStackEntry?.destination
     var settingsShowsBottomBar by remember { mutableStateOf(true) }
 
+    val isTabDestination =
+        currentDestination?.let { destination ->
+            OrbitShellTabs.any { tab -> destination.hasRoute(tab.routeClass) }
+        } ?: true
     val isSettingsTab = currentDestination?.hasRoute(SettingsTabRoute::class) == true
     val isAdminConsole = currentDestination?.hasRoute(AdminConsolePlaceholderRoute::class) == true
-    val showBottomBar = !isAdminConsole && (!isSettingsTab || settingsShowsBottomBar)
+    val showBottomBar =
+        isTabDestination && !isAdminConsole && (!isSettingsTab || settingsShowsBottomBar)
 
     val openAdminConsole: () -> Unit = {
         if (user.role == UserRole.ADMIN) {
@@ -182,28 +190,16 @@ fun MainShellScreen(
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = TasksTabRoute,
+            startDestination = TasksRoute,
             modifier =
                 Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
         ) {
-            composable<TasksTabRoute> {
-                OrbitMilestonePlaceholder(
-                    title = stringResource(UiR.string.milestone_tasks_title),
-                    milestoneTag = stringResource(UiR.string.milestone_tasks_tag),
-                    description = stringResource(UiR.string.milestone_tasks_description),
-                    icon = Icons.Outlined.TaskAlt,
-                )
-            }
-            composable<CalendarTabRoute> {
-                OrbitMilestonePlaceholder(
-                    title = stringResource(UiR.string.milestone_calendar_title),
-                    milestoneTag = stringResource(UiR.string.milestone_calendar_tag),
-                    description = stringResource(UiR.string.milestone_calendar_description),
-                    icon = Icons.Outlined.CalendarMonth,
-                )
-            }
+            registerWorkspaceDestinations(
+                navController = navController,
+                workspaceGraphs = workspaceGraphs,
+            )
             composable<AiChatTabRoute> {
                 OrbitMilestonePlaceholder(
                     title = stringResource(UiR.string.milestone_ai_chat_title),
@@ -243,6 +239,62 @@ fun MainShellScreen(
             }
         }
     }
+}
+
+private fun NavHostController.openSingleTop(route: Any) {
+    navigate(route) {
+        launchSingleTop = true
+    }
+}
+
+private fun NavGraphBuilder.registerWorkspaceDestinations(
+    navController: NavHostController,
+    workspaceGraphs: OrbitWorkspaceGraphs,
+) {
+    val graphBuilder = this
+    val openTask: (String) -> Unit = { taskId -> navController.openSingleTop(TaskDetailRoute(taskId)) }
+    val openCreate: (String?) -> Unit = { projectId ->
+        navController.openSingleTop(TaskEditorRoute(projectId = projectId))
+    }
+    val openEditor: (String) -> Unit = { taskId ->
+        navController.openSingleTop(TaskEditorRoute(id = taskId))
+    }
+    val goBack: () -> Unit = { navController.popBackStack() }
+
+    workspaceGraphs.registerTasks(
+        builder = graphBuilder,
+        onTask = openTask,
+        onCreate = openCreate,
+        onCategories = { navController.openSingleTop(CategoriesRoute) },
+        onProjects = { navController.openSingleTop(ProjectsRoute) },
+    )
+    workspaceGraphs.registerCalendar(
+        builder = graphBuilder,
+        onTask = openTask,
+        onCreateForDay = { day -> navController.openSingleTop(TaskEditorRoute(day = day)) },
+        onEditTask = openEditor,
+    )
+    workspaceGraphs.registerCategories(
+        builder = graphBuilder,
+        onBack = goBack,
+        onTask = openTask,
+        onCreateTask = { categoryId ->
+            navController.openSingleTop(TaskEditorRoute(categoryId = categoryId))
+        },
+    )
+    workspaceGraphs.registerProjects(
+        builder = graphBuilder,
+        onBack = goBack,
+        onTask = openTask,
+        onCreateTask = { projectId ->
+            navController.openSingleTop(TaskEditorRoute(projectId = projectId))
+        },
+    )
+    workspaceGraphs.registerTaskEditor(
+        builder = graphBuilder,
+        onBack = goBack,
+        onEdit = openEditor,
+    )
 }
 
 @Composable

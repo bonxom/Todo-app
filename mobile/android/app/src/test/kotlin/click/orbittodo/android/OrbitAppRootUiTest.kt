@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -118,7 +119,7 @@ class OrbitAppRootUiTest {
     }
 
     @Test
-    fun authenticatedStateDisplaysFiveTabsAndSwitchesAcrossDestinations() {
+    fun injectedWorkspaceGraphRendersTasksAndPreservesRemainingTabs() {
         composeRule.setContent {
             OrbitTheme(darkTheme = false) {
                 OrbitAppRoot(
@@ -126,6 +127,7 @@ class OrbitAppRootUiTest {
                     appVersionLabel = "1.0.0 (dev)",
                     onRetryBootstrap = {},
                     onSignOutFromBootstrap = {},
+                    workspaceGraphs = testWorkspaceGraphs(),
                     settingsContent = { _, _ ->
                         Text(text = "Settings Slot Content")
                     },
@@ -133,16 +135,24 @@ class OrbitAppRootUiTest {
             }
         }
 
+        composeRule.onNodeWithTag("workspace-tasks").assertIsDisplayed()
+        composeRule.onNodeWithText(TEST_TASK_TITLE).assertIsDisplayed()
         composeRule
-            .onNodeWithText(context.getString(UiR.string.milestone_tasks_description))
-            .assertIsDisplayed()
+            .onNodeWithText(
+                "Categories, projects, priorities, and offline-ready task management arrive in Milestone M1.",
+            ).assertDoesNotExist()
 
         composeRule
             .onNodeWithText(context.getString(UiR.string.nav_calendar))
             .performClick()
+        composeRule.onNodeWithTag("workspace-calendar").assertIsDisplayed()
         composeRule
-            .onNodeWithText(context.getString(UiR.string.milestone_calendar_description))
+            .onNodeWithTag("workspace-calendar-task-$TEST_TASK_ID")
             .assertIsDisplayed()
+        composeRule
+            .onNodeWithText(
+                "Month and agenda schedule views synchronized with your Orbit tasks arrive in Milestone M1.",
+            ).assertDoesNotExist()
 
         composeRule
             .onNodeWithText(context.getString(UiR.string.nav_ai_chat))
@@ -167,6 +177,97 @@ class OrbitAppRootUiTest {
     }
 
     @Test
+    fun tasksManageNavigatesToCategoriesAndBack() {
+        composeRule.setContent {
+            OrbitTheme(darkTheme = false) {
+                OrbitAppRoot(
+                    sessionState = SessionState.Authenticated(sampleUser(), sessionRevision = 1L),
+                    appVersionLabel = "1.0.0 (dev)",
+                    onRetryBootstrap = {},
+                    onSignOutFromBootstrap = {},
+                    workspaceGraphs = testWorkspaceGraphs(),
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("workspace-manage").performClick()
+        composeRule.onNodeWithTag("workspace-manage-categories").performClick()
+        composeRule.onNodeWithTag("workspace-categories").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("workspace-categories-back").performClick()
+        composeRule.onNodeWithTag("workspace-tasks").assertIsDisplayed()
+    }
+
+    @Test
+    fun tasksManageNavigatesToProjectsAndBack() {
+        composeRule.setContent {
+            OrbitTheme(darkTheme = false) {
+                OrbitAppRoot(
+                    sessionState = SessionState.Authenticated(sampleUser(), sessionRevision = 1L),
+                    appVersionLabel = "1.0.0 (dev)",
+                    onRetryBootstrap = {},
+                    onSignOutFromBootstrap = {},
+                    workspaceGraphs = testWorkspaceGraphs(),
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("workspace-manage").performClick()
+        composeRule.onNodeWithTag("workspace-manage-projects").performClick()
+        composeRule.onNodeWithTag("workspace-projects").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("workspace-projects-back").performClick()
+        composeRule.onNodeWithTag("workspace-tasks").assertIsDisplayed()
+    }
+
+    @Test
+    fun tasksOpensTaskDetailWithMatchingIdAndReturnsToTasks() {
+        composeRule.setContent {
+            OrbitTheme(darkTheme = false) {
+                OrbitAppRoot(
+                    sessionState = SessionState.Authenticated(sampleUser(), sessionRevision = 1L),
+                    appVersionLabel = "1.0.0 (dev)",
+                    onRetryBootstrap = {},
+                    onSignOutFromBootstrap = {},
+                    workspaceGraphs = testWorkspaceGraphs(),
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("workspace-task-$TEST_TASK_ID").performClick()
+        composeRule.onNodeWithTag("workspace-task-detail").assertIsDisplayed()
+        composeRule.onNodeWithText(TEST_TASK_TITLE).assertIsDisplayed()
+
+        composeRule.onNodeWithTag("workspace-detail-back").performClick()
+        composeRule.onNodeWithTag("workspace-tasks").assertIsDisplayed()
+    }
+
+    @Test
+    fun calendarOpensSameTaskDetailAndBackReturnsToCalendar() {
+        composeRule.setContent {
+            OrbitTheme(darkTheme = false) {
+                OrbitAppRoot(
+                    sessionState = SessionState.Authenticated(sampleUser(), sessionRevision = 1L),
+                    appVersionLabel = "1.0.0 (dev)",
+                    onRetryBootstrap = {},
+                    onSignOutFromBootstrap = {},
+                    workspaceGraphs = testWorkspaceGraphs(),
+                )
+            }
+        }
+
+        composeRule
+            .onNodeWithText(context.getString(UiR.string.nav_calendar))
+            .performClick()
+        composeRule.onNodeWithTag("workspace-calendar-task-$TEST_TASK_ID").performClick()
+        composeRule.onNodeWithTag("workspace-task-detail").assertIsDisplayed()
+        composeRule.onNodeWithText(TEST_TASK_TITLE).assertIsDisplayed()
+
+        composeRule.onNodeWithTag("workspace-detail-back").performClick()
+        composeRule.onNodeWithTag("workspace-calendar").assertIsDisplayed()
+    }
+
+    @Test
     fun adminCanNavigateToAdminConsolePlaceholderAndBack() {
         composeRule.setContent {
             OrbitTheme(darkTheme = false) {
@@ -175,6 +276,7 @@ class OrbitAppRootUiTest {
                     appVersionLabel = "1.0.0 (dev)",
                     onRetryBootstrap = {},
                     onSignOutFromBootstrap = {},
+                    workspaceGraphs = testWorkspaceGraphs(),
                     settingsContent = { onOpenAdminConsole, _ ->
                         Button(onClick = onOpenAdminConsole) {
                             Text(text = "Open Admin")

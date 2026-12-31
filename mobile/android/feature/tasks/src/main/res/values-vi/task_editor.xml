@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Task editor -->
+    <string name="task_editor_title_create">Công việc mới</string>
+    <string name="task_editor_title_edit">Chỉnh sửa công việc</string>
+    <string name="task_editor_back">Quay lại</string>
+    <string name="task_editor_save">Lưu</string>
+    <string name="task_editor_saving">Đang lưu…</string>
+    <string name="task_editor_cancel">Hủy</string>
+    <string name="task_editor_retry">Thử lại</string>
+    <string name="task_editor_loading">Đang tải công việc…</string>
+    <string name="task_editor_missing">Không tìm thấy công việc này. Có thể nó đã bị xóa.</string>
+    <string name="task_editor_offline">Không có kết nối mạng. Đang hiển thị dữ liệu đã lưu. Các thay đổi đã bị tắt.</string>
+    <string name="task_editor_conflict">Công việc này đã thay đổi kể từ khi bạn mở. Hãy xem dữ liệu mới nhất và thử lại.</string>
+
+    <string name="task_editor_section_details">Chi tiết</string>
+    <string name="task_editor_section_schedule">Lịch</string>
+    <string name="task_editor_section_assign">Phân loại</string>
+    <string name="task_editor_title_label">Tiêu đề</string>
+    <string name="task_editor_title_placeholder">Cần làm gì?</string>
+    <string name="task_editor_description_label">Mô tả</string>
+    <string name="task_editor_description_placeholder">Thêm chi tiết (không bắt buộc)</string>
+    <string name="task_editor_priority_label">Độ ưu tiên</string>
+    <string name="task_editor_category_label">Danh mục</string>
+    <string name="task_editor_category_none">Không có danh mục</string>
+    <string name="task_editor_category_empty">Không có danh mục khả dụng</string>
+    <string name="task_editor_project_label">Dự án</string>
+    <string name="task_editor_project_none">Không có dự án</string>
+    <string name="task_editor_project_empty">Không có dự án đang hoạt động</string>
+    <string name="task_editor_start_label">Bắt đầu</string>
+    <string name="task_editor_due_label">Hạn</string>
+    <string name="task_editor_date_not_set">Chưa đặt</string>
+    <string name="task_editor_pick_date_time">Chọn ngày &amp; giờ</string>
+    <string name="task_editor_clear_date">Xóa</string>
+    <string name="task_editor_pick_date_title">Chọn ngày</string>
+    <string name="task_editor_pick_time_title">Chọn giờ</string>
+    <string name="task_editor_confirm">Xác nhận</string>
+    <string name="task_editor_dst_nonexistent">Giờ địa phương này không tồn tại do thay đổi giờ mùa hè. Hãy chọn giờ khác.</string>
+    <string name="task_editor_time_with_offset">%1$s (UTC%2$s)</string>
+
+    <string name="task_editor_discard_title">Bỏ thay đổi?</string>
+    <string name="task_editor_discard_message">Các thay đổi chưa lưu của bạn sẽ bị mất.</string>
+    <string name="task_editor_discard_confirm">Bỏ</string>
+    <string name="task_editor_discard_cancel">Tiếp tục chỉnh sửa</string>
+
+    <string name="task_editor_error_title_blank">Vui lòng nhập tiêu đề.</string>
+    <string name="task_editor_error_title_too_long">Tiêu đề không được vượt quá 200 ký tự.</string>
+    <string name="task_editor_error_description_too_long">Mô tả không được vượt quá 1000 ký tự.</string>
+    <string name="task_editor_error_inverted_range">Thời gian bắt đầu phải trước hoặc bằng hạn.</string>
+    <string name="task_editor_error_invalid_category">Danh mục đã chọn không hợp lệ.</string>
+    <string name="task_editor_error_invalid_project">Dự án đã chọn không hợp lệ.</string>
+    <string name="task_editor_error_completed_project">Không thể gán công việc cho dự án đã hoàn thành.</string>
+
+    <!-- Task detail -->
+    <string name="task_editor_detail_title">Chi tiết công việc</string>
+    <string name="task_editor_detail_status">Trạng thái</string>
+    <string name="task_editor_detail_priority">Độ ưu tiên</string>
+    <string name="task_editor_detail_description">Mô tả</string>
+    <string name="task_editor_detail_category">Danh mục</string>
+    <string name="task_editor_detail_project">Dự án</string>
+    <string name="task_editor_detail_start">Bắt đầu</string>
+    <string name="task_editor_detail_due">Hạn</string>
+    <string name="task_editor_detail_unknown_category">Danh mục không khả dụng</string>
+    <string name="task_editor_detail_unknown_project">Dự án không khả dụng</string>
+    <string name="task_editor_detail_missing">Không tìm thấy công việc này. Có thể nó đã bị xóa.</string>
+    <string name="task_editor_detail_loading">Đang tải công việc…</string>
+    <string name="task_editor_detail_error">Không thể tải công việc này.</string>
+    <string name="task_editor_action_start">Bắt đầu</string>
+    <string name="task_editor_action_finish">Hoàn thành</string>
+    <string name="task_editor_action_give_up">Từ bỏ</string>
+    <string name="task_editor_action_restore">Khôi phục</string>
+    <string name="task_editor_delete_title">Xóa công việc?</string>
+    <string name="task_editor_delete_message">Công việc này sẽ bị xóa vĩnh viễn.</string>
+    <string name="task_editor_delete_confirm">Xóa công việc</string>
+    <string name="task_editor_delete_cancel">Hủy</string>
+    <string name="task_editor_delete_action">Xóa</string>
+    <string name="task_editor_edit_action">Chỉnh sửa</string>
+</resources>

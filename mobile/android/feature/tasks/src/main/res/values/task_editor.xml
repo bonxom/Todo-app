@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Task editor -->
+    <string name="task_editor_title_create">New task</string>
+    <string name="task_editor_title_edit">Edit task</string>
+    <string name="task_editor_back">Back</string>
+    <string name="task_editor_save">Save</string>
+    <string name="task_editor_saving">Saving…</string>
+    <string name="task_editor_cancel">Cancel</string>
+    <string name="task_editor_retry">Retry</string>
+    <string name="task_editor_loading">Loading task…</string>
+    <string name="task_editor_missing">This task could not be found. It may have been deleted.</string>
+    <string name="task_editor_offline">No internet connection. Showing saved data. Changes are disabled.</string>
+    <string name="task_editor_conflict">This task changed since you opened it. Review the latest data and try again.</string>
+
+    <string name="task_editor_section_details">Details</string>
+    <string name="task_editor_section_schedule">Schedule</string>
+    <string name="task_editor_section_assign">Assignment</string>
+    <string name="task_editor_title_label">Title</string>
+    <string name="task_editor_title_placeholder">What needs to be done?</string>
+    <string name="task_editor_description_label">Description</string>
+    <string name="task_editor_description_placeholder">Add details (optional)</string>
+    <string name="task_editor_priority_label">Priority</string>
+    <string name="task_editor_category_label">Category</string>
+    <string name="task_editor_category_none">No category</string>
+    <string name="task_editor_category_empty">No categories available</string>
+    <string name="task_editor_project_label">Project</string>
+    <string name="task_editor_project_none">No project</string>
+    <string name="task_editor_project_empty">No active projects available</string>
+    <string name="task_editor_start_label">Start</string>
+    <string name="task_editor_due_label">Due</string>
+    <string name="task_editor_date_not_set">Not set</string>
+    <string name="task_editor_pick_date_time">Pick date &amp; time</string>
+    <string name="task_editor_clear_date">Clear</string>
+    <string name="task_editor_pick_date_title">Select date</string>
+    <string name="task_editor_pick_time_title">Select time</string>
+    <string name="task_editor_confirm">Confirm</string>
+    <string name="task_editor_dst_nonexistent">This local time does not exist because of a daylight saving change. Choose another time.</string>
+    <string name="task_editor_time_with_offset">%1$s (UTC%2$s)</string>
+
+    <string name="task_editor_discard_title">Discard changes?</string>
+    <string name="task_editor_discard_message">Your unsaved changes will be lost.</string>
+    <string name="task_editor_discard_confirm">Discard</string>
+    <string name="task_editor_discard_cancel">Keep editing</string>
+
+    <string name="task_editor_error_title_blank">Title is required.</string>
+    <string name="task_editor_error_title_too_long">Title must be 200 characters or fewer.</string>
+    <string name="task_editor_error_description_too_long">Description must be 1000 characters or fewer.</string>
+    <string name="task_editor_error_inverted_range">Start must be before or equal to due.</string>
+    <string name="task_editor_error_invalid_category">The selected category is invalid.</string>
+    <string name="task_editor_error_invalid_project">The selected project is invalid.</string>
+    <string name="task_editor_error_completed_project">Completed projects cannot be assigned to tasks.</string>
+
+    <!-- Task detail -->
+    <string name="task_editor_detail_title">Task details</string>
+    <string name="task_editor_detail_status">Status</string>
+    <string name="task_editor_detail_priority">Priority</string>
+    <string name="task_editor_detail_description">Description</string>
+    <string name="task_editor_detail_category">Category</string>
+    <string name="task_editor_detail_project">Project</string>
+    <string name="task_editor_detail_start">Start</string>
+    <string name="task_editor_detail_due">Due</string>
+    <string name="task_editor_detail_unknown_category">Unavailable category</string>
+    <string name="task_editor_detail_unknown_project">Unavailable project</string>
+    <string name="task_editor_detail_missing">This task could not be found. It may have been deleted.</string>
+    <string name="task_editor_detail_loading">Loading task…</string>
+    <string name="task_editor_detail_error">Could not load this task.</string>
+    <string name="task_editor_action_start">Start</string>
+    <string name="task_editor_action_finish">Finish</string>
+    <string name="task_editor_action_give_up">Give up</string>
+    <string name="task_editor_action_restore">Restore</string>
+    <string name="task_editor_delete_title">Delete task?</string>
+    <string name="task_editor_delete_message">This task will be permanently deleted.</string>
+    <string name="task_editor_delete_confirm">Delete task</string>
+    <string name="task_editor_delete_cancel">Cancel</string>
+    <string name="task_editor_delete_action">Delete</string>
+    <string name="task_editor_edit_action">Edit</string>
+</resources>

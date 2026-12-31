@@ -229,6 +229,64 @@ class WorkspaceDaoTest {
         }
 
     @Test
+    fun `newer detail is not rolled back by stale page from another query`() =
+        runTest {
+            val newerUpdatedAt = 1_735_689_600_000L
+            val olderUpdatedAt = 1_735_689_400_000L
+            val detail = task(OWNER_A, "task-1", "Fresh detail", updatedAt = newerUpdatedAt)
+
+            dao.upsertTask(OWNER_A, detail)
+            dao.replacePage(
+                OWNER_A,
+                OTHER_QUERY_KEY,
+                page(
+                    pageNo = 1,
+                    tasks = listOf(task(OWNER_A, "task-1", "Stale page", updatedAt = olderUpdatedAt)),
+                    totalCount = 1,
+                    totalPage = 1,
+                    syncedAt = 1_735_689_650_000L,
+                ),
+            )
+
+            val stored = dao.observeTask(OWNER_A, detail.id).first()
+            assertEquals("Fresh detail", stored?.title)
+            assertEquals(newerUpdatedAt, stored?.updatedAt)
+            assertEquals(
+                "Fresh detail",
+                dao.observePage(OWNER_A, OTHER_QUERY_KEY, page = 1).first()!!.tasks.single().title,
+            )
+        }
+
+    @Test
+    fun `older detail does not overwrite newer page task`() =
+        runTest {
+            val newerUpdatedAt = 1_735_689_800_000L
+            val olderUpdatedAt = 1_735_689_600_000L
+            val freshPageTask = task(OWNER_A, "task-1", "Fresh page", updatedAt = newerUpdatedAt)
+
+            dao.replacePage(
+                OWNER_A,
+                QUERY_KEY,
+                page(
+                    pageNo = 1,
+                    tasks = listOf(freshPageTask),
+                    totalCount = 1,
+                    totalPage = 1,
+                    syncedAt = 1_735_689_850_000L,
+                ),
+            )
+            dao.upsertTask(OWNER_A, task(OWNER_A, "task-1", "Stale detail", updatedAt = olderUpdatedAt))
+
+            val stored = dao.observeTask(OWNER_A, "task-1").first()
+            assertEquals("Fresh page", stored?.title)
+            assertEquals(newerUpdatedAt, stored?.updatedAt)
+            assertEquals(
+                "Fresh page",
+                dao.observePage(OWNER_A, QUERY_KEY, page = 1).first()!!.tasks.single().title,
+            )
+        }
+
+    @Test
     fun `prune keeps referenced rows, open detail and other owners`() =
         runTest {
             val referenced = task(OWNER_A, "referenced", "Referenced")
@@ -339,6 +397,7 @@ class WorkspaceDaoTest {
         ownerId: String,
         id: String,
         title: String,
+        updatedAt: Long = 2L,
     ) = WorkspaceTaskEntity(
         ownerId = ownerId,
         id = id,
@@ -352,7 +411,7 @@ class WorkspaceDaoTest {
         dueDate = null,
         completedAt = null,
         createdAt = 1L,
-        updatedAt = 2L,
+        updatedAt = updatedAt,
     )
 
     private fun page(
@@ -413,5 +472,6 @@ class WorkspaceDaoTest {
         const val OWNER_A = "owner-a"
         const val OWNER_B = "owner-b"
         const val QUERY_KEY = "query-key"
+        const val OTHER_QUERY_KEY = "other-query-key"
     }
 }

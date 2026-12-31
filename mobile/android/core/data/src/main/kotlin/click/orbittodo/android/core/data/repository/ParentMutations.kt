@@ -75,9 +75,9 @@ internal class ParentMutations(
         change: ParentChange,
         existingProject: Project?,
     ): AppResult<Unit> {
-        invalidateReads()
         val committed =
             sessions.commitIfCurrent(session) {
+                invalidateReads()
                 commitParentChange(session.owner, change, existingProject)
             }
         if (!committed) {
@@ -139,9 +139,9 @@ internal class ParentMutations(
     }
 
     private suspend fun reconcileAmbiguousFailure(session: WorkspaceSession) {
-        invalidateReads()
         val committed =
             sessions.commitIfCurrent(session) {
+                invalidateReads()
                 dao.invalidateWorkspace(
                     owner = session.owner,
                     invalidateTaskLists = true,
@@ -159,13 +159,19 @@ internal class ParentMutations(
         change: ParentChange,
         error: OrbitError,
     ) {
-        invalidateReads()
-        if (error.serverCode == OrbitErrorCodes.CATEGORY_NOT_FOUND && change is ParentChange.DeleteCategory) {
-            sessions.commitIfCurrent(session) { dao.deleteCategory(session.owner, change.id) }
-        } else if (error.serverCode == OrbitErrorCodes.PROJECT_NOT_FOUND && change is ParentChange.DeleteProject) {
-            sessions.commitIfCurrent(session) { dao.deleteProject(session.owner, change.id) }
-        }
-        if (sessions.current.value == session) {
+        val committed =
+            sessions.commitIfCurrent(session) {
+                invalidateReads()
+                if (error.serverCode == OrbitErrorCodes.CATEGORY_NOT_FOUND && change is ParentChange.DeleteCategory) {
+                    dao.deleteCategory(session.owner, change.id)
+                } else if (
+                    error.serverCode == OrbitErrorCodes.PROJECT_NOT_FOUND &&
+                    change is ParentChange.DeleteProject
+                ) {
+                    dao.deleteProject(session.owner, change.id)
+                }
+            }
+        if (committed) {
             runBestEffort { revalidate(session) }
         }
     }

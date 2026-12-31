@@ -79,9 +79,9 @@ internal class TaskOperations(
         change: TaskChange,
         saved: Task?,
     ): AppResult<Unit> {
-        invalidateReads()
         val committed =
             sessions.commitIfCurrent(session) {
+                invalidateReads()
                 commitTaskChange(session.owner, change, saved)
             }
         if (!committed) {
@@ -127,9 +127,9 @@ internal class TaskOperations(
         session: WorkspaceSession,
         taskId: String?,
     ) {
-        invalidateReads()
         val committed =
             sessions.commitIfCurrent(session) {
+                invalidateReads()
                 dao.invalidateWorkspace(session.owner)
             }
         if (committed) {
@@ -144,14 +144,12 @@ internal class TaskOperations(
         session: WorkspaceSession,
         taskId: String?,
     ) {
-        invalidateReads()
         val committed =
-            if (taskId != null) {
-                sessions.commitIfCurrent(session) {
+            sessions.commitIfCurrent(session) {
+                invalidateReads()
+                if (taskId != null) {
                     dao.invalidateTask(session.owner, taskId)
                 }
-            } else {
-                sessions.current.value == session
             }
         if (committed) {
             runBestEffort { revalidate(session) }
@@ -162,8 +160,8 @@ internal class TaskOperations(
         session: WorkspaceSession,
         taskId: String?,
     ) {
-        invalidateReads()
-        if (sessions.current.value != session) return
+        val committed = sessions.commitIfCurrent(session) { invalidateReads() }
+        if (!committed) return
         if (taskId != null) {
             runBestEffort { reloadTask(taskId) }
         }
@@ -171,8 +169,8 @@ internal class TaskOperations(
     }
 
     private suspend fun reconcileMissingAssignment(session: WorkspaceSession) {
-        invalidateReads()
-        if (sessions.current.value == session) {
+        val committed = sessions.commitIfCurrent(session) { invalidateReads() }
+        if (committed) {
             runBestEffort { revalidate(session) }
         }
     }

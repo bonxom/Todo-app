@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects_title">Dự án</string>
+    <string name="projects_back">Quay lại</string>
+    <string name="projects_detail_back">Quay lại danh sách dự án</string>
+    <string name="projects_create">Dự án mới</string>
+    <string name="projects_retry">Thử lại</string>
+    <string name="projects_loading">Đang tải dự án…</string>
+    <string name="projects_empty_title">Chưa có dự án</string>
+    <string name="projects_empty_body">Tạo dự án để nhóm các công việc liên quan và theo dõi tiến độ.</string>
+    <string name="projects_error_title">Không thể tải dự án</string>
+    <string name="projects_not_found">Dự án này không còn tồn tại.</string>
+    <string name="projects_edit">Sửa</string>
+    <string name="projects_delete">Xóa</string>
+    <string name="projects_complete">Hoàn thành</string>
+    <string name="projects_reopen">Mở lại</string>
+    <string name="projects_completion_rate">%1$d%%</string>
+    <string name="projects_summary_counts">Đã xong %1$d · Đang làm %2$d · Chờ làm %3$d · Đã từ bỏ %4$d · Tổng %5$d</string>
+    <string name="projects_status_active">Đang hoạt động</string>
+    <string name="projects_status_completed">Đã hoàn thành</string>
+    <string name="projects_color_swatch">Màu dự án %1$s</string>
+    <string name="projects_delete_dialog_title">Xóa dự án?</string>
+    <string name="projects_delete_dialog_message">Xóa dự án sẽ hủy liên kết các công việc nhưng không xóa công việc.</string>
+    <string name="projects_delete_confirm">Xóa dự án</string>
+    <string name="projects_cancel">Hủy</string>
+    <string name="projects_save">Lưu</string>
+    <string name="projects_discard_title">Bỏ thay đổi?</string>
+    <string name="projects_discard_message">Các thay đổi dự án chưa lưu sẽ bị mất.</string>
+    <string name="projects_discard_confirm">Bỏ thay đổi</string>
+    <string name="projects_linked_tasks">Công việc liên kết</string>
+    <string name="projects_linked_empty">Dự án này chưa có công việc nào.</string>
+    <string name="projects_linked_error">Không thể tải công việc liên kết.</string>
+    <string name="projects_load_more">Tải thêm</string>
+    <string name="projects_create_task">Thêm công việc vào dự án</string>
+    <string name="projects_editor_create_title">Tạo dự án</string>
+    <string name="projects_editor_edit_title">Sửa dự án</string>
+    <string name="projects_field_name">Tên</string>
+    <string name="projects_field_description">Mô tả</string>
+    <string name="projects_field_color">Màu</string>
+    <string name="projects_color_hint">Dùng mã hex như #336699. Để trống nếu không chọn màu.</string>
+    <string name="projects_color_invalid">Nhập màu dạng #RRGGBB.</string>
+    <string name="projects_name_required">Vui lòng nhập tên dự án.</string>
+    <string name="projects_name_too_long">Tên dự án tối đa 100 ký tự.</string>
+    <string name="projects_description_too_long">Mô tả tối đa 500 ký tự.</string>
+    <string name="projects_name_duplicate">Đã có dự án cùng tên.</string>
+</resources>

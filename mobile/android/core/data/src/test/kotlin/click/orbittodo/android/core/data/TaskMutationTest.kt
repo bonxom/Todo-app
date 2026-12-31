@@ -1,6 +1,7 @@
 package click.orbittodo.android.core.data
 
 import click.orbittodo.android.core.common.AppResult
+import click.orbittodo.android.core.data.session.WorkspaceSession
 import click.orbittodo.android.core.model.OrbitErrorCodes
 import click.orbittodo.android.core.model.Task
 import click.orbittodo.android.core.model.TaskAction
@@ -368,6 +369,56 @@ class TaskMutationTest : MutationWorkspaceFixture() {
                 listObserver.cancel()
                 calendarObserver.cancel()
                 detailObserver.cancel()
+            }
+        }
+
+    @Test
+    fun delayedMutationFromPreviousSessionDoesNotInvalidateCurrentSessionRefresh() =
+        runBoundedTest {
+            val taskA = sampleTask(id = "task-a", title = "Owner A Task", dueDate = DEC_10_DUE)
+            val taskB = sampleTask(id = "task-b", title = "Owner B Task", dueDate = DEC_10_DUE)
+            val store = serverTaskStore(taskA)
+            installTaskReads(store)
+
+            val startedA = CompletableDeferred<Unit>()
+            val releaseA = CompletableDeferred<Task>()
+            remote.applyTask = {
+                startedA.complete(Unit)
+                releaseA.await()
+            }
+
+            val observer = ActiveObserver(this, repository.observeTasks(LIST_QUERY))
+            try {
+                assertTrue(repository.refresh(LIST_QUERY) is AppResult.Success)
+                observer.await { it.taskIds() == setOf("task-a") }
+
+                val mutationA =
+                    async {
+                        repository.mutate(editTitle(taskA, "Owner A Edited"))
+                    }
+                withTimeout(TIMEOUT_MS) { startedA.await() }
+
+                current.value = WorkspaceSession("b", 2L)
+
+                val startedB = CompletableDeferred<Unit>()
+                val releaseB = CompletableDeferred<Unit>()
+                remote.tasks = { _, pageNo, pageSize ->
+                    startedB.complete(Unit)
+                    releaseB.await()
+                    pageOf(listOf(taskB), pageNo, pageSize)
+                }
+
+                val refreshB = async { repository.refresh(LIST_QUERY) }
+                withTimeout(TIMEOUT_MS) { startedB.await() }
+
+                releaseA.complete(taskA.copy(title = "Owner A Edited"))
+                assertTrue(mutationA.awaitWithinTimeout() is AppResult.Failure)
+
+                releaseB.complete(Unit)
+                assertTrue(refreshB.awaitWithinTimeout() is AppResult.Success)
+                observer.await { it.taskIds() == setOf("task-b") && it.titleOf("task-b") == "Owner B Task" }
+            } finally {
+                observer.cancel()
             }
         }
 

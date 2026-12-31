@@ -12,6 +12,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.json.Json
+import okhttp3.ConnectionPool
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -25,6 +26,8 @@ object NetworkModule {
     private const val DEFAULT_TIMEOUT_SECONDS = 30L
     private const val SSE_READ_TIMEOUT_SECONDS = 0L
     private const val JSON_MEDIA_TYPE = "application/json"
+    private const val MAX_IDLE_CONNECTIONS = 5
+    private const val KEEP_ALIVE_DURATION_SECONDS = 3L
 
     @Provides
     @Singleton
@@ -59,6 +62,13 @@ object NetworkModule {
             .connectTimeout(DEFAULT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .readTimeout(DEFAULT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .writeTimeout(DEFAULT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .connectionPool(
+                ConnectionPool(
+                    MAX_IDLE_CONNECTIONS,
+                    KEEP_ALIVE_DURATION_SECONDS,
+                    TimeUnit.SECONDS,
+                ),
+            )
             .retryOnConnectionFailure(false)
             .addInterceptor(authInterceptor)
             .addInterceptor(sensitiveLogRedactor)

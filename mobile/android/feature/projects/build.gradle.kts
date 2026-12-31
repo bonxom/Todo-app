@@ -8,6 +8,7 @@ android {
 
 dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.activity.compose)
 
     testImplementation(projects.core.testing)
     testImplementation(libs.junit4)
