@@ -33,7 +33,7 @@ Command executed from `mobile/android/`:
 
 Result: **`BUILD SUCCESSFUL in 33s`** (exit code `0`, `814 actionable tasks: 252 executed, 43 from cache, 519 up-to-date`).
 
-### Unit & Robolectric Compose UI Test Totals (`107 passed, 0 failed, 0 errors, 0 skipped`)
+### Unit & Robolectric Compose UI Test Totals (`108 passed, 0 failed, 0 errors, 0 skipped`)
 
 | Module | Test Suite | Tests | Status |
 | --- | --- | --- | --- |
@@ -56,8 +56,8 @@ Result: **`BUILD SUCCESSFUL in 33s`** (exit code `0`, `814 actionable tasks: 252
 | `:feature:profile` | `ProfileViewModelsTest` | 13 | PASS |
 | `:feature:profile` | `SettingsScreenUiTest` (Robolectric SDK 34) | 4 | PASS |
 | `:app` | `ModuleBoundaryTest` | 2 | PASS |
-| `:app` | `OrbitAppRootUiTest` (Robolectric SDK 34) | 5 | PASS |
-| **Total** | **20 suites across 12 modules** | **107** | **PASS** |
+| `:app` | `OrbitAppRootUiTest` (Robolectric SDK 34) | 6 | PASS |
+| **Total** | **20 suites across 12 modules** | **108** | **PASS** |
 
 ### Built APKs
 
@@ -80,8 +80,28 @@ Result: **`BUILD SUCCESSFUL in 33s`** (exit code `0`, `814 actionable tasks: 252
 5. **UI, Theme & i18n**: Satisfied at unit & Robolectric Compose UI test level (Orbit V2 Mint Light/Dark tokens verified, EN/VI string resources verified, `AppLocaleManager` wired in `MainActivity`).
 6. **Role Gating**: Satisfied (`ADMIN` sees Admin Console entry and not Self-Delete; `USER` sees Self-Delete and not Admin Console entry; `SettingsViewModel` additionally guards `selfDelete()`).
 
-## 4. Remaining Gaps / Pending Manual Verification
+## 4. Physical Device E2E Verification (`PASSED`)
 
-- **Live Emulator / Physical Device E2E**: `adb devices -l` reported **no attached Android device or emulator**, and `/home/bonxom/Android/Sdk/emulator` is not installed on this host. Live runtime verification against the running local `backend/` (Register → Login → Cold Restart Bootstrap → Edit Profile → Change Password including `USER_0003` → Logout → Self-Delete → Revocation banner) is **pending** on an emulator or USB Android device using the steps in [local-development.md](../../android/local-development.md#6-run-on-emulator-or-physical-device).
-- **Interactive Material 3 `DatePickerDialog` selection**: DOB field rendering and ISO timestamp normalization are tested, while full interactive dialog confirmation remains to be exercised on device/emulator.
+Tested on a real USB-connected **Samsung `SM-N986U1` (Galaxy Note 20 Ultra, Android 13 / API 33, serial `R3CR20FQRWA`)** against the live local Orbit backend (`PORT=4000` via `adb reverse tcp:4000 tcp:4000` and `ORBIT_API_BASE_URL=http://127.0.0.1:4000` in gitignored `mobile/android/local.properties`). Both `click.orbittodo.android.dev` (`Orbit Dev`) and `click.orbittodo.android` (`Orbit`) were installed side-by-side.
+
+| Flow | Verified Behavior | Result |
+| --- | --- | --- |
+| Cold unauthenticated launch | `MainActivity` launched cold in `1411 ms`, Orbit V2 Mint Dark Login rendered cleanly with zero crashes | PASS |
+| Register + `DatePickerDialog` + validation | Observed inline email validation + draft preservation; picked `December 15, 2026` in Material 3 `DatePickerDialog`; registered disposable account `android.m0.e2e.1798714894@example.com` via `POST /api/auth/register` and entered 5-tab shell | PASS |
+| 5-tab navigation | Switched across `Tasks` (M1), `Calendar` (M1), `AI Chat` (M2), `Stats` (M4), and `Settings` cleanly above Samsung 3-button nav bar | PASS |
+| Cold restart + hardware Keystore bootstrap | `am force-stop` + cold launch (`910 ms`) decrypted Tink/Keystore tokens, called `GET /api/auth/me`, and restored authenticated shell directly | PASS |
+| Theme & hot runtime localization | Switched Theme to `Light` and Language to `Tiếng Việt`; entire UI updated live (`Cài đặt`, `Công việc`, `Lịch`, `Thống kê`, etc.) | PASS |
+| Edit Profile | Changed name to `Orbit Android Verified` (`PUT /api/auth/update-info`); success banner displayed and Settings header/initials updated (`OE` → `OV`) | PASS |
+| Change Password (`401 USER_0003` + `200`) | Wrong current password rendered inline `Mật khẩu hiện tại không chính xác.` while keeping session intact; correct current password succeeded (`Mật khẩu của bạn đã được cập nhật.`) and cleared fields | PASS |
+| Logout, cold restart & re-login | Logout displayed `Bạn đã đăng xuất.`; cold restart (`900 ms`) stayed on Login while preserving Light + Tiếng Việt; signed back in using the new password | PASS |
+| Self-Delete cleanup | Opened Danger Zone confirmation dialog (`Xóa tài khoản của bạn?`), confirmed `DELETE /api/auth/self-delete`, returned to Login with `Tài khoản của bạn đã được xóa vĩnh viễn.` (disposable test user removed from DB) | PASS |
+| Crashes & sensitive log redaction | `logcat` checked after full E2E run: **0** `FATAL EXCEPTION` / `AndroidRuntime` crashes and **0** leaked `Bearer` JWTs or password values | PASS |
+
+### Real-Device Fix Applied & Re-Verified
+
+- **Dynamic System Bar Contrast (`MainActivity.kt`)**: Visual inspection in Light mode while the Android system was in Dark mode revealed white status bar and 3-button navigation bar icons on `#E7EFEF` Mint Light. Updated `MainActivity.kt` with `DisposableEffect(darkTheme)` calling `enableEdgeToEdge(statusBarStyle = SystemBarStyle.auto(...) { darkTheme }, navigationBarStyle = SystemBarStyle.auto(...) { darkTheme })` plus `resolveDarkTheme(...)` unit test in `OrbitAppRootUiTest.kt`. Re-verified `:app:ktlintCheck`, `:app:detekt`, `:app:lintDevDebug`, `:app:testDevDebugUnitTest`, `:app:assembleDevDebug`, and `:app:assembleProdDebug` (`BUILD SUCCESSFUL in 26s`), reinstalled both APKs, and confirmed crisp dark status bar & navigation bar icons visually on `SM-N986U1`.
+
+## 5. Remaining Notes
+
+- **Live `AUTH_SESSION_REVOKED` banner from Admin revocation**: Verified in automated `MockWebServer` integration tests (`AuthNetworkIntegrationTest`) and Compose UI tests (`AuthScreensUiTest`); not triggered manually via an Admin account during the disposable-user device run.
 - **Minor Gradle deprecation notice**: Gradle 8.11.1 reports incubating/Gradle 9.0 deprecation notices (non-blocking).

@@ -17,8 +17,9 @@ Guide for setting up, building, testing, and running the native Android app unde
 ```properties
 sdk.dir=/home/<user>/Android/Sdk
 # Optional: override the dev flavor API base URL (default: http://10.0.2.2:3001)
-# Use http://127.0.0.1:3001 with `adb reverse tcp:3001 tcp:3001` on a USB device,
-# or your machine LAN IP (e.g. http://192.168.1.10:3001).
+# Match the PORT configured in backend/.env (for example 3001 or 4000).
+# Use http://127.0.0.1:<PORT> with `adb reverse tcp:<PORT> tcp:<PORT>` on a USB device,
+# or your machine LAN IP (e.g. http://192.168.1.10:<PORT>).
 ORBIT_API_BASE_URL=http://10.0.2.2:3001
 ```
 
@@ -69,10 +70,10 @@ Built APK paths:
    ```
 
 ### Physical Android Device (USB)
-1. Set `ORBIT_API_BASE_URL=http://127.0.0.1:3001` in `mobile/android/local.properties` and rebuild `:app:assembleDevDebug`.
-2. Forward port 3001 over USB:
+1. Check `PORT` in `backend/.env` (e.g. `3001` or `4000`). Set `ORBIT_API_BASE_URL=http://127.0.0.1:<PORT>` in `mobile/android/local.properties` and rebuild `:app:assembleDevDebug`.
+2. Forward that port over USB:
    ```bash
-   adb reverse tcp:3001 tcp:3001
+   adb reverse tcp:<PORT> tcp:<PORT>
    adb install -r mobile/android/app/build/outputs/apk/dev/debug/app-dev-debug.apk
    adb shell am start -n click.orbittodo.android.dev/click.orbittodo.android.MainActivity
    ```

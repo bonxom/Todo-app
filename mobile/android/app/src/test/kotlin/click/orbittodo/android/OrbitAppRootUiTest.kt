@@ -12,12 +12,14 @@ import androidx.test.core.app.ApplicationProvider
 import click.orbittodo.android.core.designsystem.theme.OrbitTheme
 import click.orbittodo.android.core.model.OrbitError
 import click.orbittodo.android.core.model.SessionState
+import click.orbittodo.android.core.model.ThemeMode
 import click.orbittodo.android.core.model.UnauthenticatedReason
 import click.orbittodo.android.core.model.UserRole
 import click.orbittodo.android.core.testing.sampleAdminUser
 import click.orbittodo.android.core.testing.sampleUser
 import click.orbittodo.android.navigation.OrbitAppRoot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -198,5 +200,13 @@ class OrbitAppRootUiTest {
         composeRule
             .onNodeWithText("Open Admin")
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun resolveDarkThemeHonorsExplicitModeOverSystemSetting() {
+        assertFalse(resolveDarkTheme(ThemeMode.LIGHT, systemInDarkTheme = true))
+        assertTrue(resolveDarkTheme(ThemeMode.DARK, systemInDarkTheme = false))
+        assertTrue(resolveDarkTheme(ThemeMode.SYSTEM, systemInDarkTheme = true))
+        assertFalse(resolveDarkTheme(ThemeMode.SYSTEM, systemInDarkTheme = false))
     }
 }
