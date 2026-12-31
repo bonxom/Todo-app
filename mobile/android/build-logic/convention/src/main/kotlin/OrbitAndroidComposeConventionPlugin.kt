@@ -1,4 +1,6 @@
+import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.CommonExtension
+import com.android.build.api.dsl.LibraryExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.dependencies
@@ -9,8 +11,10 @@ class OrbitAndroidComposeConventionPlugin : Plugin<Project> {
         with(target) {
             pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
 
-            val commonExtension = extensions.findByType<CommonExtension<*, *, *, *, *, *>>()
-                ?: error("orbit.android.compose requires an Android application or library plugin.")
+            val commonExtension: CommonExtension<*, *, *, *, *, *> =
+                extensions.findByType<LibraryExtension>()
+                    ?: extensions.findByType<ApplicationExtension>()
+                    ?: error("orbit.android.compose requires an Android application or library plugin.")
 
             commonExtension.apply {
                 buildFeatures {
