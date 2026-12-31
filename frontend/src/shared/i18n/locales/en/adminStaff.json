@@ -26,7 +26,6 @@
   "detailError": "Administrator could not be loaded.",
   "notFound": "Administrator not found.",
   "notFoundError": "This administrator no longer exists. The list was reloaded.",
-  "readOnly": "Read-only — staff changes are disabled.",
   "noManage": "Read-only — you do not have permission to change grants.",
   "recoveryBadge": "Recovery admin",
   "selfBadge": "You",

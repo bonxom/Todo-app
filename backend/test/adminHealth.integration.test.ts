@@ -282,7 +282,6 @@ describe.skipIf(!hasChatTestMongo())("admin platform health", () => {
     await withEnv(
       {
         ADMIN_HEALTH_PROBES_ENABLED: undefined,
-        ADMIN_WRITES_ENABLED: undefined,
       },
       async () => {
         const health = await readHealth(admin.token);

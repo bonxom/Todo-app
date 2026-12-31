@@ -26,11 +26,6 @@ export const ADMIN_ERROR = {
     message: "Admin service unavailable",
     statusCode: 503,
   },
-  WRITES_DISABLED: {
-    code: "ADMIN_WRITES_DISABLED",
-    message: "Admin writes are disabled",
-    statusCode: 503,
-  },
   LAST_RECOVERY_ADMIN: {
     code: "ADMIN_LAST_RECOVERY_ADMIN",
     message: "At least one active recovery admin is required",

@@ -11,7 +11,6 @@ import {
   type AnnouncementSaveInput,
 } from "../platform/index.js";
 import { validateAdmin } from "./admin.validation.js";
-import { requirePlatformWritesEnabled } from "./requireWrites.js";
 
 const hasControlChars = (value: string, allowNewlines = false): boolean => {
   for (let i = 0; i < value.length; i++) {
@@ -129,7 +128,6 @@ adminAnnouncementRouter.post(
   "/",
   validateAdmin({ body: saveSchema }),
   validatePeriod,
-  requirePlatformWritesEnabled,
   async (req: Request, res: Response): Promise<void> => {
     const input = req.validatedBody as unknown as AnnouncementSaveInput;
     const result = await saveAnnouncement(actorFrom(req), input);
@@ -140,7 +138,6 @@ adminAnnouncementRouter.post(
 adminAnnouncementRouter.post(
   "/:id/actions",
   validateAdmin({ params: paramsSchema, body: actionSchema }),
-  requirePlatformWritesEnabled,
   async (req: Request, res: Response): Promise<void> => {
     const id = req.validatedParams!.id;
     const input = req.validatedBody as unknown as AnnouncementActionInput;

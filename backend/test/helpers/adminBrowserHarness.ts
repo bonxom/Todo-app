@@ -4,7 +4,6 @@ import { unlinkSync, writeFileSync } from "node:fs";
 
 const HARNESS_PORT = 3012;
 const JWT_SECRET = "test-jwt-secret-for-admin-browser-harness-123456789";
-const REQUESTED_ADMIN_WRITES = process.env.ADMIN_WRITES_ENABLED ?? "true";
 const REQUESTED_SYSTEM_SKILLS_CATALOG =
   process.env.SYSTEM_SKILLS_CATALOG_ENABLED ?? "false";
 const REQUESTED_SUPPORT_DIAGNOSTICS =
@@ -25,7 +24,6 @@ process.env.JWT_REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN ?? "7d";
 process.env.SALT_ROUNDS = process.env.SALT_ROUNDS ?? "10";
 process.env.AI_API_KEY = process.env.AI_API_KEY ?? "fixture-only-key";
 process.env.AI_MODEL_NAME = process.env.AI_MODEL_NAME ?? "fixture";
-process.env.ADMIN_WRITES_ENABLED = REQUESTED_ADMIN_WRITES;
 process.env.SYSTEM_SKILLS_CATALOG_ENABLED = REQUESTED_SYSTEM_SKILLS_CATALOG;
 process.env.SUPPORT_DIAGNOSTICS_ENABLED = REQUESTED_SUPPORT_DIAGNOSTICS;
 
@@ -127,11 +125,9 @@ async function closeServer(server: http.Server): Promise<void> {
 }
 
 export async function startAdminBrowserHarness(): Promise<AdminBrowserHarnessState> {
-  process.env.ADMIN_WRITES_ENABLED = REQUESTED_ADMIN_WRITES;
   process.env.SYSTEM_SKILLS_CATALOG_ENABLED = REQUESTED_SYSTEM_SKILLS_CATALOG;
   process.env.SUPPORT_DIAGNOSTICS_ENABLED = REQUESTED_SUPPORT_DIAGNOSTICS;
   await setupAdminDb();
-  process.env.ADMIN_WRITES_ENABLED = REQUESTED_ADMIN_WRITES;
   process.env.SYSTEM_SKILLS_CATALOG_ENABLED = REQUESTED_SYSTEM_SKILLS_CATALOG;
   process.env.SUPPORT_DIAGNOSTICS_ENABLED = REQUESTED_SUPPORT_DIAGNOSTICS;
 
@@ -142,7 +138,6 @@ export async function startAdminBrowserHarness(): Promise<AdminBrowserHarnessSta
     // Fixture roles stay admin+peer ACTIVE ADMIN (admin recovery, peer delegated)
     // and user+other USER, matching the live console target expectations.
     const accounts = normalizeAccounts(await seedAccounts());
-    process.env.ADMIN_WRITES_ENABLED = REQUESTED_ADMIN_WRITES;
     process.env.SYSTEM_SKILLS_CATALOG_ENABLED = REQUESTED_SYSTEM_SKILLS_CATALOG;
     process.env.SUPPORT_DIAGNOSTICS_ENABLED = REQUESTED_SUPPORT_DIAGNOSTICS;
     await ensureSystemSkillCatalog();
@@ -176,7 +171,6 @@ export async function startAdminBrowserHarness(): Promise<AdminBrowserHarnessSta
         user: accounts.user,
         other: accounts.other,
         port: HARNESS_PORT,
-        writesEnabled: REQUESTED_ADMIN_WRITES === "true",
         supportDiagnosticsEnabled: REQUESTED_SUPPORT_DIAGNOSTICS === "true",
       }),
       { encoding: "utf8", mode: 0o600, flag: "wx" },

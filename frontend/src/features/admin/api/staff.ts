@@ -68,7 +68,6 @@ export type StaffEventFilters = {
 export type StaffListResponse = {
   items: StaffSummary[];
   nextCursor: string | null;
-  writesEnabled: boolean;
 };
 
 export type StaffDetailResponse = {
@@ -124,41 +123,14 @@ export const staffKeys = Object.freeze({
     ] as const),
 });
 
-const readWritesHeader = (headers: unknown): boolean => {
-  if (!headers || typeof headers !== "object") return false;
-  let value: unknown;
-  const candidate = headers as {
-    get?: (name: string) => unknown;
-    [key: string]: unknown;
-  };
-  if (typeof candidate.get === "function") {
-    value = candidate.get("x-admin-writes-enabled");
-  }
-  if (value === undefined) {
-    const key = Object.keys(candidate).find(
-      (name) => name.toLowerCase() === "x-admin-writes-enabled",
-    );
-    if (key) value = candidate[key];
-  }
-  return (
-    value === "true" ||
-    value === true ||
-    (Array.isArray(value) &&
-      value.some((item) => item === "true" || item === true))
-  );
-};
-
 export const staffService = {
   list(filters: StaffFilters, signal: AbortSignal): Promise<StaffListResponse> {
     return axiosInstance
-      .get<Omit<StaffListResponse, "writesEnabled">>(STAFF_PATH, {
+      .get<StaffListResponse>(STAFF_PATH, {
         params: filters,
         signal,
       })
-      .then((response) => ({
-        ...response.data,
-        writesEnabled: readWritesHeader(response.headers),
-      }));
+      .then((response) => response.data);
   },
 
   detail(id: string, signal: AbortSignal): Promise<StaffDetailResponse> {
@@ -371,6 +343,3 @@ export const useSetGrants = (): UseMutationResult<
 
 export const staffErrorStatus = (error: unknown): number | undefined =>
   error instanceof ApiError ? error.status : undefined;
-
-export const staffErrorCode = (error: unknown): string | undefined =>
-  error instanceof ApiError ? error.serverCode : undefined;

@@ -75,7 +75,6 @@ type Accounts = {
   other: Account;
 };
 const CONFIG_KEYS = [
-  "ADMIN_WRITES_ENABLED",
   "ENTITLEMENTS_ENFORCEMENT",
   "PLAN_FREE_STORAGE_BYTES",
   "PLAN_PRO_STORAGE_BYTES",
@@ -125,7 +124,6 @@ beforeEach(async () => {
   savedEnv = Object.fromEntries(
     CONFIG_KEYS.map((key) => [key, process.env[key]]),
   );
-  process.env.ADMIN_WRITES_ENABLED = "true";
   delete process.env.ENTITLEMENTS_ENFORCEMENT;
   process.env.PLAN_FREE_STORAGE_BYTES = "20";
   process.env.PLAN_PRO_STORAGE_BYTES = "100";

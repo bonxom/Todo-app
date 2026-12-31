@@ -10,7 +10,6 @@ import { useTranslation } from "react-i18next";
 import { useAdminActor } from "./api/adminQueries";
 import { useCanAdmin } from "./api/capabilities";
 import {
-  announcementErrorCode,
   announcementErrorStatus,
   isActiveAdminActor,
   isAnnouncementSessionAbort,
@@ -39,7 +38,6 @@ const EMPTY_FORM: FormState = {
 
 type PageFeedback =
   | "conflict"
-  | "readOnly"
   | "required"
   | "invalidDate"
   | "invalidPeriod"
@@ -47,8 +45,7 @@ type PageFeedback =
   | "generic"
   | null;
 
-type DialogFeedback =
-  "conflict" | "readOnly" | "forbidden" | "notFound" | "generic" | null;
+type DialogFeedback = "conflict" | "forbidden" | "notFound" | "generic" | null;
 
 type ActionRequest = {
   kind: AnnouncementActionName;
@@ -76,7 +73,8 @@ export function AnnouncementsPage() {
 function AnnouncementsPageContent() {
   const { t } = useTranslation("admin");
   const actor = useAdminActor();
-  const canManage = useCanAdmin("announcements.manage");
+  const [permissionDenied, setPermissionDenied] = useState(false);
+  const canManage = useCanAdmin("announcements.manage") && !permissionDenied;
   const query = useAdminAnnouncements();
   const mutation = useAnnouncementMutation();
 
@@ -95,7 +93,6 @@ function AnnouncementsPageContent() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [pending, setPending] = useState(false);
-  const [writesDisabled, setWritesDisabled] = useState(false);
   const [pageFeedback, setPageFeedback] = useState<PageFeedback>(null);
   const [actionRequest, setActionRequest] = useState<ActionRequest | null>(
     null,
@@ -129,8 +126,6 @@ function AnnouncementsPageContent() {
     switch (feedback) {
       case "conflict":
         return t("announcements.conflict");
-      case "readOnly":
-        return t("announcements.readOnly");
       case "required":
         return t("announcements.validation.required");
       case "invalidDate":
@@ -150,8 +145,6 @@ function AnnouncementsPageContent() {
     switch (feedback) {
       case "conflict":
         return t("announcements.conflict");
-      case "readOnly":
-        return t("announcements.readOnly");
       case "forbidden":
         return t("announcements.dialog.forbidden");
       case "notFound":
@@ -170,7 +163,7 @@ function AnnouncementsPageContent() {
   };
 
   const startCreate = () => {
-    if (!canManage || writesDisabled) return;
+    if (!canManage) return;
     abortRef.current?.abort();
     setEditingId(null);
     setForm(EMPTY_FORM);
@@ -180,7 +173,7 @@ function AnnouncementsPageContent() {
   };
 
   const startEdit = (item: Announcement) => {
-    if (!canManage || writesDisabled) return;
+    if (!canManage) return;
     abortRef.current?.abort();
     setEditingId(item.id);
     setForm({
@@ -204,7 +197,7 @@ function AnnouncementsPageContent() {
 
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!canManage || pendingRef.current || writesDisabled) return;
+    if (!canManage || pendingRef.current) return;
     if (!isActiveAdminActor(actor)) return;
 
     const title = form.title.trim();
@@ -300,11 +293,10 @@ function AnnouncementsPageContent() {
       pendingRef.current = false;
       setPending(false);
       const status = announcementErrorStatus(error);
-      const code = announcementErrorCode(error);
       if (status === 401) return;
-      if (status === 403 || code === "ADMIN_WRITES_DISABLED") {
-        setWritesDisabled(true);
-        setPageFeedback("readOnly");
+      if (status === 403) {
+        setPermissionDenied(true);
+        setPageFeedback(null);
         return;
       }
       if (status === 409) {
@@ -330,7 +322,7 @@ function AnnouncementsPageContent() {
     item: Announcement,
     trigger: HTMLElement | null,
   ) => {
-    if (!canManage || writesDisabled || pendingRef.current) return;
+    if (!canManage || pendingRef.current) return;
     setDialogFeedback(null);
     setActionRequest({ kind, id: item.id, item, trigger });
   };
@@ -374,7 +366,7 @@ function AnnouncementsPageContent() {
 
   const confirmAction = async () => {
     if (!actionRequest || !actionItem) return;
-    if (!canManage || pendingRef.current || writesDisabled) return;
+    if (!canManage || pendingRef.current) return;
     if (!isActiveAdminActor(actor)) return;
 
     const request = actionRequest;
@@ -419,13 +411,12 @@ function AnnouncementsPageContent() {
       pendingRef.current = false;
       setPending(false);
       const status = announcementErrorStatus(error);
-      const code = announcementErrorCode(error);
       if (status === 401) return;
-      if (status === 403 || code === "ADMIN_WRITES_DISABLED") {
-        setWritesDisabled(true);
+      if (status === 403) {
+        setPermissionDenied(true);
         setActionRequest(null);
         setDialogFeedback(null);
-        setPageFeedback("readOnly");
+        setPageFeedback(null);
         return;
       }
       if (status === 409) {
@@ -446,11 +437,9 @@ function AnnouncementsPageContent() {
     }
   };
 
-  const showReadOnly = writesDisabled || !canManage;
-  const visiblePageFeedback =
-    pageFeedback && !(pageFeedback === "readOnly" && showReadOnly)
-      ? pageFeedbackText(pageFeedback)
-      : null;
+  const visiblePageFeedback = pageFeedback
+    ? pageFeedbackText(pageFeedback)
+    : null;
 
   return (
     <main className="mx-auto flex w-full max-w-[1200px] min-w-0 flex-col gap-4 p-4">
@@ -467,14 +456,14 @@ function AnnouncementsPageContent() {
           type="button"
           className="v2-btn v2-btn-primary ui-focus-ring min-h-11 w-full shrink-0 sm:w-auto"
           hidden={!canManage}
-          disabled={writesDisabled || !canManage}
+          disabled={!canManage}
           onClick={startCreate}
         >
           {t("announcements.create")}
         </button>
       </header>
 
-      {showReadOnly && (
+      {!canManage && (
         <p
           role="status"
           aria-live="polite"
@@ -628,7 +617,7 @@ function AnnouncementsPageContent() {
               <button
                 type="submit"
                 className="v2-btn v2-btn-primary ui-focus-ring min-h-11"
-                disabled={pending || writesDisabled || !canManage}
+                disabled={pending || !canManage}
                 aria-busy={pending}
               >
                 {t("announcements.save")}
@@ -764,7 +753,7 @@ function AnnouncementsPageContent() {
                         type="button"
                         className="v2-btn v2-btn-primary ui-focus-ring min-h-11"
                         hidden={!canManage}
-                        disabled={writesDisabled || pending || !canManage}
+                        disabled={pending || !canManage}
                         onClick={(event) =>
                           openAction("PUBLISH", item, event.currentTarget)
                         }
@@ -778,7 +767,7 @@ function AnnouncementsPageContent() {
                       type="button"
                       className="v2-btn ui-focus-ring min-h-11 text-[var(--color-danger)]"
                       hidden={!canManage}
-                      disabled={writesDisabled || pending || !canManage}
+                      disabled={pending || !canManage}
                       onClick={(event) =>
                         openAction("WITHDRAW", item, event.currentTarget)
                       }
@@ -875,7 +864,7 @@ function AnnouncementsPageContent() {
                     : "text-[var(--color-danger)]",
                 ].join(" ")}
                 hidden={!canManage}
-                disabled={pending || writesDisabled || !canManage}
+                disabled={pending || !canManage}
                 aria-busy={pending}
                 onClick={() => {
                   void confirmAction();

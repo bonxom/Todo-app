@@ -82,7 +82,6 @@ export interface QuotaPolicy {
 export interface QuotaMeta {
   asOf: string;
   mode: "report_only" | "enforce";
-  writesEnabled: boolean;
   planDefaults: { FREE: number; PRO: number };
 }
 

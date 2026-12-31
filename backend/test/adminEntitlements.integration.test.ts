@@ -19,7 +19,6 @@ import {
 } from "./helpers/adminFixture.js";
 
 const CONFIG_KEYS = [
-  "ADMIN_WRITES_ENABLED",
   "AI_QUOTA_ENFORCE",
   "ENTITLEMENTS_ENFORCEMENT",
   "PLAN_FREE_AI_OPERATIONS_PER_DAY",
@@ -101,7 +100,6 @@ beforeEach(async () => {
     CONFIG_KEYS.map((key) => [key, process.env[key]]),
   );
   for (const key of CONFIG_KEYS) delete process.env[key];
-  process.env.ADMIN_WRITES_ENABLED = "true";
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
   for (const name of [
@@ -342,7 +340,7 @@ describe.skipIf(!hasChatTestMongo())("account entitlements", () => {
     await api(user.token).get("/api/admin/overview").expect(403);
   });
 
-  it("loads validations, writes flag and uses one active transaction event", async () => {
+  it("loads validations and uses one active transaction event", async () => {
     const { admin, user, other } = accounts;
     const valid = {
       plan: "PRO",
@@ -388,15 +386,9 @@ describe.skipIf(!hasChatTestMongo())("account entitlements", () => {
       .get(`/api/admin/users/${other.id}/entitlements`)
       .expect(403);
 
-    process.env.ADMIN_WRITES_ENABLED = "false";
-    const disabled = await changePlan(admin.token, user.id, valid);
-    expect(disabled.status).toBe(503);
-    expect(disabled.headers["cache-control"]).toBe("private, no-store");
-    expect(disabled.body.code).toBe("ADMIN_WRITES_DISABLED");
     await api(admin.token)
       .get(`/api/admin/users/${user.id}/entitlements`)
       .expect(200);
-    process.env.ADMIN_WRITES_ENABLED = "true";
 
     const first = await changePlan(admin.token, user.id, valid);
     expect(first.status).toBe(200);

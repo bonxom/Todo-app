@@ -51,7 +51,7 @@ type ConfirmState =
       expectedRevision: number;
     };
 
-type ErrorKind = "conflict" | "readOnly" | "forbidden" | "notFound" | "generic";
+type ErrorKind = "conflict" | "forbidden" | "notFound" | "generic";
 
 const MAX_COUNT_MIN = 1;
 const MAX_COUNT_MAX = 4;
@@ -110,7 +110,6 @@ function errorKindFrom(error: unknown): ErrorKind {
   const status = controlErrorStatus(error);
   const code = controlErrorCode(error);
   if (status === 409 || code === "PLATFORM_CONFLICT") return "conflict";
-  if (code === "ADMIN_WRITES_DISABLED") return "readOnly";
   if (status === 403) return "forbidden";
   if (status === 404) return "notFound";
   return "generic";
@@ -137,7 +136,8 @@ export function ControlsPage() {
 function ControlsSession({ actor }: { actor: AdminActor }) {
   const { t } = useTranslation("admin");
   const queryClient = useQueryClient();
-  const canManage = useCanAdmin("controls.manage");
+  const [permissionDenied, setPermissionDenied] = useState(false);
+  const canManage = useCanAdmin("controls.manage") && !permissionDenied;
   const controlsQuery = useControls();
   const writeMutation = useControlWrite();
 
@@ -147,7 +147,6 @@ function ControlsSession({ actor }: { actor: AdminActor }) {
   const [editError, setEditError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [pending, setPending] = useState(false);
-  const [writeBlocked, setWriteBlocked] = useState(false);
   const [feedback, setFeedback] = useState<ErrorKind | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<ErrorKind | null>(null);
@@ -230,7 +229,6 @@ function ControlsSession({ actor }: { actor: AdminActor }) {
 
   const startEdit = (entry: ControlEntry) => {
     if (!canManage) return;
-    setWriteBlocked(false);
     setEditError(null);
     setFeedback(null);
     setEditingKey(entry.key);
@@ -354,7 +352,6 @@ function ControlsSession({ actor }: { actor: AdminActor }) {
       if (!mountedRef.current || controller.signal.aborted) return;
       pendingRef.current = false;
       setPending(false);
-      setWriteBlocked(false);
       setFeedback(null);
       setSavedNotice(
         t("controls.savedNotice", { revision: result.control.revision }),
@@ -385,12 +382,7 @@ function ControlsSession({ actor }: { actor: AdminActor }) {
           .catch(() => undefined);
         return;
       }
-      if (kind === "readOnly") {
-        setWriteBlocked(true);
-        setConfirmError("readOnly");
-        setFeedback("readOnly");
-        return;
-      }
+      if (kind === "forbidden") setPermissionDenied(true);
       if (
         confirm.kind === "ROLLBACK" &&
         (kind === "notFound" || kind === "forbidden")
@@ -461,19 +453,15 @@ function ControlsSession({ actor }: { actor: AdminActor }) {
   }, [controlsQuery.data?.items]);
 
   const feedbackKey: string | null =
-    confirmError === "readOnly" || writeBlocked
-      ? "controls.readOnly"
-      : feedback === "conflict"
-        ? "controls.conflict"
-        : feedback === "readOnly"
-          ? "controls.readOnly"
-          : feedback === "forbidden"
-            ? "controls.forbidden"
-            : feedback === "notFound"
-              ? "controls.notFound"
-              : feedback === "generic"
-                ? "controls.genericError"
-                : null;
+    feedback === "conflict"
+      ? "controls.conflict"
+      : feedback === "forbidden"
+        ? "controls.forbidden"
+        : feedback === "notFound"
+          ? "controls.notFound"
+          : feedback === "generic"
+            ? "controls.genericError"
+            : null;
 
   return (
     <main className="mx-auto flex w-full max-w-[1200px] min-w-0 flex-col gap-4 p-4">
@@ -802,7 +790,7 @@ function ControlsSession({ actor }: { actor: AdminActor }) {
                       <button
                         type="button"
                         className="v2-btn v2-btn-primary ui-focus-ring min-h-11"
-                        disabled={pending || writeBlocked || !canManage}
+                        disabled={pending || !canManage}
                         onClick={() => openSetConfirm(entry)}
                       >
                         {t("controls.save")}
@@ -860,7 +848,7 @@ function ControlsSession({ actor }: { actor: AdminActor }) {
                             }}
                             className="v2-btn ui-focus-ring min-h-11"
                             hidden={!canManage}
-                            disabled={pending || writeBlocked || !canManage}
+                            disabled={pending || !canManage}
                             onClick={() => openRollbackConfirm(entry, revision)}
                           >
                             {t("controls.rollbackTo", {
@@ -942,13 +930,11 @@ function ControlsSession({ actor }: { actor: AdminActor }) {
                 className="mb-3 text-sm text-[var(--color-danger)]"
               >
                 {t(
-                  confirmError === "readOnly"
-                    ? "controls.readOnly"
-                    : confirmError === "forbidden"
-                      ? "controls.forbidden"
-                      : confirmError === "notFound"
-                        ? "controls.notFound"
-                        : "controls.genericError",
+                  confirmError === "forbidden"
+                    ? "controls.forbidden"
+                    : confirmError === "notFound"
+                      ? "controls.notFound"
+                      : "controls.genericError",
                 )}
               </p>
             )}
@@ -972,7 +958,7 @@ function ControlsSession({ actor }: { actor: AdminActor }) {
               <button
                 type="button"
                 className="v2-btn v2-btn-primary ui-focus-ring min-h-11"
-                disabled={pending || writeBlocked || !canManage}
+                disabled={pending || !canManage}
                 onClick={() => {
                   void submitConfirm();
                 }}

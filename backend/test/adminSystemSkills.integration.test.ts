@@ -73,7 +73,6 @@ interface DetailBody {
 interface ListBody {
   items: SkillDetail[];
   generation: number;
-  writesEnabled: boolean;
 }
 
 const BASE = "/api/admin/system-skills";
@@ -121,7 +120,6 @@ const SKILL = {
 
 let accounts: Accounts;
 let originalCatalogFlag: string | undefined;
-let originalWritesFlag: string | undefined;
 
 async function skillsApi(): Promise<SkillsApi> {
   // Dynamic lookup keeps RED a behavior assertion until the barrel exports them.
@@ -145,11 +143,7 @@ async function listed(token = accounts.admin.token): Promise<ListBody> {
     .get(BASE)
     .expect(200)
     .expect("Cache-Control", "private, no-store");
-  expect(Object.keys(res.body).sort()).toEqual([
-    "generation",
-    "items",
-    "writesEnabled",
-  ]);
+  expect(Object.keys(res.body).sort()).toEqual(["generation", "items"]);
   return res.body as ListBody;
 }
 
@@ -228,9 +222,7 @@ beforeAll(setupAdminDb);
 afterAll(teardownAdminDb);
 beforeEach(async () => {
   originalCatalogFlag = process.env.SYSTEM_SKILLS_CATALOG_ENABLED;
-  originalWritesFlag = process.env.ADMIN_WRITES_ENABLED;
   accounts = await seedAccounts();
-  process.env.ADMIN_WRITES_ENABLED = "true";
   process.env.SYSTEM_SKILLS_CATALOG_ENABLED = "true";
   await (await skillsApi()).importSystemSkills({ apply: true });
 });
@@ -238,12 +230,10 @@ afterEach(() => {
   if (originalCatalogFlag === undefined)
     delete process.env.SYSTEM_SKILLS_CATALOG_ENABLED;
   else process.env.SYSTEM_SKILLS_CATALOG_ENABLED = originalCatalogFlag;
-  if (originalWritesFlag === undefined) delete process.env.ADMIN_WRITES_ENABLED;
-  else process.env.ADMIN_WRITES_ENABLED = originalWritesFlag;
 });
 
 describe.skipIf(!hasChatTestMongo())("admin system skills (T23b)", () => {
-  it("gates catalog and writes flags, authorization, and revoked sessions", async () => {
+  it("gates catalog flag, authorization, and revoked sessions", async () => {
     delete process.env.SYSTEM_SKILLS_CATALOG_ENABLED;
     const off = await api(accounts.admin.token).get(BASE).expect(404);
     expect(off.headers["cache-control"]).toBe("private, no-store");
@@ -259,27 +249,6 @@ describe.skipIf(!hasChatTestMongo())("admin system skills (T23b)", () => {
       .post(BASE)
       .send({ id: "gate", ...SKILL })
       .expect(403);
-
-    process.env.ADMIN_WRITES_ENABLED = "false";
-    expect((await listed()).writesEnabled).toBe(false);
-    const blocked = await api(accounts.admin.token)
-      .post(BASE)
-      .send({ id: "gate", ...SKILL })
-      .expect(503);
-    expect(blocked.body).toEqual({
-      code: "ADMIN_WRITES_DISABLED",
-      message: expect.any(String),
-    });
-    await api(accounts.admin.token)
-      .put(`${BASE}/conversation/draft`)
-      .send({
-        expectedRevision: 0,
-        description: "d",
-        instructions: "i",
-        activation: "always",
-      })
-      .expect(503);
-    process.env.ADMIN_WRITES_ENABLED = "true";
 
     await mongoose.connection
       .collection("users")
@@ -298,7 +267,7 @@ describe.skipIf(!hasChatTestMongo())("admin system skills (T23b)", () => {
     const baseline = await skills.getPublishedRegistry();
     const original = baseline.read("conversation");
     const list = await listed();
-    expect(list).toMatchObject({ generation: head, writesEnabled: true });
+    expect(list).toMatchObject({ generation: head });
     expect(list.items.map((item) => item.id)).toEqual([
       "conversation",
       "orbit-workspace",

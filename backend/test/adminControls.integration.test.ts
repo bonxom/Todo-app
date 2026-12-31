@@ -870,7 +870,7 @@ describe.skipIf(!hasChatTestMongo())(
       expect(retry.control).toMatchObject({ revision: 2, value: 4 });
     });
 
-    it("requires active admin sessions, writes enabled and strict authorization", async () => {
+    it("requires active admin sessions and strict authorization", async () => {
       expect.hasAssertions();
       await request(app).get("/api/admin/controls").expect(401);
       await api(accounts.user.token).get("/api/admin/controls").expect(403);
@@ -887,28 +887,6 @@ describe.skipIf(!hasChatTestMongo())(
           rollout: { mode: "ALL" },
         })
         .expect(403);
-
-      const previous = process.env.ADMIN_WRITES_ENABLED;
-      try {
-        for (const flag of [undefined, "false", "TRUE", "1"]) {
-          if (flag === undefined) delete process.env.ADMIN_WRITES_ENABLED;
-          else process.env.ADMIN_WRITES_ENABLED = flag;
-          const denied = await setControl("suggestedReplies.enabled", true, 1);
-          expect(denied.status).toBe(503);
-          expect(denied.body).toEqual({
-            code: "ADMIN_WRITES_DISABLED",
-            message: expect.any(String),
-          });
-          expect(denied.headers["cache-control"]).toBe("private, no-store");
-          const read = await api(accounts.admin.token)
-            .get("/api/admin/controls")
-            .expect(200);
-          expect(read.body.items).toHaveLength(2);
-        }
-      } finally {
-        if (previous === undefined) delete process.env.ADMIN_WRITES_ENABLED;
-        else process.env.ADMIN_WRITES_ENABLED = previous;
-      }
 
       await api(accounts.admin.token)
         .post(`/api/admin/users/${accounts.peer.id}/actions`)

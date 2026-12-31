@@ -560,20 +560,13 @@ describe.skipIf(!hasChatTestMongo())("admin usage report", () => {
     const forbidden = await api(user.token).get("/api/admin/usage").expect(403);
     expect(forbidden.headers["cache-control"]).toBe("private, no-store");
 
-    const previousWrites = process.env.ADMIN_WRITES_ENABLED;
-    try {
-      delete process.env.ADMIN_WRITES_ENABLED;
-      const response = await api(admin.token)
-        .get(`/api/admin/usage?from=${from}&before=${before}`)
-        .expect("Cache-Control", "private, no-store")
-        .expect(200);
-      expect(response.body.totals.attempts).toBe(1);
-      expect(JSON.stringify(response.body)).not.toContain(sentinel);
-      expect(JSON.stringify(response.body)).not.toContain("prompt");
-      expect(JSON.stringify(response.body)).not.toContain("rawError");
-    } finally {
-      if (previousWrites === undefined) delete process.env.ADMIN_WRITES_ENABLED;
-      else process.env.ADMIN_WRITES_ENABLED = previousWrites;
-    }
+    const response = await api(admin.token)
+      .get(`/api/admin/usage?from=${from}&before=${before}`)
+      .expect("Cache-Control", "private, no-store")
+      .expect(200);
+    expect(response.body.totals.attempts).toBe(1);
+    expect(JSON.stringify(response.body)).not.toContain(sentinel);
+    expect(JSON.stringify(response.body)).not.toContain("prompt");
+    expect(JSON.stringify(response.body)).not.toContain("rawError");
   });
 });

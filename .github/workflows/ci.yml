@@ -161,8 +161,7 @@ jobs:
               return 1
             fi
           }
-          start_harness /tmp/orbit-admin-enabled-harness.log \
-            ADMIN_WRITES_ENABLED=true \
+          start_harness /tmp/orbit-admin-catalog-harness.log \
             SUPPORT_DIAGNOSTICS_ENABLED=true \
             SYSTEM_SKILLS_CATALOG_ENABLED=true
           VITE_SUPPORT_DIAGNOSTICS_ENABLED=true \
@@ -179,22 +178,16 @@ jobs:
             e2e/admin-entitlements.spec.ts \
             --workers=1 --retries=0
           stop_harness
-          start_harness /tmp/orbit-admin-disabled-harness.log \
-            ADMIN_WRITES_ENABLED=false \
+          start_harness /tmp/orbit-admin-default-harness.log \
             SUPPORT_DIAGNOSTICS_ENABLED=false \
             SYSTEM_SKILLS_CATALOG_ENABLED=false
           VITE_SUPPORT_DIAGNOSTICS_ENABLED=false \
           VITE_SERVER_URL=http://127.0.0.1:3012 \
           ORBIT_REQUIRE_ADMIN_HARNESS=1 \
-          pnpm exec playwright test \
-            e2e/admin-staff.spec.ts \
-            e2e/admin-entitlements.spec.ts \
-            e2e/admin-support.spec.ts \
-            -g "read-only when writes|writes-disabled harness|owner list stays reachable" \
-            --workers=1 --retries=0
+          pnpm exec playwright test e2e/admin-support.spec.ts -g "owner list stays reachable" --workers=1 --retries=0
           VITE_SERVER_URL=http://127.0.0.1:3012 \
           ORBIT_REQUIRE_ADMIN_HARNESS=1 \
-          pnpm exec playwright test e2e/admin-console-live.spec.ts -g "admin console with writes disabled" --workers=1 --retries=0
+          pnpm exec playwright test e2e/admin-console-live.spec.ts --workers=1 --retries=0
           stop_harness
 
       - name: Build frontend

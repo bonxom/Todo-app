@@ -12,6 +12,7 @@ import {
   loginAdmin,
   readAdminHarness,
   requireAdminHarness,
+  STAFF_CAPABILITIES,
   type AdminHarnessAccount,
 } from "./adminHarness";
 
@@ -115,7 +116,6 @@ interface UsageFixture {
   usageQueries: Record<string, string>[];
   quotaQueries: string[];
   getPolicy: (ownerId: string) => MockQuotaPolicy;
-  setWritesEnabled: (enabled: boolean) => void;
   setMode: (mode: "report_only" | "enforce") => void;
   setReport: (next: Record<string, unknown>) => void;
   dropNextPutResponse: () => void;
@@ -125,7 +125,7 @@ interface UsageFixture {
 function installDeterministicUsageFixture(
   page: Page,
   options: {
-    writesEnabled?: boolean;
+    capabilities?: string[];
     report?: Record<string, unknown>;
     language?: "en" | "vi";
   } = {},
@@ -154,7 +154,7 @@ function installDeterministicUsageFixture(
   policies.set(OWNER_A, policyFor(OWNER_A, null, 2));
   policies.set(OWNER_B, policyFor(OWNER_B, null, 0));
   const state = {
-    writesEnabled: options.writesEnabled ?? true,
+    capabilities: options.capabilities ?? [...STAFF_CAPABILITIES],
     mode: "report_only" as "report_only" | "enforce",
     report: options.report ?? report(),
     nextPutStatus: 0 as 0 | 409 | 503,
@@ -166,9 +166,6 @@ function installDeterministicUsageFixture(
     usageQueries: [],
     quotaQueries: [],
     getPolicy: (ownerId) => policies.get(ownerId)!,
-    setWritesEnabled: (enabled) => {
-      state.writesEnabled = enabled;
-    },
     setMode: (mode) => {
       state.mode = mode;
     },
@@ -234,7 +231,6 @@ function installDeterministicUsageFixture(
     const quotaDetail = (ownerId: string) => ({
       asOf: AS_OF,
       mode: state.mode,
-      writesEnabled: state.writesEnabled,
       planDefaults: { FREE: 50, PRO: 500 },
       policy: policies.get(ownerId) ?? policyFor(ownerId, null, 0),
     });
@@ -270,27 +266,7 @@ function installDeterministicUsageFixture(
           }
           if (pathname === "/api/admin/capabilities" && method === "GET") {
             return respondJson(route, 200, {
-              capabilities: [
-                "overview.read",
-                "accounts.read",
-                "accounts.manage",
-                "audit.read",
-                "usage.read",
-                "quotas.read",
-                "quotas.manage",
-                "health.read",
-                "announcements.read",
-                "announcements.manage",
-                "controls.read",
-                "controls.manage",
-                "skills.read",
-                "skills.manage",
-                "staff.read",
-                "staff.manage",
-                "plans.read",
-                "plans.manage",
-                "support.read",
-              ],
+              capabilities: state.capabilities,
               recovery: false,
             });
           }
@@ -365,7 +341,6 @@ function installDeterministicUsageFixture(
             return respondJson(route, 200, {
               asOf: AS_OF,
               mode: state.mode,
-              writesEnabled: state.writesEnabled,
               planDefaults: { FREE: 50, PRO: 500 },
               items: overrides,
               nextCursor: null,
@@ -374,7 +349,7 @@ function installDeterministicUsageFixture(
           if (pathname === "/api/admin/quota" && method === "PUT") {
             const body = request.postDataJSON() as Record<string, unknown>;
             fixture.puts.push(body);
-            if (!state.writesEnabled) {
+            if (!state.capabilities.includes("quotas.manage")) {
               return respondJson(route, 403, {
                 code: "ADMIN_0002",
                 message: "Admin action is not allowed",
@@ -659,11 +634,13 @@ test.describe("admin usage deterministic routes", () => {
     ).toBeVisible();
   });
 
-  test("disabled writes keeps quota read-only and never sends PUT", async ({
+  test("missing quotas.manage keeps quota read-only and never sends PUT", async ({
     page,
   }) => {
     const fixture = await installDeterministicUsageFixture(page, {
-      writesEnabled: false,
+      capabilities: STAFF_CAPABILITIES.filter(
+        (capability) => capability !== "quotas.manage",
+      ),
     });
     await openUsage(page);
     const dialog = await openQuotaFor(page, OWNER_A);
@@ -671,7 +648,7 @@ test.describe("admin usage deterministic routes", () => {
     await expect(dialog).toContainText(/Plan default/i);
     await expect(dialog).toContainText(/No override/i);
     await expect(dialog).toContainText(/Report only|Chỉ báo cáo/i);
-    await expect(dialog).toContainText(/Admin changes are disabled/i);
+    await expect(dialog).not.toContainText(/Admin changes are disabled/i);
     await expect(field(dialog, /Daily limit/i)).toBeDisabled();
     await expect(
       dialog.getByRole("button", { name: /^Save$|^Lưu$/i }),
@@ -772,6 +749,9 @@ test.describe("admin usage deterministic routes", () => {
   }) => {
     await installDeterministicUsageFixture(page, {
       language: "vi",
+      capabilities: STAFF_CAPABILITIES.filter(
+        (capability) => capability !== "quotas.manage",
+      ),
       report: report(
         metrics({
           estimatedCost: {
@@ -781,7 +761,6 @@ test.describe("admin usage deterministic routes", () => {
           },
         }),
       ),
-      writesEnabled: false,
     });
     await openUsage(page, 390);
     const body = page.locator("body");
@@ -796,7 +775,8 @@ test.describe("admin usage deterministic routes", () => {
     ).toBe(true);
     const dialog = await openQuotaFor(page, OWNER_A);
     await expect(dialog).toContainText(/Hạn mức mỗi ngày/i);
-    await expect(dialog).toContainText(/Thay đổi quản trị đang tắt/i);
+    await expect(dialog).not.toContainText(/Thay đổi quản trị đang tắt/i);
+    await expect(field(dialog, /Hạn mức mỗi ngày/i)).toBeDisabled();
   });
 });
 
@@ -919,8 +899,6 @@ test.describe("admin usage live flows", () => {
     request,
   }) => {
     const harness = readAdminHarness();
-    if (harness.writesEnabled === false)
-      test.skip(true, "Harness writes are disabled");
     const { admin, user } = harness;
     await clearOverrideIfPresent(request, admin, user.id);
 
@@ -991,8 +969,6 @@ test.describe("admin usage live flows", () => {
     request,
   }) => {
     const harness = readAdminHarness();
-    if (harness.writesEnabled === false)
-      test.skip(true, "Harness writes are disabled");
     const { admin, user } = harness;
     await clearOverrideIfPresent(request, admin, user.id);
 

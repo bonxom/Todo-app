@@ -55,7 +55,6 @@ export type SkillDetail = SkillSummary & {
 export type SystemSkillListResponse = {
   items: SkillSummary[];
   generation: number;
-  writesEnabled: boolean;
 };
 
 export type SystemSkillDetailResponse = {

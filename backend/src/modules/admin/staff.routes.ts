@@ -4,7 +4,6 @@ import { z } from "zod";
 import { AppError } from "../../shared/errors/AppError.js";
 import { ADMIN_ERROR } from "./admin.errors.js";
 import { emptyQuerySchema, validateAdmin } from "./admin.validation.js";
-import { requirePlatformWritesEnabled } from "./requireWrites.js";
 import { listStaffEvents, type StaffReason } from "./staffEvents.js";
 import { STAFF_CAPABILITIES, type StaffCapability } from "./staffGrants.js";
 import {
@@ -93,11 +92,6 @@ const readStaffList = async (req: Request, res: Response): Promise<void> => {
     limit?: number;
   };
   const page = await listStaff(filters);
-  res.setHeader(
-    "X-Admin-Writes-Enabled",
-    process.env.ADMIN_WRITES_ENABLED === "true" ? "true" : "false",
-  );
-  res.setHeader("Access-Control-Expose-Headers", "X-Admin-Writes-Enabled");
   res.json(page);
 };
 
@@ -166,6 +160,5 @@ staffRouter.get(
 staffRouter.post(
   "/:id/grants",
   validateAdmin({ params: paramsSchema, body: grantsBodySchema }),
-  requirePlatformWritesEnabled,
   replaceStaffGrants,
 );

@@ -22,7 +22,6 @@ process.env.JWT_REFRESH_SECRET ??= "orbit-admin-test-refresh-secret";
 process.env.JWT_ACCESS_EXPIRES_IN ??= "15m";
 process.env.JWT_REFRESH_EXPIRES_IN ??= "7d";
 process.env.SALT_ROUNDS ??= "4";
-process.env.ADMIN_WRITES_ENABLED ??= "true";
 delete process.env.LEGACY_SESSION_CUTOFF;
 
 // App composition reads env when loaded; test env must be set first.
@@ -134,7 +133,6 @@ export async function setupAdminDb(): Promise<void> {
   process.env.JWT_ACCESS_EXPIRES_IN = "15m";
   process.env.JWT_REFRESH_EXPIRES_IN = "7d";
   process.env.SALT_ROUNDS = "4";
-  process.env.ADMIN_WRITES_ENABLED ??= "true";
   process.env.MCP_ENABLED = "true";
   process.env.HOST = "127.0.0.1";
   process.env.NODE_ENV = "test";

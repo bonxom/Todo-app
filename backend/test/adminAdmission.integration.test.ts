@@ -35,7 +35,6 @@ const CONFIG_KEYS = [
   "AI_API_KEY",
   "AI_BASE_URL",
   "AI_MODEL_NAME",
-  "ADMIN_WRITES_ENABLED",
   "ENTITLEMENTS_ENFORCEMENT",
   "PLAN_FREE_AI_OPERATIONS_PER_DAY",
   "PLAN_PRO_AI_OPERATIONS_PER_DAY",
@@ -91,7 +90,6 @@ beforeEach(async () => {
   process.env.AI_API_KEY = "fixture-key";
   process.env.AI_BASE_URL = "https://provider.invalid/v1";
   process.env.AI_MODEL_NAME = "fixture-model";
-  process.env.ADMIN_WRITES_ENABLED = "true";
   delete process.env.ENTITLEMENTS_ENFORCEMENT;
   process.env.PLAN_FREE_AI_OPERATIONS_PER_DAY = "1";
   process.env.PLAN_PRO_AI_OPERATIONS_PER_DAY = "1";

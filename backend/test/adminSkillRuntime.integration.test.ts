@@ -388,31 +388,4 @@ describe.skipIf(!hasChatTestMongo())("system skill runtime (T23c)", () => {
     const fileRegistry = await skills.getSkillRegistry();
     expect(fileRegistry.read("conversation").text).not.toContain(marker);
   });
-
-  it("allows reads and rejects writes with 503 when admin writes are disabled", async () => {
-    const skills = await skillsApi();
-    await skills.importSystemSkills({ apply: true });
-    vi.stubEnv("SYSTEM_SKILLS_CATALOG_ENABLED", "true");
-    vi.stubEnv("ADMIN_WRITES_ENABLED", "false");
-
-    const list = await api(seeded.admin.token)
-      .get("/api/admin/system-skills")
-      .expect(200);
-    expect(list.body).toMatchObject({
-      generation: 1,
-      writesEnabled: false,
-    });
-    const blocked = await api(seeded.admin.token)
-      .post("/api/admin/system-skills")
-      .send({
-        id: "write-blocked",
-        description: "Writes are disabled",
-        instructions: "# Write blocked",
-        activation: "on_demand",
-      })
-      .expect(503);
-    expect(blocked.body.error?.code ?? blocked.body.code).toBe(
-      "ADMIN_WRITES_DISABLED",
-    );
-  });
 });

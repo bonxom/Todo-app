@@ -19,7 +19,6 @@ import {
 } from "./api/capabilities";
 import {
   isStaffSessionAbort,
-  staffErrorCode,
   staffErrorStatus,
   useSetGrants,
   useStaff,
@@ -93,14 +92,11 @@ const orderedCapabilities = (list: readonly StaffCapability[]) => {
   return STAFF_CAPABILITIES.filter((capability) => held.has(capability));
 };
 
-type ErrorKind =
-  "conflict" | "readOnly" | "forbidden" | "notFound" | "invalid" | "generic";
+type ErrorKind = "conflict" | "forbidden" | "notFound" | "invalid" | "generic";
 
 function errorKindFrom(error: unknown): ErrorKind {
   const status = staffErrorStatus(error);
-  const code = staffErrorCode(error);
   if (status === 409) return "conflict";
-  if (code === "ADMIN_WRITES_DISABLED" || status === 503) return "readOnly";
   if (status === 403) return "forbidden";
   if (status === 404) return "notFound";
   if (status === 400) return "invalid";
@@ -214,8 +210,6 @@ function StaffList() {
   const nextCursor = listQuery.data?.nextCursor ?? null;
   const canManage = useCanAdmin("staff.manage");
   const actor = useAdminActor();
-  const writesEnabled = listQuery.data?.writesEnabled === true;
-  const readOnly = !writesEnabled || !canManage;
   const statusError = staffErrorStatus(listQuery.error);
   const forbidden = statusError === 403;
 
@@ -242,13 +236,13 @@ function StaffList() {
         </p>
       </header>
 
-      {!forbidden && readOnly && (
+      {!forbidden && !canManage && (
         <p
           role="status"
           aria-live="polite"
           className="m-0 rounded-[var(--v2-radius-control)] border border-[var(--v2-border)] bg-[var(--v2-surface-solid)] p-3 text-sm text-[var(--v2-ink)]"
         >
-          {t("staff.readOnly")}
+          {t("staff.noManage")}
         </p>
       )}
 
@@ -427,17 +421,14 @@ function StaffList() {
                       </span>
                     </div>
                   </Link>
-                  {writesEnabled &&
-                    canManage &&
-                    staff.id !== actor.id &&
-                    !staff.recovery && (
-                      <Link
-                        to={`/admin/staff/${encodeURIComponent(staff.id)}`}
-                        className="v2-btn v2-btn-primary ui-focus-ring inline-flex min-h-11 shrink-0 items-center justify-center [text-decoration:none]"
-                      >
-                        {t("staff.editButton")}
-                      </Link>
-                    )}
+                  {canManage && staff.id !== actor.id && !staff.recovery && (
+                    <Link
+                      to={`/admin/staff/${encodeURIComponent(staff.id)}`}
+                      className="v2-btn v2-btn-primary ui-focus-ring inline-flex min-h-11 shrink-0 items-center justify-center [text-decoration:none]"
+                    >
+                      {t("staff.editButton")}
+                    </Link>
+                  )}
                 </div>
               </li>
             ))}
@@ -478,13 +469,10 @@ function StaffDetail({ id }: { id: string }) {
   const { t } = useTranslation("admin");
   const actor = useAdminActor();
   const detailQuery = useStaffDetail(id);
-  // The list endpoint is the only response that carries the write-gate header.
-  const gateQuery = useStaff({ limit: 1 });
   const canManage = useCanAdmin("staff.manage");
   const capabilitiesQuery = useCapabilities();
   const writeMutation = useSetGrants();
 
-  const [writeBlocked, setWriteBlocked] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selected, setSelected] = useState<Set<StaffCapability>>(new Set());
   const [reason, setReason] = useState<"" | StaffReason>("");
@@ -539,31 +527,13 @@ function StaffDetail({ id }: { id: string }) {
     capabilities: [] as StaffCapability[],
     recovery: false,
   };
-  const gateLoaded = gateQuery.isSuccess;
-  const writesEnabled = gateLoaded && gateQuery.data?.writesEnabled === true;
-  const readOnlyReason = writeBlocked
-    ? "staff.readOnly"
-    : gateLoaded
-      ? !writesEnabled
-        ? "staff.readOnly"
-        : !canManage
-          ? "staff.noManage"
-          : null
-      : gateQuery.isError
-        ? "staff.readOnly"
-        : null;
   const errorStatus = staffErrorStatus(detailQuery.error);
   const forbidden = errorStatus === 403;
   const notFound = errorStatus === 404;
   const isSelf = staff !== null && staff.id === actor.id;
   const targetProtected = staff !== null && staff.recovery;
   const canEditTarget =
-    staff !== null &&
-    gateLoaded &&
-    readOnlyReason === null &&
-    canManage &&
-    !isSelf &&
-    !targetProtected;
+    staff !== null && canManage && !isSelf && !targetProtected;
 
   useEffect(() => {
     if (dialogOpen) {
@@ -589,7 +559,6 @@ function StaffDetail({ id }: { id: string }) {
 
   const openDialog = () => {
     if (!staff || !canEditTarget) return;
-    setWriteBlocked(false);
     setFeedback(null);
     setDialogError(null);
     setSelected(new Set(orderedCapabilities(staff.capabilities)));
@@ -647,7 +616,6 @@ function StaffDetail({ id }: { id: string }) {
       if (!mountedRef.current || controller.signal.aborted) return;
       pendingRef.current = false;
       setPending(false);
-      setWriteBlocked(false);
       setFeedback(t("staff.saved"));
       closeDialog(true);
     } catch (error) {
@@ -663,12 +631,6 @@ function StaffDetail({ id }: { id: string }) {
           detailQuery.refetch(),
           eventsQuery.refetch(),
         ]);
-        return;
-      }
-      if (kind === "readOnly") {
-        setWriteBlocked(true);
-        closeDialog(false);
-        setFeedback(t("staff.readOnly"));
         return;
       }
       if (kind === "forbidden") {
@@ -834,13 +796,13 @@ function StaffDetail({ id }: { id: string }) {
         </p>
       </header>
 
-      {readOnlyReason && (
+      {!canManage && (
         <p
           role="status"
           aria-live="polite"
           className="m-0 rounded-[var(--v2-radius-control)] border border-[var(--v2-border)] bg-[var(--v2-surface-solid)] p-3 text-sm text-[var(--v2-ink)]"
         >
-          {t(readOnlyReason)}
+          {t("staff.noManage")}
         </p>
       )}
 

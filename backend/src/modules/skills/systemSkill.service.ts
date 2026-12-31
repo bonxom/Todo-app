@@ -55,12 +55,6 @@ function assertCatalogEnabled(): void {
   }
 }
 
-function assertWritesEnabled(): void {
-  if (process.env.ADMIN_WRITES_ENABLED !== "true") {
-    throw new AppError(ADMIN_ERROR.WRITES_DISABLED);
-  }
-}
-
 function assertSkillId(id: string): void {
   if (
     typeof id !== "string" ||
@@ -166,7 +160,6 @@ export async function createSystemSkill(
   input: CreateSkillInput,
 ): Promise<SkillDetailResult> {
   assertCatalogEnabled();
-  assertWritesEnabled();
   assertSkillId(input.id);
 
   return withSkillWrite(actor, async (session) => {
@@ -229,7 +222,6 @@ export async function saveSystemSkillDraft(
   input: SaveSkillDraftInput,
 ): Promise<SkillDetailResult> {
   assertCatalogEnabled();
-  assertWritesEnabled();
   assertSkillId(id);
 
   return withSkillWrite(actor, async (session) => {
@@ -283,7 +275,6 @@ export async function applySystemSkillAction(
   input: SkillActionInput,
 ): Promise<SkillDetailResult> {
   assertCatalogEnabled();
-  assertWritesEnabled();
   assertSkillId(id);
 
   return withSkillWrite(actor, async (session) => {

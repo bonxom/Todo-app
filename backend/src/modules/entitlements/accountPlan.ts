@@ -71,9 +71,6 @@ export async function setAccountPlan(
   id: string,
   input: PlanInput,
 ): Promise<PlanResult> {
-  if (process.env.ADMIN_WRITES_ENABLED !== "true") {
-    throw new AppError(ADMIN_ERROR.WRITES_DISABLED);
-  }
   const normalizedTargetId = id.toLowerCase();
   if (
     !mongoose.isObjectIdOrHexString(normalizedTargetId) ||

@@ -403,10 +403,7 @@ test.describe("account entitlements deterministic flows", () => {
             return true;
           }
           if (path === `/api/admin/users/${TARGET_ID}/entitlements`) {
-            await reply(route, 200, adminEntitlements("report_only"), {
-              "X-Admin-Writes-Enabled": "true",
-              "Access-Control-Expose-Headers": "X-Admin-Writes-Enabled",
-            });
+            await reply(route, 200, adminEntitlements("report_only"));
             return true;
           }
           if (
@@ -552,7 +549,7 @@ test.describe("account entitlements deterministic flows", () => {
     await expect(change).toBeFocused();
   });
 
-  test("Admin plan section is read-only without accounts.managePlans or writes and fits mobile", async ({
+  test("Admin plan section is read-only without accounts.managePlans and fits mobile", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 740 });
@@ -645,10 +642,6 @@ test.describe("account entitlements live harness", () => {
     browser,
   }) => {
     const harness = readAdminHarness();
-    test.skip(
-      harness.writesEnabled === false,
-      "Run against a writes-enabled harness",
-    );
     const owner = harness.user;
     const beforeResponse = await request.get(
       `${API_BASE}/api/entitlements/me`,
@@ -733,67 +726,72 @@ test.describe("account entitlements live harness", () => {
     }
   });
 
-  test("writes-disabled harness keeps plan section read-only and rejects PUT", async ({
+  test("missing plan manage capability keeps plan section read-only and rejects PUT", async ({
     page,
     request,
   }) => {
     const harness = readAdminHarness();
-    test.skip(
-      harness.writesEnabled !== false,
-      "Run against a writes-disabled harness",
+    const restore = await revokeStaffCapabilityForTest(
+      request,
+      API_BASE,
+      harness.admin.token,
+      harness.peer.id,
+      "accounts.managePlans",
     );
-    const headers = { Authorization: `Bearer ${harness.admin.token}` };
-    const detail = await request.get(
-      `${API_BASE}/api/admin/users/${harness.user.id}/entitlements`,
-      { headers },
-    );
-    expect(detail.status()).toBe(200);
-    const detailBody = (await detail.json()) as {
-      account: { plan: Plan; planRevision: number };
-      mode: Mode;
-    };
-    const attempted = await request.put(
-      `${API_BASE}/api/admin/users/${harness.user.id}/plan`,
-      {
-        headers,
-        data: {
-          plan: detailBody.account.plan === "FREE" ? "PRO" : "FREE",
-          expectedPlanRevision: detailBody.account.planRevision,
-          reasonCode: "CORRECTION",
+    try {
+      const peerHeaders = {
+        Authorization: `Bearer ${harness.peer.token}`,
+      };
+      const detail = await request.get(
+        `${API_BASE}/api/admin/users/${harness.user.id}/entitlements`,
+        { headers: peerHeaders },
+      );
+      expect(detail.status()).toBe(200);
+      const detailBody = (await detail.json()) as {
+        account: { plan: Plan; planRevision: number };
+      };
+      const attempted = await request.put(
+        `${API_BASE}/api/admin/users/${harness.user.id}/plan`,
+        {
+          headers: peerHeaders,
+          data: {
+            plan: detailBody.account.plan === "FREE" ? "PRO" : "FREE",
+            expectedPlanRevision: detailBody.account.planRevision,
+            reasonCode: "CORRECTION",
+          },
         },
-      },
-    );
-    expect(attempted.status()).toBe(503);
-    const attemptBody = (await attempted.json()) as { code: string };
-    expect(attemptBody.code).toBe("ADMIN_WRITES_DISABLED");
+      );
+      expect(attempted.status()).toBe(403);
 
-    await loginAdmin(page, "admin", { version: "v2" });
-    await page.goto(`/admin/users/${harness.user.id}`);
-    await expect(
-      page.getByText(harness.user.email, { exact: false }).first(),
-    ).toBeVisible();
-    await expectPlanChangeUnavailable(page);
-    const refreshed = await request.get(
-      `${API_BASE}/api/admin/users/${harness.user.id}/entitlements`,
-      { headers },
-    );
-    expect(refreshed.status()).toBe(200);
-    const refreshedBody = (await refreshed.json()) as {
-      account: { planRevision: number };
-    };
-    expect(refreshedBody.account.planRevision).toBe(
-      detailBody.account.planRevision,
-    );
+      await loginAdmin(page, "peer", { version: "v2" });
+      await page.goto(`/admin/users/${harness.user.id}`);
+      await expect(
+        page.getByText(harness.user.email, { exact: false }).first(),
+      ).toBeVisible();
+      await expectPlanChangeUnavailable(page);
+      await expect(
+        page.getByText(/^(Read-only|Chỉ đọc)$/i).first(),
+      ).toBeVisible();
+      const refreshed = await request.get(
+        `${API_BASE}/api/admin/users/${harness.user.id}/entitlements`,
+        { headers: peerHeaders },
+      );
+      expect(refreshed.status()).toBe(200);
+      const refreshedBody = (await refreshed.json()) as {
+        account: { planRevision: number };
+      };
+      expect(refreshedBody.account.planRevision).toBe(
+        detailBody.account.planRevision,
+      );
+    } finally {
+      await restore();
+    }
   });
 
   test("live capability revocation denies plan reads until restored", async ({
     request,
   }) => {
     const harness = readAdminHarness();
-    test.skip(
-      harness.writesEnabled === false,
-      "Run against a writes-enabled harness",
-    );
     const restore = await revokeStaffCapabilityForTest(
       request,
       API_BASE,

@@ -41,7 +41,6 @@ type QuotaOps = {
 };
 
 const CONFIG_KEYS = [
-  "ADMIN_WRITES_ENABLED",
   "ENTITLEMENTS_ENFORCEMENT",
   "PLAN_FREE_AI_OPERATIONS_PER_DAY",
   "PLAN_PRO_AI_OPERATIONS_PER_DAY",
@@ -97,7 +96,6 @@ beforeEach(async () => {
   savedEnv = Object.fromEntries(
     CONFIG_KEYS.map((key) => [key, process.env[key]]),
   );
-  process.env.ADMIN_WRITES_ENABLED = "true";
   delete process.env.ENTITLEMENTS_ENFORCEMENT;
   delete process.env.PLAN_FREE_AI_OPERATIONS_PER_DAY;
   delete process.env.PLAN_PRO_AI_OPERATIONS_PER_DAY;
@@ -124,7 +122,6 @@ afterEach(() => {
 describe.skipIf(!hasChatTestMongo())("admin quota operations", () => {
   it("reads quota metadata and owner detail with validated private envelopes", async () => {
     const { admin, user } = accounts;
-    process.env.ADMIN_WRITES_ENABLED = "false";
     process.env.ENTITLEMENTS_ENFORCEMENT = "enforce";
     process.env.PLAN_FREE_AI_OPERATIONS_PER_DAY = "7";
     process.env.PLAN_PRO_AI_OPERATIONS_PER_DAY = "9";
@@ -139,11 +136,9 @@ describe.skipIf(!hasChatTestMongo())("admin quota operations", () => {
       "mode",
       "nextCursor",
       "planDefaults",
-      "writesEnabled",
     ]);
     expect(list.body).toMatchObject({
       mode: "enforce",
-      writesEnabled: false,
       planDefaults: { FREE: 7, PRO: 9 },
       items: [],
       nextCursor: null,
@@ -158,7 +153,6 @@ describe.skipIf(!hasChatTestMongo())("admin quota operations", () => {
       "mode",
       "planDefaults",
       "policy",
-      "writesEnabled",
     ]);
     expect(Object.keys(detail.body.policy).sort()).toEqual([
       "effectiveDailyLimit",
@@ -213,11 +207,11 @@ describe.skipIf(!hasChatTestMongo())("admin quota operations", () => {
       reasonCode: "SUPPORT_REQUEST",
     };
 
-    process.env.ADMIN_WRITES_ENABLED = "false";
-    const disabled = await api(admin.token).put("/api/admin/quota").send(input);
-    expect(disabled.status).toBe(403);
-    expect(disabled.headers["cache-control"]).toBe("private, no-store");
-    process.env.ADMIN_WRITES_ENABLED = "true";
+    await api(admin.token)
+      .put("/api/admin/quota")
+      .send({ ...input, ownerId: admin.id })
+      .expect("Cache-Control", "private, no-store")
+      .expect(403);
     await api(user.token).put("/api/admin/quota").send(input).expect(403);
 
     const sentinel = "private-sentinel@example.test";

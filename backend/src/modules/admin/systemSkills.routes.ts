@@ -4,7 +4,6 @@ import { z } from "zod";
 import { AppError } from "../../shared/errors/AppError.js";
 import { ADMIN_ERROR } from "./admin.errors.js";
 import { validateAdmin } from "./admin.validation.js";
-import { requirePlatformWritesEnabled } from "./requireWrites.js";
 import {
   applySystemSkillAction,
   createSystemSkill,
@@ -141,7 +140,6 @@ systemSkillsRouter.get(
 
 systemSkillsRouter.post(
   "/",
-  requirePlatformWritesEnabled,
   validateAdmin({ body: createSkillInputSchema, query: emptyQuerySchema }),
   createSkill,
 );
@@ -154,7 +152,6 @@ systemSkillsRouter.get(
 
 systemSkillsRouter.put(
   "/:id/draft",
-  requirePlatformWritesEnabled,
   validateAdmin({
     params: skillIdParamSchema,
     body: saveSkillDraftSchema,
@@ -180,7 +177,6 @@ systemSkillsRouter.get(
 
 systemSkillsRouter.post(
   "/:id/actions",
-  requirePlatformWritesEnabled,
   validateAdmin({
     params: skillIdParamSchema,
     body: skillActionSchema,

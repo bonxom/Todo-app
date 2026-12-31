@@ -285,7 +285,6 @@ async function readCurrentRelease(
 export async function listSystemSkills(): Promise<{
   items: SkillSummary[];
   generation: number;
-  writesEnabled: boolean;
 }> {
   const [skills, generation] = await Promise.all([
     SystemSkillModel.find({})
@@ -337,7 +336,6 @@ export async function listSystemSkills(): Promise<{
   return {
     items,
     generation,
-    writesEnabled: process.env.ADMIN_WRITES_ENABLED === "true",
   };
 }
 

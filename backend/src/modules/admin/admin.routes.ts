@@ -20,7 +20,6 @@ import { controlsRouter } from "./controls.routes.js";
 import { healthRouter } from "./health.routes.js";
 import { planRouter } from "./plan.routes.js";
 import { quotaRouter } from "./quota.routes.js";
-import { requireWritesEnabled } from "./requireWrites.js";
 import { capabilityGate } from "./staffAccess.js";
 import {
   readGrant,
@@ -84,7 +83,6 @@ adminRouter.get(
 adminRouter.post(
   "/users/:id/actions",
   validateAdmin({ params: accountIdParamSchema, body: actionInputSchema }),
-  requireWritesEnabled,
   applyAction,
 );
 

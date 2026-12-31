@@ -4,7 +4,6 @@ import { z } from "zod";
 import { AppError } from "../../shared/errors/AppError.js";
 import { ADMIN_ERROR } from "./admin.errors.js";
 import { validateAdmin } from "./admin.validation.js";
-import { requirePlatformWritesEnabled } from "./requireWrites.js";
 import {
   listControlEntries,
   writeControl,
@@ -102,7 +101,6 @@ controlsRouter.get("/", readControls);
 
 controlsRouter.post(
   "/",
-  requirePlatformWritesEnabled,
   validateAdmin({ body: controlWriteSchema }),
   applyControlWrite,
 );

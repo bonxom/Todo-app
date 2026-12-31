@@ -1,7 +1,6 @@
 {
   "title": "Controls",
   "subtitle": "Manage the finite registry of controls for suggested replies. Changes take effect for new turns.",
-  "readOnly": "Admin changes are disabled.",
   "loading": "Loading controls…",
   "error": "Could not load the controls.",
   "retry": "Retry",

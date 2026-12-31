@@ -15,7 +15,7 @@
   "item": [
     {
       "name": "Admin",
-      "description": "Restricted account administration for authenticated active ADMIN accounts with deny-by-default P5 capabilities (ADMIN alone grants zero capabilities; only explicit grants or an explicit recovery-admin migration grant access; GET /capabilities remains reachable to any active ADMIN). All responses are private, no-store and return allowlisted metadata only. Legacy /api/users is retired (uniform 410 for authenticated active ADMIN; no validation detail or account data). Replacement mapping for the removed Users folder:\n- POST /users → no admin equivalent (self-registration POST /api/auth/register creates USER accounts only; staff account creation is deliberately not provided)\n- GET /users → GET /api/admin/users\n- GET /users/:id → GET /api/admin/users/:id\n- PUT /users/:id → POST /api/admin/users/:id/actions (role via PROMOTE/DEMOTE, status via SUSPEND/RESTORE, session revocation via REVOKE_SESSIONS; arbitrary profile, email and password edits are not provided)\n- PUT /users/:id/change-password → no admin equivalent (self-service PUT /api/auth/change-password)\n- DELETE /users/:id → no admin equivalent (self-service DELETE /api/auth/self-delete; USER only, ADMIN cannot self-delete). System skills under /api/admin/system-skills are strict draft/publish/history/action endpoints requiring SYSTEM_SKILLS_CATALOG_ENABLED=true (otherwise 404 for active ADMIN) and ADMIN_WRITES_ENABLED=true for mutations (otherwise 503 ADMIN_WRITES_DISABLED); list responses are metadata-only with generation and writesEnabled, detail/version snapshots are for authorized editors, and every mutation is transaction-audited without skill text or descriptions in logs or audit. See the System Skills folder.",
+      "description": "Restricted account administration for authenticated active ADMIN accounts with deny-by-default P5 capabilities (ADMIN alone grants zero capabilities; only explicit grants or an explicit recovery-admin migration grant access; GET /capabilities remains reachable to any active ADMIN). All responses are private, no-store and return allowlisted metadata only. Legacy /api/users is retired (uniform 410 for authenticated active ADMIN; no validation detail or account data). Replacement mapping for the removed Users folder:\n- POST /users → no admin equivalent (self-registration POST /api/auth/register creates USER accounts only; staff account creation is deliberately not provided)\n- GET /users → GET /api/admin/users\n- GET /users/:id → GET /api/admin/users/:id\n- PUT /users/:id → POST /api/admin/users/:id/actions (role via PROMOTE/DEMOTE, status via SUSPEND/RESTORE, session revocation via REVOKE_SESSIONS; arbitrary profile, email and password edits are not provided)\n- PUT /users/:id/change-password → no admin equivalent (self-service PUT /api/auth/change-password)\n- DELETE /users/:id → no admin equivalent (self-service DELETE /api/auth/self-delete; USER only, ADMIN cannot self-delete). System skills under /api/admin/system-skills are strict draft/publish/history/action endpoints requiring SYSTEM_SKILLS_CATALOG_ENABLED=true (otherwise 404 for active ADMIN) and live per-route manage capabilities for mutations (otherwise 403); list responses are metadata-only with generation, detail/version snapshots are for authorized editors, and every mutation is transaction-audited without skill text or descriptions in logs or audit. See the System Skills folder.",
       "item": [
         {
           "name": "Get Overview",
@@ -153,7 +153,7 @@
                 }
               ]
             },
-            "description": "Actions: SUSPEND, RESTORE, REVOKE_SESSIONS, PROMOTE, DEMOTE. Reason codes: SUPPORT_REQUEST, SECURITY, POLICY, STAFF_CHANGE, CORRECTION. expectedRevision is a nonnegative integer; stale revisions and duplicate original requests return 409. Success is { account, eventId }. Requires ADMIN_WRITES_ENABLED=true on the server; otherwise 403 without writing. Self-actions are rejected with 403."
+            "description": "Actions: SUSPEND, RESTORE, REVOKE_SESSIONS, PROMOTE, DEMOTE. Reason codes: SUPPORT_REQUEST, SECURITY, POLICY, STAFF_CHANGE, CORRECTION. expectedRevision is a nonnegative integer; stale revisions and duplicate original requests return 409. Success is { account, eventId }. Requires active ADMIN with live accounts.manage; otherwise 403 without writing. Self-actions are rejected with 403."
           }
         },
         {
@@ -283,7 +283,7 @@
                 }
               ]
             },
-            "description": "Content-free AI usage report (active ADMIN). Query: from/before (UTC ISO, both or neither, from < before, <=90 days; omit both for UTC midnight six days before asOf through asOf), ownerId exact 24-hex, feature agent|vision|chat|generate_tasks, model exact alias 1-64 chars, groupBy owner|model|feature (default owner), cursor opaque filter-bound, limit 1-100 (default 25). Returns exact UsageReport/UsageMetrics keys with Estimated USD cost (null when no priceable attempt, never 0 for unknown), explicit unknown token counts, UTC zero-filled days and rows. Read-only; no writes flag. Private no-store."
+            "description": "Content-free AI usage report (active ADMIN). Query: from/before (UTC ISO, both or neither, from < before, <=90 days; omit both for UTC midnight six days before asOf through asOf), ownerId exact 24-hex, feature agent|vision|chat|generate_tasks, model exact alias 1-64 chars, groupBy owner|model|feature (default owner), cursor opaque filter-bound, limit 1-100 (default 25). Returns exact UsageReport/UsageMetrics keys with Estimated USD cost (null when no priceable attempt, never 0 for unknown), explicit unknown token counts, UTC zero-filled days and rows. Read-only; no manage capability required. Private no-store."
           }
         },
         {
@@ -322,7 +322,7 @@
                 }
               ]
             },
-            "description": "Without ownerId lists accounts with an override (newest updatedAt then ownerId DESC; cursor page default 25/max 100). With ownerId returns that account's detail (404 if missing). Returns QuotaMeta (asOf, mode report_only|enforce from ENTITLEMENTS_ENFORCEMENT, writesEnabled from ADMIN_WRITES_ENABLED, planDefaults FREE/PRO) and QuotaPolicy today UTC used/wouldDeny/remaining/overLimit. Active ADMIN, read-only, no write flag. Private no-store."
+            "description": "Without ownerId lists accounts with an override (newest updatedAt then ownerId DESC; cursor page default 25/max 100). With ownerId returns that account's detail (404 if missing). Returns QuotaMeta (asOf, mode report_only|enforce from ENTITLEMENTS_ENFORCEMENT, planDefaults FREE/PRO) and QuotaPolicy today UTC used/wouldDeny/remaining/overLimit. Requires active ADMIN with quotas.read; read-only. Private no-store."
           }
         },
         {
@@ -349,7 +349,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["admin", "quota"]
             },
-            "description": "Sets or clears (dailyLimit null) a per-account daily AI logical-operation override. Strict body: ownerId exact 24-hex, dailyLimit safe integer 0..1000000 or null, expectedRevision nonnegative integer (absent policy = 0; mismatch 409), reasonCode SUPPORT_REQUEST|SECURITY|POLICY|STAFF_CHANGE|CORRECTION. Requires active ADMIN and ADMIN_WRITES_ENABLED=true; disabled returns 403. Transactional, audited (365d metadata only), returns { policy, eventId }. Private no-store. No provider calls."
+            "description": "Sets or clears (dailyLimit null) a per-account daily AI logical-operation override. Strict body: ownerId exact 24-hex, dailyLimit safe integer 0..1000000 or null, expectedRevision nonnegative integer (absent policy = 0; mismatch 409), reasonCode SUPPORT_REQUEST|SECURITY|POLICY|STAFF_CHANGE|CORRECTION. Requires active ADMIN with live quotas.manage; otherwise 403 without writing. Transactional, audited (365d metadata only), returns { policy, eventId }. Private no-store. No provider calls."
           }
         },
         {
@@ -368,7 +368,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["admin", "health"]
             },
-            "description": "Read-only active-ADMIN health snapshot. Returns exact Health keys: asOf, probesEnabled, cadenceSeconds 60, staleAfterSeconds 180, retentionDays 7, overall, and all eight fixed components in order (api, mongodb, storage, notificationWorker, push, connector:gmail, connector:outlook, connector:teams) with status/reason/observedAt/lastSuccessAt/ageSeconds/windowSeconds/instances/metrics. With ADMIN_HEALTH_PROBES_ENABLED off (default) returns HTTP 200 with probesEnabled false and every component unknown/PROBES_DISABLED. No write flag required; no external account probes; /healthz is unchanged. Private no-store."
+            "description": "Read-only active-ADMIN health snapshot. Returns exact Health keys: asOf, probesEnabled, cadenceSeconds 60, staleAfterSeconds 180, retentionDays 7, overall, and all eight fixed components in order (api, mongodb, storage, notificationWorker, push, connector:gmail, connector:outlook, connector:teams) with status/reason/observedAt/lastSuccessAt/ageSeconds/windowSeconds/instances/metrics. With ADMIN_HEALTH_PROBES_ENABLED off (default) returns HTTP 200 with probesEnabled false and every component unknown/PROBES_DISABLED. No manage capability required; no external account probes; /healthz is unchanged. Private no-store."
           }
         },
         {
@@ -427,7 +427,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["admin", "announcements"]
             },
-            "description": "Creates DRAFT revision 1 (201) or, when id is supplied, replaces an existing DRAFT (200). Strict plain-text body: title 1-120 trimmed single-line chars, body 1-2000 trimmed chars (newlines allowed), no < or > markup or control chars; audience ALL|FREE|PRO; valid UTC startsAt < endsAt. Include id and expectedRevision to replace a draft. Requires active ADMIN and ADMIN_WRITES_ENABLED=true (403 when disabled). Returns { announcement, eventId }. Private no-store."
+            "description": "Creates DRAFT revision 1 (201) or, when id is supplied, replaces an existing DRAFT (200). Strict plain-text body: title 1-120 trimmed single-line chars, body 1-2000 trimmed chars (newlines allowed), no < or > markup or control chars; audience ALL|FREE|PRO; valid UTC startsAt < endsAt. Include id and expectedRevision to replace a draft. Requires active ADMIN with live announcements.manage; otherwise 403 without writing. Returns { announcement, eventId }. Private no-store."
           }
         },
         {
@@ -460,7 +460,7 @@
                 }
               ]
             },
-            "description": "PUBLISH (DRAFT -> PUBLISHED) or WITHDRAW (PUBLISHED -> WITHDRAWN; terminal, immediate server-side). Strict body { action, expectedRevision }; stale revision, wrong transition or duplicate return 409; expired draft publish rejected. Requires active ADMIN and ADMIN_WRITES_ENABLED=true. Returns { announcement, eventId }. Private no-store."
+            "description": "PUBLISH (DRAFT -> PUBLISHED) or WITHDRAW (PUBLISHED -> WITHDRAWN; terminal, immediate server-side). Strict body { action, expectedRevision }; stale revision, wrong transition or duplicate return 409; expired draft publish rejected. Requires active ADMIN with live announcements.manage; otherwise 403 without writing. Returns { announcement, eventId }. Private no-store."
           }
         },
         {
@@ -479,7 +479,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["admin", "controls"]
             },
-            "description": "Finite typed registry only, in registry order: suggestedReplies.enabled (boolean; unconfigured env-compatible default from CHAT_SUGGESTED_REPLIES_ENABLED, normally true; safe fallback false) and suggestedReplies.maxCount (integer 1-4; default 4). Returns { items: ControlEntry[] } with valueType, allowedValues, unconfiguredDefault, safeFallback, revision (0 = unconfigured/DEFAULT), value, rollout, source DEFAULT|DB, updatedAt, updatedBy and latest 20 revisions newest-first. Active ADMIN; read-only; no write flag. Private no-store."
+            "description": "Finite typed registry only, in registry order: suggestedReplies.enabled (boolean; unconfigured env-compatible default from CHAT_SUGGESTED_REPLIES_ENABLED, normally true; safe fallback false) and suggestedReplies.maxCount (integer 1-4; default 4). Returns { items: ControlEntry[] } with valueType, allowedValues, unconfiguredDefault, safeFallback, revision (0 = unconfigured/DEFAULT), value, rollout, source DEFAULT|DB, updatedAt, updatedBy and latest 20 revisions newest-first. Active ADMIN with controls.read; read-only. Private no-store."
           }
         },
         {
@@ -538,7 +538,7 @@
                 }
               ]
             },
-            "description": "Requires active ADMIN with staff.read. Lists ADMIN accounts including suspended, newest-first with ID tie-break: { items: StaffSummary[], nextCursor }. StaffSummary = { id, name, email, role:'ADMIN', status, recovery, capabilities (stored; effective set empty while SUSPENDED), revision }. Read-only; no ADMIN_WRITES_ENABLED needed. Private no-store."
+            "description": "Requires active ADMIN with staff.read. Lists ADMIN accounts including suspended, newest-first with ID tie-break: { items: StaffSummary[], nextCursor }. StaffSummary = { id, name, email, role:'ADMIN', status, recovery, capabilities (stored; effective set empty while SUSPENDED), revision }. Read-only; no manage capability needed. Private no-store."
           }
         },
         {
@@ -647,7 +647,7 @@
                 }
               ]
             },
-            "description": "Full-set grant replacement. Strict body { capabilities: StaffCapability[] (sorted/unique closed catalog; duplicates 400), expectedRevision: number (0 when missing; stale 409), reasonCode: SUPPORT_REQUEST|SECURITY|POLICY|STAFF_CHANGE|CORRECTION }. Requires active ADMIN, staff.manage and ADMIN_WRITES_ENABLED=true (503 ADMIN_WRITES_DISABLED otherwise). Cannot self-edit, edit a recovery admin, grant capability beyond actor's, edit a more-privileged peer, or grant/remove staff.manage without recovery; recovery is never accepted. Demoted ADMINs are cleared and re-promotion starts at zero. Success { staff: StaffSummary, eventId }. Private no-store."
+            "description": "Full-set grant replacement. Strict body { capabilities: StaffCapability[] (sorted/unique closed catalog; duplicates 400), expectedRevision: number (0 when missing; stale 409), reasonCode: SUPPORT_REQUEST|SECURITY|POLICY|STAFF_CHANGE|CORRECTION }. Requires active ADMIN with live staff.manage; otherwise 403 without writing. Cannot self-edit, edit a recovery admin, grant capability beyond actor's, edit a more-privileged peer, or grant/remove staff.manage without recovery; recovery is never accepted. Demoted ADMINs are cleared and re-promotion starts at zero. Success { staff: StaffSummary, eventId }. Private no-store."
           }
         },
         {
@@ -677,7 +677,7 @@
                 }
               ]
             },
-            "description": "Requires active ADMIN + support.read and SUPPORT_DIAGNOSTICS_ENABLED=true (else 403 SUPPORT_DISABLED). Returns { items: ConsentSummary[], nextCursor } for consents naming the caller as staffId only, newest-first, including expired/revoked history within retention. Read-only; ADMIN_WRITES_ENABLED not required. ConsentSummary never includes private content. Private no-store."
+            "description": "Requires active ADMIN + support.read and SUPPORT_DIAGNOSTICS_ENABLED=true (else 403 SUPPORT_DISABLED). Returns { items: ConsentSummary[], nextCursor } for consents naming the caller as staffId only, newest-first, including expired/revoked history within retention. Read-only; no manage capability needed. ConsentSummary never includes private content. Private no-store."
           }
         },
         {
@@ -727,7 +727,7 @@
                 }
               ]
             },
-            "description": "Requires active ADMIN with accounts.readPlans (read-only; ADMIN_WRITES_ENABLED not required). Returns { account: { id, email, plan: FREE|PRO, planRevision }, mode: report_only|enforce, limits: { planDefaultAiOperationsPerDay, overrideLimit, aiOperationsPerDay, storageBytes }, usage: { aiOperationsToday, aiRemainingToday, aiOverLimitToday, storageBytes, storageOverLimit, dayStart, resetsAt }, recentPlanEvents (max 10 metadata-only, newest-first) }. Plan/limit/usage metadata only; no private content or quota editor. 400 malformed, 404 missing, 503 unavailable. Private no-store."
+            "description": "Requires active ADMIN with accounts.readPlans (read-only). Returns { account: { id, email, plan: FREE|PRO, planRevision }, mode: report_only|enforce, limits: { planDefaultAiOperationsPerDay, overrideLimit, aiOperationsPerDay, storageBytes }, usage: { aiOperationsToday, aiRemainingToday, aiOverLimitToday, storageBytes, storageOverLimit, dayStart, resetsAt }, recentPlanEvents (max 10 metadata-only, newest-first) }. Plan/limit/usage metadata only; no private content or quota editor. 400 malformed, 404 missing, 503 unavailable. Private no-store."
           }
         },
         {
@@ -760,14 +760,14 @@
                 }
               ]
             },
-            "description": "Manual plan assignment. Strict body { plan: FREE|PRO, expectedPlanRevision: nonnegative integer, reasonCode: SUPPORT_REQUEST|SECURITY|POLICY|STAFF_CHANGE|CORRECTION }. Requires active ADMIN, accounts.managePlans and ADMIN_WRITES_ENABLED=true (503 ADMIN_WRITES_DISABLED when off); self-assignment 403; stale revision or same plan 409; target ACTIVE or SUSPENDED. Updates only plan/planRevision with one PlanEvent; preserves role, sessions, access counters and P2b quota override. Success { account: { id, email, plan, planRevision }, eventId }. No billing/checkout. Private no-store."
+            "description": "Manual plan assignment. Strict body { plan: FREE|PRO, expectedPlanRevision: nonnegative integer, reasonCode: SUPPORT_REQUEST|SECURITY|POLICY|STAFF_CHANGE|CORRECTION }. Requires active ADMIN with live accounts.managePlans; otherwise 403 without writing; self-assignment 403; stale revision or same plan 409; target ACTIVE or SUSPENDED. Updates only plan/planRevision with one PlanEvent; preserves role, sessions, access counters and P2b quota override. Success { account: { id, email, plan, planRevision }, eventId }. No billing/checkout. Private no-store."
           }
         }
       ]
     },
     {
       "name": "System Skills",
-      "description": "Admin-managed system skill catalog for active ADMIN accounts only. All routes under {{baseUrl}}/admin/system-skills return private no-store responses and require SYSTEM_SKILLS_CATALOG_ENABLED=true; otherwise authenticated active admins receive 404 and USER/unauthenticated callers 403/401. Mutations additionally require ADMIN_WRITES_ENABLED=true (else 503 ADMIN_WRITES_DISABLED without writing). GET list returns metadata only { items, generation, writesEnabled }; detail and mutation success return { skill, generation } (draft and published snapshot included); versions metadata is newest-first; detail and version contents are for authorized editors only. Actions are DISCARD_DRAFT, PUBLISH, ENABLE, DISABLE, ARCHIVE, RESTORE and ROLLBACK (ROLLBACK also requires the selected version content hash). Invalid input 400; stale revisions, duplicates or forbidden transitions 409; missing resources 404. Audit is metadata-only and never stores skill text or descriptions.",
+      "description": "Admin-managed system skill catalog for active ADMIN accounts only. All routes under {{baseUrl}}/admin/system-skills return private no-store responses and require SYSTEM_SKILLS_CATALOG_ENABLED=true; otherwise authenticated active admins receive 404 and USER/unauthenticated callers 403/401. GET list requires live skills.read; detail, versions and all mutations require live skills.manage, and callers without the capability receive 403 without writing. GET list returns metadata only { items, generation }; detail and mutation success return { skill, generation } (draft and published snapshot included); versions metadata is newest-first; detail and version contents are for authorized editors only. Actions are DISCARD_DRAFT, PUBLISH, ENABLE, DISABLE, ARCHIVE, RESTORE and ROLLBACK (ROLLBACK also requires the selected version content hash). Invalid input 400; stale revisions, duplicates or forbidden transitions 409; missing resources 404. Audit is metadata-only and never stores skill text or descriptions.",
       "item": [
         {
           "name": "List System Skills",
@@ -785,7 +785,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["admin", "system-skills"]
             },
-            "description": "Returns { items: SkillSummary[], generation, writesEnabled } metadata only (including archived skills for local filters): SkillSummary = { id, description, activation, enabled, archived, revision, hasDraft, publishedVersion, publicationId, updatedAt }. No instructions or draft/published bodies. Used as the frontend availability probe; 404 means SYSTEM_SKILLS_CATALOG_ENABLED is off. Active ADMIN; private no-store."
+            "description": "Returns { items: SkillSummary[], generation } metadata only (including archived skills for local filters): SkillSummary = { id, description, activation, enabled, archived, revision, hasDraft, publishedVersion, publicationId, updatedAt }. No instructions or draft/published bodies. Used as the frontend availability probe; 404 means SYSTEM_SKILLS_CATALOG_ENABLED is off. Requires active ADMIN with skills.read; private no-store."
           }
         },
         {
@@ -812,7 +812,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["admin", "system-skills"]
             },
-            "description": "Creates a draft only (201). Strict body { id, description, instructions, activation }; id is an immutable lowercase slug (^[a-z0-9]+(-[a-z0-9]+)*$, 1-64) not reserved or already used. description 1-500 trimmed chars; instructions nonblank Markdown up to 10,000 chars; activation always|on_demand. Returns { skill: SkillDetail, generation }. Requires SYSTEM_SKILLS_CATALOG_ENABLED=true and ADMIN_WRITES_ENABLED=true; a draft never changes the live catalog."
+            "description": "Creates a draft only (201). Strict body { id, description, instructions, activation }; id is an immutable lowercase slug (^[a-z0-9]+(-[a-z0-9]+)*$, 1-64) not reserved or already used. description 1-500 trimmed chars; instructions nonblank Markdown up to 10,000 chars; activation always|on_demand. Returns { skill: SkillDetail, generation }. Requires active ADMIN with live skills.manage and SYSTEM_SKILLS_CATALOG_ENABLED=true; a draft never changes the live catalog."
           }
         },
         {
@@ -870,7 +870,7 @@
                 }
               ]
             },
-            "description": "Saves a draft without moving the published pointer. Strict body { expectedRevision, description, instructions, activation }. Increments skill revision and returns { skill: SkillDetail, generation }; stale revision or invalid resulting catalog returns 409 (preserve local edits). Requires active ADMIN, SYSTEM_SKILLS_CATALOG_ENABLED=true and ADMIN_WRITES_ENABLED=true."
+            "description": "Saves a draft without moving the published pointer. Strict body { expectedRevision, description, instructions, activation }. Increments skill revision and returns { skill: SkillDetail, generation }; stale revision or invalid resulting catalog returns 409 (preserve local edits). Requires active ADMIN with live skills.manage and SYSTEM_SKILLS_CATALOG_ENABLED=true; otherwise 403 without writing."
           }
         },
         {
@@ -957,7 +957,7 @@
                 }
               ]
             },
-            "description": "Strict body { action, expectedRevision } where action is DISCARD_DRAFT|PUBLISH|ENABLE|DISABLE|ARCHIVE|RESTORE|ROLLBACK; ROLLBACK additionally requires version (selected content hash). PUBLISH creates a new immutable release and generation, first publication enables, later publications preserve enabled state; conversation cannot be disabled or archived; stale revision, duplicates or invalid transitions return 409. Returns { skill: SkillDetail, generation }. Requires active ADMIN, SYSTEM_SKILLS_CATALOG_ENABLED=true and ADMIN_WRITES_ENABLED=true (503 ADMIN_WRITES_DISABLED otherwise)."
+            "description": "Strict body { action, expectedRevision } where action is DISCARD_DRAFT|PUBLISH|ENABLE|DISABLE|ARCHIVE|RESTORE|ROLLBACK; ROLLBACK additionally requires version (selected content hash). PUBLISH creates a new immutable release and generation, first publication enables, later publications preserve enabled state; conversation cannot be disabled or archived; stale revision, duplicates or invalid transitions return 409. Returns { skill: SkillDetail, generation }. Requires active ADMIN with live skills.manage and SYSTEM_SKILLS_CATALOG_ENABLED=true; otherwise 403 without writing."
           }
         }
       ]
@@ -990,7 +990,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["admin", "controls"]
             },
-            "description": "Strict ControlWrite. SET: { action:'SET', key, expectedRevision, value, rollout } where key is suggestedReplies.enabled or suggestedReplies.maxCount, value is boolean or integer 1..4, rollout is {mode:'ALL'} or {mode:'GROUP',groupCount:2..20,activeGroups:[...]} with unique in-range groups. ROLLBACK: { action:'ROLLBACK', key, expectedRevision, targetRevision } copies a prior revision into a new immutable revision. expectedRevision 0 only when unconfigured; missing rollback target 404; stale 409; invalid/unknown key 400. Requires active ADMIN and ADMIN_WRITES_ENABLED=true; writes take effect for new turns within the 5s cache, other instances converge within it. Returns { control, eventId }. No arbitrary env/flag editor. Private no-store."
+            "description": "Strict ControlWrite. SET: { action:'SET', key, expectedRevision, value, rollout } where key is suggestedReplies.enabled or suggestedReplies.maxCount, value is boolean or integer 1..4, rollout is {mode:'ALL'} or {mode:'GROUP',groupCount:2..20,activeGroups:[...]} with unique in-range groups. ROLLBACK: { action:'ROLLBACK', key, expectedRevision, targetRevision } copies a prior revision into a new immutable revision. expectedRevision 0 only when unconfigured; missing rollback target 404; stale 409; invalid/unknown key 400. Requires active ADMIN with live controls.manage; otherwise 403 without writing; writes take effect for new turns within the 5s cache, other instances converge within it. Returns { control, eventId }. No arbitrary env/flag editor. Private no-store."
           }
         },
         {
@@ -1034,7 +1034,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["entitlements", "me"]
             },
-            "description": "Owner-only plan/limits/usage for the authenticated account (no admin role, capability, console flag or ADMIN_WRITES_ENABLED needed). Returns EntitlementSummary { plan: FREE|PRO, planRevision, mode: report_only|enforce, limits: { planDefaultAiOperationsPerDay, overrideLimit, aiOperationsPerDay, storageBytes }, usage: { aiOperationsToday, aiRemainingToday, aiOverLimitToday, storageBytes, storageOverLimit, dayStart, resetsAt } }. Missing/unknown plan resolves FREE; read failure 503 (never reported as Free). Includes P2b override in effective AI limit; storage is current plan default. Private no-store."
+            "description": "Owner-only plan/limits/usage for the authenticated account (no admin role or admin capability needed). Returns EntitlementSummary { plan: FREE|PRO, planRevision, mode: report_only|enforce, limits: { planDefaultAiOperationsPerDay, overrideLimit, aiOperationsPerDay, storageBytes }, usage: { aiOperationsToday, aiRemainingToday, aiOverLimitToday, storageBytes, storageOverLimit, dayStart, resetsAt } }. Missing/unknown plan resolves FREE; read failure 503 (never reported as Free). Includes P2b override in effective AI limit; storage is current plan default. Private no-store."
           }
         },
         {
@@ -1080,7 +1080,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["support", "consents"]
             },
-            "description": "Owner grants one named active ADMIN with live support.read a single 15-minute SYNC_DIAGNOSTICS consent (expiresAt = createdAt + 900000ms). Requires authenticated active owner and SUPPORT_DIAGNOSTICS_ENABLED=true (else 403 SUPPORT_DISABLED); ADMIN_WRITES_ENABLED does not gate support. Replaces any active consent for the same owner/staff/scope atomically and revokes the prior one. Strict body { staffEmail, scope:'SYNC_DIAGNOSTICS' } only; client ownerId/staffId/expiresAt rejected. Ineligible/unknown staff returns generic 400 SUPPORT_STAFF_UNAVAILABLE; self-consent 403 SUPPORT_SELF_CONSENT. Success 201 { consent: ConsentSummary }. No session or impersonation granted. Private no-store."
+            "description": "Owner grants one named active ADMIN with live support.read a single 15-minute SYNC_DIAGNOSTICS consent (expiresAt = createdAt + 900000ms). Requires authenticated active owner and SUPPORT_DIAGNOSTICS_ENABLED=true (else 403 SUPPORT_DISABLED); admin manage capabilities do not gate support. Replaces any active consent for the same owner/staff/scope atomically and revokes the prior one. Strict body { staffEmail, scope:'SYNC_DIAGNOSTICS' } only; client ownerId/staffId/expiresAt rejected. Ineligible/unknown staff returns generic 400 SUPPORT_STAFF_UNAVAILABLE; self-consent 403 SUPPORT_SELF_CONSENT. Success 201 { consent: ConsentSummary }. No session or impersonation granted. Private no-store."
           }
         },
         {
