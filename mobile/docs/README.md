@@ -1,0 +1,42 @@
+# Orbit Mobile Engineering Documentation
+
+This directory holds architecture guides, roadmaps, design specs, implementation plans, and verification reviews for Orbit's native mobile clients (`mobile/android/`, and future `mobile/ios/`).
+
+## Directory Layout
+
+```text
+mobile/docs/
+├── README.md                                  # This index
+├── roadmap.md                                 # Milestone roadmap (M0–M6 Android; future iOS)
+├── android/
+│   ├── architecture.md                        # Android module DAG, UDF, security, and testing rules
+│   └── local-development.md                   # Added in M0: SDK setup, flavors, Gradle commands, emulator
+└── superpowers/
+    ├── specs/                                 # Milestone design specifications
+    ├── plans/                                 # Ordered implementation plans
+    └── reviews/                               # Milestone verification reviews & device evidence
+```
+
+## Guides
+
+| Topic | Document |
+| --- | --- |
+| Overall mobile strategy & milestones (M0–M6) | [Mobile Roadmap](roadmap.md) |
+| Android architecture, module DAG & invariants | [Android Architecture](android/architecture.md) |
+| Android local setup, flavors & Gradle commands | [Android Local Development](android/local-development.md) |
+| M0 Foundation & Auth design spec | [M0 Foundation & Auth Spec](superpowers/specs/2026-12-31-android-m0-foundation-auth-design.md) |
+| M0 Foundation & Auth implementation plan | [M0 Foundation & Auth Plan](superpowers/plans/2026-12-31-android-m0-foundation-auth.md) |
+| M0 Foundation & Auth verification review | [M0 Verification Review](superpowers/reviews/2026-12-31-android-m0-review.md) |
+| Backend API & domain invariants | [Backend Architecture](../../docs/architecture/backend.md) |
+| Shared Orbit UI/UX design principles | [Orbit UI/UX Guide](../../docs/design/ui-ux.md) |
+| Mandatory feature development workflow | [Development Workflow](../../docs/workflow.md) |
+
+## Workflow
+
+Every mobile milestone follows Orbit's mandatory [development workflow](../../docs/workflow.md):
+1. Brainstorm & agree on design
+2. Write and review spec under `mobile/docs/superpowers/specs/`
+3. Write implementation plan under `mobile/docs/superpowers/plans/`
+4. Write failing tests first (TDD), then implement
+5. Verify with Gradle unit tests, Compose UI tests, static analysis (`ktlint`, `detekt`, Android Lint), and live emulator/device checks against the local backend
+6. Record evidence in `mobile/docs/superpowers/reviews/`

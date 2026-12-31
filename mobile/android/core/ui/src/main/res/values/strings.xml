@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Orbit</string>
+
+    <!-- Bootstrap -->
+    <string name="bootstrap_loading">Restoring your session…</string>
+    <string name="bootstrap_error_title">Could not reach Orbit</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save Changes</string>
+    <string name="action_delete">Delete</string>
+
+    <!-- Auth: Login & Register -->
+    <string name="auth_login_title">Welcome back</string>
+    <string name="auth_login_subtitle">Sign in to continue to Orbit</string>
+    <string name="auth_login_button">Sign In</string>
+    <string name="auth_login_to_register">Don\'t have an account? Create one</string>
+
+    <string name="auth_register_title">Create your account</string>
+    <string name="auth_register_subtitle">Start organizing tasks and schedules with Orbit</string>
+    <string name="auth_register_button">Create Account</string>
+    <string name="auth_register_to_login">Already have an account? Sign in</string>
+
+    <string name="auth_label_name">Full name</string>
+    <string name="auth_placeholder_name">Enter your full name</string>
+    <string name="auth_label_email">Email</string>
+    <string name="auth_placeholder_email">you@example.com</string>
+    <string name="auth_label_password">Password</string>
+    <string name="auth_placeholder_password">Enter your password</string>
+    <string name="auth_label_confirm_password">Confirm password</string>
+    <string name="auth_placeholder_confirm_password">Re-enter your password</string>
+    <string name="auth_label_dob">Date of birth</string>
+    <string name="auth_placeholder_dob">Select date (YYYY-MM-DD)</string>
+    <string name="auth_label_nationality">Nationality (optional)</string>
+    <string name="auth_placeholder_nationality">e.g. Vietnamese</string>
+    <string name="auth_label_avatar_url">Avatar URL (optional)</string>
+    <string name="auth_placeholder_avatar_url">https://…</string>
+    <string name="auth_password_show">Show password</string>
+    <string name="auth_password_hide">Hide password</string>
+    <string name="auth_dob_picker_title">Select date of birth</string>
+    <string name="auth_dob_picker_confirm">Confirm</string>
+
+    <!-- Auth banners -->
+    <string name="auth_banner_session_revoked">Your session was revoked. Please sign in again.</string>
+    <string name="auth_banner_session_expired">Your session expired. Please sign in again.</string>
+    <string name="auth_banner_logged_out">You have been signed out.</string>
+    <string name="auth_banner_account_deleted">Your account has been permanently deleted.</string>
+
+    <!-- Client-side validation -->
+    <string name="validation_name_required">Please enter your name.</string>
+    <string name="validation_email_required">Please enter your email address.</string>
+    <string name="validation_email_invalid">Please enter a valid email address.</string>
+    <string name="validation_password_required">Please enter your password.</string>
+    <string name="validation_password_min_length">Password must be at least 6 characters.</string>
+    <string name="validation_password_mismatch">Passwords do not match.</string>
+    <string name="validation_password_same_as_current">New password must be different from your current password.</string>
+    <string name="validation_current_password_required">Please enter your current password.</string>
+    <string name="validation_dob_required">Please select your date of birth.</string>
+    <string name="validation_no_changes">No changes to save.</string>
+
+    <!-- Bottom navigation tabs -->
+    <string name="nav_tasks">Tasks</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_ai_chat">AI Chat</string>
+    <string name="nav_stats">Stats</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Milestone placeholders -->
+    <string name="milestone_tasks_title">Tasks</string>
+    <string name="milestone_tasks_tag">M1</string>
+    <string name="milestone_tasks_description">Categories, projects, priorities, and offline-ready task management arrive in Milestone M1.</string>
+    <string name="milestone_calendar_title">Calendar</string>
+    <string name="milestone_calendar_tag">M1</string>
+    <string name="milestone_calendar_description">Month and agenda schedule views synchronized with your Orbit tasks arrive in Milestone M1.</string>
+    <string name="milestone_ai_chat_title">AI Chat</string>
+    <string name="milestone_ai_chat_tag">M2</string>
+    <string name="milestone_ai_chat_description">Streaming AI assistant conversations, attachments, and personal skills arrive in Milestone M2.</string>
+    <string name="milestone_stats_title">Stats</string>
+    <string name="milestone_stats_tag">M4</string>
+    <string name="milestone_stats_description">Task completion trends, productivity analytics, and notification insights arrive in Milestone M4.</string>
+    <string name="milestone_admin_title">Admin Console</string>
+    <string name="milestone_admin_tag">M5</string>
+    <string name="milestone_admin_description">User management, announcements, and support operations for administrators arrive in Milestone M5.</string>
+
+    <!-- Settings & Profile -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_account">Account</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_admin">Administration</string>
+    <string name="settings_section_danger">Danger Zone</string>
+    <string name="settings_section_about">About</string>
+
+    <string name="settings_edit_profile">Edit Profile</string>
+    <string name="settings_edit_profile_subtitle">Update your name, email, birth date, or avatar</string>
+    <string name="settings_change_password">Change Password</string>
+    <string name="settings_change_password_subtitle">Keep your account protected with a strong password</string>
+    <string name="settings_admin_console">Admin Console</string>
+    <string name="settings_admin_console_subtitle">Manage Orbit users and system settings</string>
+
+    <string name="settings_theme_label">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+
+    <string name="settings_language_label">Language</string>
+    <string name="settings_language_system">System</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_vi">Tiếng Việt</string>
+
+    <string name="settings_app_version">Version %1$s (%2$s)</string>
+    <string name="settings_role_admin">Administrator</string>
+    <string name="settings_role_user">Member</string>
+
+    <string name="profile_edit_title">Edit Profile</string>
+    <string name="profile_update_success">Your profile has been updated.</string>
+
+    <string name="password_change_title">Change Password</string>
+    <string name="password_label_current">Current password</string>
+    <string name="password_label_new">New password</string>
+    <string name="password_label_confirm">Confirm new password</string>
+    <string name="password_change_submit">Update Password</string>
+    <string name="password_change_success">Your password has been updated.</string>
+
+    <string name="settings_delete_account">Delete Account</string>
+    <string name="settings_delete_account_subtitle">Permanently remove your account and data</string>
+    <string name="delete_account_dialog_title">Delete your account?</string>
+    <string name="delete_account_dialog_message">This action cannot be undone. All of your tasks, settings, and account data will be permanently removed.</string>
+    <string name="delete_account_dialog_confirm">Delete Account</string>
+
+    <!-- Error messages -->
+    <string name="error_auth_session_revoked">Your session has been revoked. Please sign in again.</string>
+    <string name="error_auth_invalid_credentials">Invalid email or password.</string>
+    <string name="error_auth_token_expired">Your session expired. Please sign in again.</string>
+    <string name="error_auth_unauthorized">You are not authorized. Please sign in again.</string>
+    <string name="error_auth_forbidden">You do not have permission to perform this action.</string>
+    <string name="error_user_email_existed">An account with this email already exists.</string>
+    <string name="error_user_current_password_incorrect">Your current password is incorrect.</string>
+    <string name="error_user_new_password_same">New password must be different from your current password.</string>
+    <string name="error_user_no_fields_to_update">No fields were changed to update.</string>
+    <string name="error_validation_generic">Please check your input and try again.</string>
+    <string name="error_network_offline">No internet connection. Please check your network and try again.</string>
+    <string name="error_network_timeout">The request timed out. Please try again.</string>
+    <string name="error_quota_exceeded">Too many requests. Please wait and try again.</string>
+    <string name="error_quota_exceeded_retry_after">Too many requests. Please try again in %1$d seconds.</string>
+    <string name="error_server_generic">Something went wrong on the server. Please try again later.</string>
+    <string name="error_unknown">An unexpected error occurred. Please try again.</string>
+</resources>

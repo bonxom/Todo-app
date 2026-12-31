@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Orbit</string>
+
+    <!-- Bootstrap -->
+    <string name="bootstrap_loading">Đang khôi phục phiên đăng nhập…</string>
+    <string name="bootstrap_error_title">Không thể kết nối tới Orbit</string>
+    <string name="action_retry">Thử lại</string>
+    <string name="action_sign_out">Đăng xuất</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="action_save">Lưu thay đổi</string>
+    <string name="action_delete">Xóa</string>
+
+    <!-- Auth: Login & Register -->
+    <string name="auth_login_title">Chào mừng trở lại</string>
+    <string name="auth_login_subtitle">Đăng nhập để tiếp tục với Orbit</string>
+    <string name="auth_login_button">Đăng nhập</string>
+    <string name="auth_login_to_register">Chưa có tài khoản? Tạo tài khoản</string>
+
+    <string name="auth_register_title">Tạo tài khoản</string>
+    <string name="auth_register_subtitle">Bắt đầu sắp xếp công việc và lịch trình cùng Orbit</string>
+    <string name="auth_register_button">Tạo tài khoản</string>
+    <string name="auth_register_to_login">Đã có tài khoản? Đăng nhập</string>
+
+    <string name="auth_label_name">Họ và tên</string>
+    <string name="auth_placeholder_name">Nhập họ và tên của bạn</string>
+    <string name="auth_label_email">Email</string>
+    <string name="auth_placeholder_email">ban@example.com</string>
+    <string name="auth_label_password">Mật khẩu</string>
+    <string name="auth_placeholder_password">Nhập mật khẩu của bạn</string>
+    <string name="auth_label_confirm_password">Xác nhận mật khẩu</string>
+    <string name="auth_placeholder_confirm_password">Nhập lại mật khẩu</string>
+    <string name="auth_label_dob">Ngày sinh</string>
+    <string name="auth_placeholder_dob">Chọn ngày (YYYY-MM-DD)</string>
+    <string name="auth_label_nationality">Quốc tịch (không bắt buộc)</string>
+    <string name="auth_placeholder_nationality">Ví dụ: Việt Nam</string>
+    <string name="auth_label_avatar_url">Liên kết ảnh đại diện (không bắt buộc)</string>
+    <string name="auth_placeholder_avatar_url">https://…</string>
+    <string name="auth_password_show">Hiện mật khẩu</string>
+    <string name="auth_password_hide">Ẩn mật khẩu</string>
+    <string name="auth_dob_picker_title">Chọn ngày sinh</string>
+    <string name="auth_dob_picker_confirm">Xác nhận</string>
+
+    <!-- Auth banners -->
+    <string name="auth_banner_session_revoked">Phiên đăng nhập của bạn đã bị thu hồi. Vui lòng đăng nhập lại.</string>
+    <string name="auth_banner_session_expired">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</string>
+    <string name="auth_banner_logged_out">Bạn đã đăng xuất.</string>
+    <string name="auth_banner_account_deleted">Tài khoản của bạn đã được xóa vĩnh viễn.</string>
+
+    <!-- Client-side validation -->
+    <string name="validation_name_required">Vui lòng nhập họ và tên.</string>
+    <string name="validation_email_required">Vui lòng nhập địa chỉ email.</string>
+    <string name="validation_email_invalid">Vui lòng nhập địa chỉ email hợp lệ.</string>
+    <string name="validation_password_required">Vui lòng nhập mật khẩu.</string>
+    <string name="validation_password_min_length">Mật khẩu phải có ít nhất 6 ký tự.</string>
+    <string name="validation_password_mismatch">Mật khẩu xác nhận không khớp.</string>
+    <string name="validation_password_same_as_current">Mật khẩu mới phải khác mật khẩu hiện tại.</string>
+    <string name="validation_current_password_required">Vui lòng nhập mật khẩu hiện tại.</string>
+    <string name="validation_dob_required">Vui lòng chọn ngày sinh.</string>
+    <string name="validation_no_changes">Không có thay đổi nào để lưu.</string>
+
+    <!-- Bottom navigation tabs -->
+    <string name="nav_tasks">Công việc</string>
+    <string name="nav_calendar">Lịch</string>
+    <string name="nav_ai_chat">AI Chat</string>
+    <string name="nav_stats">Thống kê</string>
+    <string name="nav_settings">Cài đặt</string>
+
+    <!-- Milestone placeholders -->
+    <string name="milestone_tasks_title">Công việc</string>
+    <string name="milestone_tasks_tag">M1</string>
+    <string name="milestone_tasks_description">Danh mục, dự án, mức độ ưu tiên và quản lý công việc ngoại tuyến sẽ ra mắt ở cột mốc M1.</string>
+    <string name="milestone_calendar_title">Lịch</string>
+    <string name="milestone_calendar_tag">M1</string>
+    <string name="milestone_calendar_description">Chế độ xem lịch tháng và lịch trình đồng bộ với công việc Orbit sẽ ra mắt ở cột mốc M1.</string>
+    <string name="milestone_ai_chat_title">AI Chat</string>
+    <string name="milestone_ai_chat_tag">M2</string>
+    <string name="milestone_ai_chat_description">Hội thoại trợ lý AI trực tuyến, tệp đính kèm và kỹ năng cá nhân sẽ ra mắt ở cột mốc M2.</string>
+    <string name="milestone_stats_title">Thống kê</string>
+    <string name="milestone_stats_tag">M4</string>
+    <string name="milestone_stats_description">Xu hướng hoàn thành công việc, phân tích năng suất và thông báo sẽ ra mắt ở cột mốc M4.</string>
+    <string name="milestone_admin_title">Quản trị hệ thống</string>
+    <string name="milestone_admin_tag">M5</string>
+    <string name="milestone_admin_description">Quản lý người dùng, thông báo và hỗ trợ dành cho quản trị viên sẽ ra mắt ở cột mốc M5.</string>
+
+    <!-- Settings & Profile -->
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_section_account">Tài khoản</string>
+    <string name="settings_section_appearance">Giao diện</string>
+    <string name="settings_section_admin">Quản trị</string>
+    <string name="settings_section_danger">Vùng nguy hiểm</string>
+    <string name="settings_section_about">Thông tin</string>
+
+    <string name="settings_edit_profile">Chỉnh sửa hồ sơ</string>
+    <string name="settings_edit_profile_subtitle">Cập nhật tên, email, ngày sinh hoặc ảnh đại diện</string>
+    <string name="settings_change_password">Đổi mật khẩu</string>
+    <string name="settings_change_password_subtitle">Bảo vệ tài khoản bằng mật khẩu mạnh</string>
+    <string name="settings_admin_console">Quản trị hệ thống</string>
+    <string name="settings_admin_console_subtitle">Quản lý người dùng và cài đặt hệ thống Orbit</string>
+
+    <string name="settings_theme_label">Chủ đề</string>
+    <string name="settings_theme_system">Hệ thống</string>
+    <string name="settings_theme_light">Sáng</string>
+    <string name="settings_theme_dark">Tối</string>
+
+    <string name="settings_language_label">Ngôn ngữ</string>
+    <string name="settings_language_system">Hệ thống</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_vi">Tiếng Việt</string>
+
+    <string name="settings_app_version">Phiên bản %1$s (%2$s)</string>
+    <string name="settings_role_admin">Quản trị viên</string>
+    <string name="settings_role_user">Thành viên</string>
+
+    <string name="profile_edit_title">Chỉnh sửa hồ sơ</string>
+    <string name="profile_update_success">Hồ sơ của bạn đã được cập nhật.</string>
+
+    <string name="password_change_title">Đổi mật khẩu</string>
+    <string name="password_label_current">Mật khẩu hiện tại</string>
+    <string name="password_label_new">Mật khẩu mới</string>
+    <string name="password_label_confirm">Xác nhận mật khẩu mới</string>
+    <string name="password_change_submit">Cập nhật mật khẩu</string>
+    <string name="password_change_success">Mật khẩu của bạn đã được cập nhật.</string>
+
+    <string name="settings_delete_account">Xóa tài khoản</string>
+    <string name="settings_delete_account_subtitle">Xóa vĩnh viễn tài khoản và dữ liệu của bạn</string>
+    <string name="delete_account_dialog_title">Xóa tài khoản của bạn?</string>
+    <string name="delete_account_dialog_message">Hành động này không thể hoàn tác. Tất cả công việc, cài đặt và dữ liệu tài khoản sẽ bị xóa vĩnh viễn.</string>
+    <string name="delete_account_dialog_confirm">Xóa tài khoản</string>
+
+    <!-- Error messages -->
+    <string name="error_auth_session_revoked">Phiên đăng nhập của bạn đã bị thu hồi. Vui lòng đăng nhập lại.</string>
+    <string name="error_auth_invalid_credentials">Email hoặc mật khẩu không chính xác.</string>
+    <string name="error_auth_token_expired">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</string>
+    <string name="error_auth_unauthorized">Bạn chưa được xác thực. Vui lòng đăng nhập lại.</string>
+    <string name="error_auth_forbidden">Bạn không có quyền thực hiện thao tác này.</string>
+    <string name="error_user_email_existed">Email này đã được sử dụng cho một tài khoản khác.</string>
+    <string name="error_user_current_password_incorrect">Mật khẩu hiện tại không chính xác.</string>
+    <string name="error_user_new_password_same">Mật khẩu mới phải khác mật khẩu hiện tại.</string>
+    <string name="error_user_no_fields_to_update">Không có trường nào thay đổi để cập nhật.</string>
+    <string name="error_validation_generic">Vui lòng kiểm tra lại thông tin đã nhập và thử lại.</string>
+    <string name="error_network_offline">Không có kết nối mạng. Vui lòng kiểm tra internet và thử lại.</string>
+    <string name="error_network_timeout">Yêu cầu đã hết thời gian chờ. Vui lòng thử lại.</string>
+    <string name="error_quota_exceeded">Bạn đã gửi quá nhiều yêu cầu. Vui lòng đợi rồi thử lại.</string>
+    <string name="error_quota_exceeded_retry_after">Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau %1$d giây.</string>
+    <string name="error_server_generic">Đã xảy ra lỗi phía máy chủ. Vui lòng thử lại sau.</string>
+    <string name="error_unknown">Đã xảy ra lỗi không mong muốn. Vui lòng thử lại.</string>
+</resources>
