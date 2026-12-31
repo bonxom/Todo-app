@@ -3,6 +3,7 @@ package click.orbittodo.android.core.database
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -60,5 +61,89 @@ class RoomSessionCacheCleanerTest {
 
             assertEquals(0, dao.count())
             assertNull(dao.getByKey("tasks"))
+        }
+
+    @Test
+    fun `clear removes workspace cache including rows without page membership`() =
+        runTest {
+            val workspaceDao = database.workspaceDao()
+            val owner = "owner-a"
+            val task =
+                WorkspaceTaskEntity(
+                    ownerId = owner,
+                    id = "task-1",
+                    title = "Cached task",
+                    description = null,
+                    status = "InProgress",
+                    priority = "Medium",
+                    categoryId = null,
+                    projectId = null,
+                    startDate = null,
+                    dueDate = null,
+                    completedAt = null,
+                    createdAt = 1L,
+                    updatedAt = 2L,
+                )
+            workspaceDao.replacePage(
+                owner,
+                "query-key",
+                CachedPage(
+                    tasks = listOf(task),
+                    pageNo = 1,
+                    pageSize = 20,
+                    totalCount = 1,
+                    totalPage = 1,
+                    lastSyncedAtEpochMs = 100L,
+                    stale = false,
+                ),
+            )
+            workspaceDao.upsertTask(owner, task.copy(id = "detail-only", title = "Open detail"))
+            workspaceDao.replaceCategories(
+                owner,
+                listOf(
+                    WorkspaceCategoryEntity(
+                        ownerId = owner,
+                        id = "category-1",
+                        name = "Work",
+                        description = null,
+                        createdAt = 1L,
+                        updatedAt = 2L,
+                    ),
+                ),
+            )
+            workspaceDao.replaceProjects(
+                owner,
+                listOf(
+                    WorkspaceProjectEntity(
+                        ownerId = owner,
+                        id = "project-1",
+                        name = "Launch",
+                        description = null,
+                        color = "#112233",
+                        status = "active",
+                        summaryTotalCount = 1,
+                        summaryCompletedCount = 0,
+                        summaryCanComplete = true,
+                        summaryCompletionRate = 0,
+                        createdAt = 1L,
+                        updatedAt = 2L,
+                    ),
+                ),
+            )
+            assertEquals(1, workspaceDao.observePage(owner, "query-key", page = 1).first()!!.tasks.size)
+
+            val cleaner =
+                RoomSessionCacheCleaner(
+                    database = database,
+                    ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+                )
+            cleaner.clear()
+
+            assertEquals(0, database.syncMetadataDao().count())
+            assertNull(workspaceDao.observePage(owner, "query-key", page = 1).first())
+            assertNull(workspaceDao.observeTask(owner, "task-1").first())
+            assertNull(workspaceDao.observeTask(owner, "detail-only").first())
+            assertEquals(emptyList<WorkspaceCategoryEntity>(), workspaceDao.observeCategories(owner).first())
+            assertEquals(emptyList<WorkspaceProjectEntity>(), workspaceDao.observeProjects(owner).first())
         }
 }

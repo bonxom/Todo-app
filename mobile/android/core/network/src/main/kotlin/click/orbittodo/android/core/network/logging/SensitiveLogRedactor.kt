@@ -100,7 +100,8 @@ class SensitiveLogRedactor(
     companion object {
         private const val REDACTED_PLACEHOLDER = "<REDACTED>"
         private const val MAX_LOG_BODY_BYTES = 4_096L
-        private val SENSITIVE_PATH_REGEX = Regex("^/api/(admin|auth)(/|$)", RegexOption.IGNORE_CASE)
+        private val SENSITIVE_PATH_REGEX =
+            Regex("^/api/(admin|auth|tasks|categories|projects)(/|$)", RegexOption.IGNORE_CASE)
         private val REDACTED_HEADERS = setOf("Authorization", "Cookie", "Set-Cookie")
 
         fun isSensitivePath(encodedPath: String): Boolean = SENSITIVE_PATH_REGEX.containsMatchIn(encodedPath)

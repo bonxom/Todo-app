@@ -9,6 +9,7 @@ import click.orbittodo.android.core.model.UserRole
 import click.orbittodo.android.core.network.api.AuthenticatedAuthApi
 import click.orbittodo.android.core.network.api.PublicAuthApi
 import click.orbittodo.android.core.network.auth.AuthInterceptor
+import click.orbittodo.android.core.network.auth.RequestSessionTag
 import click.orbittodo.android.core.network.auth.SessionEventSink
 import click.orbittodo.android.core.network.auth.TokenRefreshAuthenticator
 import click.orbittodo.android.core.network.auth.TokenRefresher
@@ -27,6 +28,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -524,6 +527,55 @@ class AuthNetworkIntegrationTest {
                 listOf(TerminalFailureRecord(expectedRevision = 1L, reason = UnauthenticatedReason.SESSION_EXPIRED)),
                 sessionSink.terminalFailures,
             )
+        }
+
+    @Test
+    fun `stale pre-tagged request is rejected before using a newer session`() =
+        runBlocking {
+            tokenStore.saveTokens(AuthTokens(accessToken = "session2A", refreshToken = "session2R"))
+            sessionSink.setRevision(2L)
+            val hits = AtomicInteger(0)
+            server.dispatcher =
+                object : Dispatcher() {
+                    override fun dispatch(request: RecordedRequest): MockResponse {
+                        hits.incrementAndGet()
+                        return MockResponse().setResponseCode(200).setBody("""{"message":"ok"}""")
+                    }
+                }
+            val client =
+                OkHttpClient.Builder()
+                    .addInterceptor(
+                        AuthInterceptor(
+                            tokenStore = tokenStore,
+                            tokenRefresher =
+                                TokenRefresher(
+                                    tokenStore = tokenStore,
+                                    publicAuthApi = publicAuthApi,
+                                    sessionEventSink = sessionSink,
+                                    timeProvider = timeProvider,
+                                ),
+                            sessionEventSink = sessionSink,
+                            timeProvider = timeProvider,
+                        ),
+                    )
+                    .build()
+
+            val staleRequest =
+                Request.Builder()
+                    .url(server.url("/api/tasks"))
+                    .tag(RequestSessionTag::class.java, RequestSessionTag(revision = 1L))
+                    .post("""{"title":"must not send"}""".toRequestBody("application/json".toMediaType()))
+                    .build()
+
+            try {
+                client.newCall(staleRequest).execute().close()
+                fail("Expected stale pre-tagged request to be rejected")
+            } catch (_: Exception) {
+                // Expected: stale revision must not resolve or send with the newer token.
+            }
+
+            assertEquals(0, hits.get())
+            assertEquals(AuthTokens(accessToken = "session2A", refreshToken = "session2R"), tokenStore.readTokens())
         }
 
     private data class TerminalFailureRecord(

@@ -1,6 +1,7 @@
 package click.orbittodo.android.core.data.session
 
 import click.orbittodo.android.core.database.SessionCacheCleaner
+import click.orbittodo.android.core.datastore.WorkspaceCleanupStore
 import click.orbittodo.android.core.model.AuthTokens
 import click.orbittodo.android.core.model.OrbitError
 import click.orbittodo.android.core.model.SessionState
@@ -14,6 +15,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -46,6 +48,7 @@ class SessionCoordinatorImpl
         private val authenticatedAuthApiProvider: Provider<AuthenticatedAuthApi>,
         private val tokenStore: TokenStore,
         private val sessionCacheCleaners: Set<@JvmSuppressWildcards SessionCacheCleaner>,
+        private val workspaceCleanupStore: WorkspaceCleanupStore,
     ) : SessionCoordinator,
         SessionEventSink {
         private val _sessionState = MutableStateFlow<SessionState>(SessionState.Checking)
@@ -53,25 +56,33 @@ class SessionCoordinatorImpl
 
         private val sessionRevision = AtomicLong(0L)
         private val teardownMutex = Mutex()
+        private var pendingCleanupInMemory = false
 
         @Suppress("TooGenericExceptionCaught")
         override suspend fun bootstrap() {
-            val revision = sessionRevision.get()
-            _sessionState.value = SessionState.Checking
+            val revision = prepareBootstrapRevision() ?: return
 
-            val tokens = tokenStore.readTokens()
+            val tokens =
+                try {
+                    tokenStore.readTokens()
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Throwable) {
+                    handleBootstrapError(revision = revision, error = error)
+                    return
+                }
             if (tokens == null) {
-                if (sessionRevision.get() == revision) {
-                    _sessionState.value = SessionState.Unauthenticated(UnauthenticatedReason.NONE)
+                teardownMutex.withLock {
+                    if (sessionRevision.get() == revision) {
+                        _sessionState.value = SessionState.Unauthenticated(UnauthenticatedReason.NONE)
+                    }
                 }
                 return
             }
 
             try {
                 val user = authenticatedAuthApiProvider.get().getMe().toDomain()
-                if (sessionRevision.get() == revision) {
-                    _sessionState.value = SessionState.Authenticated(user = user, sessionRevision = revision)
-                }
+                completeBootstrap(revision = revision, user = user)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
@@ -84,7 +95,11 @@ class SessionCoordinatorImpl
             tokens: AuthTokens,
         ) {
             teardownMutex.withLock {
-                tokenStore.saveTokens(tokens)
+                if (!ensureCleanupCompleteLocked()) {
+                    failClosedCleanupLocked()
+                    return@withLock
+                }
+                saveTokensOrFailClosedLocked(tokens)
                 val newRevision = sessionRevision.incrementAndGet()
                 _sessionState.value = SessionState.Authenticated(user = user, sessionRevision = newRevision)
             }
@@ -92,7 +107,7 @@ class SessionCoordinatorImpl
 
         override fun syncUser(user: User) {
             _sessionState.update { current ->
-                if (current is SessionState.Authenticated) {
+                if (current is SessionState.Authenticated && current.user.id == user.id) {
                     current.copy(user = user)
                 } else {
                     current
@@ -101,6 +116,18 @@ class SessionCoordinatorImpl
         }
 
         override fun currentSessionRevision(): Long = sessionRevision.get()
+
+        internal suspend fun commitIfCurrent(
+            session: WorkspaceSession,
+            write: suspend () -> Unit,
+        ): Boolean =
+            teardownMutex.withLock {
+                if (!isCurrentSessionLocked(session)) {
+                    return@withLock false
+                }
+                write()
+                true
+            }
 
         override suspend fun onTerminalAuthFailure(
             expectedRevision: Long,
@@ -120,6 +147,33 @@ class SessionCoordinatorImpl
             }
         }
 
+        private suspend fun prepareBootstrapRevision(): Long? =
+            teardownMutex.withLock {
+                val currentRevision = sessionRevision.get()
+                _sessionState.value = SessionState.Checking
+                if (!ensureCleanupCompleteLocked()) {
+                    failClosedCleanupLocked()
+                    return@withLock null
+                }
+                currentRevision
+            }
+
+        private suspend fun completeBootstrap(
+            revision: Long,
+            user: User,
+        ) {
+            teardownMutex.withLock {
+                if (sessionRevision.get() != revision) {
+                    return@withLock
+                }
+                if (!ensureCleanupCompleteLocked()) {
+                    failClosedCleanupLocked()
+                } else {
+                    _sessionState.value = SessionState.Authenticated(user = user, sessionRevision = revision)
+                }
+            }
+        }
+
         private suspend fun handleBootstrapError(
             revision: Long,
             error: Throwable,
@@ -130,25 +184,109 @@ class SessionCoordinatorImpl
                 is OrbitError.Unauthorized ->
                     onTerminalAuthFailure(revision, UnauthenticatedReason.SESSION_EXPIRED)
                 else ->
-                    if (sessionRevision.get() == revision) {
-                        _sessionState.value = SessionState.BootstrapError(mapped)
+                    teardownMutex.withLock {
+                        if (sessionRevision.get() == revision) {
+                            _sessionState.value = SessionState.BootstrapError(mapped)
+                        }
                     }
             }
         }
 
-        @Suppress("TooGenericExceptionCaught", "SwallowedException")
         private suspend fun clearSessionLocked(reason: UnauthenticatedReason) {
+            pendingCleanupInMemory = true
+            runBestEffort { workspaceCleanupStore.markCleanupRequired() }
+            sessionRevision.incrementAndGet()
+            runBestEffort { tokenStore.clearTokens() }
+            _sessionState.value = SessionState.Unauthenticated(reason)
+
+            val allCleanersSucceeded = runAllCleanersLocked()
+            if (allCleanersSucceeded && runBestEffort { workspaceCleanupStore.clearCleanupRequired() }) {
+                pendingCleanupInMemory = false
+            }
+        }
+
+        private suspend fun ensureCleanupCompleteLocked(): Boolean {
+            if (!isCleanupRequiredFailClosedLocked()) {
+                return true
+            }
+            pendingCleanupInMemory = true
+            if (!runAllCleanersLocked()) {
+                return false
+            }
+            val cleared = runBestEffort { workspaceCleanupStore.clearCleanupRequired() }
+            if (cleared) {
+                pendingCleanupInMemory = false
+            }
+            return cleared
+        }
+
+        private suspend fun failClosedCleanupLocked() {
+            runBestEffort { tokenStore.clearTokens() }
+            sessionRevision.incrementAndGet()
+            _sessionState.value = SessionState.BootstrapError(OrbitError.Unknown(CLEANUP_FAILED_MESSAGE))
+        }
+
+        @Suppress("TooGenericExceptionCaught")
+        private suspend fun saveTokensOrFailClosedLocked(tokens: AuthTokens) {
+            try {
+                tokenStore.saveTokens(tokens)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                runBestEffort { tokenStore.clearTokens() }
+                sessionRevision.incrementAndGet()
+                if (_sessionState.value is SessionState.Authenticated) {
+                    _sessionState.value = SessionState.Unauthenticated(UnauthenticatedReason.NONE)
+                }
+                throw error
+            }
+        }
+
+        private suspend fun isCurrentSessionLocked(session: WorkspaceSession): Boolean {
+            val currentSession = WorkspaceSession.fromSessionState(_sessionState.value)
+            if (currentSession != session || sessionRevision.get() != session.revision) {
+                return false
+            }
+            return !isCleanupRequiredFailClosedLocked()
+        }
+
+        @Suppress("TooGenericExceptionCaught", "SwallowedException")
+        private suspend fun isCleanupRequiredFailClosedLocked(): Boolean {
+            if (pendingCleanupInMemory) {
+                return true
+            }
+            return try {
+                workspaceCleanupStore.cleanupRequired.first()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Throwable) {
+                pendingCleanupInMemory = true
+                true
+            }
+        }
+
+        private suspend fun runAllCleanersLocked(): Boolean {
+            var allSucceeded = true
             sessionCacheCleaners.forEach { cleaner ->
-                try {
-                    cleaner.clear()
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (_: Throwable) {
-                    // Best-effort cleanup so a single failing cleaner cannot skip remaining cleaners or token wipe.
+                if (!runBestEffort { cleaner.clear() }) {
+                    allSucceeded = false
                 }
             }
-            tokenStore.clearTokens()
-            sessionRevision.incrementAndGet()
-            _sessionState.value = SessionState.Unauthenticated(reason)
+            return allSucceeded
+        }
+
+        @Suppress("TooGenericExceptionCaught", "SwallowedException")
+        private suspend fun runBestEffort(action: suspend () -> Unit): Boolean =
+            try {
+                action()
+                true
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Throwable) {
+                false
+            }
+
+        private companion object {
+            const val CLEANUP_FAILED_MESSAGE = "Failed to clear cached workspace data."
         }
     }

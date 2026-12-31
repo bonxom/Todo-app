@@ -34,10 +34,17 @@ class SensitiveLogRedactorTest {
         assertTrue(SensitiveLogRedactor.isSensitivePath("/api/AUTH/refresh"))
         assertTrue(SensitiveLogRedactor.isSensitivePath("/api/admin/users"))
         assertTrue(SensitiveLogRedactor.isSensitivePath("/api/admin"))
+        assertTrue(SensitiveLogRedactor.isSensitivePath("/api/tasks"))
+        assertTrue(SensitiveLogRedactor.isSensitivePath("/api/tasks/123"))
+        assertTrue(SensitiveLogRedactor.isSensitivePath("/api/tasks/category/cat-1"))
+        assertTrue(SensitiveLogRedactor.isSensitivePath("/api/categories"))
+        assertTrue(SensitiveLogRedactor.isSensitivePath("/api/categories/123"))
+        assertTrue(SensitiveLogRedactor.isSensitivePath("/api/projects"))
+        assertTrue(SensitiveLogRedactor.isSensitivePath("/api/projects/123"))
 
-        assertFalse(SensitiveLogRedactor.isSensitivePath("/api/tasks"))
         assertFalse(SensitiveLogRedactor.isSensitivePath("/api/auth-helper"))
         assertFalse(SensitiveLogRedactor.isSensitivePath("/api/admin-panel"))
+        assertFalse(SensitiveLogRedactor.isSensitivePath("/api/tasks-helper"))
         assertFalse(SensitiveLogRedactor.isSensitivePath("/health"))
     }
 
@@ -103,7 +110,7 @@ class SensitiveLogRedactorTest {
 
         val request =
             Request.Builder()
-                .url(server.url("/api/tasks"))
+                .url(server.url("/health"))
                 .header("Authorization", "Bearer never-log-this")
                 .get()
                 .build()
@@ -134,5 +141,59 @@ class SensitiveLogRedactorTest {
         client.newCall(request).execute().close()
 
         assertTrue(logs.isEmpty())
+    }
+
+    @Test
+    fun `workspace paths redact query values and request and response bodies in dev builds`() {
+        val logs = mutableListOf<String>()
+        val client =
+            OkHttpClient.Builder()
+                .addInterceptor(SensitiveLogRedactor(isDevBuild = true, logger = logs::add))
+                .build()
+
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(
+                    """{"data":[{"_id":"task-1","title":"Private task","description":"Private body"}],""" +
+                        """"pageInfo":{"pageNo":1,"pageSize":20,"totalCount":1,"totalPage":1}}""",
+                ),
+        )
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"message":"ok","category":{"_id":"cat-1","name":"Private category"}}"""),
+        )
+
+        val tasksRequest =
+            Request.Builder()
+                .url(server.url("/api/tasks?search=private-search-term&projectId=private-project"))
+                .header("Authorization", "Bearer workspace-secret-token")
+                .get()
+                .build()
+        client.newCall(tasksRequest).execute().close()
+
+        val categoryRequest =
+            Request.Builder()
+                .url(server.url("/api/categories"))
+                .header("Authorization", "Bearer workspace-secret-token")
+                .post(
+                    """{"name":"Private category","description":"private-create-body"}"""
+                        .toRequestBody("application/json".toMediaType()),
+                )
+                .build()
+        client.newCall(categoryRequest).execute().close()
+
+        val combined = logs.joinToString("\n")
+        assertTrue(combined.contains("GET /api/tasks"))
+        assertTrue(combined.contains("POST /api/categories"))
+        assertTrue(combined.contains("Authorization: <REDACTED>"))
+        assertFalse(combined.contains("workspace-secret-token"))
+        assertFalse(combined.contains("private-search-term"))
+        assertFalse(combined.contains("private-project"))
+        assertFalse(combined.contains("Private task"))
+        assertFalse(combined.contains("Private body"))
+        assertFalse(combined.contains("private-create-body"))
+        assertFalse(combined.contains("Private category"))
     }
 }

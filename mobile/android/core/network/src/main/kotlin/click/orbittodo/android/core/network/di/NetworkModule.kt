@@ -2,6 +2,7 @@ package click.orbittodo.android.core.network.di
 
 import click.orbittodo.android.core.network.api.AuthenticatedAuthApi
 import click.orbittodo.android.core.network.api.PublicAuthApi
+import click.orbittodo.android.core.network.api.WorkspaceApi
 import click.orbittodo.android.core.network.auth.AuthInterceptor
 import click.orbittodo.android.core.network.auth.TokenRefreshAuthenticator
 import click.orbittodo.android.core.network.dto.OrbitJson
@@ -58,6 +59,7 @@ object NetworkModule {
             .connectTimeout(DEFAULT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .readTimeout(DEFAULT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .writeTimeout(DEFAULT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(false)
             .addInterceptor(authInterceptor)
             .addInterceptor(sensitiveLogRedactor)
             .authenticator(tokenRefreshAuthenticator)
@@ -107,6 +109,20 @@ object NetworkModule {
             .addConverterFactory(json.asConverterFactory(JSON_MEDIA_TYPE.toMediaType()))
             .build()
             .create(AuthenticatedAuthApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideWorkspaceApi(
+        @ApiBaseUrl apiBaseUrl: String,
+        @AuthenticatedClient authenticatedClient: OkHttpClient,
+        json: Json,
+    ): WorkspaceApi =
+        Retrofit.Builder()
+            .baseUrl(normalizeBaseUrl(apiBaseUrl))
+            .client(authenticatedClient)
+            .addConverterFactory(json.asConverterFactory(JSON_MEDIA_TYPE.toMediaType()))
+            .build()
+            .create(WorkspaceApi::class.java)
 
     private fun normalizeBaseUrl(baseUrl: String): String = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
 }

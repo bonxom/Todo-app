@@ -101,6 +101,63 @@ class OrbitErrorMapperTest {
     }
 
     @Test
+    fun `maps workspace validation duplicate not found and transition errors by backend codes`() {
+        val validation =
+            OrbitErrorMapper.fromHttp(
+                statusCode = 422,
+                rawBody = """{"code":"INVALID_PAYLOAD","message":"Validation failed"}""",
+            )
+        assertTrue(validation is OrbitError.Validation)
+        assertEquals(OrbitErrorCodes.INVALID_PAYLOAD, validation.serverCode)
+
+        val duplicate =
+            OrbitErrorMapper.fromHttp(
+                statusCode = 409,
+                rawBody = """{"code":"CATEGORY_0002","message":"Category name already exists"}""",
+            )
+        assertTrue(duplicate is OrbitError.Server)
+        duplicate as OrbitError.Server
+        assertEquals(409, duplicate.httpStatus)
+        assertEquals("CATEGORY_0002", duplicate.serverCode)
+        assertEquals("Category name already exists", duplicate.message)
+
+        val missing =
+            OrbitErrorMapper.fromHttp(
+                statusCode = 404,
+                rawBody = """{"code":"TASK_0001","message":"Task not found"}""",
+            )
+        assertTrue(missing is OrbitError.Server)
+        missing as OrbitError.Server
+        assertEquals(404, missing.httpStatus)
+        assertEquals("TASK_0001", missing.serverCode)
+
+        val transition =
+            OrbitErrorMapper.fromHttp(
+                statusCode = 422,
+                rawBody = """{"code":"TASK_0008","message":"Only pending tasks can be started"}""",
+            )
+        assertTrue(transition is OrbitError.Validation)
+        transition as OrbitError.Validation
+        assertEquals("TASK_0008", transition.serverCode)
+        assertEquals("Only pending tasks can be started", transition.message)
+    }
+
+    @Test
+    fun `non json error payload is not exposed as message`() {
+        val error =
+            OrbitErrorMapper.fromHttp(
+                statusCode = 500,
+                rawBody = "<html><body>raw payload secret</body></html>",
+            )
+
+        assertTrue(error is OrbitError.Server)
+        error as OrbitError.Server
+        assertEquals(500, error.httpStatus)
+        assertEquals("HTTP error 500", error.message)
+        assertTrue(!error.message.contains("raw payload secret"))
+    }
+
+    @Test
     fun `maps SocketTimeoutException and IOException correctly and rethrows CancellationException`() {
         val timeout = OrbitErrorMapper.fromThrowable(SocketTimeoutException("Read timed out"))
         assertTrue(timeout is OrbitError.Timeout)
