@@ -12,7 +12,6 @@ dependencies {
     implementation(projects.core.security)
     implementation(projects.core.datastore)
     implementation(projects.core.database)
-    implementation(projects.core.network)
     implementation(projects.core.data)
     implementation(libs.kotlinx.coroutines.core)
 

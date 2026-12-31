@@ -319,17 +319,6 @@ class AuthRepositoryImplTest {
             revision += 1L
             _sessionState.value = SessionState.Unauthenticated(reason)
         }
-
-        override fun currentSessionRevision(): Long = revision
-
-        override suspend fun onTerminalAuthFailure(
-            expectedRevision: Long,
-            reason: UnauthenticatedReason,
-        ) {
-            if (expectedRevision == revision) {
-                clearLocalSession(reason)
-            }
-        }
     }
 
     private class LocalPublicAuthApi(

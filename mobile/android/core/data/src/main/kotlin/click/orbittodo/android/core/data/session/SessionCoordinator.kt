@@ -22,7 +22,7 @@ import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
 
-interface SessionCoordinator : SessionEventSink {
+interface SessionCoordinator {
     val sessionState: StateFlow<SessionState>
 
     suspend fun bootstrap()
@@ -46,7 +46,8 @@ class SessionCoordinatorImpl
         private val authenticatedAuthApiProvider: Provider<AuthenticatedAuthApi>,
         private val tokenStore: TokenStore,
         private val sessionCacheCleaners: Set<@JvmSuppressWildcards SessionCacheCleaner>,
-    ) : SessionCoordinator {
+    ) : SessionCoordinator,
+        SessionEventSink {
         private val _sessionState = MutableStateFlow<SessionState>(SessionState.Checking)
         override val sessionState: StateFlow<SessionState> = _sessionState.asStateFlow()
 
