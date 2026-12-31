@@ -7,7 +7,6 @@ import {
 } from "@playwright/test";
 import {
   ADMIN_HARNESS_SERVER_URL,
-  adminConsoleEnabled,
   hasAdminHarness,
   loginAdmin,
   readAdminHarness,
@@ -16,7 +15,6 @@ import {
 
 const API_BASE =
   process.env.VITE_SERVER_URL?.replace(/\/+$/, "") || ADMIN_HARNESS_SERVER_URL;
-const CONSOLE_ENABLED = adminConsoleEnabled();
 const HARNESS_AVAILABLE = hasAdminHarness();
 const HARNESS_REQUIRED = requireAdminHarness();
 
@@ -275,11 +273,6 @@ test.describe("admin health live API contract", () => {
     !HARNESS_AVAILABLE && !HARNESS_REQUIRED,
     "Admin browser harness not running; skipping live admin health tests",
   );
-  test.skip(
-    !CONSOLE_ENABLED,
-    "Run live health tests with VITE_ADMIN_CONSOLE_ENABLED=true",
-  );
-
   test("returns exact health keys, ordered components and no-store with probes off", async ({
     request,
   }: {
@@ -332,11 +325,6 @@ test.describe("admin health live API contract", () => {
 });
 
 test.describe("admin health browser flows (deterministic faults)", () => {
-  test.skip(
-    !CONSOLE_ENABLED,
-    "Run browser health tests with VITE_ADMIN_CONSOLE_ENABLED=true",
-  );
-
   test("shows fresh, stale, degraded, unavailable and unknown sources", async ({
     page,
   }) => {

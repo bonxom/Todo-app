@@ -9,7 +9,6 @@ import {
 import MockAdapter from "axios-mock-adapter";
 import axios from "axios";
 import i18n from "@/shared/i18n";
-import type { AppEnv } from "@/config/env";
 import { useAuthStore } from "@/stores/useAuthStore";
 import axiosInstance from "@/shared/services/httpClient";
 import SettingsWorkspace from "@/features/settings/SettingsWorkspace";
@@ -30,23 +29,6 @@ import {
   adminRoutes,
   safePersonalPath,
 } from "../index";
-
-const envState = vi.hoisted(() => ({
-  adminConsoleEnabled: true,
-}));
-
-vi.mock("@/config/env", async (importOriginal) => {
-  const actual = await importOriginal<{ env: AppEnv }>();
-  return {
-    ...actual,
-    env: {
-      ...actual.env,
-      get adminConsoleEnabled() {
-        return envState.adminConsoleEnabled;
-      },
-    },
-  };
-});
 
 const adminUser = {
   _id: "admin-1",
@@ -157,62 +139,8 @@ function hasAdminRequest(instanceMock: MockAdapter) {
   );
 }
 
-interface LoadedAppModules {
-  routes: RouteObject[];
-  httpClient: typeof axiosInstance;
-  store: typeof useAuthStore;
-  V2Layout: typeof V2Layout;
-  SettingsWorkspace: typeof SettingsWorkspace;
-  axios: typeof axios;
-  MockAdapter: typeof MockAdapter;
-}
-
 let instanceMock: MockAdapter;
 let rootMock: MockAdapter;
-
-async function loadFlagOffModules(): Promise<LoadedAppModules> {
-  // Rollout setting is read when router/env modules first evaluate; reset the
-  // module graph to exercise the built route inventory with the flag off.
-  vi.resetModules();
-  const [
-    routerModule,
-    httpClientModule,
-    storeModule,
-    layoutModule,
-    settingsModule,
-    axiosModule,
-    mockAdapterModule,
-  ] = await Promise.all([
-    import("@/app/router"),
-    import("@/shared/services/httpClient"),
-    import("@/stores/useAuthStore"),
-    import("@/features/v2/layouts/V2Layout"),
-    import("@/features/settings/SettingsWorkspace"),
-    import("axios"),
-    import("axios-mock-adapter"),
-  ]);
-  return {
-    routes: routerModule.routes,
-    httpClient: httpClientModule.default,
-    store: storeModule.useAuthStore,
-    V2Layout: layoutModule.default,
-    SettingsWorkspace: settingsModule.default,
-    axios: axiosModule.default,
-    MockAdapter: mockAdapterModule.default,
-  };
-}
-
-function attachMocks(
-  MockAdapterCtor: typeof MockAdapter,
-  httpClient: typeof axiosInstance,
-  axiosClient: typeof axios,
-  me?: "ADMIN" | "USER",
-) {
-  instanceMock = new MockAdapterCtor(httpClient);
-  rootMock = new MockAdapterCtor(axiosClient);
-  if (me) mockMe(instanceMock, me);
-  mockAppRequests(instanceMock);
-}
 
 describe("admin safe return paths", () => {
   it.each([
@@ -250,10 +178,10 @@ describe("admin routes, guard revalidation and navigation", () => {
     localStorage.clear();
     sessionStorage.clear();
     window.history.replaceState({}, "", "/");
-    envState.adminConsoleEnabled = true;
-    vi.stubEnv("VITE_ADMIN_CONSOLE_ENABLED", "true");
     await i18n.changeLanguage("en");
-    attachMocks(MockAdapter, axiosInstance, axios);
+    instanceMock = new MockAdapter(axiosInstance);
+    rootMock = new MockAdapter(axios);
+    mockAppRequests(instanceMock);
     useAuthStore.getState().clearSession();
     useAuthStore.getState().setAuthReady(false);
   });
@@ -262,9 +190,7 @@ describe("admin routes, guard revalidation and navigation", () => {
     instanceMock.restore();
     rootMock.restore();
     vi.restoreAllMocks();
-    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
-    envState.adminConsoleEnabled = true;
   });
 
   it("exposes the required admin component and route symbols", () => {
@@ -619,84 +545,16 @@ describe("admin routes, guard revalidation and navigation", () => {
     );
   });
 
-  it("hides admin navigation when the rollout flag is off", async () => {
-    instanceMock.restore();
-    rootMock.restore();
-    envState.adminConsoleEnabled = false;
-    vi.stubEnv("VITE_ADMIN_CONSOLE_ENABLED", "false");
-    const offMods = await loadFlagOffModules();
-    attachMocks(
-      offMods.MockAdapter,
-      offMods.httpClient,
-      offMods.axios,
-      "ADMIN",
-    );
-    setSession(offMods.store, adminUser);
-
-    const router = createMemoryRouter(
-      [
-        {
-          path: "/v2",
-          element: <offMods.V2Layout />,
-          children: [{ path: "dashboard", element: <div>Dashboard</div> }],
-        },
-      ],
-      { initialEntries: ["/v2/dashboard"] },
-    );
-    render(
-      <QueryClientProvider client={makeQueryClient()}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>,
-    );
-
+  it("keeps admin navigation and requests out of an ordinary user's profile", async () => {
+    setSession(useAuthStore, regularUser);
+    mockMe(instanceMock, "USER");
+    renderRouter(["/settings"], makeQueryClient(), [
+      { path: "/settings", element: <SettingsWorkspace version="v1" /> },
+    ]);
+    expect(await screen.findByText(regularUser.email)).toBeVisible();
     expect(
-      screen.queryByRole("link", { name: /Admin Console|Quản trị/i }),
+      screen.queryByTestId("settings-admin-console-link"),
     ).not.toBeInTheDocument();
-    const adminRoutesMounted = offMods.routes.filter(
-      (route) =>
-        JSON.stringify(route).includes('"admin"') ||
-        JSON.stringify(route).includes("'/admin'"),
-    );
-    expect(adminRoutesMounted).toHaveLength(0);
-    expect(hasAdminRequest(instanceMock)).toBe(false);
-  });
-
-  it("exposes no admin route or queries when the rollout flag is unset", async () => {
-    instanceMock.restore();
-    rootMock.restore();
-    envState.adminConsoleEnabled = false;
-    vi.stubEnv("VITE_ADMIN_CONSOLE_ENABLED", undefined as unknown as string);
-    const offMods = await loadFlagOffModules();
-    attachMocks(
-      offMods.MockAdapter,
-      offMods.httpClient,
-      offMods.axios,
-      "ADMIN",
-    );
-
-    const adminRoutesMounted = offMods.routes.filter((route) =>
-      JSON.stringify(route).includes("/admin"),
-    );
-    expect(adminRoutesMounted).toHaveLength(0);
-    expect(
-      offMods.routes.some((route) =>
-        JSON.stringify(route).includes("adminRoutes"),
-      ),
-    ).toBe(false);
-
-    setSession(offMods.store, adminUser);
-    const router = createMemoryRouter(offMods.routes, {
-      initialEntries: ["/admin"],
-    });
-    render(
-      <QueryClientProvider client={makeQueryClient()}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>,
-    );
-    expect(
-      await screen.findByRole("heading", { name: /page not found/i }),
-    ).toBeInTheDocument();
-    expect(screen.queryByTestId("admin-layout")).not.toBeInTheDocument();
     expect(hasAdminRequest(instanceMock)).toBe(false);
   });
 });

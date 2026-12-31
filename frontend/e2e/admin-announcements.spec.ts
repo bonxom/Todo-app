@@ -7,7 +7,6 @@ import {
 } from "@playwright/test";
 import {
   ADMIN_HARNESS_SERVER_URL,
-  adminConsoleEnabled,
   hasAdminHarness,
   loginAdmin,
   readAdminHarness,
@@ -16,7 +15,6 @@ import {
 
 const API_BASE =
   process.env.VITE_SERVER_URL?.replace(/\/+$/, "") || ADMIN_HARNESS_SERVER_URL;
-const CONSOLE_ENABLED = adminConsoleEnabled();
 const HARNESS_AVAILABLE = hasAdminHarness();
 const HARNESS_REQUIRED = requireAdminHarness();
 const TOKEN = "synthetic-announcements-token";
@@ -580,8 +578,6 @@ async function confirmDialog(
 }
 
 test.describe("announcements deterministic fixture", () => {
-  test.skip(!CONSOLE_ENABLED, "Run with VITE_ADMIN_CONSOLE_ENABLED=true");
-
   test("guest, USER and revoked ADMIN are denied without admin queries", async ({
     page,
   }) => {
@@ -1002,8 +998,6 @@ test.describe("personal announcements deterministic fixture", () => {
 });
 
 test.describe("announcements deterministic layout", () => {
-  test.skip(!CONSOLE_ENABLED, "Run with VITE_ADMIN_CONSOLE_ENABLED=true");
-
   for (const view of [
     { width: 320, theme: "light", language: "en" },
     { width: 390, theme: "dark", language: "vi" },
@@ -1070,7 +1064,6 @@ test.describe("announcements live harness", () => {
       );
     }
   });
-  test.skip(!CONSOLE_ENABLED, "Run with VITE_ADMIN_CONSOLE_ENABLED=true");
   test.skip(
     !HARNESS_AVAILABLE && !HARNESS_REQUIRED,
     "Admin browser harness not running",

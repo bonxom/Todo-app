@@ -7,7 +7,6 @@ import {
 } from "@playwright/test";
 import {
   ADMIN_HARNESS_SERVER_URL,
-  adminConsoleEnabled,
   hasAdminHarness,
   loginAdmin,
   readAdminHarness,
@@ -17,7 +16,6 @@ import {
 
 const API_BASE =
   process.env.VITE_SERVER_URL?.replace(/\/+$/, "") || ADMIN_HARNESS_SERVER_URL;
-const CONSOLE_ENABLED = adminConsoleEnabled();
 const HARNESS_AVAILABLE = hasAdminHarness();
 const HARNESS_REQUIRED = requireAdminHarness();
 const ADMIN_ID = "64b7a9f1c2d3e4f5a6b7c8d9";
@@ -333,7 +331,6 @@ test.describe("account entitlements deterministic flows", () => {
   test("Admin detail shows plan diagnostics and keyboard-safe change dialog", async ({
     page,
   }) => {
-    test.skip(!CONSOLE_ENABLED, "Run with VITE_ADMIN_CONSOLE_ENABLED=true");
     let plan: Plan = "FREE";
     let revision = 2;
     const firstPut = Promise.withResolvers<void>();
@@ -558,7 +555,6 @@ test.describe("account entitlements deterministic flows", () => {
   test("Admin plan section is read-only without accounts.managePlans or writes and fits mobile", async ({
     page,
   }) => {
-    test.skip(!CONSOLE_ENABLED, "Run with VITE_ADMIN_CONSOLE_ENABLED=true");
     await page.setViewportSize({ width: 320, height: 740 });
     const detail = {
       id: TARGET_ID,
@@ -638,7 +634,6 @@ test.describe("account entitlements live harness", () => {
       );
     }
   });
-  test.skip(!CONSOLE_ENABLED, "Run with VITE_ADMIN_CONSOLE_ENABLED=true");
   test.skip(
     !HARNESS_AVAILABLE && !HARNESS_REQUIRED,
     "Admin browser harness not running",

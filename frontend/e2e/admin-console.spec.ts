@@ -9,7 +9,6 @@ import {
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-const CONSOLE_ENABLED = process.env.VITE_ADMIN_CONSOLE_ENABLED === "true";
 const ACCESS_TOKEN =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6InVzLXN5bnRoZXRpYy1hZG1pbiIsInNlc3Npb25WZXJzaW9uIjoxLCJleHAiOjQxMDI0NDQ4MDB9.synthetic-signature";
 const AS_OF = "2026-12-28T23:59:59.999Z";
@@ -882,55 +881,7 @@ async function chooseReason(
   await select.selectOption({ label: REASON_LABELS[language][reasonCode] });
 }
 
-test.describe("Admin console deterministic routes — default-off build", () => {
-  test.skip(
-    CONSOLE_ENABLED,
-    "Default-off tests run without VITE_ADMIN_CONSOLE_ENABLED=true",
-  );
-
-  test("hides admin navigation and routes and sends no admin queries for an admin", async ({
-    page,
-  }, testInfo) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    const fixture = await installAdminFixture(page, {
-      role: "ADMIN",
-      theme: "light",
-      language: "en",
-    });
-
-    await page.goto("/v2/dashboard");
-    await expect(page.getByTestId("v2-dashboard-page")).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: /Admin Console|Quản trị/i }),
-    ).toHaveCount(0);
-
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/v2/settings");
-    await expect(page.getByTestId("v2-settings-page")).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: /Admin Console|Quản trị/i }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByTestId("v2-mobile-bottom-nav").locator("a"),
-    ).toHaveCount(5);
-
-    await page.goto("/admin");
-    await expect(
-      page.getByRole("heading", {
-        name: /Overview|Tổng quan|Admin Console/i,
-      }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole("link", { name: /Back to Orbit|Về Orbit/i }),
-    ).toHaveCount(0);
-    expect(fixture.adminRequests).toEqual([]);
-    await captureDiagnostic(page, testInfo, "default-off-admin-route");
-  });
-});
-
-test.describe("Admin console deterministic routes — enabled build", () => {
-  test.skip(!CONSOLE_ENABLED, "Run with VITE_ADMIN_CONSOLE_ENABLED=true");
-
+test.describe("Admin console deterministic routes", () => {
   test("desktop sidebar exposes one admin entry, verifies identity fresh and returns safely", async ({
     page,
   }, testInfo) => {
@@ -955,6 +906,7 @@ test.describe("Admin console deterministic routes — enabled build", () => {
     expect(settingsBox).not.toBeNull();
     expect(adminBox!.y).toBeLessThan(settingsBox!.y);
 
+    expect(fixture.adminRequests).toEqual([]);
     const meBeforeEntry = fixture.meCalls();
     await adminLink.focus();
     await expect(adminLink).toBeFocused();
@@ -1346,6 +1298,13 @@ test.describe("Admin console deterministic routes — enabled build", () => {
     await returnLink.click();
     await expect(page).toHaveURL(/\/v2\/dashboard$/);
     await expect(page.getByTestId("v2-dashboard-page")).toBeVisible();
+    expect(fixture.adminRequests).toEqual([]);
+    await expect(page.getByTestId("v2-sidebar-admin-link")).toHaveCount(0);
+    await page.goto("/v2/settings");
+    await expect(page.getByTestId("v2-settings-page")).toBeVisible();
+    await expect(page.getByTestId("settings-admin-console-link")).toHaveCount(
+      0,
+    );
     expect(fixture.adminRequests).toEqual([]);
     await captureDiagnostic(page, testInfo, "user-forbidden-return");
   });

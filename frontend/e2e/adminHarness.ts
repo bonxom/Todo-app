@@ -97,10 +97,6 @@ export function readAdminHarness(): AdminHarness {
   return parsed as AdminHarness;
 }
 
-export function adminConsoleEnabled(): boolean {
-  return process.env.VITE_ADMIN_CONSOLE_ENABLED === "true";
-}
-
 export function requireAdminHarness(): boolean {
   return process.env.ORBIT_REQUIRE_ADMIN_HARNESS === "1";
 }

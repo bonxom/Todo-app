@@ -7,7 +7,6 @@ import {
 } from "@playwright/test";
 import {
   ADMIN_HARNESS_SERVER_URL,
-  adminConsoleEnabled,
   hasAdminHarness,
   loginAdmin,
   readAdminHarness,
@@ -18,7 +17,6 @@ import {
 
 const API_BASE =
   process.env.VITE_SERVER_URL?.replace(/\/+$/, "") || ADMIN_HARNESS_SERVER_URL;
-const CONSOLE_ENABLED = adminConsoleEnabled();
 const HARNESS_AVAILABLE = hasAdminHarness();
 const HARNESS_REQUIRED = requireAdminHarness();
 const TOKEN = "synthetic-system-skills-token";
@@ -545,8 +543,7 @@ async function openConversation(page: Page): Promise<void> {
 const cancel = (dialog: Locator) =>
   dialog.getByRole("button", { name: /^cancel$/i });
 
-test.describe("system skills deterministic fixture — enabled build", () => {
-  test.skip(!CONSOLE_ENABLED, "Run with VITE_ADMIN_CONSOLE_ENABLED=true");
+test.describe("system skills deterministic fixture", () => {
   test("list stays metadata-only, hides when catalog off, and preview is plain Markdown", async ({
     page,
   }) => {
@@ -825,21 +822,19 @@ test.describe("system skills deterministic fixture — enabled build", () => {
   });
 });
 
-test.describe("system skills default-off build", () => {
-  test.skip(CONSOLE_ENABLED, "Run without VITE_ADMIN_CONSOLE_ENABLED=true");
-  test("hides route, entry and queries", async ({ page }) => {
-    const fixture = await installFixture(page);
-    await page.goto("/v2/dashboard");
-    await expect(
-      page.getByRole("link", { name: /system skills/i }),
-    ).toHaveCount(0);
-    await page.goto("/admin/system-skills");
-    await expect(
-      page.getByRole("heading", { name: /system skills/i }),
-    ).toHaveCount(0);
-    expect(fixture.listBodies).toEqual([]);
-    expect(fixture.detailRequests).toEqual([]);
-  });
+test("dashboard does not query or link directly to system skills", async ({
+  page,
+}) => {
+  const fixture = await installFixture(page);
+  await page.goto("/v2/dashboard");
+  await expect(
+    page.getByRole("link", { name: /Admin Console|Quản trị/i }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: /system skills/i })).toHaveCount(
+    0,
+  );
+  expect(fixture.listBodies).toEqual([]);
+  expect(fixture.detailRequests).toEqual([]);
 });
 
 test.describe("system skills live harness", () => {
@@ -849,7 +844,6 @@ test.describe("system skills live harness", () => {
         "ORBIT_REQUIRE_ADMIN_HARNESS=1 but no admin harness state exists. Start backend/test/helpers/adminBrowserHarness.ts first.",
       );
   });
-  test.skip(!CONSOLE_ENABLED, "Run with VITE_ADMIN_CONSOLE_ENABLED=true");
   test.skip(
     !HARNESS_AVAILABLE && !HARNESS_REQUIRED,
     "Admin browser harness not running",

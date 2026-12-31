@@ -37,10 +37,10 @@ const axiosInstance = axios.create({
   },
 });
 
-const ADMIN_API_PATTERN = /(?:^|\/)api\/admin(?:\/|\?|$)/;
+const SENSITIVE_API_PATTERN = /(?:^|\/)api\/(?:admin|auth)(?:\/|\?|$)/;
 
-const isAdminApiUrl = (url: string | undefined): boolean =>
-  typeof url === "string" && ADMIN_API_PATTERN.test(url);
+const canDebug = (url: string | undefined): boolean =>
+  env.apiDebug && !!url && !SENSITIVE_API_PATTERN.test(url);
 
 const normalizeToApiError = (error: unknown): ApiError => {
   if (error instanceof ApiError) {
@@ -150,8 +150,7 @@ const requestRevision = (
 // Request interceptor
 axiosInstance.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
-    const adminRequest = isAdminApiUrl(config.url);
-    if (env.apiDebug && !adminRequest) {
+    if (canDebug(config.url)) {
       console.log("Request:", config.method?.toUpperCase(), config.url);
       console.log("Request data:", config.data);
       console.log("Base URL:", config.baseURL);
@@ -181,7 +180,7 @@ axiosInstance.interceptors.request.use(
     return config;
   },
   (error) => {
-    if (env.apiDebug && !isAdminApiUrl(error?.config?.url)) {
+    if (canDebug(error?.config?.url)) {
       console.error("Request error:", error);
     }
     return Promise.reject(normalizeToApiError(error));
@@ -191,7 +190,7 @@ axiosInstance.interceptors.request.use(
 // Response interceptor
 axiosInstance.interceptors.response.use(
   (response) => {
-    if (env.apiDebug && !isAdminApiUrl(response.config.url)) {
+    if (canDebug(response.config.url)) {
       console.log("Response received:", response.status, response.data);
     }
     return response;
@@ -199,7 +198,7 @@ axiosInstance.interceptors.response.use(
   async (error) => {
     const originalRequest = error?.config as AuthRequestConfig | undefined;
 
-    if (env.apiDebug && !isAdminApiUrl(originalRequest?.url)) {
+    if (canDebug(originalRequest?.url)) {
       console.error("Response error:", error);
     }
 
@@ -213,6 +212,22 @@ axiosInstance.interceptors.response.use(
       typeof data?.code === "string" ? (data.code as string) : undefined;
 
     if (status === 401) {
+      // A rejected current password is not an expired or revoked session.
+      if (
+        serverCode === "USER_0003" &&
+        requestUrl === "/api/auth/change-password"
+      ) {
+        return Promise.reject(
+          new ApiError(
+            i18n.t("settings:profile.incorrectCurrentPassword"),
+            status,
+            "http",
+            error.code,
+            undefined,
+            serverCode,
+          ),
+        );
+      }
       if (isPublicAuthEndpoint(requestUrl)) {
         return Promise.reject(normalizeToApiError(error));
       }

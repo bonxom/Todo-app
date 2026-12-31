@@ -4,6 +4,7 @@ import MockAdapter from "axios-mock-adapter";
 import axiosInstance from "../httpClient";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { ApiError } from "../apiError";
+import { env } from "@/config/env";
 
 describe("httpClient", () => {
   let mock: MockAdapter;
@@ -32,6 +33,69 @@ describe("httpClient", () => {
 
     const res = await axiosInstance.get("/api/secure");
     expect(res.data).toEqual({ success: true });
+  });
+
+  it("does not retry or sign out when the current password is wrong", async () => {
+    useAuthStore
+      .getState()
+      .setSession({ accessToken: "valid", refreshToken: "refresh" });
+    const path = "/api/auth/change-password";
+    mock.onPut(path).reply(401, {
+      code: "USER_0003",
+      message: "Current password is incorrect",
+    });
+    rootAxiosMock
+      .onPost(/\/api\/auth\/refresh/)
+      .reply(200, { accessToken: "renewed", refreshToken: "rotated" });
+
+    await expect(axiosInstance.put(path)).rejects.toMatchObject({
+      status: 401,
+      serverCode: "USER_0003",
+    });
+    expect(mock.history.put).toHaveLength(1);
+    expect(rootAxiosMock.history.post).toHaveLength(0);
+    expect(useAuthStore.getState().token).toBe("valid");
+  });
+
+  it("still refreshes an expired access token while changing a password", async () => {
+    useAuthStore
+      .getState()
+      .setSession({ accessToken: "old", refreshToken: "refresh" });
+    const path = "/api/auth/change-password";
+    mock.onPut(path).replyOnce(401, { code: "AUTH_0003" });
+    rootAxiosMock
+      .onPost(/\/api\/auth\/refresh/)
+      .reply(200, { accessToken: "renewed", refreshToken: "rotated" });
+    mock.onPut(path).reply(200);
+    await axiosInstance.put(path);
+    expect(mock.history.put).toHaveLength(2);
+    expect(rootAxiosMock.history.post).toHaveLength(1);
+    expect(useAuthStore.getState().token).toBe("renewed");
+  });
+
+  it("keeps password submissions and authentication responses out of debug logs", async () => {
+    const previous = env.apiDebug;
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      env.apiDebug = true;
+      mock.onPost("/api/auth/login").reply(200, { token: "example" });
+      mock.onPut("/api/auth/change-password").reply(401, { code: "USER_0003" });
+      await axiosInstance.post("/api/auth/login", {
+        password: "test-password",
+      });
+      await expect(
+        axiosInstance.put("/api/auth/change-password", {
+          currentPassword: "test-password",
+        }),
+      ).rejects.toBeInstanceOf(ApiError);
+      expect(log).not.toHaveBeenCalled();
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      env.apiDebug = previous;
+      log.mockRestore();
+      error.mockRestore();
+    }
   });
 
   it("refreshes token atomically on 401 and retries original request", async () => {

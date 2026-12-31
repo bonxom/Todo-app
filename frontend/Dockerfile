@@ -9,10 +9,8 @@ RUN pnpm install --frozen-lockfile
 
 COPY . .
 
-# Both admin navigation and new support consent requests are opt-in.
-ARG VITE_ADMIN_CONSOLE_ENABLED=false
+# New support consent requests are opt-in.
 ARG VITE_SUPPORT_DIAGNOSTICS_ENABLED=false
-ENV VITE_ADMIN_CONSOLE_ENABLED=${VITE_ADMIN_CONSOLE_ENABLED}
 ENV VITE_SUPPORT_DIAGNOSTICS_ENABLED=${VITE_SUPPORT_DIAGNOSTICS_ENABLED}
 
 RUN pnpm run build

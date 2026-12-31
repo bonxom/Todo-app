@@ -58,6 +58,7 @@
     "securityHeading": "Mật khẩu & bảo mật",
     "securityHint": "Dùng mật khẩu mạnh và không trùng với dịch vụ khác.",
     "currentPassword": "Mật khẩu hiện tại",
+    "incorrectCurrentPassword": "Mật khẩu hiện tại không đúng.",
     "newPassword": "Mật khẩu mới",
     "confirmPassword": "Xác nhận mật khẩu mới",
     "passwordMismatch": "Mật khẩu mới và mật khẩu xác nhận không khớp.",
