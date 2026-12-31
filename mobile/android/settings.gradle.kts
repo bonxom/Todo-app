@@ -26,4 +26,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 include(":core:model")
 include(":core:common")
+include(":core:security")
+include(":core:datastore")
+include(":core:database")
 
