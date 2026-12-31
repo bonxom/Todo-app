@@ -1,6 +1,6 @@
 # Android M1 — Core Workspace design
 
-**Status:** Proposed for review, not implemented. **Base:** M0 (`d692277`). See [roadmap](../../roadmap.md), [Android architecture](../../android/architecture.md) and [backend invariants](../../../../docs/architecture/backend.md#domain-invariants).
+**Status:** Implemented on the feature branch. See the [M1 verification review](../reviews/2026-12-31-android-m1-review.md). **Base:** M0 (`d692277`). See [roadmap](../../roadmap.md), [Android architecture](../../android/architecture.md) and [backend invariants](../../../../docs/architecture/backend.md#domain-invariants).
 
 ## 1. Outcome and boundaries
 

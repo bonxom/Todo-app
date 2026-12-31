@@ -27,8 +27,9 @@ mobile/docs/
 | M0 Foundation & Auth design spec | [M0 Foundation & Auth Spec](superpowers/specs/2026-12-31-android-m0-foundation-auth-design.md) |
 | M0 Foundation & Auth implementation plan | [M0 Foundation & Auth Plan](superpowers/plans/2026-12-31-android-m0-foundation-auth.md) |
 | M0 Foundation & Auth verification review | [M0 Verification Review](superpowers/reviews/2026-12-31-android-m0-review.md) |
-| M1 Core Workspace design (proposed) | [M1 Core Workspace Spec](superpowers/specs/2026-12-31-android-m1-core-workspace-design.md) |
-| M1 Core Workspace implementation plan (not started) | [M1 Core Workspace Plan](superpowers/plans/2026-12-31-android-m1-core-workspace.md) |
+| M1 Core Workspace design (implemented on the feature branch) | [M1 Core Workspace Spec](superpowers/specs/2026-12-31-android-m1-core-workspace-design.md) |
+| M1 Core Workspace implementation plan (implemented on the feature branch) | [M1 Core Workspace Plan](superpowers/plans/2026-12-31-android-m1-core-workspace.md) |
+| M1 Core Workspace verification review | [M1 Verification Review](superpowers/reviews/2026-12-31-android-m1-review.md) |
 | Backend API & domain invariants | [Backend Architecture](../../docs/architecture/backend.md) |
 | Shared Orbit UI/UX design principles | [Orbit UI/UX Guide](../../docs/design/ui-ux.md) |
 | Mandatory feature development workflow | [Development Workflow](../../docs/workflow.md) |
