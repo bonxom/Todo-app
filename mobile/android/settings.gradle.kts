@@ -30,4 +30,6 @@ include(":core:security")
 include(":core:datastore")
 include(":core:database")
 include(":core:network")
+include(":core:data")
+include(":core:testing")
 
