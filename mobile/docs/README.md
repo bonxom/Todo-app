@@ -27,11 +27,15 @@ mobile/docs/
 | M0 Foundation & Auth design spec | [M0 Foundation & Auth Spec](superpowers/specs/2026-12-31-android-m0-foundation-auth-design.md) |
 | M0 Foundation & Auth implementation plan | [M0 Foundation & Auth Plan](superpowers/plans/2026-12-31-android-m0-foundation-auth.md) |
 | M0 Foundation & Auth verification review | [M0 Verification Review](superpowers/reviews/2026-12-31-android-m0-review.md) |
+| M1 Core Workspace design (proposed) | [M1 Core Workspace Spec](superpowers/specs/2026-12-31-android-m1-core-workspace-design.md) |
+| M1 Core Workspace implementation plan (not started) | [M1 Core Workspace Plan](superpowers/plans/2026-12-31-android-m1-core-workspace.md) |
 | Backend API & domain invariants | [Backend Architecture](../../docs/architecture/backend.md) |
 | Shared Orbit UI/UX design principles | [Orbit UI/UX Guide](../../docs/design/ui-ux.md) |
 | Mandatory feature development workflow | [Development Workflow](../../docs/workflow.md) |
 
 ## Workflow
+
+Keep Android reference guides in `mobile/docs/android/`. Use `mobile/docs/superpowers/` for Android milestone artifacts, not a second tree under `android/` or the repository-level `docs/`. Use the same `YYYY-MM-DD-android-m<N>-<topic>` stem for the spec (`-design.md`) and plan (`.md`); use `YYYY-MM-DD-android-m<N>-review.md` for verification evidence. Link each artifact here when written. A plan is not evidence of completion.
 
 Every mobile milestone follows Orbit's mandatory [development workflow](../../docs/workflow.md):
 1. Brainstorm & agree on design

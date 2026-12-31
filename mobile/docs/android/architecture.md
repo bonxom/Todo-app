@@ -66,7 +66,9 @@ Every feature screen follows strict UDF:
 From `mobile/android/`:
 
 ```bash
-./gradlew ktlintCheck detekt lintDebug testDebugUnitTest assembleDevDebug
+./gradlew :core:model:test :core:common:test testDebugUnitTest :app:testDevDebugUnitTest
+./gradlew ktlintCheck detekt lintDebug :app:lintDevDebug
+./gradlew :app:assembleDevDebug :app:assembleProdDebug
 ```
 
 All milestones require passing unit tests, Compose UI tests, static analysis, and live emulator/device verification against the local backend.
