@@ -23,3 +23,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "OrbitAndroid"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+
+include(":core:model")
+include(":core:common")
+
