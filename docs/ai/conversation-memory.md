@@ -1,6 +1,6 @@
 # Conversation memory — internal Orbit chat
 
-Implemented 2026-10-18: steps 1–2 (persist chat and reuse context within a conversation). No vector store, long-term preference memory or automatic summaries.
+Orbit persists chat and reuses context within a conversation. It has no vector store or long-term preference memory.
 
 ## Storage and request flow
 
@@ -27,7 +27,16 @@ A turn has a five-minute execution deadline, checked at each checkpoint before m
 
 ## Context limits
 
-The agent receives at most 20 previous turns and 60,000 serialized characters, on whole-turn boundaries. Individual tool results are capped at 12,000 characters. Larger/older history stays in MongoDB for UI pagination but is not guaranteed to be in the model context. No automatic summarization yet. Memory is not authorization or fresh task state: the system prompt requires current data to be read before changing referenced tasks.
+Orbit considers up to **20 previous turns**, newest first, ignores `awaiting_user` turns and sends the selected history in chronological order. The ordinary limit is **60,000 UTF-16 code units**, inclusive, measured by `JSON.stringify(history).length` across the combined message array, not in provider tokens.
+
+- **Tool receipts:** Individual tool results are capped at 12,000 characters. Orbit keeps tool calls and results together, strips protected document content, skill instructions and external connector payloads, and reduces bulky reads to limited IDs and statuses. Identical reads within a turn reference the first call. Task and workspace write receipts retain confirmed IDs, titles, statuses, explicit deletions and partial outcomes, not raw descriptions or error messages. Missing or interrupted results remain uncertain, never permission to retry. History can be stale and grants no authority: read current data before changing a task.
+- **Selection:** Orbit keeps complete sanitized turns while they fit. If a turn would overflow, or **48,000** units are already in use, Orbit tries a deterministic extract instead. Older turns need both a request and an answer for extraction; an older unanswered request stays whole only if it fits. Orbit skips unusable or oversized turns and continues looking for older ones. The newest meaningful turn survives even if only its request can be extracted.
+- **Extracts:** `[Earlier request]` and `[Earlier answer]` label the visible request and final answer in their original roles. Each truncated part ends with `[shortened]`. The entire serialized extract fits in **4,000 UTF-16 code units**, including labels, markers and JSON escaping. It contains no hidden reasoning or tool traces.
+- **Proposal continuation:** `preserveNewest` keeps the first proposal turn whole after sanitation and receipt compaction, even if it exceeds 60,000 units.
+
+Compaction makes no database writes or extra AI calls. Extracts never replace stored or visible history. Editing an earlier message removes downstream turns; Orbit rebuilds context from the remaining history without carrying over removed messages or tool traces.
+
+Each successful history preparation, including edits and proposal continuations, logs one `agent_history_metrics` event with numeric fields only, no text or IDs. `inputTurns` includes waiting turns; `includedTurns` includes `summarizedTurns`; `droppedTurns` counts omitted eligible turns, not waiting turns. `inputChars` sums the serialized lengths of the original per-turn message arrays. `outputChars` measures the final combined history, including any oversized preserved proposal.
 
 A new conversation starts with no old context. Session changes remount the chat and ignore late responses from the previous account. No historical chats from the earlier in-browser-only implementation can be recovered after they were lost.
 

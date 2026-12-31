@@ -26,6 +26,7 @@ import { TASK_PROPOSAL_ERROR } from "../../../a2ui/index.js";
 import {
   prepareHistory,
   resolveProposalTool,
+  type HistoryMetrics,
 } from "../../utils/agentMessages.js";
 import { resultFor } from "../../utils/conversationView.js";
 import {
@@ -57,6 +58,9 @@ import type { TurnExecution } from "../../streaming/services/chatRunService.js";
 
 const HISTORY_WINDOW = 20;
 const MAX_EARLIER_DOCUMENTS = 8;
+
+const logHistoryMetrics = (metrics: HistoryMetrics) =>
+  console.info({ event: "agent_history_metrics", ...metrics });
 
 export async function runConversationTurn(
   turn: ChatTurn,
@@ -219,8 +223,9 @@ export async function runConversationTurn(
               ...previous.filter((entry) => entry._id !== source._id),
             ],
             true,
+            logHistoryMetrics,
           )
-        : prepareHistory(previous);
+        : prepareHistory(previous, false, logHistoryMetrics);
     let projectContext: { id: string; name: string } | null = null;
     if (turn.contextProjectId) {
       const project = await projectQueries.findOwnedById(

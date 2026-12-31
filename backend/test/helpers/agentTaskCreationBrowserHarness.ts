@@ -63,6 +63,7 @@ export async function startBrowserHarness(): Promise<HarnessState> {
     userText?: string;
     hasAnsweredClarification?: boolean;
     hasApprovedInteraction?: boolean;
+    messages?: unknown;
   }> = [];
 
   let providerServer!: http.Server;
@@ -144,6 +145,119 @@ export async function startBrowserHarness(): Promise<HarnessState> {
         });
         res.writeHead(201, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ conversationId, interactionId }));
+        return;
+      }
+      if (req.url === "/__test/seed-history" && req.method === "POST") {
+        if (!seededUserObjectId) {
+          res.writeHead(503, { "Content-Type": "application/json" });
+          res.end('{"error":"User not seeded yet"}');
+          return;
+        }
+        const conversationId = randomUUID();
+        const expiresAt = new Date(Date.now() + 60 * 60_000);
+        const taskId = "507f1f77bcf86cd799439099";
+        const task = {
+          id: taskId,
+          title: "Keep this task",
+          description: `HISTORY_PRIVATE ${"d".repeat(3_500)}`,
+          status: "pending",
+        };
+        const createTaskCallId = "call_history_create_task";
+        const hiddenReasoning = `${"r".repeat(70_000 - "HISTORY_PRIVATE".length)}HISTORY_PRIVATE`;
+        const reasoningFields = { reasoning_content: hiddenReasoning };
+        await Conversation.create({
+          _id: conversationId,
+          userId: seededUserObjectId,
+          title: "History regression",
+          sequence: 3,
+          mode: "auto",
+        });
+        await ChatTurn.create([
+          {
+            _id: randomUUID(),
+            conversationId,
+            userId: seededUserObjectId,
+            requestId: randomUUID(),
+            sequence: 1,
+            userInput: "Schedule my week",
+            status: "completed",
+            mode: "auto",
+            response: "Created nine tasks",
+            expiresAt,
+            messages: [
+              { role: "user", content: "Schedule my week" },
+              {
+                role: "assistant",
+                content: "Created nine tasks",
+                ...reasoningFields,
+              },
+            ],
+          },
+          {
+            _id: randomUUID(),
+            conversationId,
+            userId: seededUserObjectId,
+            requestId: randomUUID(),
+            sequence: 2,
+            userInput: "Keep this task",
+            status: "completed",
+            mode: "auto",
+            response: "Task saved",
+            expiresAt,
+            messages: [
+              { role: "user", content: "Keep this task" },
+              {
+                role: "assistant",
+                content: null,
+                tool_calls: [
+                  {
+                    id: createTaskCallId,
+                    type: "function",
+                    function: {
+                      name: "orbit_create_task",
+                      arguments: JSON.stringify({
+                        idempotencyKey: "history-seed-create-task",
+                        title: "Keep this task",
+                      }),
+                    },
+                  },
+                ],
+              },
+              {
+                role: "tool",
+                tool_call_id: createTaskCallId,
+                content: JSON.stringify({
+                  content: [
+                    {
+                      type: "text",
+                      text: JSON.stringify({ task }),
+                    },
+                  ],
+                  structuredContent: { task },
+                }),
+              },
+              { role: "assistant", content: "Task saved" },
+            ],
+          },
+          {
+            _id: randomUUID(),
+            conversationId,
+            userId: seededUserObjectId,
+            requestId: randomUUID(),
+            sequence: 3,
+            userInput: "Replace this message",
+            status: "completed",
+            mode: "auto",
+            response: "Old reply",
+            expiresAt,
+            messages: [
+              { role: "user", content: "Replace this message" },
+              { role: "assistant", content: "Old reply" },
+            ],
+          },
+        ]);
+        res.writeHead(201, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ conversationId }));
         return;
       }
 
@@ -438,6 +552,15 @@ export async function startBrowserHarness(): Promise<HarnessState> {
         return null;
       };
 
+      const historyReply =
+        userText === "Check my schedule"
+          ? "Schedule checked"
+          : userText === "Do you remember?"
+            ? "I remember"
+            : userText === "Summarize our conversation"
+              ? "Summary ready"
+              : undefined;
+
       recordedRequests.push({
         tools,
         userText,
@@ -445,8 +568,10 @@ export async function startBrowserHarness(): Promise<HarnessState> {
           "Answered clarification (server data):",
         ),
         hasApprovedInteraction: systemMessage.includes("Approved"),
+        ...(historyReply ? { messages } : {}),
       });
       if (recordedRequests.length > 100) recordedRequests.shift();
+      if (historyReply) return sendContent(historyReply);
 
       if (userText === "A3: Ask study duration") {
         return sendToolCall("grill_user", {
