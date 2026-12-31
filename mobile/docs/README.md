@@ -23,8 +23,10 @@ mobile/docs/
 | --- | --- |
 | Overall mobile strategy & milestones (M0–M6) | [Mobile Roadmap](roadmap.md) |
 | Android architecture, module DAG & invariants | [Android Architecture](android/architecture.md) |
+| Android local setup, flavors & Gradle commands | [Android Local Development](android/local-development.md) |
 | M0 Foundation & Auth design spec | [M0 Foundation & Auth Spec](superpowers/specs/2026-12-31-android-m0-foundation-auth-design.md) |
 | M0 Foundation & Auth implementation plan | [M0 Foundation & Auth Plan](superpowers/plans/2026-12-31-android-m0-foundation-auth.md) |
+| M0 Foundation & Auth verification review | [M0 Verification Review](superpowers/reviews/2026-12-31-android-m0-review.md) |
 | Backend API & domain invariants | [Backend Architecture](../../docs/architecture/backend.md) |
 | Shared Orbit UI/UX design principles | [Orbit UI/UX Guide](../../docs/design/ui-ux.md) |
 | Mandatory feature development workflow | [Development Workflow](../../docs/workflow.md) |
