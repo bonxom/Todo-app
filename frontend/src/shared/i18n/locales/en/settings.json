@@ -58,6 +58,7 @@
     "securityHeading": "Password & security",
     "securityHint": "Use a strong password you don’t reuse elsewhere.",
     "currentPassword": "Current password",
+    "incorrectCurrentPassword": "Current password is incorrect.",
     "newPassword": "New password",
     "confirmPassword": "Confirm new password",
     "passwordMismatch": "New password and confirmation must match.",

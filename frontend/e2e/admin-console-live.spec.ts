@@ -6,7 +6,6 @@ import {
 } from "@playwright/test";
 import {
   ADMIN_HARNESS_SERVER_URL,
-  adminConsoleEnabled,
   hasAdminHarness,
   loginAdmin,
   readAdminHarness,
@@ -16,7 +15,6 @@ import {
 
 const API_BASE =
   process.env.VITE_SERVER_URL?.replace(/\/+$/, "") || ADMIN_HARNESS_SERVER_URL;
-const CONSOLE_ENABLED = adminConsoleEnabled();
 const HARNESS_AVAILABLE = hasAdminHarness();
 const HARNESS_REQUIRED = requireAdminHarness();
 
@@ -167,17 +165,16 @@ async function attemptLogin(
   expect(response.status()).toBe(expectedStatus);
 }
 
-test.describe("admin console disabled fallback", () => {
-  test.skip(
-    CONSOLE_ENABLED,
-    "Run disabled fallback tests with VITE_ADMIN_CONSOLE_ENABLED=false",
-  );
-
-  test("disabled fallback hides navigation, blocks mutations and keeps server guards", async ({
+test.describe("admin console with writes disabled", () => {
+  test("read-only access keeps navigation and server guards", async ({
     page,
     request,
   }) => {
     const harness = readAdminHarness();
+    test.skip(
+      harness.writesEnabled !== false,
+      "Requires disabled admin writes",
+    );
     const { admin, peer, user } = harness;
 
     const overview = await request.get(`${API_BASE}/api/admin/overview`, {
@@ -212,46 +209,79 @@ test.describe("admin console disabled fallback", () => {
 
     await loginAdmin(page, "admin", { version: "v2" });
     await page.goto("/v2/dashboard");
-    await expect(page.getByRole("link", { name: "Admin Console" })).toHaveCount(
-      0,
-    );
-    await page.goto("/v2/settings?section=profile");
-    await expect(page.getByRole("link", { name: "Admin Console" })).toHaveCount(
-      0,
-    );
+    await page.getByTestId("v2-sidebar-admin-link").click();
+    await expect(
+      page.getByRole("heading", { name: "Overview" }).first(),
+    ).toBeVisible();
+    for (const path of ["/v2/settings", "/settings"]) {
+      await page.goto(path);
+      await expect(
+        page.getByTestId("settings-admin-console-link"),
+      ).toHaveAttribute("href", "/admin");
+    }
+  });
 
-    await page.goto("/v2/dashboard");
-    await page.getByRole("button", { name: /sign out|đăng xuất/i }).click();
-    await expect(page).toHaveURL("/");
-    await loginAdmin(page, "admin", { version: "v1" });
-    await page.goto("/settings?section=profile");
-    await expect(page.getByRole("link", { name: "Admin Console" })).toHaveCount(
-      0,
+  test("admin can correct a wrong current password and sign back in", async ({
+    page,
+    browser,
+  }) => {
+    const { admin, writesEnabled } = readAdminHarness();
+    test.skip(
+      writesEnabled !== false,
+      "Test personal password changes with admin writes disabled",
     );
-    await page.goto("/admin");
+    await loginAdmin(page, "admin", { version: "v2" });
+    await page.goto("/v2/settings");
+    const current = page.locator("#settings-current-password");
+    const next = `test-${crypto.randomUUID()}`;
+    const submit = page
+      .locator("form")
+      .filter({ has: current })
+      .locator('button[type="submit"]');
+    const requests: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path === "/api/auth/change-password" || path === "/api/auth/refresh")
+        requests.push(path);
+    });
+    await current.fill("incorrect-current-password");
+    await page.locator("#settings-new-password").fill(next);
+    await page.locator("#settings-confirm-password").fill(next);
+    await submit.click();
     await expect(
-      page.getByRole("heading", { name: /page not found/i }),
+      page.getByText("Current password is incorrect."),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Back to Orbit" })).toHaveCount(
-      0,
-    );
-    await page.goto("/dashboard");
-    await page.getByRole("button", { name: /logout|đăng xuất/i }).click();
-    await expect(page).toHaveURL("/");
-    await page.goto("/v2/dashboard");
-    await expect(page).toHaveURL(/\/login\/?$/);
-    await page.goto("/admin");
-    await expect(
-      page.getByRole("heading", { name: /page not found/i }),
-    ).toBeVisible();
+    expect(requests).toEqual(["/api/auth/change-password"]);
+    await current.fill(admin.password);
+    await submit.click();
+    await expect(page.getByText("Password updated.")).toBeVisible();
+    await expect(current).toHaveValue("");
+    const fresh = await browser.newPage();
+    try {
+      await attemptLogin(fresh, { ...admin, password: next }, 200);
+      await expect(fresh).not.toHaveURL(/\/login\/?$/);
+      await fresh.goto("/settings");
+      await expect(
+        fresh.getByTestId("settings-admin-console-link"),
+      ).toBeVisible();
+      await fresh.locator("#settings-current-password").fill(next);
+      await fresh.locator("#settings-new-password").fill(admin.password);
+      await fresh.locator("#settings-confirm-password").fill(admin.password);
+      await fresh.locator("#settings-confirm-password").press("Enter");
+      await expect(fresh.getByText("Password updated.")).toBeVisible();
+    } finally {
+      await fresh.close();
+    }
   });
 });
 
-test.describe("admin console enabled live flows", () => {
-  test.skip(
-    !CONSOLE_ENABLED,
-    "Run enabled console tests with VITE_ADMIN_CONSOLE_ENABLED=true",
-  );
+test.describe("admin console live flows", () => {
+  test.beforeEach(() => {
+    test.skip(
+      readAdminHarness().writesEnabled === false,
+      "Requires writable admin harness",
+    );
+  });
 
   test("login lands in Orbit and V1/V2 entries open deep links after reload", async ({
     page,

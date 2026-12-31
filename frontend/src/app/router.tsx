@@ -13,7 +13,6 @@ import { errorRoutes } from "../features/errors/routes";
 import { v2Routes } from "../features/v2/routes";
 import { legalRoutes } from "../features/legal/routes";
 import { adminRoutes } from "../features/admin/routes";
-import { env } from "../config/env";
 
 export const routes: RouteObject[] = [
   ...legalRoutes,
@@ -81,7 +80,7 @@ export const routes: RouteObject[] = [
         ],
       },
       ...v2Routes,
-      ...(env.adminConsoleEnabled ? adminRoutes : []),
+      ...adminRoutes,
     ],
   },
   ...errorRoutes,

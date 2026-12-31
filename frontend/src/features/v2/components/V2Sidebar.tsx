@@ -10,7 +10,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import OrbitMark from "@/shared/components/OrbitMark";
-import { env } from "@/config/env";
 import { useLogoutMutation } from "@/features/auth/api/authMutations";
 import { useAuthStore } from "@/stores/useAuthStore";
 
@@ -50,7 +49,7 @@ export default function V2Sidebar({
   const displayName = user?.name?.trim() || t("settingsTitle");
   const isSettingsActive = location.pathname.startsWith("/v2/settings");
   const adminLabel = t("title", { ns: "admin" });
-  const showAdminEntry = env.adminConsoleEnabled && user?.role === "ADMIN";
+  const showAdminEntry = user?.role === "ADMIN";
 
   const activeTo = NAV_ITEMS.reduce<string | null>((active, item) => {
     if (!location.pathname.startsWith(item.to)) return active;

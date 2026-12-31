@@ -2,7 +2,6 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Camera, Eye, EyeOff, KeyRound, Save, ShieldCheck } from "lucide-react";
-import { env } from "@/config/env";
 import { getLocale } from "@/shared/i18n";
 import { getApiErrorMessage } from "@/shared/services/apiError";
 import { useCurrentUserQuery } from "@/features/profile/api/userQueries";
@@ -288,7 +287,7 @@ export default function ProfileSettingsSection({
     .toUpperCase();
   const memberSince = formatMemberSince(user.createdAt);
   const adminLabel = t("title", { ns: "admin" });
-  const showAdminEntry = env.adminConsoleEnabled && user.role === "ADMIN";
+  const showAdminEntry = user.role === "ADMIN";
 
   const handleAvatarSubmit = async (event: FormEvent) => {
     event.preventDefault();

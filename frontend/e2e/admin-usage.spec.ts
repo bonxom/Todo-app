@@ -8,7 +8,6 @@ import {
 } from "@playwright/test";
 import {
   ADMIN_HARNESS_SERVER_URL,
-  adminConsoleEnabled,
   hasAdminHarness,
   loginAdmin,
   readAdminHarness,
@@ -18,7 +17,6 @@ import {
 
 const API_BASE =
   process.env.VITE_SERVER_URL?.replace(/\/+$/, "") || ADMIN_HARNESS_SERVER_URL;
-const CONSOLE_ENABLED = adminConsoleEnabled();
 const HARNESS_AVAILABLE = hasAdminHarness();
 const HARNESS_REQUIRED = requireAdminHarness();
 const ACCESS_TOKEN =
@@ -521,9 +519,7 @@ async function submitQuotaChange(
   }
 }
 
-test.describe("admin usage deterministic routes — enabled build", () => {
-  test.skip(!CONSOLE_ENABLED, "Run with VITE_ADMIN_CONSOLE_ENABLED=true");
-
+test.describe("admin usage deterministic routes", () => {
   test("shows unknown vs zero, filters, paging and private fields stay out of DOM and storage", async ({
     page,
   }) => {
@@ -806,7 +802,6 @@ test.describe("admin usage deterministic routes — enabled build", () => {
 
 test.describe("admin usage live flows", () => {
   test.describe.configure({ mode: "serial" });
-  test.skip(!CONSOLE_ENABLED, "Run with VITE_ADMIN_CONSOLE_ENABLED=true");
   test.skip(
     !HARNESS_AVAILABLE && !HARNESS_REQUIRED,
     "Admin browser harness not running; skipping live admin usage tests",

@@ -1,7 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import {
   ADMIN_HARNESS_SERVER_URL,
-  adminConsoleEnabled,
   hasAdminHarness,
   loginAdmin,
   readAdminHarness,
@@ -13,7 +12,6 @@ const API_BASE =
   process.env.VITE_SERVER_URL?.replace(/\/+$/, "") || ADMIN_HARNESS_SERVER_URL;
 const SUPPORT_UI_ENABLED =
   process.env.VITE_SUPPORT_DIAGNOSTICS_ENABLED === "true";
-const CONSOLE_ENABLED = adminConsoleEnabled();
 const HARNESS_AVAILABLE = hasAdminHarness();
 const HARNESS_REQUIRED = requireAdminHarness();
 const BASE_URL = "http://127.0.0.1:5000";
@@ -643,13 +641,7 @@ test.describe("support consent deterministic fixture", () => {
     const staffPage = await staffContext.newPage();
     await installMock(staffPage, backend, "staff");
     await staffPage.goto("/admin/support");
-    if (CONSOLE_ENABLED) {
-      await expect(staffPage.getByText(COPY.en.disabled).first()).toBeVisible();
-    } else {
-      await expect(
-        staffPage.getByRole("heading", { name: COPY.en.staffHeading }),
-      ).toHaveCount(0);
-    }
+    await expect(staffPage.getByText(COPY.en.disabled).first()).toBeVisible();
     await expect(
       staffPage.getByRole("button", { name: COPY.en.open }),
     ).toHaveCount(0);
@@ -660,10 +652,6 @@ test.describe("support consent deterministic fixture", () => {
   test("owner grants, staff opens diagnostics, owner revoke clears the panel", async ({
     browser,
   }) => {
-    test.skip(
-      !CONSOLE_ENABLED,
-      "Run staff diagnostics UI test with VITE_ADMIN_CONSOLE_ENABLED=true",
-    );
     const backend = createBackend();
     const ownerContext = await browser.newContext({ baseURL: BASE_URL });
     const staffContext = await browser.newContext({ baseURL: BASE_URL });
@@ -768,10 +756,6 @@ test.describe("support consent deterministic fixture", () => {
   test("local expiry clears diagnostics and stops polling", async ({
     browser,
   }) => {
-    test.skip(
-      !CONSOLE_ENABLED,
-      "Run staff diagnostics UI test with VITE_ADMIN_CONSOLE_ENABLED=true",
-    );
     const backend = createBackend();
     addConsent(backend, {
       createdAt: iso(Date.now()),
@@ -833,19 +817,10 @@ test.describe("support consent deterministic fixture", () => {
     const staffPage = await staffContext.newPage();
     await installMock(staffPage, backend, "staff");
     await staffPage.goto("/admin/support");
-    if (CONSOLE_ENABLED) {
-      await expect(staffPage.getByText(COPY.en.disabled).first()).toBeVisible();
-      await expect(
-        staffPage.getByRole("button", { name: COPY.en.open }),
-      ).toHaveCount(0);
-    } else {
-      await expect(
-        staffPage.getByRole("heading", { name: COPY.en.staffHeading }),
-      ).toHaveCount(0);
-      await expect(
-        staffPage.getByRole("button", { name: COPY.en.open }),
-      ).toHaveCount(0);
-    }
+    await expect(staffPage.getByText(COPY.en.disabled).first()).toBeVisible();
+    await expect(
+      staffPage.getByRole("button", { name: COPY.en.open }),
+    ).toHaveCount(0);
     await ownerContext.close();
     await staffContext.close();
   });
@@ -853,10 +828,6 @@ test.describe("support consent deterministic fixture", () => {
   test("permission loss in second context denies next refresh and clears the panel", async ({
     browser,
   }) => {
-    test.skip(
-      !CONSOLE_ENABLED,
-      "Run staff diagnostics UI test with VITE_ADMIN_CONSOLE_ENABLED=true",
-    );
     const backend = createBackend();
     addConsent(backend);
     const context = await browser.newContext({ baseURL: BASE_URL });
@@ -886,10 +857,6 @@ test.describe("support consent deterministic fixture", () => {
   test("Vietnamese dark theme, responsive widths, 44px targets and no impersonation", async ({
     browser,
   }) => {
-    test.skip(
-      !CONSOLE_ENABLED,
-      "Run staff diagnostics UI test with VITE_ADMIN_CONSOLE_ENABLED=true",
-    );
     const backend = createBackend();
     addConsent(backend);
     const staffContext = await browser.newContext({ baseURL: BASE_URL });
@@ -1034,11 +1001,6 @@ test.describe("support consent live harness", () => {
       return;
     }
     expect(listBefore.status()).toBe(200);
-    test.skip(
-      !CONSOLE_ENABLED,
-      "Run browser support flows with VITE_ADMIN_CONSOLE_ENABLED=true",
-    );
-
     const ownerContext = await browser.newContext();
     const staffContext = await browser.newContext();
     const ownerPage = await ownerContext.newPage();

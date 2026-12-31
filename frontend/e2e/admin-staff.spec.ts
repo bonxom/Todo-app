@@ -8,7 +8,6 @@ import {
 } from "@playwright/test";
 import {
   ADMIN_HARNESS_SERVER_URL,
-  adminConsoleEnabled,
   hasAdminHarness,
   loginAdmin,
   readAdminHarness,
@@ -18,7 +17,6 @@ import {
 
 const API_BASE =
   process.env.VITE_SERVER_URL?.replace(/\/+$/, "") || ADMIN_HARNESS_SERVER_URL;
-const CONSOLE_ENABLED = adminConsoleEnabled();
 const HARNESS_AVAILABLE = hasAdminHarness();
 const HARNESS_REQUIRED = requireAdminHarness();
 
@@ -150,12 +148,7 @@ async function chooseReason(dialog: Locator, value: string): Promise<void> {
   await option.click();
 }
 
-test.describe("admin console enabled staff permissions", () => {
-  test.skip(
-    !CONSOLE_ENABLED,
-    "Run enabled staff console tests with VITE_ADMIN_CONSOLE_ENABLED=true",
-  );
-
+test.describe("admin console staff permissions", () => {
   test("recovery admin sees staff nav, recovery badge and no self-edit control", async ({
     page,
     request,
