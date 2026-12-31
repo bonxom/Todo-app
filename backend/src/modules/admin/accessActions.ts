@@ -88,9 +88,6 @@ export const performAccessAction = async (
   input: ActionInput,
   requestId: string,
 ): Promise<ActionResult> => {
-  if (process.env.ADMIN_WRITES_ENABLED !== "true") {
-    throw new AppError(ADMIN_ERROR.FORBIDDEN);
-  }
   if (actorId.toLowerCase() === targetId.toLowerCase()) {
     throw new AppError(ADMIN_ERROR.FORBIDDEN);
   }

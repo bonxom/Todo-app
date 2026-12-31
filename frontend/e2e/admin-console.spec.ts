@@ -197,7 +197,6 @@ interface AdminFixture {
     overviewOutage: boolean;
     overviewAuditOutage: boolean;
     detailCountsAvailable: boolean;
-    writesDisabled: boolean;
   };
   actionRequests: ActionInput[];
   usersQueries: Record<string, string>[];
@@ -352,7 +351,6 @@ async function installAdminFixture(
     overviewOutage: false,
     overviewAuditOutage: false,
     detailCountsAvailable: false,
-    writesDisabled: false,
   };
   const actionRequests: ActionInput[] = [];
   const usersQueries: Record<string, string>[] = [];
@@ -570,12 +568,6 @@ async function installAdminFixture(
           });
         }
         const input = body as ActionInput;
-        if (state.writesDisabled) {
-          return respondJson(route, 403, {
-            code: "ADMIN_WRITES_DISABLED",
-            message: "Admin writes are disabled",
-          });
-        }
         const target = accounts.find((account) => account.id === targetId);
         if (!target) {
           return respondJson(route, 404, {

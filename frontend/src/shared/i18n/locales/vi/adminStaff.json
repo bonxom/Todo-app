@@ -26,7 +26,6 @@
   "detailError": "Không thể tải quản trị viên.",
   "notFound": "Không tìm thấy quản trị viên.",
   "notFoundError": "Quản trị viên này không còn tồn tại. Danh sách đã được tải lại.",
-  "readOnly": "Chỉ xem — thay đổi phân quyền đang bị tắt.",
   "noManage": "Chỉ xem — bạn không có quyền thay đổi phân quyền.",
   "recoveryBadge": "Quản trị khôi phục",
   "selfBadge": "Bạn",

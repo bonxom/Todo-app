@@ -18,7 +18,7 @@
   "cancel": "Hủy",
   "publish": "Xuất bản",
   "withdraw": "Thu hồi",
-  "readOnly": "Thay đổi quản trị đang tắt.",
+  "readOnly": "Bạn chỉ có quyền xem thông báo.",
   "conflict": "Thông báo đã thay đổi. Hãy xem phiên bản mới nhất.",
   "fields": {
     "title": "Tiêu đề",

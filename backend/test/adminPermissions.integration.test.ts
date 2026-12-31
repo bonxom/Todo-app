@@ -267,7 +267,6 @@ let accounts: Accounts;
 beforeAll(setupAdminDb);
 afterAll(teardownAdminDb);
 beforeEach(async () => {
-  process.env.ADMIN_WRITES_ENABLED = "true";
   accounts = await seedAccounts({ staff: false });
   await clearStaffState();
 });
@@ -770,52 +769,6 @@ describe.skipIf(!hasChatTestMongo())(
         status: "ACTIVE",
       });
       expect(activeRecovery).toBeGreaterThanOrEqual(1);
-    });
-
-    it("keeps reads available but blocks staff mutations when admin writes are disabled", async () => {
-      expect.hasAssertions();
-      const previous = process.env.ADMIN_WRITES_ENABLED;
-      try {
-        delete process.env.ADMIN_WRITES_ENABLED;
-        const { admin, peer, user } = accounts;
-        await seedGrant(admin.id, { recovery: true });
-        await seedGrant(peer.id, { capabilities: ["overview.read"] });
-        await api(admin.token).get("/api/admin/capabilities").expect(200);
-        await api(admin.token).get("/api/admin/staff").expect(200);
-        await api(admin.token).get("/api/admin/overview").expect(200);
-
-        const blocked = await api(admin.token)
-          .post(`/api/admin/staff/${peer.id}/grants`)
-          .send({
-            capabilities: [],
-            expectedRevision: 0,
-            reasonCode: "STAFF_CHANGE",
-          });
-        expect(blocked.status).toBe(503);
-        expect(blocked.body).toMatchObject({
-          code: "ADMIN_WRITES_DISABLED",
-        });
-        expect(blocked.headers["cache-control"]).toBe("private, no-store");
-        expect(
-          await staffAccess().findOne({ accountId: oid(peer.id) }),
-        ).toMatchObject({
-          capabilities: ["overview.read"],
-          revision: 0,
-        });
-
-        const actionBlocked = await action(admin.token, user.id, {
-          action: "SUSPEND",
-          reasonCode: "SECURITY",
-          expectedRevision: 0,
-        });
-        expect(actionBlocked.status).toBe(403);
-        expect(await users().findOne({ _id: oid(user.id) })).toMatchObject({
-          status: "ACTIVE",
-        });
-      } finally {
-        if (previous === undefined) delete process.env.ADMIN_WRITES_ENABLED;
-        else process.env.ADMIN_WRITES_ENABLED = previous;
-      }
     });
   },
 );

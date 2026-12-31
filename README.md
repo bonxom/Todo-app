@@ -99,7 +99,7 @@ The REST API is mounted under `/api`. Main route groups include `/api/auth`, `/a
 
 ### Admin console
 
-The restricted admin console API under `/api/admin` exposes account metadata, access actions and access audit history to active ADMIN accounts; it never returns personal content. Only `ADMIN` accounts see the `/admin` link in the profile menu and sidebar. The server checks sessions and capabilities, and mutations require `ADMIN_WRITES_ENABLED=true` on the backend (off by default). Before rollout, run the idempotent account migration from `backend/` with `pnpm exec tsx scripts/migrate-admin-access.ts` and confirm an active admin can sign in. Deployment preconditions and rollback steps are documented in the [deployment guide](docs/deployment.md#admin-console-rollout-audit-retention-and-recovery) and [local development guide](docs/development.md#admin-console-and-session-migration).
+The restricted admin console API under `/api/admin` exposes account metadata, access actions and access audit history to active ADMIN accounts; it never returns personal content. Only `ADMIN` accounts see the `/admin` link in the profile menu and sidebar. The server checks sessions and live per-route capabilities: `ADMIN` alone grants no capabilities, and mutations require the route's manage capability granted through the audited staff API. Before rollout, run the idempotent account migration from `backend/` with `pnpm exec tsx scripts/migrate-admin-access.ts` and confirm an active admin can sign in. Deployment preconditions and rollback steps are documented in the [deployment guide](docs/deployment.md#admin-console-rollout-audit-retention-and-recovery) and [local development guide](docs/development.md#admin-console-and-session-migration).
 
 ### Local MCP
 

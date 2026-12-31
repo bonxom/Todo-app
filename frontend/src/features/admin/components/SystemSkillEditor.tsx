@@ -30,7 +30,6 @@ export interface SystemSkillEditorProps {
   mode: "create" | "existing";
   detail: SkillDetail | null;
   detailReady: boolean;
-  writesEnabled: boolean;
   pending: boolean;
   savedNonce: number;
   onSaveDraft: (input: SystemSkillEditorSaveInput) => void;
@@ -181,7 +180,6 @@ export function SystemSkillEditor({
   mode,
   detail,
   detailReady,
-  writesEnabled,
   pending,
   savedNonce,
   onSaveDraft,
@@ -243,11 +241,9 @@ export function SystemSkillEditor({
     Boolean(existingDetail?.published);
   const hasDraft = Boolean(existingDetail?.draft || existingDetail?.hasDraft);
 
-  const saveEnabled =
-    writesEnabled && !pending && valid && (mode === "create" || dirty);
+  const saveEnabled = !pending && valid && (mode === "create" || dirty);
   const publishEnabled =
     mode === "existing" &&
-    writesEnabled &&
     !pending &&
     !archived &&
     detailReady &&
@@ -255,8 +251,7 @@ export function SystemSkillEditor({
     !dirty &&
     valid;
 
-  const canAct =
-    writesEnabled && !pending && Boolean(existingDetail) && detailReady;
+  const canAct = !pending && Boolean(existingDetail) && detailReady;
   const showDiscard =
     mode === "existing" &&
     (Boolean(existingDetail?.draft) || dirty || hasDraft);
@@ -350,7 +345,7 @@ export function SystemSkillEditor({
           <button
             type="button"
             className="v2-btn ui-focus-ring min-h-11"
-            disabled={!writesEnabled || pending}
+            disabled={pending}
             onClick={() => onAction("DISCARD_DRAFT")}
           >
             {t("systemSkills.editor.discardDraft")}
@@ -464,9 +459,7 @@ export function SystemSkillEditor({
               className="v2-select v2-input min-h-11 min-w-0 max-w-full"
               value={form.activation}
               disabled={
-                pending ||
-                !writesEnabled ||
-                (mode === "existing" && requiredConversation)
+                pending || (mode === "existing" && requiredConversation)
               }
               onChange={(event) =>
                 updateForm("activation", event.target.value as SkillActivation)
@@ -738,7 +731,6 @@ export function SystemSkillEditor({
                           type="button"
                           className="v2-btn ui-focus-ring min-h-11"
                           disabled={
-                            !writesEnabled ||
                             pending ||
                             archived ||
                             !detailReady ||

@@ -12,6 +12,7 @@ import {
   loginAdmin,
   readAdminHarness,
   requireAdminHarness,
+  revokeStaffCapabilityForTest,
   STAFF_CAPABILITIES,
 } from "./adminHarness";
 
@@ -39,8 +40,8 @@ const NO_ACCESS =
 const STAFF_NAV = /Staff & permissions|Nhân sự & phân quyền/i;
 const STAFF_HEADING = /Staff (&|and) permissions|Nhân sự & phân quyền/i;
 const RECOVERY_BADGE = /Recovery admin|Quản trị khôi phục/i;
-const READ_ONLY_BANNER =
-  /Read-only — staff changes are disabled|Chỉ xem — thay đổi phân quyền đang bị tắt/i;
+const NO_MANAGE_BANNER =
+  /Read-only — you do not have permission to change grants|Chỉ xem — bạn không có quyền thay đổi phân quyền/i;
 const EDIT_BUTTON = /^edit( grants| access)?$|chỉnh sửa|sửa quyền/i;
 const SAVE_BUTTON = /^(save|update|apply)( changes| grants)?$|lưu|cập nhật/i;
 const CONFLICT_TEXT =
@@ -377,37 +378,52 @@ test.describe("admin console staff permissions", () => {
     }
   });
 
-  test("staff editing is read-only when writes are disabled", async ({
+  test("staff editing is unavailable without staff.manage and rejects grants changes", async ({
     page,
     request,
   }) => {
-    test.skip(
-      readAdminHarness().writesEnabled !== false,
-      "Run with ADMIN_WRITES_ENABLED=false to verify the staff read-only state",
-    );
     const { admin, peer } = readAdminHarness();
-    const before = await readStaff(request, admin.token, peer.id);
-
-    const disabled = await replaceGrants(
+    const restore = await revokeStaffCapabilityForTest(
       request,
+      API_BASE,
       admin.token,
       peer.id,
-      before.capabilities.filter((capability) => capability !== "audit.read"),
-      before.revision,
+      "staff.manage",
     );
-    expect(disabled.status()).toBe(503);
-    expect(await disabled.json()).toMatchObject({
-      code: "ADMIN_WRITES_DISABLED",
-    });
+    try {
+      const target = await readStaff(request, peer.token, peer.id);
+      expect(target.capabilities).toContain("staff.read");
+      expect(target.capabilities).not.toContain("staff.manage");
+      const denied = await replaceGrants(
+        request,
+        peer.token,
+        peer.id,
+        target.capabilities.filter((capability) => capability !== "audit.read"),
+        target.revision,
+      );
+      expect(denied.status()).toBe(403);
+      // The capability gate must reject this before the self-edit check.
+      expect(await denied.json()).toMatchObject({ code: "AUTH_0009" });
 
-    await loginAdmin(page, "admin", { version: "v2" });
-    await page.goto(`/admin/staff/${peer.id}`);
-    await expect(
-      page.getByText(peer.email, { exact: false }).first(),
-    ).toBeVisible();
-    await expect(page.getByText(READ_ONLY_BANNER).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: EDIT_BUTTON })).toHaveCount(
-      0,
-    );
+      await loginAdmin(page, "peer", { version: "v2" });
+      await page.goto("/admin/staff");
+      await expect(
+        page.getByRole("heading", { name: STAFF_HEADING }).first(),
+      ).toBeVisible();
+      await expect(page.getByText(NO_MANAGE_BANNER).first()).toBeVisible();
+      await expect(page.getByRole("link", { name: EDIT_BUTTON })).toHaveCount(
+        0,
+      );
+      await page.goto(`/admin/staff/${peer.id}`);
+      await expect(
+        page.getByText(peer.email, { exact: false }).first(),
+      ).toBeVisible();
+      await expect(page.getByText(NO_MANAGE_BANNER).first()).toBeVisible();
+      await expect(page.getByRole("button", { name: EDIT_BUTTON })).toHaveCount(
+        0,
+      );
+    } finally {
+      await restore();
+    }
   });
 });

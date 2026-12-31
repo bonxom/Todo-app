@@ -194,9 +194,6 @@ export const setGrants = async (
   id: string,
   input: StaffGrantsInput,
 ): Promise<StaffGrantsResult> => {
-  if (process.env.ADMIN_WRITES_ENABLED !== "true") {
-    throw new AppError(ADMIN_ERROR.FORBIDDEN);
-  }
   const { capabilities: requested, reasonCode } = validateInput(input);
   if (
     typeof actor.actorId === "string" &&

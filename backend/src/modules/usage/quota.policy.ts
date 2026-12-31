@@ -49,7 +49,6 @@ export type QuotaPolicy = {
 export type QuotaMeta = {
   asOf: string;
   mode: QuotaMode;
-  writesEnabled: boolean;
   planDefaults: { FREE: number; PRO: number };
 };
 
@@ -106,17 +105,9 @@ const toOwnerObjectId = (ownerId: string): mongoose.Types.ObjectId => {
 
 const toDay = (date: Date): string => date.toISOString().slice(0, 10);
 
-const readMeta = (
-  asOf: Date,
-): {
-  asOf: string;
-  mode: QuotaMode;
-  writesEnabled: boolean;
-  planDefaults: { FREE: number; PRO: number };
-} => ({
+const readMeta = (asOf: Date): QuotaMeta => ({
   asOf: asOf.toISOString(),
   mode: getQuotaMode(),
-  writesEnabled: process.env.ADMIN_WRITES_ENABLED === "true",
   planDefaults: {
     FREE: getDefaultDailyLimit("FREE"),
     PRO: getDefaultDailyLimit("PRO"),
@@ -299,9 +290,6 @@ export async function setQuotaOverride(
   input: QuotaInput,
   actor: QuotaActor,
 ): Promise<QuotaResult> {
-  if (process.env.ADMIN_WRITES_ENABLED !== "true") {
-    throw new AppError(ADMIN_ERROR.FORBIDDEN);
-  }
   const ownerId = input.ownerId.toLowerCase();
   try {
     return await withQuotaGuard(ownerId, async (session) => {

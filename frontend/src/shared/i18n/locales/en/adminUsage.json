@@ -104,7 +104,6 @@
       "enforce": "Enforced"
     },
     "revision": "Revision",
-    "writesDisabled": "Admin changes are disabled",
     "reason": "Reason",
     "reasonPlaceholder": "Select a reason",
     "reasons": {

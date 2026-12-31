@@ -122,7 +122,7 @@ interface Fixture {
     role: "ADMIN" | "USER";
     revoked: boolean;
     catalogDisabled: boolean;
-    writesDisabled: boolean;
+    capabilities: string[];
     conflictNextSave: boolean;
   };
   skills: Map<string, SkillDetail>;
@@ -160,7 +160,7 @@ async function installFixture(
       role,
       revoked: false,
       catalogDisabled: false,
-      writesDisabled: false,
+      capabilities: [...STAFF_CAPABILITIES],
       conflictNextSave: options.conflicts ?? false,
     },
     skills: new Map(initialSkills.map((skill) => [skill.id, skill])),
@@ -253,7 +253,7 @@ async function installFixture(
           });
         if (pathname === "/api/admin/capabilities" && method === "GET")
           return respond(route, 200, {
-            capabilities: [...STAFF_CAPABILITIES],
+            capabilities: [...fixture.state.capabilities],
             recovery: false,
           });
         if (!pathname.startsWith("/api/admin/system-skills"))
@@ -267,18 +267,25 @@ async function installFixture(
             message: "Not found",
           });
         if (pathname === "/api/admin/system-skills" && method === "GET") {
+          if (!fixture.state.capabilities.includes("skills.read"))
+            return respond(route, 403, {
+              code: "ADMIN_FORBIDDEN",
+              message: "Forbidden",
+            });
           const body = {
             items: [...fixture.skills.values()].map(summaryOf),
             generation: seq + 4,
-            writesEnabled: !fixture.state.writesDisabled,
           };
           fixture.listBodies.push(body);
           return respond(route, 200, body);
         }
-        if (method !== "GET" && fixture.state.writesDisabled)
-          return respond(route, 503, {
-            code: "ADMIN_WRITES_DISABLED",
-            message: "Admin changes are disabled.",
+        if (
+          !fixture.state.capabilities.includes("skills.manage") &&
+          (method !== "GET" || pathname !== "/api/admin/system-skills")
+        )
+          return respond(route, 403, {
+            code: "ADMIN_FORBIDDEN",
+            message: "Forbidden",
           });
         if (pathname === "/api/admin/system-skills" && method === "POST") {
           const body = request.postDataJSON() as Record<string, unknown>;
@@ -630,7 +637,7 @@ test.describe("system skills deterministic fixture", () => {
       .toBe(true);
   });
 
-  test("confirms publish, disable, rollback, archive and restore; writes off stays read-only", async ({
+  test("confirms publish, disable, rollback, archive and restore; missing skills.manage stays read-only", async ({
     page,
   }) => {
     const fixture = await installFixture(page, {
@@ -742,21 +749,24 @@ test.describe("system skills deterministic fixture", () => {
       `GET /api/admin/system-skills/team-checklist/versions/${V1}`,
     );
 
-    fixture.state.writesDisabled = true;
+    const detailRequestsBeforeReload = fixture.detailRequests.length;
+    fixture.state.capabilities = STAFF_CAPABILITIES.filter(
+      (capability) => capability !== "skills.manage",
+    );
     await page.reload();
-    await openSkill(page, "team-checklist");
     await expect(
-      page.getByText(/admin changes are disabled/i).first(),
+      page.getByText(/read-only for system skills/i).first(),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: /^create skill$/i }),
-    ).toBeDisabled();
+    ).not.toBeVisible();
     await expect(
       page.getByRole("button", { name: /^save draft$/i }),
-    ).toBeDisabled();
-    await expect(
-      page.getByRole("button", { name: /^archive$/i }),
-    ).toBeDisabled();
+    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^archive$/i })).toHaveCount(
+      0,
+    );
+    expect(fixture.detailRequests.length).toBe(detailRequestsBeforeReload);
   });
 
   test("creates an optional skill; surface errors stay explicit", async ({
@@ -948,10 +958,6 @@ test.describe("system skills live harness", () => {
     request,
   }) => {
     const harness = readAdminHarness();
-    test.skip(
-      harness.writesEnabled === false,
-      "Run against a writes-enabled harness",
-    );
     const peerHeaders = { Authorization: `Bearer ${harness.peer.token}` };
     const restore = await revokeStaffCapabilityForTest(
       request,

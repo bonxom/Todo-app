@@ -142,36 +142,23 @@ describe.skipIf(!hasChatTestMongo())("admin HTTP security", () => {
     expect(revoked.headers["cache-control"]).toBe("private, no-store");
   });
 
-  it("returns 403 for admin mutations when ADMIN_WRITES_ENABLED is off", async () => {
-    const prev = process.env.ADMIN_WRITES_ENABLED;
-    try {
-      delete process.env.ADMIN_WRITES_ENABLED;
-      const { admin, user } = await seedAccounts();
-      for (const flag of [undefined, "false", "TRUE", "1"]) {
-        if (flag === undefined) delete process.env.ADMIN_WRITES_ENABLED;
-        else process.env.ADMIN_WRITES_ENABLED = flag;
-        const response = await api(admin.token)
-          .post(`/api/admin/users/${user.id}/actions`)
-          .send({
-            action: "SUSPEND",
-            reasonCode: "SECURITY",
-            expectedRevision: 0,
-          });
-        expect(response.status).toBe(403);
-        expect(response.headers["cache-control"]).toBe("private, no-store");
-      }
-      const forbidden = await api(user.token)
-        .post(`/api/admin/users/${admin.id}/actions`)
-        .send({
-          action: "SUSPEND",
-          reasonCode: "SECURITY",
-          expectedRevision: 0,
-        });
-      expect(forbidden.status).toBe(403);
-    } finally {
-      if (prev === undefined) delete process.env.ADMIN_WRITES_ENABLED;
-      else process.env.ADMIN_WRITES_ENABLED = prev;
-    }
+  it("allows promotion by permission and rejects the same request from a USER", async () => {
+    const { admin, user, other } = await seedAccounts();
+    const path = `/api/admin/users/${other.id}/actions`;
+    const input = {
+      action: "PROMOTE",
+      reasonCode: "SECURITY",
+      expectedRevision: 0,
+    };
+    await api(user.token).post(path).send(input).expect(403);
+    const response = await api(admin.token).post(path).send(input).expect(200);
+    expect(response.headers["cache-control"]).toBe("private, no-store");
+    expect(response.body.account).toMatchObject({
+      id: other.id,
+      role: "ADMIN",
+      accessRevision: 1,
+    });
+    await api(other.token).get("/api/admin/capabilities").expect(401);
   });
 
   it("rejects malformed action inputs and unknown routes with safe envelopes", async () => {

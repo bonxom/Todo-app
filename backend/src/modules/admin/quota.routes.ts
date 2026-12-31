@@ -5,7 +5,6 @@ import { AppError } from "../../shared/errors/AppError.js";
 import { getQuotaDetail, listQuota, setQuotaOverride } from "../usage/index.js";
 import { ADMIN_ERROR } from "./admin.errors.js";
 import { validateAdmin } from "./admin.validation.js";
-import { requireWritesEnabled } from "./requireWrites.js";
 
 const OBJECT_ID_PATTERN = /^[0-9a-fA-F]{24}$/;
 
@@ -94,9 +93,4 @@ export const quotaRouter = express.Router();
 
 quotaRouter.get("/", validateAdmin({ query: quotaQuerySchema }), readQuota);
 
-quotaRouter.put(
-  "/",
-  validateAdmin({ body: quotaInputSchema }),
-  requireWritesEnabled,
-  writeQuota,
-);
+quotaRouter.put("/", validateAdmin({ body: quotaInputSchema }), writeQuota);

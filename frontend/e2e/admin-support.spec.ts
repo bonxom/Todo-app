@@ -1151,10 +1151,6 @@ test.describe("support consent live harness", () => {
     request,
   }) => {
     const harness = readAdminHarness();
-    test.skip(
-      harness.writesEnabled === false,
-      "Run against a writes-enabled harness",
-    );
     const peerHeaders = auth(harness.peer.token);
     const ownerHeaders = auth(harness.user.token);
     const created = await request.post(`${API_BASE}/api/support/consents`, {

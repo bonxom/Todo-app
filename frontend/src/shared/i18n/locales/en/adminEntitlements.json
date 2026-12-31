@@ -5,7 +5,6 @@
   "retry": "Retry",
   "unavailable": "Plan details unavailable",
   "readOnly": "Read-only",
-  "writesDisabled": "Plan changes are disabled.",
   "selfChange": "You cannot change your own plan.",
   "currentPlan": "Current plan",
   "planRevision": "Revision",

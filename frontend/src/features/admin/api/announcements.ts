@@ -283,6 +283,3 @@ export const useAnnouncementMutation = (): UseMutationResult<
 
 export const announcementErrorStatus = (error: unknown): number | undefined =>
   error instanceof ApiError ? error.status : undefined;
-
-export const announcementErrorCode = (error: unknown): string | undefined =>
-  error instanceof ApiError ? error.serverCode : undefined;

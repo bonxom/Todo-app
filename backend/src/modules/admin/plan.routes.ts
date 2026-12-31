@@ -14,7 +14,6 @@ import {
   emptyQuerySchema,
   validateAdmin,
 } from "./admin.validation.js";
-import { requirePlatformWritesEnabled } from "./requireWrites.js";
 
 const ENTITLEMENTS_UNAVAILABLE: ErrorDefinition = {
   code: "ENTITLEMENTS_UNAVAILABLE",
@@ -43,11 +42,6 @@ const readEntitlements = async (req: Request, res: Response): Promise<void> => {
   try {
     const detail = await getAdminEntitlements(id);
     if (!detail) throw new AppError(ADMIN_ERROR.NOT_FOUND);
-    res.setHeader(
-      "X-Admin-Writes-Enabled",
-      process.env.ADMIN_WRITES_ENABLED === "true" ? "true" : "false",
-    );
-    res.setHeader("Access-Control-Expose-Headers", "X-Admin-Writes-Enabled");
     res.json(detail);
   } catch (error) {
     if (error instanceof AppError) throw error;
@@ -92,6 +86,5 @@ planRouter.get(
 planRouter.put(
   "/users/:id/plan",
   validateAdmin({ params: accountIdParamSchema, body: planBodySchema }),
-  requirePlatformWritesEnabled,
   assignPlan,
 );

@@ -141,10 +141,11 @@ let api: State | null = null;
 function createApi(
   unavailable = false,
   initialDetail: SkillDetail = detail(),
+  capabilities: readonly string[] = ["skills.read", "skills.manage"],
 ): State {
   const mock = new MockAdapter(axiosInstance);
   mock.onGet("/api/admin/capabilities").reply(200, {
-    capabilities: ["skills.read", "skills.manage"],
+    capabilities,
     recovery: false,
   });
   const state: State = {
@@ -165,7 +166,6 @@ function createApi(
           {
             items: [summaryOf(state.detail)],
             generation: 4,
-            writesEnabled: true,
           },
         ],
   );
@@ -369,6 +369,21 @@ describe("System skills admin workflow", () => {
     expect(api.detailRequests).toEqual([]);
     expect(screen.queryByRole("button", { name: /create skill/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /^save draft$/i })).toBeNull();
+  });
+
+  it("keeps the catalog read-only when skills.manage is absent", async () => {
+    api = createApi(false, detail(), ["skills.read"]);
+    await renderPage();
+    expect(await screen.findByText("Conversation guidance")).toBeVisible();
+    expect(screen.getByText(/read-only for system skills/i)).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: /^create skill$/i }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: /^save draft$/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^archive$/i })).toBeNull();
+    expect(api.detailRequests).toEqual([]);
+    expect(api.saves).toHaveLength(0);
+    expect(api.actions).toHaveLength(0);
   });
 
   it("creates an optional draft and blocks disabling the required conversation skill", async () => {

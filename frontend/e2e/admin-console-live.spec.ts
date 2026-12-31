@@ -10,6 +10,7 @@ import {
   loginAdmin,
   readAdminHarness,
   requireAdminHarness,
+  revokeStaffCapabilityForTest,
   type AdminHarnessAccount,
 } from "./adminHarness";
 
@@ -165,17 +166,12 @@ async function attemptLogin(
   expect(response.status()).toBe(expectedStatus);
 }
 
-test.describe("admin console with writes disabled", () => {
-  test("read-only access keeps navigation and server guards", async ({
+test.describe("admin console live flows", () => {
+  test("account reads remain available without accounts.manage but promotion is denied", async ({
     page,
     request,
   }) => {
-    const harness = readAdminHarness();
-    test.skip(
-      harness.writesEnabled !== false,
-      "Requires disabled admin writes",
-    );
-    const { admin, peer, user } = harness;
+    const { admin, peer, user } = readAdminHarness();
 
     const overview = await request.get(`${API_BASE}/api/admin/overview`, {
       headers: apiHeaders(admin.token),
@@ -190,23 +186,47 @@ test.describe("admin console with writes disabled", () => {
     });
     expect(userOverview.status()).toBe(403);
 
-    const peerBefore = await getDetail(request, admin.token, peer.id);
-    const disabledWrite = await request.post(
-      `${API_BASE}/api/admin/users/${peer.id}/actions`,
-      {
-        headers: apiHeaders(admin.token),
-        data: {
-          action: "SUSPEND",
-          reasonCode: "SECURITY",
-          expectedRevision: peerBefore.accessRevision,
-        },
-      },
+    const restore = await revokeStaffCapabilityForTest(
+      request,
+      API_BASE,
+      admin.token,
+      peer.id,
+      "accounts.manage",
     );
-    expect(disabledWrite.status()).toBe(403);
-    expect(
-      (await getDetail(request, admin.token, peer.id)).accessRevision,
-    ).toBe(peerBefore.accessRevision);
+    try {
+      const before = await getDetail(request, peer.token, user.id);
+      await loginAdmin(page, "peer", {
+        version: "v2",
+        redirectTo: `/admin/users/${user.id}`,
+      });
+      await expect(page.getByText(user.email).first()).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: ACTION_LABELS.PROMOTE }),
+      ).toHaveCount(0);
+      const denied = await request.post(
+        `${API_BASE}/api/admin/users/${user.id}/actions`,
+        {
+          headers: apiHeaders(peer.token),
+          data: {
+            action: "PROMOTE",
+            reasonCode: "SECURITY",
+            expectedRevision: before.accessRevision,
+          },
+        },
+      );
+      expect(denied.status()).toBe(403);
+      expect(await getDetail(request, admin.token, user.id)).toMatchObject({
+        role: "USER",
+        accessRevision: before.accessRevision,
+      });
+    } finally {
+      await restore();
+    }
+  });
 
+  test("admin navigation opens the console from dashboard and settings", async ({
+    page,
+  }) => {
     await loginAdmin(page, "admin", { version: "v2" });
     await page.goto("/v2/dashboard");
     await page.getByTestId("v2-sidebar-admin-link").click();
@@ -225,11 +245,7 @@ test.describe("admin console with writes disabled", () => {
     page,
     browser,
   }) => {
-    const { admin, writesEnabled } = readAdminHarness();
-    test.skip(
-      writesEnabled !== false,
-      "Test personal password changes with admin writes disabled",
-    );
+    const { admin } = readAdminHarness();
     await loginAdmin(page, "admin", { version: "v2" });
     await page.goto("/v2/settings");
     const current = page.locator("#settings-current-password");
@@ -272,15 +288,6 @@ test.describe("admin console with writes disabled", () => {
     } finally {
       await fresh.close();
     }
-  });
-});
-
-test.describe("admin console live flows", () => {
-  test.beforeEach(() => {
-    test.skip(
-      readAdminHarness().writesEnabled === false,
-      "Requires writable admin harness",
-    );
   });
 
   test("login lands in Orbit and V1/V2 entries open deep links after reload", async ({

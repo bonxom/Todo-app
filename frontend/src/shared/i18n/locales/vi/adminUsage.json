@@ -104,7 +104,6 @@
       "enforce": "Đang áp dụng"
     },
     "revision": "Phiên bản",
-    "writesDisabled": "Thay đổi quản trị đang tắt",
     "reason": "Lý do",
     "reasonPlaceholder": "Chọn lý do",
     "reasons": {

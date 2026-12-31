@@ -169,18 +169,6 @@ export const visibleTo = (
   return announcement.audience === account.plan;
 };
 
-const WRITES_DISABLED = {
-  code: "ADMIN_WRITES_DISABLED",
-  message: "Admin changes are disabled.",
-  statusCode: 503,
-} as const;
-
-const requireWrites = (): void => {
-  if (process.env.ADMIN_WRITES_ENABLED !== "true") {
-    throw new AppError(WRITES_DISABLED);
-  }
-};
-
 const parseDate = (value: string): Date => {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) {
@@ -328,7 +316,6 @@ export const saveAnnouncement = async (
   actor: PlatformActor,
   input: AnnouncementSaveInput,
 ): Promise<{ announcement: Announcement; eventId: string }> => {
-  requireWrites();
   const startsAt = parseDate(input.startsAt);
   const endsAt = parseDate(input.endsAt);
   assertPeriod(startsAt, endsAt);
@@ -439,7 +426,6 @@ export const actOnAnnouncement = async (
   id: string,
   input: AnnouncementActionInput,
 ): Promise<{ announcement: Announcement; eventId: string }> => {
-  requireWrites();
   if (!mongoose.isObjectIdOrHexString(id)) {
     throw new AppError(PLATFORM_ERROR.INVALID);
   }

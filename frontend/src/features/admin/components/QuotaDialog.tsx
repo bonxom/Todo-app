@@ -150,8 +150,7 @@ export function QuotaDialog({
     }
   };
 
-  const writesEnabled = data?.writesEnabled ?? false;
-  const editable = writesEnabled && canManageQuota && !capabilityDenied;
+  const editable = canManageQuota && !capabilityDenied;
   const inputsLocked = !editable || pending || reloading;
   const policyKey = policy ? `${policy.ownerId}:${policy.revision}` : "";
   const limitInput =
@@ -349,15 +348,6 @@ export function QuotaDialog({
           </div>
         ) : data && policy ? (
           <div className="flex min-w-0 flex-col gap-4">
-            {!data.writesEnabled && (
-              <p
-                role="status"
-                className="m-0 rounded-[var(--v2-radius-control)] border border-[var(--v2-warning)] p-3 text-sm text-[var(--v2-warning)]"
-              >
-                {t("usage.quota.writesDisabled")}
-              </p>
-            )}
-
             <dl className="m-0 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="min-w-0">
                 <dt className="text-xs font-semibold text-[var(--v2-muted)]">

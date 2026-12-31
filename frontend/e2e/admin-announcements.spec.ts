@@ -62,7 +62,7 @@ const COPY: Record<Language, Record<string, RegExp>> = {
     dismiss: /^dismiss announcement$/i,
     empty: /no announcements yet/i,
     conflict: /changed.*review.*latest/i,
-    readOnly: /admin changes are disabled/i,
+    readOnly: /read-only access to announcements/i,
     forbidden: /403|access denied|quyền truy cập bị từ chối/i,
   },
   vi: {
@@ -88,7 +88,7 @@ const COPY: Record<Language, Record<string, RegExp>> = {
     dismiss: /^ẩn thông báo$/i,
     empty: /chưa có thông báo/i,
     conflict: /đã thay đổi.*phiên bản mới nhất/i,
-    readOnly: /thay đổi quản trị đang tắt/i,
+    readOnly: /chỉ có quyền xem thông báo/i,
     forbidden: /403|quyền truy cập bị từ chối/i,
   },
 };
@@ -116,7 +116,7 @@ interface AnnouncementFixture {
   state: {
     role: "ADMIN" | "USER";
     revoked: boolean;
-    writesDisabled: boolean;
+    denyChanges: boolean;
     conflictNextSave: boolean;
     bannerItems: Array<
       Pick<
@@ -171,7 +171,7 @@ async function installFixture(
   const state: AnnouncementFixture["state"] = {
     role,
     revoked: false,
-    writesDisabled: false,
+    denyChanges: false,
     conflictNextSave: false,
     bannerItems: options.bannerItems ?? [],
   };
@@ -308,10 +308,10 @@ async function installFixture(
           });
         }
         if (pathname === "/api/admin/announcements" && method === "POST") {
-          if (state.writesDisabled)
-            return respond(route, 503, {
-              code: "ADMIN_WRITES_DISABLED",
-              message: "Admin changes are disabled.",
+          if (state.denyChanges)
+            return respond(route, 403, {
+              code: "AUTH_0009",
+              message: "You are not allowed to perform this action",
             });
           const body = request.postDataJSON() as Record<string, unknown>;
           const keys = Object.keys(body).sort().join(",");
@@ -382,10 +382,10 @@ async function installFixture(
           /^\/api\/admin\/announcements\/([^/]+)\/actions$/,
         );
         if (actionMatch && method === "POST") {
-          if (state.writesDisabled)
-            return respond(route, 503, {
-              code: "ADMIN_WRITES_DISABLED",
-              message: "Admin changes are disabled.",
+          if (state.denyChanges)
+            return respond(route, 403, {
+              code: "AUTH_0009",
+              message: "You are not allowed to perform this action",
             });
           const body = request.postDataJSON() as {
             action?: string;
@@ -804,11 +804,11 @@ test.describe("announcements deterministic fixture", () => {
     });
   });
 
-  test("writes disabled shows read-only copy and never mutates", async ({
+  test("permission loss rejects the pending change and blocks further submissions", async ({
     page,
   }) => {
     const fixture = await installFixture(page, { announcements: [draft()] });
-    fixture.state.writesDisabled = true;
+    fixture.state.denyChanges = true;
     await page.goto("/admin/announcements");
     await expect(
       page.getByText("Scheduled maintenance", { exact: true }),
@@ -824,7 +824,7 @@ test.describe("announcements deterministic fixture", () => {
       ),
       save.first().click(),
     ]);
-    expect(failure.status()).toBe(503);
+    expect(failure.status()).toBe(403);
     expect(
       (failure.request().postDataJSON() as Record<string, unknown>).title,
     ).toBe("Blocked edit");

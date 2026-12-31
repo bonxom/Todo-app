@@ -132,16 +132,11 @@ function makePolicy(overrides: Record<string, unknown> = {}) {
   return { ...policy, prompt: SENTINEL };
 }
 
-function quotaDetail(
-  meta: Record<string, unknown> = {},
-  policy: Record<string, unknown> = {},
-) {
+function quotaDetail(policy: Record<string, unknown> = {}) {
   return {
     asOf: "2026-12-29T12:00:00.000Z",
     mode: "report_only",
-    writesEnabled: false,
     planDefaults: { FREE: 50, PRO: 500 },
-    ...meta,
     policy: makePolicy(policy),
   };
 }
@@ -168,9 +163,7 @@ function createApi(
   const state: ApiState = {
     mock,
     report: options.report ?? makeReport(),
-    quotaGet:
-      options.quotaGet ??
-      (() => quotaDetail({ writesEnabled: true }, { revision: 2 })),
+    quotaGet: options.quotaGet ?? (() => quotaDetail({ revision: 2 })),
     put:
       options.put ??
       (() => ({ policy: makePolicy({ revision: 3 }), eventId: "evt-1" })),
@@ -508,24 +501,24 @@ function mockQuery(state: ApiState, path: string) {
 }
 
 describe("quota dialog", () => {
-  it("shows policy details read-only when writes are disabled and never sends PUT", async () => {
+  it("shows policy details read-only when quotas.manage is absent and never sends PUT", async () => {
     api = createApi({
+      capabilities: ADMIN_CAPABILITIES.filter(
+        (capability) => capability !== "quotas.manage",
+      ),
       quotaGet: () =>
-        quotaDetail(
-          { writesEnabled: false },
-          {
-            overrideLimit: 75,
-            effectiveDailyLimit: 75,
-            revision: 2,
-            today: {
-              date: "2026-12-29",
-              used: 80,
-              wouldDeny: 3,
-              remaining: 0,
-              overLimit: true,
-            },
+        quotaDetail({
+          overrideLimit: 75,
+          effectiveDailyLimit: 75,
+          revision: 2,
+          today: {
+            date: "2026-12-29",
+            used: 80,
+            wouldDeny: 3,
+            remaining: 0,
+            overLimit: true,
           },
-        ),
+        }),
     });
     await renderUsage();
     const dialog = await openQuota();
@@ -539,7 +532,7 @@ describe("quota dialog", () => {
     fieldValue(dialog, /^Would deny today \(UTC\)$/i, 3);
     fieldValue(dialog, /^Remaining$/i, 0);
     fieldValue(dialog, /^Mode$/i, "Report only");
-    expect(text).toMatch(/Admin changes are disabled/i);
+    expect(text).not.toMatch(/Admin changes are disabled/i);
     expect(text).toMatch(/Revision/i);
     expect(text).not.toContain(SENTINEL);
     expect(
@@ -571,7 +564,7 @@ describe("quota dialog", () => {
     );
     const state = createApi({
       capabilities: readOnly,
-      quotaGet: () => quotaDetail({ writesEnabled: true }, { revision: 2 }),
+      quotaGet: () => quotaDetail({ revision: 2 }),
     });
     api = state;
     await renderUsage();
@@ -601,11 +594,7 @@ describe("quota dialog", () => {
       revision: 2,
     });
     const state = createApi({
-      quotaGet: () =>
-        quotaDetail(
-          { writesEnabled: true },
-          serverPolicy as Record<string, unknown>,
-        ),
+      quotaGet: () => quotaDetail(serverPolicy as Record<string, unknown>),
       put: (body) => {
         serverPolicy = makePolicy({
           overrideLimit: body.dailyLimit as number | null,
@@ -677,11 +666,7 @@ describe("quota dialog", () => {
       revision: 3,
     });
     const state = createApi({
-      quotaGet: () =>
-        quotaDetail(
-          { writesEnabled: true },
-          serverPolicy as Record<string, unknown>,
-        ),
+      quotaGet: () => quotaDetail(serverPolicy as Record<string, unknown>),
       put: (body) => {
         serverPolicy = makePolicy({
           overrideLimit: body.dailyLimit as number | null,
@@ -723,11 +708,7 @@ describe("quota dialog", () => {
     });
     let puts = 0;
     const state = createApi({
-      quotaGet: () =>
-        quotaDetail(
-          { writesEnabled: true },
-          serverPolicy as Record<string, unknown>,
-        ),
+      quotaGet: () => quotaDetail(serverPolicy as Record<string, unknown>),
       put: (body) => {
         puts += 1;
         if (puts === 1) {
@@ -792,10 +773,7 @@ describe("quota dialog", () => {
       quotaGet: () => {
         quotaGets += 1;
         if (quotaGets <= 1) {
-          return quotaDetail(
-            { writesEnabled: true },
-            serverPolicy as Record<string, unknown>,
-          );
+          return quotaDetail(serverPolicy as Record<string, unknown>);
         }
         return reload.promise;
       },
@@ -827,12 +805,7 @@ describe("quota dialog", () => {
     expect(dialog.textContent ?? "").toMatch(
       /could not be confirmed|uncertain|reload/i,
     );
-    reload.resolve(
-      quotaDetail(
-        { writesEnabled: true },
-        serverPolicy as Record<string, unknown>,
-      ),
-    );
+    reload.resolve(quotaDetail(serverPolicy as Record<string, unknown>));
     await waitFor(() => expect(retry).toBeEnabled());
     expect(dialog.textContent ?? "").toMatch(/Effective limit[\s\S]{0,80}75/);
     fireEvent.click(retry);
@@ -851,7 +824,7 @@ describe("quota dialog", () => {
       quotaGet: () =>
         fail
           ? [503, { code: "ADMIN_0005", message: "Unavailable" }]
-          : quotaDetail({ writesEnabled: true }, { revision: 1 }),
+          : quotaDetail({ revision: 1 }),
     });
     api = state;
     await renderUsage();
@@ -875,15 +848,12 @@ describe("quota dialog", () => {
     const state = createApi({
       report: makeReport({ rows: [] }),
       quotaGet: (ownerId) =>
-        quotaDetail(
-          { writesEnabled: true },
-          {
-            ownerId: ownerId ?? OWNER_QUOTA_ONLY,
-            overrideLimit: 70,
-            effectiveDailyLimit: 70,
-            revision: 3,
-          },
-        ),
+        quotaDetail({
+          ownerId: ownerId ?? OWNER_QUOTA_ONLY,
+          overrideLimit: 70,
+          effectiveDailyLimit: 70,
+          revision: 3,
+        }),
     });
     api = state;
     await renderUsage();
@@ -927,7 +897,7 @@ describe("quota dialog", () => {
 describe("usage privacy and locale", () => {
   it("keeps private fields, filters and owner IDs out of DOM URLs and storage", async () => {
     api = createApi({
-      quotaGet: () => quotaDetail({ writesEnabled: true }, { revision: 2 }),
+      quotaGet: () => quotaDetail({ revision: 2 }),
     });
     const view = await renderUsage();
     const dialog = await openQuota();
@@ -955,6 +925,9 @@ describe("usage privacy and locale", () => {
   it("uses Vietnamese labels and shows Vietnamese unknown and read-only states", async () => {
     await i18n.changeLanguage("vi");
     api = createApi({
+      capabilities: ADMIN_CAPABILITIES.filter(
+        (capability) => capability !== "quotas.manage",
+      ),
       report: makeReport({
         totals: metrics({
           estimatedCost: {
@@ -964,7 +937,7 @@ describe("usage privacy and locale", () => {
           },
         }),
       }),
-      quotaGet: () => quotaDetail({ writesEnabled: false }, { revision: 1 }),
+      quotaGet: () => quotaDetail({ revision: 1 }),
     });
     await renderUsage();
     await screen.findByRole("heading", { name: /sử dụng ai/i });
@@ -980,6 +953,8 @@ describe("usage privacy and locale", () => {
     expect(dialog.textContent ?? "").toMatch(/Mặc định của gói/i);
     expect(dialog.textContent ?? "").toMatch(/Không ghi đè/i);
     expect(dialog.textContent ?? "").toMatch(/Chỉ báo cáo/i);
-    expect(dialog.textContent ?? "").toMatch(/Thay đổi quản trị đang tắt/i);
+    expect(dialog.textContent ?? "").not.toMatch(/Thay đổi quản trị đang tắt/i);
+    expect(limitInput(dialog)).toBeDisabled();
+    expect(reasonSelect(dialog)).toBeDisabled();
   });
 });

@@ -167,7 +167,6 @@ function SystemSkillsSession({ canManage }: { canManage: boolean }) {
   const [editorEpoch, setEditorEpoch] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState(false);
-  const [writesBlocked, setWritesBlocked] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [dialogError, setDialogError] = useState<string | null>(null);
@@ -221,9 +220,6 @@ function SystemSkillsSession({ canManage }: { canManage: boolean }) {
     (status === 404 ||
       errorCode === "SYSTEM_SKILLS_DISABLED" ||
       errorCode === "ADMIN_0003");
-
-  const writesDisabled =
-    !canManage || writesBlocked || listQuery.data?.writesEnabled === false;
 
   const defaultSelectedId = listQuery.isSuccess
     ? ((items.find((item) => !item.archived) ?? items[0])?.id ?? null)
@@ -299,15 +295,6 @@ function SystemSkillsSession({ canManage }: { canManage: boolean }) {
       const code = systemSkillErrorCode(error);
       if (errorStatus === 401) return null;
 
-      if (code === "ADMIN_WRITES_DISABLED" || errorStatus === 503) {
-        setWritesBlocked(true);
-        const failure = {
-          key: "systemSkills.feedback.readOnly",
-          closeDialog: true,
-        };
-        setFeedback({ tone: "alert", key: failure.key });
-        return failure;
-      }
       if (errorStatus === 403) {
         const failure = {
           key: "systemSkills.feedback.forbidden",
@@ -508,7 +495,7 @@ function SystemSkillsSession({ canManage }: { canManage: boolean }) {
   };
 
   const handleSaveDraft = async (input: SystemSkillEditorSaveInput) => {
-    if (!canManage || pendingRef.current || writesDisabled) return;
+    if (!canManage || pendingRef.current) return;
     if (!creating && !displayedDetail) return;
     setFeedback(null);
     const controller = new AbortController();
@@ -601,10 +588,6 @@ function SystemSkillsSession({ canManage }: { canManage: boolean }) {
       setPending(false);
       restoreFocusRef.current = null;
       applyNavigation(request.nav);
-      return;
-    }
-    if (writesDisabled) {
-      closeConfirm(true);
       return;
     }
     const detail = displayedDetail;
@@ -823,7 +806,7 @@ function SystemSkillsSession({ canManage }: { canManage: boolean }) {
           type="button"
           className="v2-btn v2-btn-primary ui-focus-ring min-h-11 w-full shrink-0 sm:w-auto"
           hidden={!canManage}
-          disabled={writesDisabled || creating || pending || !canManage}
+          disabled={creating || pending || !canManage}
           onClick={(event) => startCreate(event.currentTarget)}
         >
           {t("systemSkills.createSkill")}
@@ -849,16 +832,6 @@ function SystemSkillsSession({ canManage }: { canManage: boolean }) {
   return (
     <main className="mx-auto flex w-full max-w-[1200px] min-w-0 flex-col gap-4 p-4">
       {pageHeader}
-
-      {writesDisabled && (
-        <p
-          role="status"
-          aria-live="polite"
-          className="m-0 rounded-[var(--v2-radius-control)] border border-[var(--v2-border)] bg-[var(--v2-surface-solid)] p-3 text-sm text-[var(--v2-warning)] [overflow-wrap:anywhere]"
-        >
-          {t("systemSkills.readOnly")}
-        </p>
-      )}
 
       {feedback && (
         <p
@@ -1056,7 +1029,7 @@ function SystemSkillsSession({ canManage }: { canManage: boolean }) {
             </h2>
 
             {!canManage ? (
-              <p className="m-0 text-sm text-[var(--v2-muted)]">
+              <p role="status" className="m-0 text-sm text-[var(--v2-muted)]">
                 {t("systemSkills.readOnly")}
               </p>
             ) : creating ? (
@@ -1076,7 +1049,6 @@ function SystemSkillsSession({ canManage }: { canManage: boolean }) {
                   mode="create"
                   detail={null}
                   detailReady
-                  writesEnabled={!writesDisabled}
                   pending={pending}
                   savedNonce={savedNonce}
                   onSaveDraft={(input) => {
@@ -1093,7 +1065,6 @@ function SystemSkillsSession({ canManage }: { canManage: boolean }) {
                   mode="existing"
                   detail={displayedDetail}
                   detailReady
-                  writesEnabled={!writesDisabled}
                   pending={pending}
                   savedNonce={savedNonce}
                   onSaveDraft={(input) => {
@@ -1317,7 +1288,7 @@ function SystemSkillsSession({ canManage }: { canManage: boolean }) {
                     ? "text-[var(--color-danger)]"
                     : "v2-btn-primary",
                 ].join(" ")}
-                disabled={pending || writesDisabled}
+                disabled={pending}
                 aria-busy={pending}
                 onClick={() => {
                   void confirmDialog();

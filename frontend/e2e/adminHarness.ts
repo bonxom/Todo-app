@@ -53,7 +53,6 @@ export interface AdminHarness {
   user: AdminHarnessAccount;
   other: AdminHarnessAccount;
   port?: number;
-  writesEnabled?: boolean;
 }
 
 export interface LoginAdminOptions {

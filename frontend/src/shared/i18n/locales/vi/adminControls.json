@@ -1,7 +1,6 @@
 {
   "title": "Cấu hình kiểm soát",
   "subtitle": "Quản lý danh sách cố định các kiểm soát cho trả lời gợi ý. Thay đổi áp dụng cho các lượt mới.",
-  "readOnly": "Thay đổi quản trị đang tắt.",
   "loading": "Đang tải cấu hình kiểm soát…",
   "error": "Không thể tải cấu hình kiểm soát.",
   "retry": "Thử lại",

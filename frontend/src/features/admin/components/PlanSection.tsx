@@ -34,13 +34,7 @@ const PLAN_REASONS: PlanReason[] = [
   "CORRECTION",
 ];
 
-type Feedback =
-  | "conflict"
-  | "uncertain"
-  | "forbidden"
-  | "writesDisabled"
-  | "notFound"
-  | "generic";
+type Feedback = "conflict" | "uncertain" | "forbidden" | "notFound" | "generic";
 
 export interface PlanSectionProps {
   accountId: string;
@@ -139,13 +133,8 @@ export function PlanSection({
 
   if (!canReadPlans) return null;
 
-  const writesEnabled = data?.writesEnabled === true;
   const editable =
-    writesEnabled &&
-    canManagePlans &&
-    !isSelf &&
-    !capabilityDenied &&
-    data !== undefined;
+    canManagePlans && !isSelf && !capabilityDenied && data !== undefined;
   const locked = !editable || pending || reloading;
   const planUnchanged =
     data !== undefined &&
@@ -262,16 +251,6 @@ export function PlanSection({
       if (status === 404) {
         setFeedback("notFound");
         void query.refetch().catch(() => undefined);
-        return;
-      }
-      if (status === 503) {
-        setFeedback("writesDisabled");
-        setReloading(true);
-        try {
-          await query.refetch();
-        } finally {
-          if (mountedRef.current) setReloading(false);
-        }
         return;
       }
       setFeedback("uncertain");
@@ -439,10 +418,6 @@ export function PlanSection({
             <p className="m-0 text-sm text-[var(--v2-muted)]">
               {t("admin.readOnly")}
             </p>
-          ) : !writesEnabled ? (
-            <p className="m-0 text-sm text-[var(--v2-muted)]">
-              {t("admin.writesDisabled")}
-            </p>
           ) : null}
 
           <section className="flex min-w-0 flex-col gap-2">
@@ -526,11 +501,7 @@ export function PlanSection({
                   ? t("admin.conflict")
                   : feedback === "forbidden"
                     ? t("admin.forbidden")
-                    : feedback === "writesDisabled"
-                      ? t("admin.writesDisabled")
-                      : feedback === "notFound"
-                        ? t("admin.error")
-                        : t("admin.error")}
+                    : t("admin.error")}
               </p>
             )}
 

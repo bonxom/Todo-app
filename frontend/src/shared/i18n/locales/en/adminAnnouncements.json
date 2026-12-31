@@ -18,7 +18,7 @@
   "cancel": "Cancel",
   "publish": "Publish",
   "withdraw": "Withdraw",
-  "readOnly": "Admin changes are disabled.",
+  "readOnly": "You have read-only access to announcements.",
   "conflict": "This announcement changed. Review the latest version.",
   "fields": {
     "title": "Title",

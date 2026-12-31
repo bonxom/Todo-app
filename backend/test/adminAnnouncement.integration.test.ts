@@ -612,7 +612,7 @@ describe.skipIf(!hasChatTestMongo())("admin targeted announcements", () => {
     expect(personal.headers["cache-control"]).toBe("private, no-store");
   }, 30_000);
 
-  it("requires active actors, admin gates and writes enabled", async () => {
+  it("requires active actors and admin gates", async () => {
     expect.hasAssertions();
     await request(app).get("/api/announcements").expect(401);
     const guestAdmin = await request(app)
@@ -624,33 +624,6 @@ describe.skipIf(!hasChatTestMongo())("admin targeted announcements", () => {
       .post("/api/admin/announcements")
       .send(payload())
       .expect(403);
-
-    const draft = await createDraft(accounts.admin.token);
-    const id = String(draft.id);
-    const previous = process.env.ADMIN_WRITES_ENABLED;
-    try {
-      for (const flag of [undefined, "false", "TRUE", "1"]) {
-        if (flag === undefined) delete process.env.ADMIN_WRITES_ENABLED;
-        else process.env.ADMIN_WRITES_ENABLED = flag;
-        for (const response of [
-          await api(accounts.admin.token)
-            .post("/api/admin/announcements")
-            .send(payload()),
-          await publish(accounts.admin.token, id, 1),
-        ]) {
-          expect(response.status).toBe(503);
-          expect(response.body.code).toBe("ADMIN_WRITES_DISABLED");
-          expect(response.headers["cache-control"]).toBe("private, no-store");
-        }
-        await api(accounts.admin.token)
-          .get("/api/admin/announcements")
-          .expect(200);
-        await api(accounts.user.token).get("/api/announcements").expect(200);
-      }
-    } finally {
-      if (previous === undefined) delete process.env.ADMIN_WRITES_ENABLED;
-      else process.env.ADMIN_WRITES_ENABLED = previous;
-    }
 
     await api(accounts.admin.token)
       .post(`/api/admin/users/${accounts.peer.id}/actions`)
