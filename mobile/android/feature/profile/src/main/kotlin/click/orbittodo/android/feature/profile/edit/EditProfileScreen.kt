@@ -1,38 +1,22 @@
 package click.orbittodo.android.feature.profile.edit
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,27 +24,32 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import click.orbittodo.android.core.designsystem.component.OrbitBannerTone
+import click.orbittodo.android.core.designsystem.component.OrbitGhostButton
+import click.orbittodo.android.core.designsystem.component.OrbitGlassPanel
+import click.orbittodo.android.core.designsystem.component.OrbitIcons
 import click.orbittodo.android.core.designsystem.component.OrbitPrimaryButton
+import click.orbittodo.android.core.designsystem.component.OrbitSelectField
 import click.orbittodo.android.core.designsystem.component.OrbitStatusBanner
-import click.orbittodo.android.core.designsystem.component.OrbitSurfaceCard
+import click.orbittodo.android.core.designsystem.component.OrbitStickyFormActions
 import click.orbittodo.android.core.designsystem.component.OrbitTextField
+import click.orbittodo.android.core.designsystem.theme.OrbitRadius
+import click.orbittodo.android.core.designsystem.theme.OrbitSpacing
 import click.orbittodo.android.core.designsystem.theme.OrbitTheme
 import click.orbittodo.android.core.ui.error.toLocalizedMessage
+import click.orbittodo.android.core.ui.workspace.OrbitCompactHeader
 import click.orbittodo.android.feature.profile.R
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import click.orbittodo.android.core.ui.R as UiR
-
-private val DobFieldShape = RoundedCornerShape(14.dp)
 
 @Composable
 internal fun EditProfileScreen(
@@ -108,32 +97,44 @@ internal fun EditProfileContent(
     if (showDobPicker) {
         val datePickerState =
             rememberDatePickerState(initialSelectedDateMillis = parseIsoDateToUtcMillis(state.dob))
+        val datePickerColors =
+            DatePickerDefaults.colors(
+                containerColor = OrbitTheme.v2Colors.surfaceSolid,
+            )
         DatePickerDialog(
             onDismissRequest = { showDobPicker = false },
+            shape = RoundedCornerShape(OrbitRadius.card),
+            colors = datePickerColors,
             confirmButton = {
-                TextButton(
+                OrbitPrimaryButton(
+                    text = stringResource(UiR.string.auth_dob_picker_confirm),
                     onClick = {
                         datePickerState.selectedDateMillis?.let { millis ->
                             onDobSelected(formatUtcMillisToIsoDate(millis))
                         }
                         showDobPicker = false
                     },
-                ) {
-                    Text(text = stringResource(UiR.string.auth_dob_picker_confirm))
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showDobPicker = false }) {
-                    Text(text = stringResource(UiR.string.action_cancel))
-                }
+                OrbitGhostButton(
+                    text = stringResource(UiR.string.action_cancel),
+                    onClick = { showDobPicker = false },
+                )
             },
         ) {
             DatePicker(
                 state = datePickerState,
+                colors = datePickerColors,
                 title = {
                     Text(
                         text = stringResource(UiR.string.auth_dob_picker_title),
-                        modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp),
+                        modifier =
+                            Modifier.padding(
+                                start = OrbitSpacing.xl,
+                                end = OrbitSpacing.md,
+                                top = OrbitSpacing.lg,
+                            ),
                     )
                 },
             )
@@ -142,22 +143,29 @@ internal fun EditProfileContent(
 
     Scaffold(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentColor = OrbitTheme.v2Colors.ink,
+        contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
-                title = { Text(text = stringResource(UiR.string.profile_edit_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
+            OrbitCompactHeader(
+                title = stringResource(UiR.string.profile_edit_title),
+                onBack = onNavigateBack,
+                backContentDescription = stringResource(R.string.action_back),
+                modifier =
+                    Modifier.padding(
+                        start = OrbitSpacing.xs,
+                        end = OrbitSpacing.lg,
+                        top = OrbitSpacing.sm,
+                        bottom = OrbitSpacing.xs,
                     ),
+            )
+        },
+        bottomBar = {
+            OrbitStickyFormActions(
+                primaryLabel = stringResource(UiR.string.action_save),
+                onPrimaryClick = onSave,
+                primaryEnabled = !state.isSubmitting,
+                primaryLoading = state.isSubmitting,
             )
         },
     ) { innerPadding ->
@@ -165,12 +173,10 @@ internal fun EditProfileContent(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
                     .padding(innerPadding)
-                    .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(horizontal = OrbitSpacing.lg, vertical = OrbitSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(OrbitSpacing.lg),
         ) {
             state.bannerError?.let { error ->
                 OrbitStatusBanner(
@@ -191,10 +197,10 @@ internal fun EditProfileContent(
                 )
             }
 
-            OrbitSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+            OrbitGlassPanel(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(OrbitSpacing.md),
                 ) {
                     OrbitTextField(
                         value = state.name,
@@ -224,11 +230,15 @@ internal fun EditProfileContent(
                             ),
                     )
 
-                    DobSelectorField(
-                        dob = state.dob,
+                    OrbitSelectField(
+                        label = stringResource(UiR.string.auth_label_dob),
+                        value = state.dob,
+                        placeholder = stringResource(UiR.string.auth_placeholder_dob),
                         errorText = dobError,
                         enabled = !state.isSubmitting,
+                        leadingIcon = OrbitIcons.Calendar,
                         onClick = { showDobPicker = true },
+                        modifier = Modifier.fillMaxWidth(),
                     )
 
                     OrbitTextField(
@@ -259,71 +269,9 @@ internal fun EditProfileContent(
                             ),
                         keyboardActions = KeyboardActions(onDone = { onSave() }),
                     )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    OrbitPrimaryButton(
-                        text = stringResource(UiR.string.action_save),
-                        onClick = onSave,
-                        isLoading = state.isSubmitting,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun DobSelectorField(
-    dob: String,
-    errorText: String?,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val isError = !errorText.isNullOrBlank()
-    Box(modifier = Modifier.fillMaxWidth()) {
-        OutlinedTextField(
-            value = dob,
-            onValueChange = {},
-            readOnly = true,
-            enabled = enabled,
-            singleLine = true,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp),
-            label = { Text(text = stringResource(UiR.string.auth_label_dob)) },
-            placeholder = { Text(text = stringResource(UiR.string.auth_placeholder_dob)) },
-            supportingText =
-                if (isError) {
-                    { Text(text = errorText.orEmpty()) }
-                } else {
-                    null
-                },
-            isError = isError,
-            trailingIcon = {
-                Icon(
-                    imageVector = Icons.Outlined.CalendarToday,
-                    contentDescription = stringResource(UiR.string.auth_dob_picker_title),
-                )
-            },
-            shape = DobFieldShape,
-            colors =
-                OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = OrbitTheme.semanticColors.borderSubtle,
-                    errorBorderColor = OrbitTheme.semanticColors.danger,
-                    errorSupportingTextColor = OrbitTheme.semanticColors.danger,
-                    errorLabelColor = OrbitTheme.semanticColors.danger,
-                ),
-        )
-        Box(
-            modifier =
-                Modifier
-                    .matchParentSize()
-                    .clickable(enabled = enabled, onClick = onClick),
-        )
     }
 }
 

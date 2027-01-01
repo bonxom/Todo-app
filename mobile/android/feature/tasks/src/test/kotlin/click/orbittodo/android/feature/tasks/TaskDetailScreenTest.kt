@@ -3,15 +3,20 @@ package click.orbittodo.android.feature.tasks
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
+import androidx.test.core.app.ApplicationProvider
 import click.orbittodo.android.core.common.AppResult
 import click.orbittodo.android.core.designsystem.theme.OrbitTheme
+import click.orbittodo.android.core.model.DEFAULT_CATEGORY_NAME
 import click.orbittodo.android.core.model.OrbitError
 import click.orbittodo.android.core.model.OrbitErrorCodes
 import click.orbittodo.android.core.model.Priority
@@ -35,6 +40,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
+import click.orbittodo.android.core.ui.R as UiR
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -230,6 +236,48 @@ class TaskDetailScreenTest {
         composeRule.onNodeWithTag("task-detail-edit").assertDoesNotExist()
         composeRule.onNodeWithTag("task-detail-delete").assertDoesNotExist()
         composeRule.onNodeWithTag("task-detail-title").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "vi")
+    fun protectedCategoryIsLocalizedInVietnameseDetail() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        setContent(
+            TaskDetailUiState(
+                task = task(categoryId = "default"),
+                categoryName = DEFAULT_CATEGORY_NAME,
+                isOnline = true,
+            ),
+        )
+
+        composeRule.onNodeWithTag("task-detail-category").assertIsDisplayed()
+        composeRule
+            .onNodeWithText(context.getString(UiR.string.workspace_uncategorized))
+            .assertIsDisplayed()
+        composeRule.onNodeWithText(DEFAULT_CATEGORY_NAME).assertDoesNotExist()
+    }
+
+    @Test
+    fun actionHierarchySeparatesDangerDeleteAndMeetsTouchTargets() {
+        setContent(
+            TaskDetailUiState(
+                task = task(status = TaskStatus.Pending, priority = Priority.High),
+                isOnline = true,
+            ),
+        )
+
+        composeRule
+            .onNodeWithTag("task-start")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule
+            .onNodeWithTag("task-detail-edit")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule
+            .onNodeWithTag("task-detail-delete")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
     }
 
     private fun setContent(

@@ -2,11 +2,14 @@ package click.orbittodo.android.feature.tasks
 
 import androidx.lifecycle.SavedStateHandle
 import click.orbittodo.android.core.common.AppResult
+import click.orbittodo.android.core.model.Category
 import click.orbittodo.android.core.model.OrbitError
 import click.orbittodo.android.core.model.Priority
 import click.orbittodo.android.core.model.Project
 import click.orbittodo.android.core.model.STANDALONE_PROJECT_ID
 import click.orbittodo.android.core.model.Task
+import click.orbittodo.android.core.model.TaskAction
+import click.orbittodo.android.core.model.TaskChange
 import click.orbittodo.android.core.model.TaskQuery
 import click.orbittodo.android.core.model.TaskStatus
 import click.orbittodo.android.core.testing.FakeWorkspaceRepository
@@ -559,6 +562,137 @@ class TasksViewModelTest {
             )
             assertEquals(freshProjects, viewModel.uiState.value.projects)
             assertTrue(repo.refreshedQueries.all { it.projectId == "p1" })
+        }
+
+    @Test
+    fun exposesCategoriesForTaskRowMetadata() =
+        runTest {
+            val categories =
+                listOf(
+                    Category(id = "c1", name = "Work"),
+                    Category(id = "default", name = click.orbittodo.android.core.model.DEFAULT_CATEGORY_NAME),
+                )
+            val repo = FakeWorkspaceRepository(categories = categories)
+
+            val viewModel = TasksViewModel(repo, SavedStateHandle())
+            advanceUntilIdle()
+
+            assertEquals(categories, viewModel.uiState.value.categories)
+        }
+
+    @Test
+    fun quickActionDispatchesAllowedTransitionAndUpdatesObservedTask() =
+        runTest {
+            val repo = FakeWorkspaceRepository(tasks = listOf(task("t1", status = TaskStatus.Pending)))
+            val viewModel = TasksViewModel(repo, SavedStateHandle())
+            advanceUntilIdle()
+
+            viewModel.onTaskQuickAction("t1", TaskAction.Start)
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(TaskChange.Transition(id = "t1", action = TaskAction.Start)),
+                repo.taskMutations,
+            )
+            assertEquals(TaskStatus.InProgress, viewModel.uiState.value.tasks.single().status)
+            assertNull(viewModel.uiState.value.error)
+        }
+
+    @Test
+    fun quickActionRejectsIllegalOfflinePendingAndMissingTaskActions() =
+        runTest {
+            val repo =
+                FakeWorkspaceRepository(
+                    tasks =
+                        listOf(
+                            task("pending", status = TaskStatus.Pending),
+                            task("done", status = TaskStatus.Completed),
+                        ),
+                )
+            val viewModel = TasksViewModel(repo, SavedStateHandle())
+            advanceUntilIdle()
+
+            viewModel.onTaskQuickAction("pending", TaskAction.Finish)
+            viewModel.onTaskQuickAction("pending", TaskAction.GiveUp)
+            viewModel.onTaskQuickAction("pending", TaskAction.Restore)
+            viewModel.onTaskQuickAction("done", TaskAction.Start)
+            viewModel.onTaskQuickAction("missing", TaskAction.Start)
+            advanceUntilIdle()
+            assertTrue(repo.taskMutations.isEmpty())
+
+            repo.setSnapshotMeta { meta -> meta.copy(pendingIds = setOf("pending")) }
+            advanceUntilIdle()
+            viewModel.onTaskQuickAction("pending", TaskAction.Start)
+            advanceUntilIdle()
+            assertTrue(repo.taskMutations.isEmpty())
+            assertTrue("pending" in viewModel.uiState.value.pendingIds)
+
+            repo.setSnapshotMeta { meta -> meta.copy(pendingIds = emptySet()) }
+            repo.setOnline(false)
+            advanceUntilIdle()
+            viewModel.onTaskQuickAction("pending", TaskAction.Start)
+            advanceUntilIdle()
+            assertTrue(repo.taskMutations.isEmpty())
+            assertFalse(viewModel.uiState.value.online)
+
+            repo.setOnline(true)
+            advanceUntilIdle()
+            viewModel.onTaskQuickAction("pending", TaskAction.Start)
+            advanceUntilIdle()
+            assertEquals(
+                listOf(TaskChange.Transition(id = "pending", action = TaskAction.Start)),
+                repo.taskMutations,
+            )
+        }
+
+    @Test
+    fun quickActionRollsBackOnFailureSurfacesErrorAndClearsAfterRefresh() =
+        runTest {
+            val original = task("t1", status = TaskStatus.Pending)
+            val optimistic = original.copy(status = TaskStatus.InProgress)
+            val failure = OrbitError.Network("Could not update task")
+            val gate = CompletableDeferred<AppResult<Unit>>()
+            val repo =
+                FakeWorkspaceRepository(tasks = listOf(original)).apply {
+                    onMutate = {
+                        setSnapshotMeta { meta -> meta.copy(pendingIds = setOf("t1")) }
+                        setTasks(listOf(optimistic))
+                        gate.await()
+                    }
+                }
+            val viewModel = TasksViewModel(repo, SavedStateHandle())
+            advanceUntilIdle()
+
+            viewModel.onTaskQuickAction("t1", TaskAction.Start)
+            advanceUntilIdle()
+
+            val pendingState = viewModel.uiState.value
+            assertEquals(listOf(TaskChange.Transition(id = "t1", action = TaskAction.Start)), repo.taskMutations)
+            assertTrue("t1" in pendingState.pendingIds)
+            assertEquals(TaskStatus.InProgress, pendingState.tasks.single().status)
+
+            viewModel.onTaskQuickAction("t1", TaskAction.Finish)
+            advanceUntilIdle()
+            assertEquals(1, repo.taskMutations.size)
+
+            repo.setSnapshotMeta { meta -> meta.copy(pendingIds = emptySet()) }
+            repo.setTasks(listOf(original))
+            gate.complete(AppResult.Failure(failure))
+            advanceUntilIdle()
+
+            val rolledBack = viewModel.uiState.value
+            assertEquals(failure, rolledBack.error)
+            assertEquals(TaskStatus.Pending, rolledBack.tasks.single().status)
+            assertTrue(rolledBack.pendingIds.isEmpty())
+            assertFalse(rolledBack.refreshing)
+
+            repo.onMutate = null
+            viewModel.onRefresh()
+            advanceUntilIdle()
+
+            val refreshed = viewModel.uiState.value
+            assertNull(refreshed.error)
+            assertEquals(TaskStatus.Pending, refreshed.tasks.single().status)
         }
 
     private fun task(

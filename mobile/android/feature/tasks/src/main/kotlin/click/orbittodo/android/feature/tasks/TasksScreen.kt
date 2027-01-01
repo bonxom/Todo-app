@@ -1,44 +1,25 @@
 package click.orbittodo.android.feature.tasks
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,34 +30,61 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import click.orbittodo.android.core.designsystem.component.LocalOrbitSolidSurface
+import click.orbittodo.android.core.designsystem.component.OrbitBannerTone
+import click.orbittodo.android.core.designsystem.component.OrbitGlassPanel
+import click.orbittodo.android.core.designsystem.component.OrbitHairlineDivider
+import click.orbittodo.android.core.designsystem.component.OrbitIcons
 import click.orbittodo.android.core.designsystem.component.OrbitPrimaryButton
 import click.orbittodo.android.core.designsystem.component.OrbitSecondaryButton
-import click.orbittodo.android.core.designsystem.component.OrbitSurfaceCard
+import click.orbittodo.android.core.designsystem.component.OrbitStatusBanner
+import click.orbittodo.android.core.designsystem.theme.OrbitRadius
+import click.orbittodo.android.core.designsystem.theme.OrbitSpacing
 import click.orbittodo.android.core.designsystem.theme.OrbitTheme
+import click.orbittodo.android.core.model.Category
 import click.orbittodo.android.core.model.Project
-import click.orbittodo.android.core.model.ProjectStatus
 import click.orbittodo.android.core.model.STANDALONE_PROJECT_ID
+import click.orbittodo.android.core.model.TaskAction
 import click.orbittodo.android.core.model.TaskQuery
 import click.orbittodo.android.core.model.TaskStatus
 import click.orbittodo.android.core.ui.error.toLocalizedMessage
+import click.orbittodo.android.core.ui.state.OrbitEmptyState
+import click.orbittodo.android.core.ui.state.OrbitListSkeleton
+import click.orbittodo.android.core.ui.state.OrbitNoMatchesState
 import click.orbittodo.android.core.ui.workspace.WorkspaceNotice
 import click.orbittodo.android.core.ui.workspace.WorkspaceTaskRow
-import click.orbittodo.android.core.ui.workspace.labelRes
 
-private val ControlShape = RoundedCornerShape(14.dp)
-private val MenuShape = RoundedCornerShape(14.dp)
+private val HairlineWidth = 1.dp
+private val ZeroPadding = 0.dp
+private val ErrorIconSize = 32.dp
+private const val HALF = 0.5f
+private const val ZERO_PX = 0f
+
+private enum class PanelSlotPosition {
+    Top,
+    Middle,
+    Bottom,
+}
 
 @Composable
 internal fun TasksScreenRoute(
@@ -110,6 +118,7 @@ internal fun TasksScreenRoute(
         },
         onManageCategories = onManageCategories,
         onManageProjects = onManageProjects,
+        onTaskQuickAction = viewModel::onTaskQuickAction,
     )
 }
 
@@ -129,6 +138,7 @@ internal fun TasksContent(
     onManageCategories: () -> Unit,
     onManageProjects: () -> Unit,
     modifier: Modifier = Modifier,
+    onTaskQuickAction: (String, TaskAction) -> Unit = { _, _ -> },
 ) {
     val listState = rememberLazyListState()
     val queryKey = state.query.normalized().toString()
@@ -139,7 +149,10 @@ internal fun TasksContent(
             state.error != null &&
             !state.initialLoading
     val hasActiveFilters = state.query.normalized() != TaskQuery()
-    val createDescription = stringResource(R.string.tasks_list_create_task)
+    val hasListRows = !showInitialLoading && !showInitialError && state.tasks.isNotEmpty()
+    val hasFooter = state.loadMoreError != null || state.hasMore
+    val projectsById = remember(state.projects) { state.projects.associateBy(Project::id) }
+    val categoriesById = remember(state.categories) { state.categories.associateBy(Category::id) }
 
     LaunchedEffect(queryKey) {
         if (lastQueryKey != queryKey) {
@@ -148,135 +161,224 @@ internal fun TasksContent(
         }
     }
 
-    Box(
+    PullToRefreshBox(
+        isRefreshing = state.refreshing,
+        onRefresh = onRefresh,
         modifier =
             modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = OrbitSpacing.lg),
     ) {
-        PullToRefreshBox(
-            isRefreshing = state.refreshing,
-            onRefresh = onRefresh,
-            modifier = Modifier.fillMaxSize(),
+        LazyColumn(
+            state = listState,
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .testTag("tasks-results"),
+            contentPadding =
+                PaddingValues(
+                    top = OrbitSpacing.xs,
+                    bottom = OrbitSpacing.lg,
+                ),
         ) {
-            LazyColumn(
-                state = listState,
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .testTag("tasks-results"),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 112.dp),
-            ) {
-                item(key = "header") {
-                    TasksHeader(
-                        state = state,
-                        onSearchDraftChange = onSearchDraftChange,
-                        onSearchSubmit = onSearchSubmit,
-                        onClearFilters = onClearFilters,
-                        onManageCategories = onManageCategories,
-                        onManageProjects = onManageProjects,
-                    )
-                }
+            item(key = "header") {
+                TasksCompactHeader(
+                    hasActiveFilters = hasActiveFilters,
+                    onClearFilters = onClearFilters,
+                    onManageCategories = onManageCategories,
+                    onManageProjects = onManageProjects,
+                )
+                Spacer(modifier = Modifier.height(OrbitSpacing.sm))
+            }
 
-                item(key = "filters") {
-                    TasksFilters(
-                        selectedStatus = state.query.status,
-                        selectedProject = state.query.projectId,
-                        projects = state.projects,
-                        onStatusSelected = onStatusSelected,
-                        onProjectSelected = onProjectSelected,
-                    )
-                }
+            item(key = "projects-rail") {
+                TasksProjectsRail(
+                    projects = state.projects,
+                    selectedProject = state.query.projectId,
+                    onProjectSelected = onProjectSelected,
+                )
+                Spacer(modifier = Modifier.height(OrbitSpacing.sm))
+            }
 
-                val showNotice = !state.online || state.stale
-                if (showNotice) {
-                    item(key = "notice") {
-                        WorkspaceNotice(
+            if (!state.online || state.stale) {
+                item(key = "notice") {
+                    WorkspaceNotice(
+                        online = state.online,
+                        stale = state.stale,
+                        syncedAt = state.syncedAt,
+                        modifier = Modifier.testTag("task-stale"),
+                    )
+                    Spacer(modifier = Modifier.height(OrbitSpacing.sm))
+                }
+            }
+
+            item(key = "toolbar") {
+                if (hasListRows) {
+                    GroupedTasksPanelSlot(position = PanelSlotPosition.Top) {
+                        TasksToolbarSection(
+                            searchDraft = state.searchDraft,
+                            selectedStatus = state.query.status,
                             online = state.online,
-                            stale = state.stale,
-                            syncedAt = state.syncedAt,
-                            modifier = Modifier.testTag("task-stale"),
+                            onSearchDraftChange = onSearchDraftChange,
+                            onSearchSubmit = onSearchSubmit,
+                            onStatusSelected = onStatusSelected,
+                            onCreateTask = onCreateTask,
+                        )
+                        OrbitHairlineDivider()
+                    }
+                } else {
+                    OrbitGlassPanel(
+                        modifier = Modifier.fillMaxWidth(),
+                        padding = ZeroPadding,
+                    ) {
+                        TasksToolbarSection(
+                            searchDraft = state.searchDraft,
+                            selectedStatus = state.query.status,
+                            online = state.online,
+                            onSearchDraftChange = onSearchDraftChange,
+                            onSearchSubmit = onSearchSubmit,
+                            onStatusSelected = onStatusSelected,
+                            onCreateTask = onCreateTask,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(OrbitSpacing.sm))
+                }
+            }
+
+            when {
+                showInitialLoading -> {
+                    item(key = "loading") {
+                        OrbitListSkeleton(modifier = Modifier.testTag("task-loading"))
+                    }
+                }
+
+                showInitialError -> {
+                    item(key = "error") {
+                        TasksInitialError(
+                            message = state.error?.toLocalizedMessage().orEmpty(),
+                            onRetry = onRefresh,
                         )
                     }
                 }
 
-                when {
-                    showInitialLoading -> {
-                        item(key = "loading") {
-                            TasksLoading()
-                        }
-                    }
-
-                    showInitialError -> {
-                        item(key = "error") {
-                            TasksInitialError(
-                                message = state.error?.toLocalizedMessage().orEmpty(),
-                                onRetry = onRefresh,
-                            )
-                        }
-                    }
-
-                    else -> {
-                        if (state.error != null) {
-                            item(key = "refresh-error") {
+                else -> {
+                    if (state.error != null) {
+                        item(key = "refresh-error") {
+                            if (hasListRows) {
+                                GroupedTasksPanelSlot(position = PanelSlotPosition.Middle) {
+                                    Box(modifier = Modifier.padding(OrbitSpacing.md)) {
+                                        TasksRefreshError(
+                                            message = state.error.toLocalizedMessage(),
+                                            onRetry = onRefresh,
+                                        )
+                                    }
+                                    OrbitHairlineDivider()
+                                }
+                            } else {
                                 TasksRefreshError(
                                     message = state.error.toLocalizedMessage(),
                                     onRetry = onRefresh,
                                 )
+                                Spacer(modifier = Modifier.height(OrbitSpacing.sm))
                             }
                         }
+                    }
 
-                        if (state.tasks.isEmpty()) {
-                            item(key = "empty-state") {
-                                if (hasActiveFilters) {
-                                    TasksNoMatches(onClearFilters = onClearFilters)
-                                } else {
-                                    TasksEmpty()
-                                }
+                    if (state.tasks.isEmpty()) {
+                        item(key = "empty-state") {
+                            if (hasActiveFilters) {
+                                OrbitNoMatchesState(
+                                    title = stringResource(R.string.tasks_list_no_matches_title),
+                                    message = stringResource(R.string.tasks_list_no_matches_body),
+                                    actionLabel = stringResource(R.string.tasks_list_reset_filters),
+                                    onAction = onClearFilters,
+                                    modifier = Modifier.testTag("task-no-matches"),
+                                )
+                            } else {
+                                OrbitEmptyState(
+                                    title = stringResource(R.string.tasks_list_empty_title),
+                                    message = stringResource(R.string.tasks_list_empty_body),
+                                    actionLabel = stringResource(R.string.tasks_list_new_task),
+                                    onAction = onCreateTask,
+                                    actionEnabled = state.online,
+                                    modifier = Modifier.testTag("task-empty"),
+                                )
                             }
-                        } else {
-                            items(
-                                items = state.tasks,
-                                key = { task -> task.id },
-                            ) { task ->
-                                val rowModifier =
-                                    if (state.selectedTaskId == task.id) {
-                                        Modifier.semantics { selected = true }
-                                    } else {
-                                        Modifier
-                                    }
+                        }
+                    } else {
+                        itemsIndexed(
+                            items = state.tasks,
+                            key = { _, task -> task.id },
+                        ) { index, task ->
+                            val isLastItem = index == state.tasks.lastIndex && !hasFooter
+                            val position =
+                                if (isLastItem) {
+                                    PanelSlotPosition.Bottom
+                                } else {
+                                    PanelSlotPosition.Middle
+                                }
+                            val project = task.projectId?.let(projectsById::get)
+                            val category = task.categoryId?.let(categoriesById::get)
+                            val rowModifier =
+                                if (state.selectedTaskId == task.id) {
+                                    Modifier.semantics { selected = true }
+                                } else {
+                                    Modifier
+                                }
+                            GroupedTasksPanelSlot(position = position) {
                                 WorkspaceTaskRow(
                                     task = task,
                                     onClick = { onTaskSelected(task.id) },
                                     modifier = rowModifier,
                                     pending = task.id in state.pendingIds,
+                                    projectName = project?.name,
+                                    projectColor = project?.color,
+                                    categoryName = category?.name,
+                                    online = state.online,
+                                    onPrimaryAction = { action -> onTaskQuickAction(task.id, action) },
                                 )
-                            }
-
-                            if (state.loadMoreError != null) {
-                                item(key = "load-more-error") {
-                                    TasksLoadMoreError(
-                                        message = state.loadMoreError.toLocalizedMessage(),
-                                        onRetry = onLoadMore,
-                                    )
+                                if (!isLastItem) {
+                                    OrbitHairlineDivider()
                                 }
-                            } else if (state.hasMore) {
-                                item(key = "load-more") {
-                                    OrbitSecondaryButton(
-                                        text =
-                                            if (state.loadingMore) {
-                                                stringResource(R.string.tasks_list_loading_more)
-                                            } else {
-                                                stringResource(R.string.tasks_list_load_more)
-                                            },
-                                        onClick = onLoadMore,
-                                        enabled = !state.loadingMore,
+                            }
+                        }
+
+                        if (state.loadMoreError != null) {
+                            item(key = "load-more-error") {
+                                GroupedTasksPanelSlot(position = PanelSlotPosition.Bottom) {
+                                    Box(modifier = Modifier.padding(OrbitSpacing.md)) {
+                                        TasksLoadMoreError(
+                                            message = state.loadMoreError.toLocalizedMessage(),
+                                            onRetry = onLoadMore,
+                                        )
+                                    }
+                                }
+                            }
+                        } else if (state.hasMore) {
+                            item(key = "load-more") {
+                                GroupedTasksPanelSlot(position = PanelSlotPosition.Bottom) {
+                                    Box(
                                         modifier =
                                             Modifier
                                                 .fillMaxWidth()
-                                                .testTag("task-load-more"),
-                                    )
+                                                .padding(OrbitSpacing.md),
+                                    ) {
+                                        OrbitSecondaryButton(
+                                            text =
+                                                if (state.loadingMore) {
+                                                    stringResource(R.string.tasks_list_loading_more)
+                                                } else {
+                                                    stringResource(R.string.tasks_list_load_more)
+                                                },
+                                            onClick = onLoadMore,
+                                            enabled = !state.loadingMore,
+                                            isLoading = state.loadingMore,
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .testTag("task-load-more"),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -284,267 +386,130 @@ internal fun TasksContent(
                 }
             }
         }
-
-        FloatingActionButton(
-            onClick = onCreateTask,
-            modifier =
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp)
-                    .semantics {
-                        contentDescription = createDescription
-                    }
-                    .testTag("task-create"),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Add,
-                contentDescription = null,
-            )
-        }
     }
 }
 
 @Composable
-private fun TasksHeader(
-    state: TasksUiState,
-    onSearchDraftChange: (String) -> Unit,
-    onSearchSubmit: () -> Unit,
-    onClearFilters: () -> Unit,
-    onManageCategories: () -> Unit,
-    onManageProjects: () -> Unit,
+private fun GroupedTasksPanelSlot(
+    position: PanelSlotPosition,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
-    val manageDescription = stringResource(R.string.tasks_list_manage)
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.tasks_list_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.weight(1f),
-            )
-            if (state.query.normalized() != TaskQuery()) {
-                TextButton(
-                    onClick = onClearFilters,
-                    modifier = Modifier.testTag("task-clear-filters"),
-                ) {
-                    Text(text = stringResource(R.string.tasks_list_clear_filters))
-                }
-            }
-            Box {
-                IconButton(
-                    onClick = { menuOpen = true },
-                    modifier =
-                        Modifier
-                            .semantics { contentDescription = manageDescription }
-                            .testTag("task-manage"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.MoreVert,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                DropdownMenu(
-                    expanded = menuOpen,
-                    onDismissRequest = { menuOpen = false },
-                    shape = MenuShape,
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(R.string.tasks_list_manage_categories)) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Category,
-                                contentDescription = null,
-                            )
-                        },
-                        modifier = Modifier.testTag("task-manage-categories"),
-                        onClick = {
-                            menuOpen = false
-                            onManageCategories()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(R.string.tasks_list_manage_projects)) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Folder,
-                                contentDescription = null,
-                            )
-                        },
-                        modifier = Modifier.testTag("task-manage-projects"),
-                        onClick = {
-                            menuOpen = false
-                            onManageProjects()
-                        },
-                    )
-                }
-            }
-        }
-
-        OutlinedTextField(
-            value = state.searchDraft,
-            onValueChange = onSearchDraftChange,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .testTag("task-search"),
-            placeholder = { Text(text = stringResource(R.string.tasks_list_search_placeholder)) },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Outlined.Search,
-                    contentDescription = null,
+    val v2Colors = OrbitTheme.v2Colors
+    val solidSurface = LocalOrbitSolidSurface.current
+    val fillColor = if (solidSurface) v2Colors.surfaceSolid else v2Colors.glassFill
+    val borderColor = if (solidSurface) v2Colors.border else v2Colors.glassBorder
+    val highlightColor = v2Colors.glassBorder
+    val shape =
+        when (position) {
+            PanelSlotPosition.Top ->
+                RoundedCornerShape(
+                    topStart = OrbitRadius.card,
+                    topEnd = OrbitRadius.card,
                 )
-            },
-            singleLine = true,
-            shape = ControlShape,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSearchSubmit() }),
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun TasksFilters(
-    selectedStatus: TaskStatus?,
-    selectedProject: String?,
-    projects: List<Project>,
-    onStatusSelected: (TaskStatus?) -> Unit,
-    onProjectSelected: (String?) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            StatusChip(
-                label = stringResource(R.string.tasks_list_filter_all),
-                selected = selectedStatus == null,
-                tag = "task-step-status-all",
-                onClick = { onStatusSelected(null) },
-            )
-            FilterChip(
-                selected = selectedStatus == TaskStatus.Pending,
-                onClick = { onStatusSelected(TaskStatus.Pending) },
-                label = { Text(text = stringResource(TaskStatus.Pending.labelRes())) },
-                modifier = Modifier.testTag("task-status-pending"),
-            )
-            FilterChip(
-                selected = selectedStatus == TaskStatus.InProgress,
-                onClick = { onStatusSelected(TaskStatus.InProgress) },
-                label = { Text(text = stringResource(TaskStatus.InProgress.labelRes())) },
-                modifier = Modifier.testTag("task-status-in-progress"),
-            )
-            FilterChip(
-                selected = selectedStatus == TaskStatus.Completed,
-                onClick = { onStatusSelected(TaskStatus.Completed) },
-                label = { Text(text = stringResource(TaskStatus.Completed.labelRes())) },
-                modifier = Modifier.testTag("task-status-completed"),
-            )
-            FilterChip(
-                selected = selectedStatus == TaskStatus.GivenUp,
-                onClick = { onStatusSelected(TaskStatus.GivenUp) },
-                label = { Text(text = stringResource(TaskStatus.GivenUp.labelRes())) },
-                modifier = Modifier.testTag("task-status-given-up"),
-            )
-        }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            StatusChip(
-                label = stringResource(R.string.tasks_list_filter_all),
-                selected = selectedProject == null,
-                tag = "task-project-all",
-                onClick = { onProjectSelected(null) },
-            )
-            FilterChip(
-                selected = selectedProject == STANDALONE_PROJECT_ID,
-                onClick = { onProjectSelected(STANDALONE_PROJECT_ID) },
-                label = { Text(text = stringResource(R.string.tasks_list_project_standalone)) },
-                modifier = Modifier.testTag("task-project-standalone"),
-            )
-            projectChips(
-                projects = projects,
-                selectedProject = selectedProject,
-                onProjectSelected = onProjectSelected,
-            )
-        }
-    }
-}
-
-@Composable
-private fun projectChips(
-    projects: List<Project>,
-    selectedProject: String?,
-    onProjectSelected: (String?) -> Unit,
-) {
-    val visibleProjects =
-        projects.filter { project ->
-            project.id == selectedProject || project.status == ProjectStatus.Active
-        }
-    visibleProjects.forEach { project ->
-        FilterChip(
-            selected = selectedProject == project.id,
-            onClick = { onProjectSelected(project.id) },
-            label = {
-                Text(
-                    text = project.name,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+            PanelSlotPosition.Middle -> RectangleShape
+            PanelSlotPosition.Bottom ->
+                RoundedCornerShape(
+                    bottomStart = OrbitRadius.card,
+                    bottomEnd = OrbitRadius.card,
                 )
-            },
-            modifier = Modifier.testTag("task-project-${project.id}"),
-        )
-    }
-}
+        }
 
-@Composable
-private fun StatusChip(
-    label: String,
-    selected: Boolean,
-    tag: String,
-    onClick: () -> Unit,
-) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(text = label) },
-        modifier = Modifier.testTag(tag),
-    )
-}
-
-@Composable
-private fun TasksLoading() {
-    Box(
+    Column(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 180.dp)
-                .testTag("task-loading"),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            CircularProgressIndicator(
-                color = MaterialTheme.colorScheme.primary,
-                strokeWidth = 3.dp,
+                .clip(shape)
+                .background(fillColor)
+                .groupedSlotBorder(
+                    position = position,
+                    borderColor = borderColor,
+                    highlightColor = highlightColor,
+                    showTopHighlight = position == PanelSlotPosition.Top && !solidSurface,
+                ),
+        content = content,
+    )
+}
+
+private fun Modifier.groupedSlotBorder(
+    position: PanelSlotPosition,
+    borderColor: Color,
+    highlightColor: Color,
+    showTopHighlight: Boolean,
+): Modifier =
+    drawWithCache {
+        val strokeWidthPx = HairlineWidth.toPx()
+        val radiusPx = OrbitRadius.card.toPx()
+        val highlightBrush =
+            if (showTopHighlight) {
+                Brush.horizontalGradient(
+                    colors = listOf(Color.Transparent, highlightColor, Color.Transparent),
+                )
+            } else {
+                null
+            }
+
+        onDrawWithContent {
+            drawContent()
+            if (size.width <= ZERO_PX || size.height <= ZERO_PX) return@onDrawWithContent
+            drawGroupedSlotStroke(
+                position = position,
+                borderColor = borderColor,
+                highlightBrush = highlightBrush,
+                strokeWidthPx = strokeWidthPx,
+                radiusPx = radiusPx,
             )
-            Text(
-                text = stringResource(R.string.tasks_list_loading),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        }
+    }
+
+private fun ContentDrawScope.drawGroupedSlotStroke(
+    position: PanelSlotPosition,
+    borderColor: Color,
+    highlightBrush: Brush?,
+    strokeWidthPx: Float,
+    radiusPx: Float,
+) {
+    val halfStroke = strokeWidthPx * HALF
+    when (position) {
+        PanelSlotPosition.Top -> {
+            drawRoundRect(
+                color = borderColor,
+                topLeft = Offset(x = halfStroke, y = halfStroke),
+                size = Size(width = size.width - strokeWidthPx, height = size.height + radiusPx),
+                cornerRadius = CornerRadius(x = radiusPx, y = radiusPx),
+                style = Stroke(width = strokeWidthPx),
+            )
+            if (highlightBrush != null) {
+                drawLine(
+                    brush = highlightBrush,
+                    start = Offset(x = ZERO_PX, y = halfStroke),
+                    end = Offset(x = size.width, y = halfStroke),
+                    strokeWidth = strokeWidthPx,
+                )
+            }
+        }
+
+        PanelSlotPosition.Middle -> {
+            drawLine(
+                color = borderColor,
+                start = Offset(x = halfStroke, y = ZERO_PX),
+                end = Offset(x = halfStroke, y = size.height),
+                strokeWidth = strokeWidthPx,
+            )
+            drawLine(
+                color = borderColor,
+                start = Offset(x = size.width - halfStroke, y = ZERO_PX),
+                end = Offset(x = size.width - halfStroke, y = size.height),
+                strokeWidth = strokeWidthPx,
+            )
+        }
+
+        PanelSlotPosition.Bottom -> {
+            drawRoundRect(
+                color = borderColor,
+                topLeft = Offset(x = halfStroke, y = -radiusPx),
+                size = Size(width = size.width - strokeWidthPx, height = size.height + radiusPx - halfStroke),
+                cornerRadius = CornerRadius(x = radiusPx, y = radiusPx),
+                style = Stroke(width = strokeWidthPx),
             )
         }
     }
@@ -555,32 +520,46 @@ private fun TasksInitialError(
     message: String,
     onRetry: () -> Unit,
 ) {
-    OrbitSurfaceCard(
+    val v2Colors = OrbitTheme.v2Colors
+    OrbitGlassPanel(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .testTag("task-error"),
     ) {
-        Text(
-            text = stringResource(R.string.tasks_list_error_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        OrbitPrimaryButton(
-            text = stringResource(R.string.tasks_list_retry),
-            onClick = onRetry,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .testTag("task-retry"),
-        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(OrbitSpacing.sm),
+        ) {
+            Icon(
+                imageVector = OrbitIcons.CloudOff,
+                contentDescription = null,
+                tint = OrbitTheme.semanticColors.danger,
+                modifier = Modifier.size(ErrorIconSize),
+            )
+            Text(
+                text = stringResource(R.string.tasks_list_error_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = v2Colors.ink,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = v2Colors.muted,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(OrbitSpacing.xs))
+            OrbitPrimaryButton(
+                text = stringResource(R.string.tasks_list_retry),
+                onClick = onRetry,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("task-retry"),
+            )
+        }
     }
 }
 
@@ -589,87 +568,18 @@ private fun TasksRefreshError(
     message: String,
     onRetry: () -> Unit,
 ) {
-    OrbitSurfaceCard(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .testTag("task-error"),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
+    OrbitStatusBanner(
+        message = message,
+        tone = OrbitBannerTone.ERROR,
+        modifier = Modifier.testTag("task-error"),
+        action = {
             OrbitSecondaryButton(
                 text = stringResource(R.string.tasks_list_retry),
                 onClick = onRetry,
                 modifier = Modifier.testTag("task-retry"),
             )
-        }
-    }
-}
-
-@Composable
-private fun TasksEmpty() {
-    OrbitSurfaceCard(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .testTag("task-empty"),
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.Tune,
-            contentDescription = null,
-            tint = OrbitTheme.semanticColors.inProgress,
-            modifier = Modifier.size(24.dp),
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.tasks_list_empty_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.tasks_list_empty_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun TasksNoMatches(onClearFilters: () -> Unit) {
-    OrbitSurfaceCard(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .testTag("task-no-matches"),
-    ) {
-        Text(
-            text = stringResource(R.string.tasks_list_no_matches_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.tasks_list_no_matches_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        OrbitSecondaryButton(
-            text = stringResource(R.string.tasks_list_reset_filters),
-            onClick = onClearFilters,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
+        },
+    )
 }
 
 @Composable
@@ -677,29 +587,16 @@ private fun TasksLoadMoreError(
     message: String,
     onRetry: () -> Unit,
 ) {
-    OrbitSurfaceCard(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .testTag("task-load-more-error"),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    OrbitStatusBanner(
+        message = message,
+        tone = OrbitBannerTone.ERROR,
+        modifier = Modifier.testTag("task-load-more-error"),
+        action = {
             OrbitSecondaryButton(
                 text = stringResource(R.string.tasks_list_retry),
                 onClick = onRetry,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .testTag("task-load-more-retry"),
+                modifier = Modifier.testTag("task-load-more-retry"),
             )
-        }
-    }
+        },
+    )
 }

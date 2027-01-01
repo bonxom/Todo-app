@@ -76,6 +76,15 @@
     <string name="workspace_priority_high">High</string>
     <string name="workspace_due_format">Due %1$s</string>
     <string name="workspace_pending_sync">Saving…</string>
+    <string name="workspace_action_start">Start</string>
+    <string name="workspace_action_finish">Finish</string>
+    <string name="workspace_action_restore">Restore</string>
+    <string name="workspace_action_back">Back</string>
+    <string name="workspace_uncategorized">Uncategorized</string>
+    <string name="workspace_category_protected">Protected</string>
+    <string name="workspace_project_progress">%1$d/%2$d completed</string>
+    <string name="workspace_loading_list">Loading items…</string>
+    <string name="workspace_loading_calendar">Loading calendar…</string>
     <string name="workspace_offline_no_sync">No internet connection. Changes are disabled.</string>
     <string name="workspace_offline_with_sync">No internet connection. Showing saved data from %1$s. Changes are disabled.</string>
     <string name="workspace_stale_no_sync">Showing saved data. Pull to refresh when you are back online.</string>

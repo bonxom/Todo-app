@@ -1,28 +1,23 @@
 package click.orbittodo.android.feature.auth.login
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -36,13 +31,21 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import click.orbittodo.android.core.designsystem.component.OrbitBannerTone
+import click.orbittodo.android.core.designsystem.component.OrbitGhostButton
+import click.orbittodo.android.core.designsystem.component.OrbitGlassPanel
+import click.orbittodo.android.core.designsystem.component.OrbitIconButton
+import click.orbittodo.android.core.designsystem.component.OrbitIcons
 import click.orbittodo.android.core.designsystem.component.OrbitPrimaryButton
 import click.orbittodo.android.core.designsystem.component.OrbitStatusBanner
-import click.orbittodo.android.core.designsystem.component.OrbitSurfaceCard
 import click.orbittodo.android.core.designsystem.component.OrbitTextField
+import click.orbittodo.android.core.designsystem.theme.OrbitSpacing
+import click.orbittodo.android.core.designsystem.theme.OrbitTheme
 import click.orbittodo.android.core.model.UnauthenticatedReason
 import click.orbittodo.android.core.ui.error.toLocalizedMessage
+import click.orbittodo.android.feature.auth.AuthBrandHeader
 import click.orbittodo.android.core.ui.R as UiR
+
+private val MaxAuthContentWidth = 440.dp
 
 @Composable
 internal fun LoginScreen(
@@ -77,36 +80,30 @@ internal fun LoginContent(
 ) {
     val emailError = state.emailErrorText ?: state.emailErrorRes?.let { stringResource(it) }
     val passwordError = state.passwordErrorText ?: state.passwordErrorRes?.let { stringResource(it) }
+    val bottomInsets = WindowInsets.navigationBars.union(WindowInsets.ime)
 
     Column(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
-                .navigationBarsPadding()
-                .imePadding()
+                .windowInsetsPadding(bottomInsets)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 24.dp),
+                .padding(horizontal = OrbitSpacing.lg, vertical = OrbitSpacing.xl),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = MaxAuthContentWidth),
+            verticalArrangement = Arrangement.spacedBy(OrbitSpacing.lg),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = stringResource(UiR.string.auth_login_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    text = stringResource(UiR.string.auth_login_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            AuthBrandHeader(
+                title = stringResource(UiR.string.auth_login_title),
+                subtitle = stringResource(UiR.string.auth_login_subtitle),
+            )
 
             UnauthenticatedReasonBanner(reason = unauthenticatedReason)
 
@@ -117,10 +114,10 @@ internal fun LoginContent(
                 )
             }
 
-            OrbitSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+            OrbitGlassPanel(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(OrbitSpacing.md),
                 ) {
                     OrbitTextField(
                         value = state.email,
@@ -158,9 +155,9 @@ internal fun LoginContent(
                         trailingIcon = {
                             val icon =
                                 if (state.isPasswordVisible) {
-                                    Icons.Outlined.VisibilityOff
+                                    OrbitIcons.EyeOff
                                 } else {
-                                    Icons.Outlined.Visibility
+                                    OrbitIcons.Eye
                                 }
                             val description =
                                 if (state.isPasswordVisible) {
@@ -168,16 +165,17 @@ internal fun LoginContent(
                                 } else {
                                     stringResource(UiR.string.auth_password_show)
                                 }
-                            IconButton(onClick = onTogglePasswordVisibility) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = description,
-                                )
-                            }
+                            OrbitIconButton(
+                                icon = icon,
+                                contentDescription = description,
+                                onClick = onTogglePasswordVisibility,
+                                enabled = !state.isSubmitting,
+                                tint = OrbitTheme.v2Colors.muted,
+                            )
                         },
                     )
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(OrbitSpacing.xs))
 
                     OrbitPrimaryButton(
                         text = stringResource(UiR.string.auth_login_button),
@@ -188,17 +186,12 @@ internal fun LoginContent(
                 }
             }
 
-            TextButton(
+            OrbitGhostButton(
+                text = stringResource(UiR.string.auth_login_to_register),
                 onClick = onNavigateToRegister,
                 enabled = !state.isSubmitting,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            ) {
-                Text(
-                    text = stringResource(UiR.string.auth_login_to_register),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

@@ -161,6 +161,35 @@ class WorkspaceLabelsTest {
         }
     }
 
+    @Test
+    fun v2WorkspaceSharedStringsResolveInEnglishAndVietnamese() {
+        val enContext = localizedContext("en")
+        val viContext = localizedContext("vi")
+
+        val expectedEnglish =
+            mapOf(
+                R.string.workspace_action_start to "Start",
+                R.string.workspace_action_finish to "Finish",
+                R.string.workspace_action_restore to "Restore",
+                R.string.workspace_uncategorized to "Uncategorized",
+                R.string.workspace_category_protected to "Protected",
+            )
+
+        expectedEnglish.forEach { (resId, english) ->
+            val enText = enContext.getString(resId)
+            val viText = viContext.getString(resId)
+            assertEquals(english, enText)
+            assertTrue("Vietnamese copy blank for $english", viText.isNotBlank())
+            assertNotEquals("Expected distinct EN/VI copy for $english", enText, viText)
+        }
+
+        val enProgress = enContext.getString(R.string.workspace_project_progress, 2, 5)
+        val viProgress = viContext.getString(R.string.workspace_project_progress, 2, 5)
+        assertTrue(enProgress.contains("2") && enProgress.contains("5"))
+        assertTrue(viProgress.contains("2") && viProgress.contains("5"))
+        assertNotEquals(enProgress, viProgress)
+    }
+
     private fun assertLocalized(
         error: OrbitError,
         englishFragments: List<String>,

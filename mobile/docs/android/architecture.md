@@ -118,7 +118,16 @@ Every feature screen follows strict UDF:
 - Supported in-app locales are **English (`en`)** and **Vietnamese (`vi`)**, configured through `localeConfig` and applied with `AppLocaleManager` (`SYSTEM`/`EN`/`VI`). Language can be changed from Settings and is preserved across session teardown.
 - Workspace labels, status/priority names, notices, validation errors, and empty/loading/error/offline states are localized through `:core:ui` and each feature’s `values`/`values-vi` resources. Shared semantic colors and status/priority labels come from `:core:designsystem` and `:core:ui`.
 
-## 7. Quality & Verification Commands
+## 7. UI Composition Rules
+
+The visual system is owned by `:core:designsystem` and shared state/controls by `:core:ui`; the full rules, screen map, and evidence expectations live in the [Android UI/UX guide](ui-ux.md). In short:
+
+- Features compose `OrbitSurfaceCard`, shared buttons/fields/banners, and shared state views; they do not define local palettes, typography, or ad-hoc card radii.
+- Theme colors are V2 Mint semantic tokens (`MaterialTheme.colorScheme` plus `OrbitTheme.semanticColors`); the canvas glow/grid and translucent-surface with solid fallback live in `:core:designsystem`, not in feature screens.
+- `:app`'s `MainShellScreen` owns the compact header and floating five-tab bar, including IME hiding and keyboard insets; feature screens add `imePadding()` and keep primary actions reachable on narrow widths and large font scales.
+- Every UI-affecting change keeps M1 behavior (state skeletons, offline/read-only, 48 dp targets, EN/VI, Back, scroll) and is verified by both automated tests and live device comparison before a review claims it.
+
+## 8. Quality & Verification Commands
 
 From `mobile/android/`:
 
@@ -136,3 +145,5 @@ Focused M1 checks (tests only): the first command covers three core modules, the
 ```
 
 All milestones require passing unit tests, Compose UI tests, static analysis, and live emulator/device verification against the local backend. Treat M1 implementation as present only where code, tests, and live checks support it; planning documents are not completion evidence.
+
+M1.5 ([spec](../superpowers/specs/2027-01-01-android-m1.5-v2-ui-alignment-design.md), [plan](../superpowers/plans/2027-01-01-android-m1.5-v2-ui-alignment.md)) precedes M2 and changes only native UI; it adds no API, persistence, or session behavior. Milestone order and exit gates are in the [roadmap](../roadmap.md).

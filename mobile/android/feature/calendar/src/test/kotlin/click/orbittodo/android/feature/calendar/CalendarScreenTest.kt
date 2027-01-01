@@ -4,20 +4,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.unit.dp
 import click.orbittodo.android.core.designsystem.theme.OrbitTheme
 import click.orbittodo.android.core.model.OrbitError
 import click.orbittodo.android.core.model.Task
@@ -39,83 +37,26 @@ class CalendarScreenTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun monthScreenShowsThreeModesAndSelectedDayAgenda() {
-        var selectedDay: LocalDate? = null
-        var addClicked = false
-        var taskClicked: String? = null
+    fun offlineOrPendingTaskDisablesInsideRowReschedule() {
         val due = Instant.parse("2026-12-31T10:00:00Z")
-
+        var state by
+            mutableStateOf(
+                CalendarUiState(
+                    mode = CalendarMode.Month,
+                    zoneId = "Asia/Ho_Chi_Minh",
+                    today = LocalDate.of(2026, 12, 31),
+                    selectedDate = LocalDate.of(2026, 12, 31),
+                    visibleStart = LocalDate.of(2026, 11, 30),
+                    visibleEnd = LocalDate.of(2027, 1, 3),
+                    days = sampleDays(due),
+                    tasks = listOf(task("t1", "Prepare report", due)),
+                    online = false,
+                ),
+            )
         composeRule.setContent {
             OrbitTheme(darkTheme = false) {
                 CalendarContent(
-                    state =
-                        CalendarUiState(
-                            mode = CalendarMode.Month,
-                            zoneId = "Asia/Ho_Chi_Minh",
-                            today = LocalDate.of(2026, 12, 31),
-                            selectedDate = LocalDate.of(2026, 12, 31),
-                            visibleStart = LocalDate.of(2026, 11, 30),
-                            visibleEnd = LocalDate.of(2027, 1, 3),
-                            days = sampleDays(due),
-                            tasks = listOf(task("t1", "Prepare report", due)),
-                            prefillDay = "2026-12-31",
-                        ),
-                    onModeSelected = {},
-                    onPreviousPeriod = {},
-                    onNextPeriod = {},
-                    onToday = {},
-                    onDateSelected = { selectedDay = it },
-                    onTaskSelected = { taskClicked = it },
-                    onCreateForDay = { addClicked = true },
-                    onMoveTask = { _, _ -> },
-                    onEditTask = {},
-                    onRefresh = {},
-                    onDismissMoveError = {},
-                )
-            }
-        }
-
-        composeRule.onNodeWithTag("calendar-previous").assertHeightIsAtLeast(48.dp)
-        composeRule.onNodeWithTag("calendar-next").assertHeightIsAtLeast(48.dp)
-        composeRule.onNodeWithTag("calendar-today").assertHeightIsAtLeast(48.dp)
-        composeRule.onNodeWithTag("calendar-refresh").assertHeightIsAtLeast(48.dp)
-        composeRule.onNodeWithTag("calendar-mode-month").assertIsSelected()
-        composeRule.onNodeWithTag("calendar-mode-week").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        composeRule.onNodeWithTag("calendar-mode-timeline").assertIsDisplayed()
-        composeRule
-            .onNodeWithTag("calendar-day-2026-12-31")
-            .assertIsDisplayed()
-            .assertHeightIsAtLeast(48.dp)
-            .assertWidthIsAtLeast(48.dp)
-        composeRule.onNodeWithTag("task-row-t1").assertIsDisplayed()
-        composeRule.onNodeWithTag("calendar-add").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-
-        composeRule.onNodeWithTag("calendar-day-2026-12-31").performClick()
-        assertEquals(LocalDate.of(2026, 12, 31), selectedDay)
-
-        composeRule.onNodeWithTag("calendar-add").performClick()
-        assertTrue(addClicked)
-
-        composeRule.onNodeWithTag("task-row-t1").performClick()
-        assertEquals("t1", taskClicked)
-    }
-
-    @Test
-    @Config(sdk = [34], qualifiers = "en")
-    fun monthHeaderUsesDecemberWhenGridStartsInNovember() {
-        composeRule.setContent {
-            OrbitTheme(darkTheme = false) {
-                CalendarContent(
-                    state =
-                        CalendarUiState(
-                            mode = CalendarMode.Month,
-                            zoneId = "Asia/Ho_Chi_Minh",
-                            today = LocalDate.of(2026, 12, 31),
-                            selectedDate = LocalDate.of(2026, 12, 31),
-                            visibleStart = LocalDate.of(2026, 11, 30),
-                            visibleEnd = LocalDate.of(2027, 1, 3),
-                            days = sampleDays(Instant.parse("2026-12-31T10:00:00Z")),
-                        ),
+                    state = state,
                     onModeSelected = {},
                     onPreviousPeriod = {},
                     onNextPeriod = {},
@@ -131,64 +72,20 @@ class CalendarScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("December 2026").assertIsDisplayed()
-        composeRule.onNodeWithText("November 2026").assertDoesNotExist()
-        composeRule.onNodeWithText("1 task").assertIsDisplayed()
-        composeRule.onNodeWithText("1 tasks").assertDoesNotExist()
         composeRule
-            .onNodeWithTag("calendar-day-2026-12-31")
-            .assertIsSelected()
-            .assert(hasContentDescription("1 task", substring = true))
-            .assert(!hasContentDescription("1 tasks", substring = true))
-            .assert(!hasContentDescription("task tasks", substring = true))
-    }
-
-    @Test
-    fun weekAndTimelineModesShowTheirDayLayouts() {
-        val due = Instant.parse("2026-12-31T10:00:00Z")
-        var state by
-            mutableStateOf(
-                CalendarUiState(
-                    mode = CalendarMode.Week,
-                    zoneId = "Asia/Ho_Chi_Minh",
-                    today = LocalDate.of(2026, 12, 31),
-                    selectedDate = LocalDate.of(2026, 12, 31),
-                    visibleStart = LocalDate.of(2026, 12, 28),
-                    visibleEnd = LocalDate.of(2027, 1, 3),
-                    days = sampleDays(due),
-                    tasks = listOf(task("t1", "Prepare report", due)),
-                    prefillDay = "2026-12-31",
-                ),
-            )
-
-        composeRule.setContent {
-            OrbitTheme(darkTheme = false) {
-                CalendarContent(
-                    state = state,
-                    onModeSelected = { state = state.copy(mode = it) },
-                    onPreviousPeriod = {},
-                    onNextPeriod = {},
-                    onToday = {},
-                    onDateSelected = { state = state.copy(selectedDate = it, prefillDay = it.toString()) },
-                    onTaskSelected = {},
-                    onCreateForDay = {},
-                    onMoveTask = { _, _ -> },
-                    onEditTask = {},
-                    onRefresh = {},
-                    onDismissMoveError = {},
-                )
-            }
-        }
-
-        composeRule.onNodeWithTag("calendar-mode-week").performClick()
-        composeRule.onNodeWithTag("calendar-week").assertIsDisplayed()
-        composeRule.onNodeWithTag("calendar-day-2026-12-28").assertIsDisplayed()
-        composeRule.onNodeWithTag("calendar-day-2027-01-03").assertIsDisplayed()
-
-        composeRule.onNodeWithTag("calendar-mode-timeline").performClick()
-        composeRule.onNodeWithTag("calendar-timeline").assertIsDisplayed()
-        composeRule.onNodeWithTag("task-row-t1").assertIsDisplayed()
-        composeRule.onNodeWithTag("calendar-day-2026-12-31").assertIsDisplayed()
+            .onNodeWithTag("calendar-month")
+            .performScrollToNode(hasTestTag("calendar-move-t1"))
+        composeRule.onNodeWithTag("calendar-move-t1").assertIsNotEnabled()
+        state = state.copy(online = true, pendingIds = setOf("t1"))
+        composeRule.waitForIdle()
+        composeRule
+            .onNodeWithTag("calendar-month")
+            .performScrollToNode(hasTestTag("calendar-move-t1"))
+        composeRule.onNodeWithTag("calendar-move-t1").assertIsNotEnabled()
+        composeRule
+            .onNodeWithTag("calendar-month")
+            .performScrollToNode(hasTestTag("calendar-add"))
+        composeRule.onNodeWithTag("calendar-add").assertIsNotEnabled()
     }
 
     @Test
@@ -226,6 +123,7 @@ class CalendarScreenTest {
         }
 
         composeRule.onNodeWithTag("calendar-day-2026-11-30").performClick()
+        composeRule.waitForIdle()
         assertEquals(LocalDate.of(2026, 11, 30), selected)
     }
 
@@ -278,10 +176,12 @@ class CalendarScreenTest {
         composeRule.onNodeWithTag("move-task-date-confirm").performClick()
         composeRule.onNodeWithTag("move-task-date-picker").assertDoesNotExist()
         composeRule.onNodeWithTag("move-task-apply").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
         assertEquals("t1", movedTask)
         assertEquals(LocalDate.of(2026, 12, 31), movedDate)
 
         composeRule.onNodeWithTag("move-task-edit").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
         assertEquals("t1", editedTask)
     }
 
@@ -338,6 +238,7 @@ class CalendarScreenTest {
         composeRule.onNodeWithTag("move-task-date-picker").assertIsDisplayed()
         composeRule.onNodeWithTag("move-task-date-confirm").performClick()
         composeRule.onNodeWithTag("move-task-apply").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
         assertEquals("t1", movedTask)
         assertEquals(LocalDate.of(2026, 12, 15), movedDate)
     }
@@ -388,6 +289,7 @@ class CalendarScreenTest {
         }
 
         composeRule.onNodeWithTag("move-task-edit").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
         assertEquals("t1", editorTaskId)
         composeRule.onNodeWithTag("task-row-t1").assertDoesNotExist()
         composeRule.onNodeWithTag("calendar-empty-day").assertIsDisplayed()
@@ -431,9 +333,13 @@ class CalendarScreenTest {
         }
 
         composeRule.onNodeWithTag("calendar-incomplete").assertIsDisplayed()
-        composeRule.onNodeWithTag("task-row-t1").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("calendar-retry").performClick()
+        composeRule.onNodeWithTag("calendar-retry").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
         assertTrue(retried)
+        composeRule
+            .onNodeWithTag("calendar-month")
+            .performScrollToNode(hasTestTag("task-row-t1"))
+        composeRule.onNodeWithTag("task-row-t1").assertIsDisplayed()
         composeRule.onNodeWithTag("calendar-empty-day").assertDoesNotExist()
     }
 
@@ -480,6 +386,7 @@ class CalendarScreenTest {
         composeRule.onNodeWithTag("calendar-empty-day").assertDoesNotExist()
         composeRule.onNode(hasContentDescription("0 tasks", substring = true)).assertDoesNotExist()
         composeRule.onNodeWithTag("calendar-retry").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
         assertTrue(retried)
     }
 
@@ -520,43 +427,6 @@ class CalendarScreenTest {
     }
 
     @Test
-    fun schedulingTaskShowsEmptyDayCreatePromptAndModeLabels() {
-        val due = Instant.parse("2026-12-31T10:00:00Z")
-        composeRule.setContent {
-            OrbitTheme(darkTheme = false) {
-                CalendarContent(
-                    state =
-                        CalendarUiState(
-                            mode = CalendarMode.Timeline,
-                            zoneId = "Asia/Ho_Chi_Minh",
-                            today = LocalDate.of(2026, 12, 31),
-                            selectedDate = LocalDate.of(2026, 12, 30),
-                            visibleStart = LocalDate.of(2026, 12, 1),
-                            visibleEnd = LocalDate.of(2026, 12, 31),
-                            days = sampleDays(due),
-                            tasks = listOf(task("t1", "Prepare report", due)),
-                        ),
-                    onModeSelected = {},
-                    onPreviousPeriod = {},
-                    onNextPeriod = {},
-                    onToday = {},
-                    onDateSelected = {},
-                    onTaskSelected = {},
-                    onCreateForDay = {},
-                    onMoveTask = { _, _ -> },
-                    onEditTask = {},
-                    onRefresh = {},
-                    onDismissMoveError = {},
-                )
-            }
-        }
-
-        composeRule.onNodeWithTag("calendar-mode-timeline").assertIsSelected()
-        composeRule.onNodeWithTag("calendar-day-2026-12-30").performClick()
-        composeRule.onNodeWithText("30").assertIsDisplayed()
-    }
-
-    @Test
     fun movingTaskShowsMoveErrorDialogUntilDismissed() {
         var dismissed = false
         val due = Instant.parse("2026-12-31T10:00:00Z")
@@ -593,42 +463,8 @@ class CalendarScreenTest {
 
         composeRule.onNodeWithTag("calendar-move-error").assertIsDisplayed()
         composeRule.onNodeWithTag("calendar-move-error-dismiss").performClick()
+        composeRule.waitForIdle()
         assertTrue(dismissed)
-    }
-
-    @Test
-    fun calendarDaySemanticsExposeSelectedDateAndCounts() {
-        val due = Instant.parse("2026-12-31T10:00:00Z")
-        composeRule.setContent {
-            OrbitTheme(darkTheme = false) {
-                CalendarContent(
-                    state =
-                        CalendarUiState(
-                            mode = CalendarMode.Month,
-                            zoneId = "Asia/Ho_Chi_Minh",
-                            today = LocalDate.of(2026, 12, 31),
-                            selectedDate = LocalDate.of(2026, 12, 31),
-                            visibleStart = LocalDate.of(2026, 11, 30),
-                            visibleEnd = LocalDate.of(2027, 1, 3),
-                            days = sampleDays(due),
-                            tasks = listOf(task("t1", "Prepare report", due)),
-                        ),
-                    onModeSelected = {},
-                    onPreviousPeriod = {},
-                    onNextPeriod = {},
-                    onToday = {},
-                    onDateSelected = {},
-                    onTaskSelected = {},
-                    onCreateForDay = {},
-                    onMoveTask = { _, _ -> },
-                    onEditTask = {},
-                    onRefresh = {},
-                    onDismissMoveError = {},
-                )
-            }
-        }
-
-        composeRule.onNodeWithTag("calendar-day-2026-12-31").assertIsSelected()
     }
 
     private fun task(

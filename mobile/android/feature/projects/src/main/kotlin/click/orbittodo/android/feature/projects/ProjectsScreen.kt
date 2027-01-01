@@ -1,36 +1,27 @@
 package click.orbittodo.android.feature.projects
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,31 +29,61 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import click.orbittodo.android.core.designsystem.component.OrbitAlertDialog
 import click.orbittodo.android.core.designsystem.component.OrbitBannerTone
+import click.orbittodo.android.core.designsystem.component.OrbitGlassPanel
+import click.orbittodo.android.core.designsystem.component.OrbitHairlineDivider
+import click.orbittodo.android.core.designsystem.component.OrbitIconButton
+import click.orbittodo.android.core.designsystem.component.OrbitIcons
 import click.orbittodo.android.core.designsystem.component.OrbitPrimaryButton
+import click.orbittodo.android.core.designsystem.component.OrbitProgressBar
 import click.orbittodo.android.core.designsystem.component.OrbitSecondaryButton
 import click.orbittodo.android.core.designsystem.component.OrbitStatusBanner
-import click.orbittodo.android.core.designsystem.component.OrbitSurfaceCard
+import click.orbittodo.android.core.designsystem.component.OrbitStatusPill
+import click.orbittodo.android.core.designsystem.theme.OrbitSpacing
+import click.orbittodo.android.core.designsystem.theme.OrbitTheme
 import click.orbittodo.android.core.model.Project
 import click.orbittodo.android.core.model.ProjectStatus
-import click.orbittodo.android.core.model.Task
 import click.orbittodo.android.core.ui.error.toLocalizedMessage
-import click.orbittodo.android.core.ui.state.OrbitFullScreenLoading
+import click.orbittodo.android.core.ui.state.OrbitEmptyState
+import click.orbittodo.android.core.ui.state.OrbitInlineErrorBanner
+import click.orbittodo.android.core.ui.state.OrbitListSkeleton
+import click.orbittodo.android.core.ui.workspace.OrbitCompactHeader
 import click.orbittodo.android.core.ui.workspace.WorkspaceNotice
 import click.orbittodo.android.core.ui.workspace.WorkspaceTaskRow
+import click.orbittodo.android.core.ui.workspace.parseProjectColor
+import click.orbittodo.android.core.ui.R as UiR
+
+private const val PERCENT_DIVISOR = 100f
+private const val DESCRIPTION_MAX_LINES = 3
+
+private val ZeroPadding = 0.dp
+private val ProjectDotSize = 14.dp
+private val ChevronIconSize = 18.dp
+private val SectionIconSize = 18.dp
+private val ErrorIconSize = 36.dp
+private val HairlineWidth = 1.dp
+
+private val CompactActionPadding =
+    PaddingValues(
+        horizontal = OrbitSpacing.md,
+        vertical = OrbitSpacing.sm,
+    )
 
 @Composable
 internal fun ProjectsScreenRoute(
@@ -120,6 +141,9 @@ internal fun ProjectsScreen(
                 ProjectEditor(
                     state = state.editor,
                     canWrite = state.canWrite && state.online && !state.stale,
+                    online = state.online,
+                    stale = state.stale,
+                    syncedAt = state.syncedAt,
                     onNameChange = viewModel::onEditorNameChange,
                     onDescriptionChange = viewModel::onEditorDescriptionChange,
                     onColorChange = viewModel::onEditorColorChange,
@@ -162,55 +186,37 @@ internal fun ProjectsScreen(
     }
 
     if (state.showDeleteDialog && state.deleteTargetId != null) {
-        AlertDialog(
+        OrbitAlertDialog(
             onDismissRequest = viewModel::onDismissDeleteDialog,
+            title = stringResource(R.string.projects_delete_dialog_title),
+            message = stringResource(R.string.projects_delete_dialog_message),
+            confirmLabel = stringResource(R.string.projects_delete_confirm),
+            onConfirm = viewModel::onConfirmDelete,
+            dismissLabel = stringResource(R.string.projects_cancel),
+            onDismiss = viewModel::onDismissDeleteDialog,
+            destructive = true,
             modifier = Modifier.testTag("project-delete-dialog"),
-            title = { Text(text = stringResource(R.string.projects_delete_dialog_title)) },
-            text = { Text(text = stringResource(R.string.projects_delete_dialog_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = viewModel::onConfirmDelete,
-                    modifier = Modifier.testTag("project-delete-confirm"),
-                ) {
-                    Text(
-                        text = stringResource(R.string.projects_delete_confirm),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::onDismissDeleteDialog) {
-                    Text(text = stringResource(R.string.projects_cancel))
-                }
-            },
+            confirmModifier = Modifier.testTag("project-delete-confirm"),
+            dismissModifier = Modifier.testTag("project-delete-cancel"),
         )
     }
 
     if (pendingDiscardEditor) {
-        AlertDialog(
+        OrbitAlertDialog(
             onDismissRequest = { pendingDiscardEditor = false },
+            title = stringResource(R.string.projects_discard_title),
+            message = stringResource(R.string.projects_discard_message),
+            confirmLabel = stringResource(R.string.projects_discard_confirm),
+            onConfirm = {
+                pendingDiscardEditor = false
+                viewModel.onEditorDismiss()
+            },
+            dismissLabel = stringResource(R.string.projects_cancel),
+            onDismiss = { pendingDiscardEditor = false },
+            destructive = true,
             modifier = Modifier.testTag("project-discard-dialog"),
-            title = { Text(text = stringResource(R.string.projects_discard_title)) },
-            text = { Text(text = stringResource(R.string.projects_discard_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        pendingDiscardEditor = false
-                        viewModel.onEditorDismiss()
-                    },
-                    modifier = Modifier.testTag("project-discard-confirm"),
-                ) {
-                    Text(
-                        text = stringResource(R.string.projects_discard_confirm),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDiscardEditor = false }) {
-                    Text(text = stringResource(R.string.projects_cancel))
-                }
-            },
+            confirmModifier = Modifier.testTag("project-discard-confirm"),
+            dismissModifier = Modifier.testTag("project-discard-cancel"),
         )
     }
 }
@@ -229,98 +235,128 @@ private fun ProjectList(
     canComplete: (String) -> Boolean,
     canReopen: (String) -> Boolean,
 ) {
+    val canCreate = state.canWrite && state.online && !state.stale
+    val createDescription = stringResource(R.string.projects_create)
+
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
                 .testTag("project-list"),
     ) {
-        ProjectTopBar(
+        OrbitCompactHeader(
             title = stringResource(R.string.projects_title),
-            backDescription = stringResource(R.string.projects_back),
-            backTag = "project-back",
             onBack = onBack,
+            backContentDescription = stringResource(R.string.projects_back),
+            backModifier = Modifier.testTag("project-back"),
+            modifier =
+                Modifier.padding(
+                    start = OrbitSpacing.xs,
+                    end = OrbitSpacing.lg,
+                    top = OrbitSpacing.xs,
+                    bottom = OrbitSpacing.xs,
+                ),
+            actions = {
+                OrbitPrimaryButton(
+                    text = stringResource(R.string.projects_create_compact),
+                    onClick = onCreate,
+                    enabled = canCreate,
+                    leadingIcon = OrbitIcons.Plus,
+                    contentPadding = CompactActionPadding,
+                    modifier =
+                        Modifier
+                            .testTag("project-create")
+                            .semantics { contentDescription = createDescription },
+                )
+            },
         )
-        Column(
+        LazyColumn(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .weight(1f)
-                    .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .weight(1f),
+            contentPadding =
+                PaddingValues(
+                    start = OrbitSpacing.lg,
+                    top = OrbitSpacing.xs,
+                    end = OrbitSpacing.lg,
+                    bottom = OrbitSpacing.xl,
+                ),
+            verticalArrangement = Arrangement.spacedBy(OrbitSpacing.md),
         ) {
-            NoticeRow(state)
+            if (!state.online || state.stale) {
+                item(key = "notice") {
+                    NoticeSection(state = state, onRetry = onRetry)
+                }
+            }
             if (state.bannerError != null) {
-                OrbitStatusBanner(
-                    message = state.bannerError.toLocalizedMessage(),
-                    tone = OrbitBannerTone.ERROR,
-                    modifier =
-                        Modifier
-                            .testTag("project-banner-error")
-                            .semantics { liveRegion = LiveRegionMode.Assertive },
-                )
+                item(key = "banner") {
+                    OrbitStatusBanner(
+                        message = state.bannerError.toLocalizedMessage(),
+                        tone = OrbitBannerTone.ERROR,
+                        modifier =
+                            Modifier
+                                .testTag("project-banner-error")
+                                .semantics { liveRegion = LiveRegionMode.Assertive },
+                    )
+                }
             }
             when {
                 state.initialLoading -> {
-                    OrbitFullScreenLoading(message = stringResource(R.string.projects_loading))
+                    item(key = "loading") {
+                        OrbitListSkeleton(
+                            modifier = Modifier.testTag("project-loading"),
+                        )
+                    }
                 }
                 state.error != null && state.projects.isEmpty() -> {
-                    ProjectErrorState(
-                        message = state.error.toLocalizedMessage(),
-                        onRetry = onRetry,
-                    )
+                    item(key = "error") {
+                        ProjectErrorState(
+                            message = state.error.toLocalizedMessage(),
+                            onRetry = onRetry,
+                        )
+                    }
+                }
+                state.projects.isEmpty() -> {
+                    item(key = "empty") {
+                        OrbitEmptyState(
+                            title = stringResource(R.string.projects_empty_title),
+                            message = stringResource(R.string.projects_empty_body),
+                            icon = OrbitIcons.Folder,
+                            actionLabel = stringResource(R.string.projects_create),
+                            onAction = onCreate,
+                            actionEnabled = canCreate,
+                            modifier = Modifier.testTag("project-empty"),
+                        )
+                    }
                 }
                 else -> {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        OrbitPrimaryButton(
-                            text = stringResource(R.string.projects_create),
-                            onClick = onCreate,
-                            enabled = state.canWrite && state.online && !state.stale,
-                            modifier =
-                                Modifier
-                                    .weight(1f)
-                                    .testTag("project-create"),
-                        )
-                        if (state.stale) {
-                            OrbitSecondaryButton(
-                                text = stringResource(R.string.projects_retry),
-                                onClick = onRetry,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                    if (state.projects.isEmpty()) {
-                        EmptyProjects()
-                    } else {
-                        LazyColumn(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f),
-                            contentPadding = PaddingValues(bottom = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    item(key = "projects-group") {
+                        OrbitGlassPanel(
+                            modifier = Modifier.fillMaxWidth(),
+                            padding = ZeroPadding,
                         ) {
-                            items(state.projects, key = Project::id) { project ->
-                                ProjectCard(
+                            state.projects.forEachIndexed { index, project ->
+                                val isPending = project.id in state.pendingProjectIds
+                                val rowCanEdit =
+                                    canCreate &&
+                                        state.pendingProjectIds.isEmpty() &&
+                                        !isPending
+                                ProjectRow(
                                     project = project,
-                                    pending = project.id in state.pendingProjectIds,
-                                    canComplete = canComplete(project.id),
-                                    canReopen = canReopen(project.id),
-                                    canEdit =
-                                        state.canWrite &&
-                                            state.online &&
-                                            !state.stale &&
-                                            state.pendingProjectIds.isEmpty() &&
-                                            project.id !in state.pendingProjectIds,
+                                    pending = isPending,
+                                    canComplete = canComplete(project.id) && canCreate,
+                                    canReopen = canReopen(project.id) && canCreate,
+                                    canEdit = rowCanEdit,
                                     onOpen = { onOpen(project.id) },
                                     onEdit = { onEdit(project.id) },
                                     onDelete = { onDelete(project.id) },
                                     onComplete = { onComplete(project.id) },
                                     onReopen = { onReopen(project.id) },
                                 )
+                                if (index < state.projects.lastIndex) {
+                                    OrbitHairlineDivider()
+                                }
                             }
                         }
                     }
@@ -335,72 +371,87 @@ private fun ProjectErrorState(
     message: String,
     onRetry: () -> Unit,
 ) {
-    OrbitSurfaceCard(
+    val v2Colors = OrbitTheme.v2Colors
+    OrbitGlassPanel(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .testTag("project-error")
                 .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
-        Text(
-            text = stringResource(R.string.projects_error_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        OrbitPrimaryButton(
-            text = stringResource(R.string.projects_retry),
-            onClick = onRetry,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .testTag("project-retry"),
-        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                imageVector = OrbitIcons.CloudOff,
+                contentDescription = null,
+                tint = OrbitTheme.semanticColors.danger,
+                modifier = Modifier.size(ErrorIconSize),
+            )
+            Spacer(modifier = Modifier.height(OrbitSpacing.md))
+            Text(
+                text = stringResource(R.string.projects_error_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = v2Colors.ink,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(OrbitSpacing.xs))
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = v2Colors.muted,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(OrbitSpacing.lg))
+            OrbitPrimaryButton(
+                text = stringResource(R.string.projects_retry),
+                onClick = onRetry,
+                leadingIcon = OrbitIcons.Refresh,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("project-retry"),
+            )
+        }
     }
 }
 
 @Composable
-private fun NoticeRow(state: ProjectsUiState) {
+private fun NoticeSection(
+    state: ProjectsUiState,
+    onRetry: () -> Unit,
+) {
     if (!state.online || state.stale) {
-        WorkspaceNotice(
-            online = state.online,
-            stale = state.stale,
-            syncedAt = state.syncedAt,
-            modifier =
-                if (!state.online) {
-                    Modifier.testTag("project-offline")
-                } else {
-                    Modifier.testTag("project-stale")
-                },
-        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(OrbitSpacing.sm),
+        ) {
+            WorkspaceNotice(
+                online = state.online,
+                stale = state.stale,
+                syncedAt = state.syncedAt,
+                modifier =
+                    if (!state.online) {
+                        Modifier.testTag("project-offline")
+                    } else {
+                        Modifier.testTag("project-stale")
+                    },
+            )
+            if (state.stale && state.online) {
+                OrbitSecondaryButton(
+                    text = stringResource(R.string.projects_retry),
+                    onClick = onRetry,
+                    leadingIcon = OrbitIcons.Refresh,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun EmptyProjects() {
-    OrbitSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.projects_empty_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.projects_empty_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun ProjectCard(
+private fun ProjectRow(
     project: Project,
     pending: Boolean,
     canComplete: Boolean,
@@ -412,18 +463,28 @@ private fun ProjectCard(
     onComplete: () -> Unit,
     onReopen: () -> Unit,
 ) {
-    OrbitSurfaceCard(
+    Column(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .testTag("project-row-${project.id}")
-                .clickable(onClick = onOpen),
+                .clickable(
+                    role = Role.Button,
+                    onClick = onOpen,
+                )
+                .padding(OrbitSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(OrbitSpacing.md),
     ) {
-        ProjectHeader(project = project, pending = pending)
-        Spacer(modifier = Modifier.height(12.dp))
-        ProgressSummary(project = project)
-        Spacer(modifier = Modifier.height(12.dp))
-        ProjectActions(
+        ProjectHeaderBlock(
+            project = project,
+            pending = pending,
+            showChevron = true,
+        )
+        ProjectProgressSummary(
+            project = project,
+            showFullBreakdown = false,
+        )
+        ProjectRowActions(
             project = project,
             canComplete = canComplete,
             canReopen = canReopen,
@@ -436,56 +497,90 @@ private fun ProjectCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ProjectHeader(
+private fun ProjectHeaderBlock(
     project: Project,
     pending: Boolean,
+    showChevron: Boolean,
 ) {
-    Row(
+    val v2Colors = OrbitTheme.v2Colors
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(OrbitSpacing.xs),
     ) {
-        ProjectColorDot(project.color, project.name)
-        Column(modifier = Modifier.weight(1f)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(OrbitSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ProjectColorDot(color = project.color, name = project.name)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(OrbitSpacing.xs),
+            ) {
+                Text(
+                    text = project.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = v2Colors.ink,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(OrbitSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(OrbitSpacing.xs),
+                ) {
+                    ProjectStatusBadge(status = project.status)
+                    if (pending) {
+                        OrbitStatusPill(
+                            text = stringResource(UiR.string.workspace_pending_sync),
+                            color = v2Colors.muted,
+                            icon = OrbitIcons.Clock,
+                        )
+                    }
+                }
+            }
+            if (showChevron) {
+                Icon(
+                    imageVector = OrbitIcons.ChevronRight,
+                    contentDescription = null,
+                    tint = v2Colors.muted,
+                    modifier = Modifier.size(ChevronIconSize),
+                )
+            }
+        }
+        if (!project.description.isNullOrBlank()) {
             Text(
-                text = project.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
+                text = project.description.orEmpty(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = v2Colors.muted,
+                maxLines = DESCRIPTION_MAX_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text =
-                    stringResource(
-                        if (project.status == ProjectStatus.Active) {
-                            R.string.projects_status_active
-                        } else {
-                            R.string.projects_status_completed
-                        },
-                    ),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (pending) {
-            Text(
-                text = stringResource(R.string.projects_loading),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
-    if (!project.description.isNullOrBlank()) {
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = project.description.orEmpty(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+}
+
+@Composable
+private fun ProjectStatusBadge(status: ProjectStatus) {
+    val isActive = status == ProjectStatus.Active
+    OrbitStatusPill(
+        text =
+            stringResource(
+                if (isActive) {
+                    R.string.projects_status_active
+                } else {
+                    R.string.projects_status_completed
+                },
+            ),
+        color =
+            if (isActive) {
+                OrbitTheme.v2Colors.accent
+            } else {
+                OrbitTheme.semanticColors.completed
+            },
+        icon = if (isActive) OrbitIcons.Play else OrbitIcons.CircleCheck,
+    )
 }
 
 @Composable
@@ -493,78 +588,116 @@ private fun ProjectColorDot(
     color: String?,
     name: String,
 ) {
+    val v2Colors = OrbitTheme.v2Colors
     val parsed = parseProjectColor(color)
     val label = stringResource(R.string.projects_color_swatch, color ?: name)
     Box(
         modifier =
             Modifier
-                .size(18.dp)
-                .background(color = parsed ?: MaterialTheme.colorScheme.outlineVariant, shape = CircleShape)
+                .size(ProjectDotSize)
+                .clip(CircleShape)
+                .background(color = parsed ?: v2Colors.border)
+                .border(width = HairlineWidth, color = v2Colors.border, shape = CircleShape)
                 .semantics { contentDescription = label },
-    ) {}
+    )
 }
 
 @Composable
-private fun ProgressSummary(project: Project) {
+private fun ProjectProgressSummary(
+    project: Project,
+    showFullBreakdown: Boolean,
+) {
+    val v2Colors = OrbitTheme.v2Colors
     val summary = project.summary
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = stringResource(R.string.projects_completion_rate, summary.completionRate),
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.testTag("project-completion-rate"),
+    val progressFraction = summary.completionRate / PERCENT_DIVISOR
+    val progressDescription =
+        stringResource(
+            R.string.projects_progress_description,
+            project.name,
+            summary.completionRate,
+            summary.completedTasks,
+            summary.totalTasks,
         )
-        Text(
-            text =
-                stringResource(
-                    R.string.projects_summary_counts,
-                    summary.completedTasks,
-                    summary.inProgressTasks,
-                    summary.pendingTasks,
-                    summary.givenUpTasks,
-                    summary.totalTasks,
-                ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(OrbitSpacing.xs),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text =
+                    stringResource(
+                        UiR.string.workspace_project_progress,
+                        summary.completedTasks,
+                        summary.totalTasks,
+                    ),
+                style = MaterialTheme.typography.bodySmall,
+                color = v2Colors.muted,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = stringResource(R.string.projects_completion_rate, summary.completionRate),
+                style = MaterialTheme.typography.labelLarge,
+                color = v2Colors.ink,
+                modifier = Modifier.testTag("project-completion-rate"),
+            )
+        }
+        OrbitProgressBar(
+            progress = progressFraction,
+            contentDescription = progressDescription,
         )
+        if (showFullBreakdown) {
+            Text(
+                text =
+                    stringResource(
+                        R.string.projects_summary_counts,
+                        summary.completedTasks,
+                        summary.inProgressTasks,
+                        summary.pendingTasks,
+                        summary.givenUpTasks,
+                        summary.totalTasks,
+                    ),
+                style = MaterialTheme.typography.bodySmall,
+                color = v2Colors.muted,
+            )
+        }
     }
 }
 
 @Composable
-private fun ProjectStatusAction(
+private fun ProjectStatusActionButton(
     project: Project,
     canComplete: Boolean,
     canReopen: Boolean,
     onComplete: () -> Unit,
     onReopen: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     if (project.status == ProjectStatus.Completed) {
-        OutlinedButton(
+        OrbitSecondaryButton(
+            text = stringResource(R.string.projects_reopen),
             onClick = onReopen,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .testTag("project-reopen"),
             enabled = canReopen,
-        ) {
-            Text(text = stringResource(R.string.projects_reopen))
-        }
+            leadingIcon = OrbitIcons.Refresh,
+            modifier = modifier.testTag("project-reopen"),
+        )
     } else {
         OrbitPrimaryButton(
             text = stringResource(R.string.projects_complete),
             onClick = onComplete,
             enabled = canComplete,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .testTag("project-complete"),
+            leadingIcon = OrbitIcons.Check,
+            modifier = modifier.testTag("project-complete"),
         )
     }
 }
 
 @Composable
-private fun ProjectActions(
+private fun ProjectRowActions(
     project: Project,
     canComplete: Boolean,
     canReopen: Boolean,
@@ -574,47 +707,38 @@ private fun ProjectActions(
     onComplete: () -> Unit,
     onReopen: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ProjectStatusAction(
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(OrbitSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ProjectStatusActionButton(
             project = project,
             canComplete = canComplete,
             canReopen = canReopen,
             onComplete = onComplete,
             onReopen = onReopen,
+            modifier = Modifier.weight(1f),
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            OrbitSecondaryButton(
-                text = stringResource(R.string.projects_edit),
-                onClick = onEdit,
-                enabled = canEdit,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .testTag("project-edit"),
-            )
-            OutlinedButton(
-                onClick = onDelete,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("project-delete"),
-                enabled = canEdit,
-                colors =
-                    ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error,
-                    ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
-            ) {
-                Text(text = stringResource(R.string.projects_delete))
-            }
-        }
+        OrbitIconButton(
+            icon = OrbitIcons.Pencil,
+            contentDescription = stringResource(R.string.projects_edit),
+            onClick = onEdit,
+            enabled = canEdit,
+            modifier = Modifier.testTag("project-edit"),
+        )
+        OrbitIconButton(
+            icon = OrbitIcons.Trash,
+            contentDescription = stringResource(R.string.projects_delete),
+            onClick = onDelete,
+            enabled = canEdit,
+            tint = OrbitTheme.semanticColors.danger,
+            modifier = Modifier.testTag("project-delete"),
+        )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProjectDetail(
     state: ProjectsUiState,
@@ -630,231 +754,229 @@ private fun ProjectDetail(
     canComplete: (String) -> Boolean,
     canReopen: (String) -> Boolean,
 ) {
+    val v2Colors = OrbitTheme.v2Colors
     val detail = state.detail
     val project = state.currentDetailProject
-    LazyColumn(
+    val canMutate = state.canWrite && state.online && !state.stale
+    val actionsEnabled =
+        canMutate &&
+            state.pendingProjectIds.isEmpty() &&
+            project != null &&
+            project.id !in state.pendingProjectIds
+
+    Column(
         modifier =
             Modifier
                 .fillMaxSize()
                 .testTag("project-detail"),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item(key = "top") {
-            ProjectTopBar(
-                title = project?.name ?: stringResource(R.string.projects_title),
-                backDescription = stringResource(R.string.projects_detail_back),
-                backTag = "project-detail-back",
-                onBack = onBack,
-                onEdit = project?.let { p -> { onEdit(p.id) } },
-                onDelete = project?.let { p -> { onDelete(p.id) } },
-                actionsEnabled =
-                    state.canWrite &&
-                        state.online &&
-                        !state.stale &&
-                        state.pendingProjectIds.isEmpty() &&
-                        project != null &&
-                        project.id !in state.pendingProjectIds,
-            )
-        }
-        item(key = "notice") {
-            NoticeRow(state)
-        }
-        if (state.bannerError != null) {
-            item(key = "banner") {
-                OrbitStatusBanner(
-                    message = state.bannerError.toLocalizedMessage(),
-                    tone = OrbitBannerTone.ERROR,
-                    modifier =
-                        Modifier
-                            .testTag("project-banner-error")
-                            .semantics { liveRegion = LiveRegionMode.Assertive },
-                )
-            }
-        }
-        if (project == null && !state.initialLoading) {
-            item(key = "missing") {
-                ProjectErrorState(
-                    message = stringResource(R.string.projects_not_found),
-                    onRetry = onRefresh,
-                )
-            }
-        } else if (state.initialLoading) {
-            item(key = "loading") {
-                Text(
-                    text = stringResource(R.string.projects_loading),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else if (project != null) {
-            item(key = "summary") {
-                OrbitSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    ProjectHeader(project = project, pending = project.id in state.pendingProjectIds)
-                    Spacer(modifier = Modifier.height(10.dp))
-                    ProgressSummary(project = project)
-                    Spacer(modifier = Modifier.height(10.dp))
-                    ProjectStatusAction(
-                        project = project,
-                        canComplete = canComplete(project.id),
-                        canReopen = canReopen(project.id),
-                        onComplete = { onComplete(project.id) },
-                        onReopen = { onReopen(project.id) },
+        OrbitCompactHeader(
+            title = project?.name ?: stringResource(R.string.projects_title),
+            onBack = onBack,
+            backContentDescription = stringResource(R.string.projects_detail_back),
+            backModifier = Modifier.testTag("project-detail-back"),
+            modifier =
+                Modifier.padding(
+                    start = OrbitSpacing.xs,
+                    end = OrbitSpacing.sm,
+                    top = OrbitSpacing.xs,
+                    bottom = OrbitSpacing.xs,
+                ),
+            actions = {
+                if (project != null) {
+                    OrbitIconButton(
+                        icon = OrbitIcons.Pencil,
+                        contentDescription = stringResource(R.string.projects_edit),
+                        onClick = { onEdit(project.id) },
+                        enabled = actionsEnabled,
+                        modifier = Modifier.testTag("project-edit"),
+                    )
+                    OrbitIconButton(
+                        icon = OrbitIcons.Trash,
+                        contentDescription = stringResource(R.string.projects_delete),
+                        onClick = { onDelete(project.id) },
+                        enabled = actionsEnabled,
+                        tint = OrbitTheme.semanticColors.danger,
+                        modifier = Modifier.testTag("project-delete"),
                     )
                 }
-            }
-            item(key = "linked-header") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.projects_linked_tasks),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (detail.canCreateTask) {
-                        OrbitPrimaryButton(
-                            text = stringResource(R.string.projects_create_task),
-                            onClick = { onCreateTask(project.id) },
-                            enabled = state.canWrite && state.online && !state.stale,
-                            modifier = Modifier.testTag("project-detail-create-task"),
-                        )
-                    }
+            },
+        )
+        LazyColumn(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            contentPadding =
+                PaddingValues(
+                    start = OrbitSpacing.lg,
+                    top = OrbitSpacing.sm,
+                    end = OrbitSpacing.lg,
+                    bottom = OrbitSpacing.xl,
+                ),
+            verticalArrangement = Arrangement.spacedBy(OrbitSpacing.md),
+        ) {
+            if (!state.online || state.stale) {
+                item(key = "notice") {
+                    NoticeSection(state = state, onRetry = onRefresh)
                 }
             }
-            if (detail.error != null && detail.tasks.isNotEmpty()) {
-                item(key = "linked-banner") {
+            if (state.bannerError != null) {
+                item(key = "banner") {
                     OrbitStatusBanner(
-                        message = detail.error.toLocalizedMessage(),
+                        message = state.bannerError.toLocalizedMessage(),
                         tone = OrbitBannerTone.ERROR,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                }
-            }
-            when {
-                detail.loading -> {
-                    item(key = "linked-loading") {
-                        Text(
-                            text = stringResource(R.string.projects_loading),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                detail.error != null && detail.tasks.isEmpty() -> {
-                    item(key = "linked-error") {
-                        ProjectErrorState(
-                            message = detail.error.toLocalizedMessage(),
-                            onRetry = onRefresh,
-                        )
-                    }
-                }
-                detail.tasks.isEmpty() -> {
-                    item(key = "empty") {
-                        Text(
-                            text = stringResource(R.string.projects_linked_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                else -> {
-                    items(detail.tasks, key = Task::id) { task ->
-                        WorkspaceTaskRow(
-                            task = task,
-                            onClick = { onTask(task.id) },
-                            modifier = Modifier.fillMaxWidth(),
-                            pending = task.id in state.pendingTaskIds,
-                        )
-                    }
-                }
-            }
-            if (detail.hasMore) {
-                item(key = "more") {
-                    OrbitSecondaryButton(
-                        text = stringResource(R.string.projects_load_more),
-                        onClick = onLoadMore,
-                        enabled = state.canWrite && state.online && !detail.loadingMore,
                         modifier =
                             Modifier
-                                .fillMaxWidth()
-                                .testTag("project-load-more"),
+                                .testTag("project-banner-error")
+                                .semantics { liveRegion = LiveRegionMode.Assertive },
                     )
+                }
+            }
+            if (project == null && !state.initialLoading) {
+                item(key = "missing") {
+                    ProjectErrorState(
+                        message = stringResource(R.string.projects_not_found),
+                        onRetry = onRefresh,
+                    )
+                }
+            } else if (state.initialLoading) {
+                item(key = "loading") {
+                    OrbitListSkeleton(
+                        modifier = Modifier.testTag("project-loading"),
+                    )
+                }
+            } else if (project != null) {
+                item(key = "summary") {
+                    OrbitGlassPanel(modifier = Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(OrbitSpacing.md)) {
+                            ProjectHeaderBlock(
+                                project = project,
+                                pending = project.id in state.pendingProjectIds,
+                                showChevron = false,
+                            )
+                            OrbitHairlineDivider()
+                            ProjectProgressSummary(
+                                project = project,
+                                showFullBreakdown = true,
+                            )
+                            OrbitHairlineDivider()
+                            ProjectStatusActionButton(
+                                project = project,
+                                canComplete = canComplete(project.id) && canMutate,
+                                canReopen = canReopen(project.id) && canMutate,
+                                onComplete = { onComplete(project.id) },
+                                onReopen = { onReopen(project.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+                item(key = "linked-header") {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(OrbitSpacing.sm),
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(OrbitSpacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.align(Alignment.CenterVertically),
+                        ) {
+                            Icon(
+                                imageVector = OrbitIcons.Tasks,
+                                contentDescription = null,
+                                tint = v2Colors.accent,
+                                modifier = Modifier.size(SectionIconSize),
+                            )
+                            Text(
+                                text = stringResource(R.string.projects_linked_tasks),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = v2Colors.ink,
+                            )
+                        }
+                        if (detail.canCreateTask) {
+                            OrbitPrimaryButton(
+                                text = stringResource(R.string.projects_create_task),
+                                onClick = { onCreateTask(project.id) },
+                                enabled = canMutate,
+                                leadingIcon = OrbitIcons.Plus,
+                                contentPadding = CompactActionPadding,
+                                modifier = Modifier.testTag("project-detail-create-task"),
+                            )
+                        }
+                    }
+                }
+                if (detail.error != null && detail.tasks.isNotEmpty()) {
+                    item(key = "linked-banner") {
+                        OrbitInlineErrorBanner(
+                            message = detail.error.toLocalizedMessage(),
+                            retryLabel = stringResource(R.string.projects_retry),
+                            onRetry = onRefresh,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                }
+                when {
+                    detail.loading -> {
+                        item(key = "linked-loading") {
+                            OrbitListSkeleton()
+                        }
+                    }
+                    detail.error != null && detail.tasks.isEmpty() -> {
+                        item(key = "linked-error") {
+                            ProjectErrorState(
+                                message = detail.error.toLocalizedMessage(),
+                                onRetry = onRefresh,
+                            )
+                        }
+                    }
+                    detail.tasks.isEmpty() -> {
+                        item(key = "empty") {
+                            OrbitEmptyState(
+                                title = stringResource(R.string.projects_linked_tasks),
+                                message = stringResource(R.string.projects_linked_empty),
+                                icon = OrbitIcons.Tasks,
+                            )
+                        }
+                    }
+                    else -> {
+                        item(key = "linked-tasks-group") {
+                            OrbitGlassPanel(
+                                modifier = Modifier.fillMaxWidth(),
+                                padding = ZeroPadding,
+                            ) {
+                                detail.tasks.forEachIndexed { index, task ->
+                                    WorkspaceTaskRow(
+                                        task = task,
+                                        onClick = { onTask(task.id) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        pending = task.id in state.pendingTaskIds,
+                                        online = state.online,
+                                    )
+                                    if (index < detail.tasks.lastIndex) {
+                                        OrbitHairlineDivider()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (detail.hasMore) {
+                    item(key = "more") {
+                        OrbitSecondaryButton(
+                            text = stringResource(R.string.projects_load_more),
+                            onClick = onLoadMore,
+                            enabled = state.canWrite && state.online && !detail.loadingMore,
+                            isLoading = detail.loadingMore,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .testTag("project-load-more"),
+                        )
+                    }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun ProjectTopBar(
-    title: String,
-    backDescription: String,
-    backTag: String,
-    onBack: () -> Unit,
-    onEdit: (() -> Unit)? = null,
-    onDelete: (() -> Unit)? = null,
-    actionsEnabled: Boolean = false,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier.testTag(backTag),
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = backDescription,
-            )
-        }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (onEdit != null) {
-            IconButton(
-                onClick = onEdit,
-                enabled = actionsEnabled,
-                modifier = Modifier.testTag("project-edit"),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Edit,
-                    contentDescription = stringResource(R.string.projects_edit),
-                )
-            }
-        }
-        if (onDelete != null) {
-            IconButton(
-                onClick = onDelete,
-                enabled = actionsEnabled,
-                modifier = Modifier.testTag("project-delete"),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Delete,
-                    contentDescription = stringResource(R.string.projects_delete),
-                )
-            }
-        }
-    }
-}
-
-private fun parseProjectColor(color: String?): Color? {
-    if (color == null) return null
-    val trimmed = color.trim()
-    if (!Regex("^#[0-9A-Fa-f]{6}$").matches(trimmed)) return null
-    return Color(android.graphics.Color.parseColor(trimmed))
 }

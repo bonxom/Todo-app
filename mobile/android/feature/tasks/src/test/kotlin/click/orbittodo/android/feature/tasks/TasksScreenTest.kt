@@ -3,9 +3,11 @@ package click.orbittodo.android.feature.tasks
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
@@ -14,15 +16,20 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import click.orbittodo.android.core.designsystem.theme.OrbitTheme
 import click.orbittodo.android.core.model.OrbitError
+import click.orbittodo.android.core.model.Priority
 import click.orbittodo.android.core.model.Project
 import click.orbittodo.android.core.model.STANDALONE_PROJECT_ID
 import click.orbittodo.android.core.model.Task
 import click.orbittodo.android.core.model.TaskQuery
 import click.orbittodo.android.core.model.TaskStatus
+import click.orbittodo.android.core.testing.MainDispatcherRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -36,6 +43,9 @@ import org.robolectric.annotation.Config
 class TasksScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     @Test
     fun searchDraftSubmitsOnImeActionAndShowsClearFilters() {
@@ -79,7 +89,7 @@ class TasksScreenTest {
         composeRule.waitForIdle()
         assertTrue(submitted)
         composeRule.onNodeWithTag("task-clear-filters").assertIsDisplayed()
-        composeRule.onNodeWithTag("task-row-t1").assertIsDisplayed()
+        composeRule.onNodeWithTag("task-row-t1").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -153,10 +163,16 @@ class TasksScreenTest {
             }
         }
 
+        composeRule.onNodeWithText("All statuses").performClick()
         composeRule.onNodeWithTag("task-step-status-all").assertIsSelected()
         composeRule.onNodeWithTag("task-status-completed").performClick()
         assertTrue(statusSelected)
         assertEquals(TaskStatus.Completed, selectedStatus)
+
+        composeRule.onNodeWithText("All statuses").performClick()
+        composeRule.onNodeWithTag("task-step-status-all").assertIsSelected()
+        composeRule.onNodeWithTag("task-status-in-progress").performClick()
+        assertEquals(TaskStatus.InProgress, selectedStatus)
 
         composeRule.onNodeWithTag("task-project-standalone").performClick()
         assertTrue(projectSelected)
@@ -198,16 +214,22 @@ class TasksScreenTest {
             }
         }
 
-        composeRule.onNodeWithTag("task-row-t1").assertIsSelected()
+        composeRule.onNodeWithTag("task-row-t1").performScrollTo().assertIsSelected()
         composeRule.onNodeWithTag("task-row-t1").performClick()
         assertEquals("t1", clickedTaskId)
-        composeRule.onNodeWithText("Review report").assertIsDisplayed()
+        composeRule.onNodeWithTag("tasks-results").performScrollToNode(hasTestTag("task-row-t2"))
+        composeRule.onNodeWithText("Review report").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("tasks-results").performScrollToNode(hasTestTag("task-manage"))
 
         composeRule
             .onNodeWithTag("task-create")
+            .performScrollTo()
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
-            .performClick()
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(createClicked)
+        composeRule.onNodeWithTag("tasks-results").performScrollToNode(hasTestTag("task-manage"))
 
         composeRule.onNodeWithTag("task-manage").performClick()
         composeRule.onNodeWithTag("task-manage-categories").performClick()
@@ -333,10 +355,10 @@ class TasksScreenTest {
             }
         }
 
-        composeRule.onNodeWithTag("task-error").assertIsDisplayed()
+        composeRule.onNodeWithTag("task-error").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("task-empty").assertDoesNotExist()
         composeRule.onNodeWithTag("task-no-matches").assertDoesNotExist()
-        composeRule.onNodeWithTag("task-retry").performClick()
+        composeRule.onNodeWithTag("task-retry").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(retried)
     }
 
@@ -368,7 +390,7 @@ class TasksScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Retry").assertIsDisplayed()
+        composeRule.onNodeWithText("Retry").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Showing saved data", substring = true).assertDoesNotExist()
     }
 
@@ -401,9 +423,10 @@ class TasksScreenTest {
             }
         }
 
-        composeRule.onNodeWithTag("task-row-t1").assertIsDisplayed()
-        composeRule.onNodeWithTag("task-error").assertIsDisplayed()
-        composeRule.onNodeWithTag("task-retry").performClick()
+        composeRule.onNodeWithTag("tasks-results").performScrollToNode(hasTestTag("task-row-t1"))
+        composeRule.onNodeWithTag("task-row-t1").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("task-error").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("task-retry").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(retried)
     }
 
@@ -436,10 +459,12 @@ class TasksScreenTest {
             }
         }
 
-        composeRule.onNodeWithTag("task-row-t1").assertIsDisplayed()
+        composeRule.onNodeWithTag("task-row-t1").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("tasks-results").performScrollToNode(hasTestTag("task-load-more-retry"))
         composeRule.onNodeWithTag("task-load-more-error").assertIsDisplayed()
-        composeRule.onNodeWithTag("task-load-more-retry").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag(
+            "task-load-more-retry",
+        ).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(1, loadMoreCalls)
     }
 
@@ -470,7 +495,8 @@ class TasksScreenTest {
             }
         }
 
-        composeRule.onNodeWithTag("task-load-more").performClick()
+        composeRule.onNodeWithTag("tasks-results").performScrollToNode(hasTestTag("task-load-more"))
+        composeRule.onNodeWithTag("task-load-more").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(1, loadMoreCalls)
     }
 
@@ -478,5 +504,15 @@ class TasksScreenTest {
         id: String,
         title: String,
         status: TaskStatus = TaskStatus.InProgress,
-    ): Task = Task(id = id, title = title, status = status)
+        projectId: String? = null,
+        categoryId: String? = null,
+    ): Task =
+        Task(
+            id = id,
+            title = title,
+            status = status,
+            priority = Priority.Medium,
+            projectId = projectId,
+            categoryId = categoryId,
+        )
 }

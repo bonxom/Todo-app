@@ -1,47 +1,38 @@
 package click.orbittodo.android.feature.profile.password
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import click.orbittodo.android.core.designsystem.component.OrbitBannerTone
-import click.orbittodo.android.core.designsystem.component.OrbitPrimaryButton
+import click.orbittodo.android.core.designsystem.component.OrbitGlassPanel
+import click.orbittodo.android.core.designsystem.component.OrbitIconButton
+import click.orbittodo.android.core.designsystem.component.OrbitIcons
 import click.orbittodo.android.core.designsystem.component.OrbitStatusBanner
-import click.orbittodo.android.core.designsystem.component.OrbitSurfaceCard
+import click.orbittodo.android.core.designsystem.component.OrbitStickyFormActions
 import click.orbittodo.android.core.designsystem.component.OrbitTextField
+import click.orbittodo.android.core.designsystem.theme.OrbitSpacing
+import click.orbittodo.android.core.designsystem.theme.OrbitTheme
 import click.orbittodo.android.core.ui.error.toLocalizedMessage
+import click.orbittodo.android.core.ui.workspace.OrbitCompactHeader
 import click.orbittodo.android.feature.profile.R
 import click.orbittodo.android.core.ui.R as UiR
 
@@ -66,7 +57,6 @@ internal fun ChangePasswordScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChangePasswordContent(
     state: ChangePasswordUiState,
@@ -89,22 +79,29 @@ internal fun ChangePasswordContent(
 
     Scaffold(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentColor = OrbitTheme.v2Colors.ink,
+        contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
-                title = { Text(text = stringResource(UiR.string.password_change_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
+            OrbitCompactHeader(
+                title = stringResource(UiR.string.password_change_title),
+                onBack = onNavigateBack,
+                backContentDescription = stringResource(R.string.action_back),
+                modifier =
+                    Modifier.padding(
+                        start = OrbitSpacing.xs,
+                        end = OrbitSpacing.lg,
+                        top = OrbitSpacing.sm,
+                        bottom = OrbitSpacing.xs,
                     ),
+            )
+        },
+        bottomBar = {
+            OrbitStickyFormActions(
+                primaryLabel = stringResource(UiR.string.password_change_submit),
+                onPrimaryClick = onSubmit,
+                primaryEnabled = !state.isSubmitting,
+                primaryLoading = state.isSubmitting,
             )
         },
     ) { innerPadding ->
@@ -112,12 +109,10 @@ internal fun ChangePasswordContent(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
                     .padding(innerPadding)
-                    .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(horizontal = OrbitSpacing.lg, vertical = OrbitSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(OrbitSpacing.lg),
         ) {
             state.bannerError?.let { error ->
                 OrbitStatusBanner(
@@ -133,10 +128,10 @@ internal fun ChangePasswordContent(
                 )
             }
 
-            OrbitSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+            OrbitGlassPanel(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(OrbitSpacing.md),
                 ) {
                     PasswordField(
                         value = state.currentPassword,
@@ -170,15 +165,6 @@ internal fun ChangePasswordContent(
                         onToggleVisibility = onToggleConfirmPasswordVisibility,
                         imeAction = ImeAction.Done,
                         onDone = onSubmit,
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    OrbitPrimaryButton(
-                        text = stringResource(UiR.string.password_change_submit),
-                        onClick = onSubmit,
-                        isLoading = state.isSubmitting,
-                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -222,24 +208,20 @@ private fun PasswordField(
                 KeyboardActions.Default
             },
         trailingIcon = {
-            val icon =
-                if (isVisible) {
-                    Icons.Outlined.VisibilityOff
-                } else {
-                    Icons.Outlined.Visibility
-                }
+            val icon = if (isVisible) OrbitIcons.EyeOff else OrbitIcons.Eye
             val description =
                 if (isVisible) {
                     stringResource(UiR.string.auth_password_hide)
                 } else {
                     stringResource(UiR.string.auth_password_show)
                 }
-            IconButton(onClick = onToggleVisibility) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = description,
-                )
-            }
+            OrbitIconButton(
+                icon = icon,
+                contentDescription = description,
+                onClick = onToggleVisibility,
+                enabled = enabled,
+                tint = OrbitTheme.v2Colors.muted,
+            )
         },
     )
 }

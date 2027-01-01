@@ -5,6 +5,7 @@
     <string name="task_editor_title_edit">Edit task</string>
     <string name="task_editor_back">Back</string>
     <string name="task_editor_save">Save</string>
+    <string name="task_editor_create">Create task</string>
     <string name="task_editor_saving">Saving…</string>
     <string name="task_editor_cancel">Cancel</string>
     <string name="task_editor_retry">Retry</string>
@@ -22,9 +23,11 @@
     <string name="task_editor_description_placeholder">Add details (optional)</string>
     <string name="task_editor_priority_label">Priority</string>
     <string name="task_editor_category_label">Category</string>
+    <string name="task_editor_select_category_title">Select category</string>
     <string name="task_editor_category_none">No category</string>
     <string name="task_editor_category_empty">No categories available</string>
     <string name="task_editor_project_label">Project</string>
+    <string name="task_editor_select_project_title">Select project</string>
     <string name="task_editor_project_none">No project</string>
     <string name="task_editor_project_empty">No active projects available</string>
     <string name="task_editor_start_label">Start</string>
@@ -32,6 +35,10 @@
     <string name="task_editor_date_not_set">Not set</string>
     <string name="task_editor_pick_date_time">Pick date &amp; time</string>
     <string name="task_editor_clear_date">Clear</string>
+    <string name="task_editor_pick_start">Pick start date &amp; time</string>
+    <string name="task_editor_clear_start">Clear start date</string>
+    <string name="task_editor_pick_due">Pick due date &amp; time</string>
+    <string name="task_editor_clear_due">Clear due date</string>
     <string name="task_editor_pick_date_title">Select date</string>
     <string name="task_editor_pick_time_title">Select time</string>
     <string name="task_editor_confirm">Confirm</string>

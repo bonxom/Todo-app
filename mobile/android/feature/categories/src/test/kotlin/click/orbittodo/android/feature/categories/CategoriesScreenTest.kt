@@ -2,17 +2,25 @@ package click.orbittodo.android.feature.categories
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import click.orbittodo.android.core.common.AppResult
@@ -42,6 +50,59 @@ class CategoriesScreenTest {
 
     private val context: Context
         get() = ApplicationProvider.getApplicationContext()
+
+    @Test
+    fun listHeaderUsesCompactInlineCreateAndSemanticHeading() {
+        val repo =
+            FakeWorkspaceRepository(
+                categories = listOf(defaultCategory(), category("c1", "Work")),
+            )
+        val viewModel = CategoriesViewModel(repo, SavedStateHandle())
+        setScreen(viewModel)
+
+        composeRule
+            .onNode(hasText(context.getString(R.string.category_title)) and isHeading())
+            .assertIsDisplayed()
+        val root = composeRule.onRoot().getUnclippedBoundsInRoot()
+        val back = composeRule.onNodeWithTag("category-back").getUnclippedBoundsInRoot()
+        val create = composeRule.onNodeWithTag("category-create").getUnclippedBoundsInRoot()
+
+        composeRule.onNodeWithTag("category-create").assertHeightIsAtLeast(48.dp)
+        assertTrue(create.right - create.left < (root.right - root.left) * 0.5f)
+        assertTrue(create.top.value < back.bottom.value && create.bottom.value > back.top.value)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "vi")
+    fun protectedDefaultRowShowsLocalizedBadge() {
+        val repo =
+            FakeWorkspaceRepository(
+                categories = listOf(defaultCategory(), category("c1", "Work")),
+            )
+        val viewModel = CategoriesViewModel(repo, SavedStateHandle())
+        setScreen(viewModel)
+
+        composeRule.onNodeWithTag("category-default").assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.category_default_name)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.category_default_badge)).assertIsDisplayed()
+        composeRule.onNode(hasTestTag("category-protected"), useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w320dp-h260dp")
+    fun editorKeepsSaveAndCancelReachableInStickyBar() {
+        val repo = FakeWorkspaceRepository(categories = listOf(defaultCategory()))
+        val viewModel = CategoriesViewModel(repo, SavedStateHandle())
+        setScreen(viewModel)
+
+        composeRule.onNodeWithTag("category-create").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("category-save").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        composeRule
+            .onNodeWithText(context.getString(R.string.category_cancel))
+            .assertIsDisplayed()
+    }
 
     @Test
     fun listShowsDefaultAndCustomAndProtectedDefaultHasNoEditOrDelete() {
@@ -76,7 +137,7 @@ class CategoriesScreenTest {
 
         composeRule.onNodeWithTag("category-name").performTextInput("work")
         composeRule.onNodeWithTag("category-description").performTextInput("Draft description")
-        composeRule.onNodeWithTag("category-save").performClick()
+        composeRule.onNodeWithTag("category-save").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
 
         composeRule
@@ -93,7 +154,7 @@ class CategoriesScreenTest {
             .onNodeWithText(context.getString(R.string.category_name_exists))
             .assertDoesNotExist()
 
-        composeRule.onNodeWithTag("category-save").performClick()
+        composeRule.onNodeWithTag("category-save").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("category-editor").assertDoesNotExist()
@@ -109,7 +170,7 @@ class CategoriesScreenTest {
         setScreen(viewModel)
 
         composeRule.onNodeWithTag("category-create").performClick()
-        composeRule.onNodeWithTag("category-save").performClick()
+        composeRule.onNodeWithTag("category-save").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
 
         composeRule
@@ -140,7 +201,7 @@ class CategoriesScreenTest {
         composeRule.onNodeWithTag("category-description").assertTextContains("Old description")
 
         composeRule.onNodeWithTag("category-name").performTextReplacement("home")
-        composeRule.onNodeWithTag("category-save").performClick()
+        composeRule.onNodeWithTag("category-save").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
 
         composeRule
@@ -151,7 +212,7 @@ class CategoriesScreenTest {
         assertEquals("Work", repo.categoriesState.value.first { it.id == "c1" }.name)
 
         composeRule.onNodeWithTag("category-name").performTextReplacement("Personal")
-        composeRule.onNodeWithTag("category-save").performClick()
+        composeRule.onNodeWithTag("category-save").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("category-editor").assertDoesNotExist()
