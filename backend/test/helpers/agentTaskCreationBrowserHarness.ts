@@ -2,6 +2,7 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { writeFileSync, unlinkSync } from "node:fs";
 import jwt from "jsonwebtoken";
+import type { Types } from "mongoose";
 import User from "../../src/modules/users/user.model.js";
 import Category from "../../src/modules/categories/category.model.js";
 import Conversation from "../../src/modules/chat/conversations/models/conversation.model.js";
@@ -12,6 +13,12 @@ import {
   disconnectChatTestMongo,
   createUserAndConversations,
 } from "./chatMongo.js";
+import {
+  ADAPTIVE_CONTEXT_ENV,
+  buildFixtureSummaryContent,
+  seedAdaptiveContextConversation,
+  type AdaptiveContextScenario,
+} from "./adaptiveContextFixture.js";
 
 const HARNESS_PORT = 3011;
 const JWT_SECRET = "test-jwt-secret-for-browser-harness-123456789";
@@ -28,6 +35,13 @@ process.env.JWT_REFRESH_EXPIRES_IN = "7d";
 process.env.SALT_ROUNDS = "10";
 process.env.AI_API_KEY = "fixture-only-key";
 process.env.AI_MODEL_NAME = "fixture";
+process.env.AI_SUMMARY_MODEL = ADAPTIVE_CONTEXT_ENV.summaryModel;
+process.env.AI_CONTEXT_WINDOW_TOKENS = ADAPTIVE_CONTEXT_ENV.windowTokens;
+process.env.AI_CONTEXT_OUTPUT_RESERVE_TOKENS =
+  ADAPTIVE_CONTEXT_ENV.outputReserve;
+process.env.AI_SUMMARY_CONTEXT_WINDOW_TOKENS =
+  ADAPTIVE_CONTEXT_ENV.summaryWindow;
+process.env.AI_SUMMARY_MAX_OUTPUT_TOKENS = ADAPTIVE_CONTEXT_ENV.summaryOutput;
 
 export interface HarnessState {
   backendServer: http.Server;
@@ -57,14 +71,38 @@ export async function startBrowserHarness(): Promise<HarnessState> {
 
   let held = false;
   let holdWaiters: Array<() => void> = [];
-  let seededUserObjectId: import("mongoose").Types.ObjectId | null = null;
+  let summaryHeld = false;
+  let summaryWaiters: Array<() => void> = [];
+  type MainMode = "normal" | "reasoning" | "context-overflow";
+  let mainMode: MainMode = "normal";
+  let reasoningText = "FIXTURE_REASONING_SENTINEL";
+  let reasoningContent = "Reasoning answer";
+  let seededUserObjectId: Types.ObjectId | null = null;
+  const adaptiveConversationIds = new Set<string>();
   const recordedRequests: Array<{
+    id: string;
+    kind: "main" | "summary";
+    model?: string;
+    stream: boolean;
     tools: unknown;
+    toolNames: string[];
     userText?: string;
     hasAnsweredClarification?: boolean;
     hasApprovedInteraction?: boolean;
     messages?: unknown;
   }> = [];
+  const releaseMain = () => {
+    held = false;
+    const waiters = holdWaiters;
+    holdWaiters = [];
+    waiters.forEach((w) => w());
+  };
+  const releaseSummary = () => {
+    summaryHeld = false;
+    const waiters = summaryWaiters;
+    summaryWaiters = [];
+    waiters.forEach((w) => w());
+  };
 
   let providerServer!: http.Server;
   const providerPortPromise = new Promise<number>((resolve) => {
@@ -76,12 +114,50 @@ export async function startBrowserHarness(): Promise<HarnessState> {
         return;
       }
       if (req.url === "/__test/release" && req.method === "POST") {
-        held = false;
-        const waiters = holdWaiters;
-        holdWaiters = [];
-        waiters.forEach((w) => w());
+        let body = "";
+        for await (const chunk of req) body += chunk;
+        const parsed = JSON.parse(body || "{}") as {
+          kind?: "main" | "summary";
+        };
+        if (!parsed.kind || parsed.kind === "main") releaseMain();
+        if (!parsed.kind || parsed.kind === "summary") releaseSummary();
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end('{"released":true}');
+        return;
+      }
+      if (req.url === "/__test/summary" && req.method === "POST") {
+        let body = "";
+        for await (const chunk of req) body += chunk;
+        const parsed = JSON.parse(body || "{}") as { mode?: string };
+        if (parsed.mode === "hold") {
+          summaryHeld = true;
+        } else {
+          releaseSummary();
+        }
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ summaryHeld }));
+        return;
+      }
+      if (req.url === "/__test/main" && req.method === "POST") {
+        let body = "";
+        for await (const chunk of req) body += chunk;
+        const parsed = JSON.parse(body || "{}") as {
+          mode?: MainMode;
+          reasoningText?: string;
+          content?: string;
+        };
+        mainMode =
+          parsed.mode === "reasoning" || parsed.mode === "context-overflow"
+            ? parsed.mode
+            : "normal";
+        if (typeof parsed.reasoningText === "string") {
+          reasoningText = parsed.reasoningText;
+        }
+        if (typeof parsed.content === "string") {
+          reasoningContent = parsed.content;
+        }
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ mainMode }));
         return;
       }
       if (req.url === "/__test/requests" && req.method === "GET") {
@@ -90,13 +166,33 @@ export async function startBrowserHarness(): Promise<HarnessState> {
         return;
       }
       if (req.url === "/__test/reset" && req.method === "POST") {
-        held = false;
-        const waiters = holdWaiters;
-        holdWaiters = [];
-        waiters.forEach((w) => w());
+        releaseMain();
+        releaseSummary();
+        mainMode = "normal";
         recordedRequests.length = 0;
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end('{"reset":true}');
+        return;
+      }
+      if (req.url === "/__test/seed-context" && req.method === "POST") {
+        if (!seededUserObjectId) {
+          res.writeHead(503, { "Content-Type": "application/json" });
+          res.end('{"error":"User not seeded yet"}');
+          return;
+        }
+        let body = "";
+        for await (const chunk of req) body += chunk;
+        const parsed = JSON.parse(body || "{}") as {
+          scenario?: AdaptiveContextScenario;
+        };
+        const scenario = parsed.scenario ?? "low-pressure";
+        const conversationId = await seedAdaptiveContextConversation(
+          seededUserObjectId,
+          scenario,
+        );
+        adaptiveConversationIds.add(conversationId);
+        res.writeHead(201, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ conversationId }));
         return;
       }
       if (req.url === "/__test/seed-confirmation" && req.method === "POST") {
@@ -261,15 +357,81 @@ export async function startBrowserHarness(): Promise<HarnessState> {
         return;
       }
 
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      const request = JSON.parse(body || "{}");
+
+      const requestModel =
+        typeof request.model === "string" ? request.model : undefined;
+      const requestKind: "main" | "summary" =
+        requestModel === ADAPTIVE_CONTEXT_ENV.summaryModel ? "summary" : "main";
+
+      if (requestKind === "summary") {
+        const summaryMessages = Array.isArray(request.messages)
+          ? request.messages
+          : [];
+        const summaryRequest: {
+          id: string;
+          kind: "summary";
+          model?: string;
+          stream: boolean;
+          tools: unknown;
+          toolNames: string[];
+          messages: unknown;
+        } = {
+          id: randomUUID(),
+          kind: "summary",
+          ...(requestModel ? { model: requestModel } : {}),
+          stream: Boolean(request.stream),
+          tools: Array.isArray(request.tools) ? request.tools : [],
+          toolNames: Array.isArray(request.tools)
+            ? request.tools.map(
+                (tool: { function?: { name?: string } }) =>
+                  tool.function?.name ?? "",
+              )
+            : [],
+          messages: summaryMessages,
+        };
+        recordedRequests.push(summaryRequest);
+        if (recordedRequests.length > 100) recordedRequests.shift();
+        if (summaryHeld) {
+          await new Promise<void>((release) => {
+            summaryWaiters.push(release);
+          });
+        }
+        if (res.writableEnded || res.destroyed) return;
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            id: "chatcmpl-fixture-summary",
+            object: "chat.completion",
+            created: Math.floor(Date.now() / 1000),
+            model: requestModel,
+            choices: [
+              {
+                index: 0,
+                message: {
+                  role: "assistant",
+                  content: buildFixtureSummaryContent(),
+                },
+                finish_reason: "stop",
+              },
+            ],
+            usage: {
+              prompt_tokens: 100,
+              completion_tokens: 50,
+              total_tokens: 150,
+            },
+          }),
+        );
+        return;
+      }
+
       if (held) {
         await new Promise<void>((release) => {
           holdWaiters.push(release);
         });
       }
-
-      let body = "";
-      for await (const chunk of req) body += chunk;
-      const request = JSON.parse(body || "{}");
 
       const messages: Array<{
         role: string;
@@ -289,6 +451,80 @@ export async function startBrowserHarness(): Promise<HarnessState> {
 
       const isStream = Boolean(request.stream);
       const systemMessage = messages[0]?.content ?? "";
+      const toolNames = tools.map((tool) => tool.function.name);
+
+      if (mainMode === "context-overflow") {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            error: {
+              message:
+                "FIXTURE_PROVIDER_SECRET explicit context_length_exceeded maximum context length",
+              type: "invalid_request_error",
+              code: "context_length_exceeded",
+            },
+          }),
+        );
+        return;
+      }
+
+      const sendReasoningThenContent = (reasoning: string, content: string) => {
+        const created = Math.floor(Date.now() / 1000);
+        if (!isStream) {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(
+            JSON.stringify({
+              id: "chatcmpl-fixture",
+              object: "chat.completion",
+              created,
+              model: "fixture",
+              choices: [
+                {
+                  index: 0,
+                  message: {
+                    role: "assistant",
+                    content,
+                    reasoning_content: reasoning,
+                  },
+                  finish_reason: "stop",
+                },
+              ],
+            }),
+          );
+          return;
+        }
+        res.writeHead(200, { "Content-Type": "text/event-stream" });
+        const reasoningChunk = {
+          id: "chatcmpl-fixture",
+          object: "chat.completion.chunk",
+          created,
+          model: "fixture",
+          choices: [
+            {
+              index: 0,
+              delta: { role: "assistant", reasoning_content: reasoning },
+              finish_reason: null,
+            },
+          ],
+        };
+        const contentChunk = {
+          id: "chatcmpl-fixture",
+          object: "chat.completion.chunk",
+          created,
+          model: "fixture",
+          choices: [
+            {
+              index: 0,
+              delta: { content },
+              finish_reason: "stop",
+            },
+          ],
+        };
+        res.write(`data: ${JSON.stringify(reasoningChunk)}\n\n`);
+        res.write(`data: ${JSON.stringify(contentChunk)}\n\n`);
+        res.write("data: [DONE]\n\n");
+        res.end();
+      };
 
       // Helper to send streaming chunks or json
       const sendToolCall = (
@@ -562,16 +798,46 @@ export async function startBrowserHarness(): Promise<HarnessState> {
               : undefined;
 
       recordedRequests.push({
+        id: randomUUID(),
+        kind: "main",
+        ...(requestModel ? { model: requestModel } : {}),
+        stream: isStream,
         tools,
+        toolNames,
         userText,
         hasAnsweredClarification: systemMessage.includes(
           "Answered clarification (server data):",
         ),
         hasApprovedInteraction: systemMessage.includes("Approved"),
-        ...(historyReply ? { messages } : {}),
+        messages,
       });
       if (recordedRequests.length > 100) recordedRequests.shift();
+      if (mainMode === "reasoning") {
+        sendReasoningThenContent(reasoningText, reasoningContent);
+        return;
+      }
       if (historyReply) return sendContent(historyReply);
+
+      const adaptiveConversation = [...adaptiveConversationIds].some((id) =>
+        messages.some(
+          (message) =>
+            typeof message.content === "string" && message.content.includes(id),
+        ),
+      );
+      const isAdaptivePrompt =
+        adaptiveConversation ||
+        userText === "Low pressure follow-up" ||
+        userText === "High pressure follow-up" ||
+        userText === "Reuse summary" ||
+        userText === "Edited request 5";
+      if (
+        isAdaptivePrompt &&
+        !/^(A1:|A2:|A3:|Create a task|Lên kế hoạch|Plan project|kế hoạch dự án|Tập thể dục|Workout|Compare my study hours|Kiểm thử nghiệm thu|Hỏi thêm rồi|Never mind|Four weeks|Six weeks|Send the report|gửi báo cáo)/.test(
+          userText,
+        )
+      ) {
+        return sendContent(`Fixture reply: ${userText}`);
+      }
 
       if (userText === "A3: Ask study duration") {
         return sendToolCall("grill_user", {
