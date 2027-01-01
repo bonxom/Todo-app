@@ -76,6 +76,15 @@
     <string name="workspace_priority_high">Cao</string>
     <string name="workspace_due_format">Hạn %1$s</string>
     <string name="workspace_pending_sync">Đang lưu…</string>
+    <string name="workspace_action_start">Bắt đầu</string>
+    <string name="workspace_action_finish">Hoàn thành</string>
+    <string name="workspace_action_restore">Khôi phục</string>
+    <string name="workspace_action_back">Quay lại</string>
+    <string name="workspace_uncategorized">Chưa phân loại</string>
+    <string name="workspace_category_protected">Được bảo vệ</string>
+    <string name="workspace_project_progress">%1$d/%2$d đã hoàn thành</string>
+    <string name="workspace_loading_list">Đang tải danh sách…</string>
+    <string name="workspace_loading_calendar">Đang tải lịch…</string>
     <string name="workspace_offline_no_sync">Không có kết nối mạng. Bạn không thể thay đổi dữ liệu.</string>
     <string name="workspace_offline_with_sync">Không có kết nối mạng. Đang hiển thị dữ liệu đã lưu từ %1$s. Các thay đổi đã bị tắt.</string>
     <string name="workspace_stale_no_sync">Đang hiển thị dữ liệu đã lưu. Hãy làm mới khi có mạng trở lại.</string>

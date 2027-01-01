@@ -1,31 +1,13 @@
 package click.orbittodo.android.navigation
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.AdminPanelSettings
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.TaskAlt
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,7 +15,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -44,9 +27,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import click.orbittodo.android.R
+import click.orbittodo.android.core.designsystem.component.OrbitIcons
 import click.orbittodo.android.core.model.User
 import click.orbittodo.android.core.model.UserRole
 import click.orbittodo.android.core.ui.state.OrbitMilestonePlaceholder
+import click.orbittodo.android.core.ui.workspace.OrbitCompactHeader
 import click.orbittodo.android.feature.calendar.navigation.CalendarRoute
 import click.orbittodo.android.feature.categories.navigation.CategoriesRoute
 import click.orbittodo.android.feature.profile.navigation.ChangePasswordRoute
@@ -58,7 +43,6 @@ import click.orbittodo.android.feature.tasks.navigation.TaskDetailRoute
 import click.orbittodo.android.feature.tasks.navigation.TaskEditorRoute
 import click.orbittodo.android.feature.tasks.navigation.TasksRoute
 import kotlinx.serialization.Serializable
-import kotlin.reflect.KClass
 import click.orbittodo.android.core.ui.R as UiR
 
 @Serializable
@@ -73,52 +57,44 @@ data object SettingsTabRoute
 @Serializable
 data object AdminConsolePlaceholderRoute
 
-private data class OrbitTabItem(
-    val route: Any,
-    val routeClass: KClass<*>,
-    @StringRes val labelRes: Int,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
-)
-
 private val OrbitShellTabs =
     listOf(
         OrbitTabItem(
             route = TasksRoute,
             routeClass = TasksRoute::class,
             labelRes = UiR.string.nav_tasks,
-            selectedIcon = Icons.Rounded.TaskAlt,
-            unselectedIcon = Icons.Outlined.TaskAlt,
+            icon = OrbitIcons.Tasks,
         ),
         OrbitTabItem(
             route = CalendarRoute,
             routeClass = CalendarRoute::class,
             labelRes = UiR.string.nav_calendar,
-            selectedIcon = Icons.Rounded.CalendarMonth,
-            unselectedIcon = Icons.Outlined.CalendarMonth,
+            icon = OrbitIcons.Calendar,
         ),
         OrbitTabItem(
             route = AiChatTabRoute,
             routeClass = AiChatTabRoute::class,
             labelRes = UiR.string.nav_ai_chat,
-            selectedIcon = Icons.Rounded.AutoAwesome,
-            unselectedIcon = Icons.Outlined.AutoAwesome,
+            icon = OrbitIcons.Chat,
         ),
         OrbitTabItem(
             route = StatsTabRoute,
             routeClass = StatsTabRoute::class,
             labelRes = UiR.string.nav_stats,
-            selectedIcon = Icons.Rounded.BarChart,
-            unselectedIcon = Icons.Outlined.BarChart,
+            icon = OrbitIcons.Stats,
         ),
         OrbitTabItem(
             route = SettingsTabRoute,
             routeClass = SettingsTabRoute::class,
             labelRes = UiR.string.nav_settings,
-            selectedIcon = Icons.Rounded.Settings,
-            unselectedIcon = Icons.Outlined.Settings,
+            icon = OrbitIcons.Settings,
         ),
     )
+
+internal fun shouldShowTabBar(
+    isTabVisible: Boolean,
+    isImeVisible: Boolean,
+): Boolean = isTabVisible && !isImeVisible
 
 @Composable
 fun MainShellScreen(
@@ -138,14 +114,21 @@ fun MainShellScreen(
     val currentDestination = backStackEntry?.destination
     var settingsShowsBottomBar by remember { mutableStateOf(true) }
 
-    val isTabDestination =
+    val selectedTabIndex =
         currentDestination?.let { destination ->
-            OrbitShellTabs.any { tab -> destination.hasRoute(tab.routeClass) }
-        } ?: true
+            OrbitShellTabs.indexOfFirst { tab -> destination.hasRoute(tab.routeClass) }
+        } ?: 0
+    val isTabDestination = selectedTabIndex >= 0
     val isSettingsTab = currentDestination?.hasRoute(SettingsTabRoute::class) == true
     val isAdminConsole = currentDestination?.hasRoute(AdminConsolePlaceholderRoute::class) == true
-    val showBottomBar =
+    val isTabVisible =
         isTabDestination && !isAdminConsole && (!isSettingsTab || settingsShowsBottomBar)
+    val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val showBottomBar =
+        shouldShowTabBar(
+            isTabVisible = isTabVisible,
+            isImeVisible = isImeVisible,
+        )
 
     val openAdminConsole: () -> Unit = {
         if (user.role == UserRole.ADMIN) {
@@ -157,34 +140,23 @@ fun MainShellScreen(
 
     Scaffold(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
-                    OrbitShellTabs.forEach { tab ->
-                        val selected = currentDestination?.hasRoute(tab.routeClass) == true
-                        val label = stringResource(tab.labelRes)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(tab.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = label,
-                                )
-                            },
-                            label = { Text(text = label) },
-                        )
-                    }
-                }
+                OrbitFloatingTabBar(
+                    tabs = OrbitShellTabs,
+                    selectedIndex = selectedTabIndex,
+                    onSelectTab = { tab ->
+                        navController.navigate(tab.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                )
             }
         },
     ) { innerPadding ->
@@ -194,7 +166,8 @@ fun MainShellScreen(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding),
         ) {
             registerWorkspaceDestinations(
                 navController = navController,
@@ -205,7 +178,7 @@ fun MainShellScreen(
                     title = stringResource(UiR.string.milestone_ai_chat_title),
                     milestoneTag = stringResource(UiR.string.milestone_ai_chat_tag),
                     description = stringResource(UiR.string.milestone_ai_chat_description),
-                    icon = Icons.Outlined.AutoAwesome,
+                    icon = OrbitIcons.Chat,
                 )
             }
             composable<StatsTabRoute> {
@@ -213,7 +186,7 @@ fun MainShellScreen(
                     title = stringResource(UiR.string.milestone_stats_title),
                     milestoneTag = stringResource(UiR.string.milestone_stats_tag),
                     description = stringResource(UiR.string.milestone_stats_description),
-                    icon = Icons.Outlined.BarChart,
+                    icon = OrbitIcons.Stats,
                 )
             }
             composable<SettingsTabRoute> {
@@ -336,25 +309,20 @@ private fun SettingsProfileHost(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AdminConsolePlaceholderScreen(
     isAuthorized: Boolean,
     onNavigateBack: () -> Unit,
 ) {
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
-                title = { Text(text = stringResource(UiR.string.milestone_admin_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
+            OrbitCompactHeader(
+                title = stringResource(UiR.string.milestone_admin_title),
+                onBack = onNavigateBack,
+                backContentDescription = stringResource(R.string.action_back),
             )
         },
     ) { innerPadding ->
@@ -364,21 +332,19 @@ private fun AdminConsolePlaceholderScreen(
                     .fillMaxSize()
                     .padding(innerPadding),
         ) {
-            if (isAuthorized) {
-                OrbitMilestonePlaceholder(
-                    title = stringResource(UiR.string.milestone_admin_title),
-                    milestoneTag = stringResource(UiR.string.milestone_admin_tag),
-                    description = stringResource(UiR.string.milestone_admin_description),
-                    icon = Icons.Outlined.AdminPanelSettings,
-                )
-            } else {
-                OrbitMilestonePlaceholder(
-                    title = stringResource(UiR.string.milestone_admin_title),
-                    milestoneTag = stringResource(UiR.string.milestone_admin_tag),
-                    description = stringResource(UiR.string.error_auth_forbidden),
-                    icon = Icons.Outlined.AdminPanelSettings,
-                )
-            }
+            OrbitMilestonePlaceholder(
+                title = stringResource(UiR.string.milestone_admin_title),
+                milestoneTag = stringResource(UiR.string.milestone_admin_tag),
+                description =
+                    stringResource(
+                        if (isAuthorized) {
+                            UiR.string.milestone_admin_description
+                        } else {
+                            UiR.string.error_auth_forbidden
+                        },
+                    ),
+                icon = OrbitIcons.Shield,
+            )
         }
     }
 }

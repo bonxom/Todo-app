@@ -18,6 +18,17 @@ private val MintLightCompleted = Color(0xFF23735C)
 private val MintLightGivenUp = Color(0xFF835815)
 private val MintLightDanger = Color(0xFFB25547)
 private val MintLightBorderSubtle = Color(0x26385D63)
+private val MintLightGlassFill = Color(0xADF8FFFD)
+private val MintLightShellFill = Color(0x78F9FFFE)
+private val MintLightGlassBorder = Color(0xE0FFFFFF)
+private val MintLightGrid = Color(0x0A3D6A71)
+private val MintLightInputFill = Color(0xC2FFFFFF)
+private val MintLightGlow1 = Color(0x7375DECA)
+private val MintLightGlow2 = Color(0x6B7DC9F4)
+private val MintLightActionStart = Color(0xFF087566)
+private val MintLightActionEnd = Color(0xFF066D86)
+private val MintLightProgressStart = Color(0xFF14675F)
+private val MintLightProgressEnd = Color(0xFF2DD4BF)
 
 // Orbit V2 Mint Dark palette tokens
 private val MintDarkCanvas = Color(0xFF0C2233)
@@ -32,6 +43,89 @@ private val MintDarkCompleted = Color(0xFFA3E4CE)
 private val MintDarkGivenUp = Color(0xFFEAC889)
 private val MintDarkDanger = Color(0xFFF0A99E)
 private val MintDarkBorderSubtle = Color(0x26BEE8E5)
+private val MintDarkGlassFill = Color(0xC2193137)
+private val MintDarkShellFill = Color(0x8F224146)
+private val MintDarkGlassBorder = Color(0x40CDF5ED)
+private val MintDarkGrid = Color(0x08AFDED9)
+private val MintDarkInputFill = Color(0xE00F252A)
+private val MintDarkGlow1 = Color(0x85087B83)
+private val MintDarkGlow2 = Color(0x7A18754D)
+private val MintDarkActionStart = Color(0xFF52E3B0)
+private val MintDarkActionEnd = Color(0xFF34CDE4)
+private val MintDarkProgressStart = Color(0xFF14675F)
+private val MintDarkProgressEnd = Color(0xFF2DD4BF)
+
+@Immutable
+data class OrbitV2Colors(
+    val canvas: Color,
+    val ink: Color,
+    val muted: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val success: Color,
+    val warning: Color,
+    val surfaceSolid: Color,
+    val glassFill: Color,
+    val shellFill: Color,
+    val glassBorder: Color,
+    val border: Color,
+    val grid: Color,
+    val inputFill: Color,
+    val glow1: Color,
+    val glow2: Color,
+    val actionStart: Color,
+    val actionEnd: Color,
+    val progressStart: Color,
+    val progressEnd: Color,
+)
+
+val OrbitLightV2Colors =
+    OrbitV2Colors(
+        canvas = MintLightCanvas,
+        ink = MintLightInk,
+        muted = MintLightMuted,
+        accent = MintLightAccent,
+        onAccent = MintLightOnAccent,
+        success = MintLightCompleted,
+        warning = MintLightGivenUp,
+        surfaceSolid = MintLightSurfaceSolid,
+        glassFill = MintLightGlassFill,
+        shellFill = MintLightShellFill,
+        glassBorder = MintLightGlassBorder,
+        border = MintLightBorderSubtle,
+        grid = MintLightGrid,
+        inputFill = MintLightInputFill,
+        glow1 = MintLightGlow1,
+        glow2 = MintLightGlow2,
+        actionStart = MintLightActionStart,
+        actionEnd = MintLightActionEnd,
+        progressStart = MintLightProgressStart,
+        progressEnd = MintLightProgressEnd,
+    )
+
+val OrbitDarkV2Colors =
+    OrbitV2Colors(
+        canvas = MintDarkCanvas,
+        ink = MintDarkInk,
+        muted = MintDarkMuted,
+        accent = MintDarkAccent,
+        onAccent = MintDarkOnAccent,
+        success = MintDarkCompleted,
+        warning = MintDarkGivenUp,
+        surfaceSolid = MintDarkSurfaceSolid,
+        glassFill = MintDarkGlassFill,
+        shellFill = MintDarkShellFill,
+        glassBorder = MintDarkGlassBorder,
+        border = MintDarkBorderSubtle,
+        grid = MintDarkGrid,
+        inputFill = MintDarkInputFill,
+        glow1 = MintDarkGlow1,
+        glow2 = MintDarkGlow2,
+        actionStart = MintDarkActionStart,
+        actionEnd = MintDarkActionEnd,
+        progressStart = MintDarkProgressStart,
+        progressEnd = MintDarkProgressEnd,
+    )
 
 @Immutable
 data class OrbitSemanticColors(
