@@ -2,27 +2,34 @@ package click.orbittodo.android.feature.categories
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import click.orbittodo.android.core.designsystem.component.OrbitBannerTone
-import click.orbittodo.android.core.designsystem.component.OrbitPrimaryButton
-import click.orbittodo.android.core.designsystem.component.OrbitSecondaryButton
+import click.orbittodo.android.core.designsystem.component.OrbitGlassPanel
 import click.orbittodo.android.core.designsystem.component.OrbitStatusBanner
-import click.orbittodo.android.core.designsystem.component.OrbitSurfaceCard
+import click.orbittodo.android.core.designsystem.component.OrbitStickyFormActions
 import click.orbittodo.android.core.designsystem.component.OrbitTextField
+import click.orbittodo.android.core.designsystem.theme.OrbitSpacing
 import click.orbittodo.android.core.ui.error.toLocalizedMessage
+import click.orbittodo.android.core.ui.workspace.OrbitCompactHeader
+
+private const val DESCRIPTION_MIN_LINES = 3
+private const val DESCRIPTION_MAX_LINES = 6
 
 @Composable
 internal fun CategoryEditor(
@@ -33,47 +40,65 @@ internal fun CategoryEditor(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val focusManager = LocalFocusManager.current
     val editable = state.isOnline && !state.isSaving
     val nameError = state.nameErrorRes?.let { stringResource(it) }
     val descriptionError = state.descriptionErrorRes?.let { stringResource(it) }
+    val titleRes =
+        if (state.categoryId == null) {
+            R.string.category_editor_create_title
+        } else {
+            R.string.category_editor_edit_title
+        }
+
     Column(
         modifier =
             modifier
                 .fillMaxSize()
-                .testTag("category-editor")
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+                .testTag("category-editor"),
     ) {
-        Text(
-            text =
-                stringResource(
-                    if (state.categoryId == null) {
-                        R.string.category_editor_create_title
-                    } else {
-                        R.string.category_editor_edit_title
-                    },
+        OrbitCompactHeader(
+            title = stringResource(titleRes),
+            onBack = {
+                if (!state.isSaving) {
+                    onCancel()
+                }
+            },
+            backContentDescription = stringResource(R.string.category_back),
+            backModifier = Modifier.testTag("category-editor-back"),
+            modifier =
+                Modifier.padding(
+                    horizontal = OrbitSpacing.sm,
+                    vertical = OrbitSpacing.xs,
                 ),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
         )
-        if (!state.isOnline) {
-            OrbitStatusBanner(
-                message = stringResource(R.string.category_offline_message),
-                tone = OrbitBannerTone.WARNING,
-                modifier = Modifier.testTag("category-editor-offline"),
-            )
-        }
-        if (state.bannerError != null) {
-            OrbitStatusBanner(
-                message = state.bannerError.toLocalizedMessage(),
-                tone = OrbitBannerTone.ERROR,
-                modifier = Modifier.testTag("category-editor-error"),
-            )
-        }
-        OrbitSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        horizontal = OrbitSpacing.lg,
+                        vertical = OrbitSpacing.sm,
+                    ),
+            verticalArrangement = Arrangement.spacedBy(OrbitSpacing.md),
+        ) {
+            if (!state.isOnline) {
+                OrbitStatusBanner(
+                    message = stringResource(R.string.category_offline_message),
+                    tone = OrbitBannerTone.WARNING,
+                    modifier = Modifier.testTag("category-editor-offline"),
+                )
+            }
+            if (state.bannerError != null) {
+                OrbitStatusBanner(
+                    message = state.bannerError.toLocalizedMessage(),
+                    tone = OrbitBannerTone.ERROR,
+                    modifier = Modifier.testTag("category-editor-error"),
+                )
+            }
+            OrbitGlassPanel(modifier = Modifier.fillMaxWidth()) {
                 OrbitTextField(
                     value = state.name,
                     onValueChange = onNameChange,
@@ -81,7 +106,18 @@ internal fun CategoryEditor(
                     modifier = Modifier.testTag("category-name"),
                     errorText = nameError,
                     enabled = editable,
+                    singleLine = true,
+                    keyboardOptions =
+                        KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Next,
+                        ),
+                    keyboardActions =
+                        KeyboardActions(
+                            onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                        ),
                 )
+                Spacer(modifier = Modifier.height(OrbitSpacing.md))
                 OrbitTextField(
                     value = state.description,
                     onValueChange = onDescriptionChange,
@@ -90,29 +126,26 @@ internal fun CategoryEditor(
                     errorText = descriptionError,
                     enabled = editable,
                     singleLine = false,
+                    minLines = DESCRIPTION_MIN_LINES,
+                    maxLines = DESCRIPTION_MAX_LINES,
+                    keyboardOptions =
+                        KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Default,
+                        ),
                 )
             }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            OrbitSecondaryButton(
-                text = stringResource(R.string.category_cancel),
-                onClick = onCancel,
-                enabled = !state.isSaving,
-                modifier = Modifier.weight(1f),
-            )
-            OrbitPrimaryButton(
-                text = stringResource(R.string.category_save),
-                onClick = onSave,
-                enabled = editable,
-                isLoading = state.isSaving,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .testTag("category-save"),
-            )
-        }
+        OrbitStickyFormActions(
+            primaryLabel = stringResource(R.string.category_save),
+            onPrimaryClick = onSave,
+            primaryEnabled = editable,
+            primaryLoading = state.isSaving,
+            primaryModifier = Modifier.testTag("category-save"),
+            secondaryLabel = stringResource(R.string.category_cancel),
+            onSecondaryClick = onCancel,
+            secondaryEnabled = !state.isSaving,
+            secondaryModifier = Modifier.testTag("category-cancel"),
+        )
     }
 }

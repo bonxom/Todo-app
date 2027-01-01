@@ -1,23 +1,20 @@
 package click.orbittodo.android.feature.calendar
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -26,15 +23,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import click.orbittodo.android.core.designsystem.component.OrbitBannerTone
+import click.orbittodo.android.core.designsystem.component.OrbitBottomSheet
+import click.orbittodo.android.core.designsystem.component.OrbitGhostButton
+import click.orbittodo.android.core.designsystem.component.OrbitIcons
 import click.orbittodo.android.core.designsystem.component.OrbitPrimaryButton
 import click.orbittodo.android.core.designsystem.component.OrbitSecondaryButton
+import click.orbittodo.android.core.designsystem.component.OrbitSelectField
+import click.orbittodo.android.core.designsystem.component.OrbitStatusBanner
+import click.orbittodo.android.core.designsystem.theme.OrbitRadius
+import click.orbittodo.android.core.designsystem.theme.OrbitSpacing
 import click.orbittodo.android.core.designsystem.theme.OrbitTheme
 import click.orbittodo.android.core.model.Task
 import java.time.LocalDate
@@ -42,6 +47,9 @@ import java.time.ZoneId
 import java.time.format.FormatStyle
 
 private const val MILLIS_PER_DAY = 86_400_000L
+private const val LARGE_FONT_SCALE_THRESHOLD = 1.3f
+private const val TASK_TITLE_MAX_LINES = 2
+private val ActionsStackWidthThreshold = 300.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,78 +61,60 @@ internal fun MoveTaskSheet(
     onMove: (LocalDate) -> Unit,
     onEdit: () -> Unit,
     onDismiss: () -> Unit,
+    pending: Boolean = false,
 ) {
     val locales = LocalConfiguration.current.locales
     val locale = locales[0]
+    val v2Colors = OrbitTheme.v2Colors
+    val canWrite = online && !pending
     val initialDate = remember(task.id, fallbackDate) { initialMoveDate(task, zone, fallbackDate) }
     var selectedEpochDay by rememberSaveable(task.id, initialDate) { mutableStateOf(initialDate.toEpochDay()) }
     val selectedDate = LocalDate.ofEpochDay(selectedEpochDay)
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    OrbitBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
         modifier = Modifier.testTag("move-task-sheet"),
-        containerColor = MaterialTheme.colorScheme.surface,
+        title = stringResource(R.string.calendar_move_task_title),
+        sheetState = sheetState,
     ) {
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(OrbitSpacing.md),
         ) {
-            Text(
-                text = stringResource(R.string.calendar_move_task_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
             Text(
                 text = task.title,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
+                color = v2Colors.muted,
+                maxLines = TASK_TITLE_MAX_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
-            DateField(
-                selectedDate = selectedDate,
-                locale = locale,
-                enabled = online,
+            OrbitSelectField(
+                label = stringResource(R.string.calendar_move_date),
+                value = selectedDate.format(locale, FormatStyle.MEDIUM),
                 onClick = { pickerOpen = true },
+                enabled = canWrite,
+                leadingIcon = OrbitIcons.Calendar,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("move-task-date"),
             )
             if (!online) {
-                Text(
-                    text = stringResource(R.string.calendar_offline_disabled),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = OrbitTheme.semanticColors.danger,
+                OrbitStatusBanner(
+                    message = stringResource(R.string.calendar_offline_disabled),
+                    tone = OrbitBannerTone.WARNING,
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                OrbitSecondaryButton(
-                    text = stringResource(R.string.calendar_edit_task),
-                    onClick = onEdit,
-                    enabled = online,
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .testTag("move-task-edit"),
-                )
-                OrbitPrimaryButton(
-                    text = stringResource(R.string.calendar_move_apply),
-                    onClick = { onMove(selectedDate) },
-                    enabled = online,
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .testTag("move-task-apply"),
-                )
-            }
+            MoveSheetActions(
+                enabled = canWrite,
+                onEdit = onEdit,
+                onApply = { onMove(selectedDate) },
+            )
         }
     }
 
@@ -141,40 +131,61 @@ internal fun MoveTaskSheet(
 }
 
 @Composable
-private fun DateField(
-    selectedDate: LocalDate,
-    locale: java.util.Locale,
+private fun MoveSheetActions(
     enabled: Boolean,
-    onClick: () -> Unit,
+    onEdit: () -> Unit,
+    onApply: () -> Unit,
 ) {
-    Surface(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .testTag("move-task-date"),
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, OrbitTheme.semanticColors.borderSubtle),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.calendar_move_date),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val fontScale = LocalDensity.current.fontScale
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val stackActions = maxWidth < ActionsStackWidthThreshold && fontScale >= LARGE_FONT_SCALE_THRESHOLD
+        if (stackActions) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(OrbitSpacing.sm),
+            ) {
+                OrbitPrimaryButton(
+                    text = stringResource(R.string.calendar_move_apply),
+                    onClick = onApply,
+                    enabled = enabled,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .testTag("move-task-apply"),
                 )
-                Text(
-                    text = selectedDate.format(locale, FormatStyle.MEDIUM),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
+                OrbitSecondaryButton(
+                    text = stringResource(R.string.calendar_edit_task),
+                    onClick = onEdit,
+                    enabled = enabled,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .testTag("move-task-edit"),
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(OrbitSpacing.md),
+            ) {
+                OrbitSecondaryButton(
+                    text = stringResource(R.string.calendar_edit_task),
+                    onClick = onEdit,
+                    enabled = enabled,
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .testTag("move-task-edit"),
+                )
+                OrbitPrimaryButton(
+                    text = stringResource(R.string.calendar_move_apply),
+                    onClick = onApply,
+                    enabled = enabled,
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .testTag("move-task-apply"),
                 )
             }
         }
@@ -188,6 +199,7 @@ private fun MoveDatePickerDialog(
     onDismiss: () -> Unit,
     onSelected: (LocalDate) -> Unit,
 ) {
+    val v2Colors = OrbitTheme.v2Colors
     val state =
         rememberDatePickerState(
             initialSelectedDateMillis = initialDate.toEpochDay() * MILLIS_PER_DAY,
@@ -195,34 +207,43 @@ private fun MoveDatePickerDialog(
     DatePickerDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.testTag("move-task-date-picker"),
+        shape = RoundedCornerShape(OrbitRadius.card),
+        colors = DatePickerDefaults.colors(containerColor = v2Colors.surfaceSolid),
         confirmButton = {
-            TextButton(
+            OrbitGhostButton(
+                text = stringResource(R.string.calendar_date_confirm),
                 onClick = {
                     state.selectedDateMillis?.let { millis ->
                         onSelected(LocalDate.ofEpochDay(Math.floorDiv(millis, MILLIS_PER_DAY)))
                     } ?: onDismiss()
                 },
                 modifier = Modifier.testTag("move-task-date-confirm"),
-            ) {
-                Text(text = stringResource(R.string.calendar_date_confirm))
-            }
+            )
         },
         dismissButton = {
-            TextButton(
+            OrbitGhostButton(
+                text = stringResource(R.string.calendar_cancel),
                 onClick = onDismiss,
+                contentColor = v2Colors.muted,
                 modifier = Modifier.testTag("move-task-date-cancel"),
-            ) {
-                Text(text = stringResource(R.string.calendar_cancel))
-            }
+            )
         },
     ) {
         DatePicker(
             state = state,
             modifier = Modifier.testTag("move-task-date-picker-body"),
+            colors = DatePickerDefaults.colors(containerColor = v2Colors.surfaceSolid),
             title = {
                 Text(
                     text = stringResource(R.string.calendar_pick_date),
-                    modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = v2Colors.ink,
+                    modifier =
+                        Modifier.padding(
+                            start = OrbitSpacing.xl,
+                            end = OrbitSpacing.md,
+                            top = OrbitSpacing.lg,
+                        ),
                 )
             },
         )

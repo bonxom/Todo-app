@@ -4,6 +4,7 @@
     <string name="projects_back">Quay lại</string>
     <string name="projects_detail_back">Quay lại danh sách dự án</string>
     <string name="projects_create">Dự án mới</string>
+    <string name="projects_create_compact">Mới</string>
     <string name="projects_retry">Thử lại</string>
     <string name="projects_loading">Đang tải dự án…</string>
     <string name="projects_empty_title">Chưa có dự án</string>
@@ -15,10 +16,16 @@
     <string name="projects_complete">Hoàn thành</string>
     <string name="projects_reopen">Mở lại</string>
     <string name="projects_completion_rate">%1$d%%</string>
+    <string name="projects_progress_description">Tiến độ %1$s: %2$d%%, đã hoàn thành %3$d trên %4$d công việc</string>
     <string name="projects_summary_counts">Đã xong %1$d · Đang làm %2$d · Chờ làm %3$d · Đã từ bỏ %4$d · Tổng %5$d</string>
     <string name="projects_status_active">Đang hoạt động</string>
     <string name="projects_status_completed">Đã hoàn thành</string>
     <string name="projects_color_swatch">Màu dự án %1$s</string>
+    <string name="projects_color_swatches_label">Màu gợi ý</string>
+    <string name="projects_color_swatch_select">Chọn màu %1$s</string>
+    <string name="projects_color_preview_placeholder">Xem trước dự án</string>
+    <string name="projects_color_none">Không màu</string>
+    <string name="projects_color_clear">Xóa màu</string>
     <string name="projects_delete_dialog_title">Xóa dự án?</string>
     <string name="projects_delete_dialog_message">Xóa dự án sẽ hủy liên kết các công việc nhưng không xóa công việc.</string>
     <string name="projects_delete_confirm">Xóa dự án</string>

@@ -1,16 +1,26 @@
 package click.orbittodo.android.feature.projects
 
 import android.content.Context
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import click.orbittodo.android.core.common.AppResult
@@ -43,6 +53,82 @@ class ProjectsScreenTest {
 
     private val context: Context
         get() = ApplicationProvider.getApplicationContext()
+
+    @Test
+    fun listHeaderUsesCompactInlineCreateActionBesideHeading() {
+        val repo = FakeWorkspaceRepository(projects = listOf(project("p1", "Launch")))
+        val viewModel = ProjectsViewModel(repo, SavedStateHandle())
+        setScreen(viewModel)
+
+        composeRule
+            .onNode(hasText(context.getString(R.string.projects_title)) and isHeading())
+            .assertIsDisplayed()
+        val root = composeRule.onRoot().getUnclippedBoundsInRoot()
+        val back = composeRule.onNodeWithTag("project-back").getUnclippedBoundsInRoot()
+        val create = composeRule.onNodeWithTag("project-create").getUnclippedBoundsInRoot()
+
+        composeRule.onNodeWithTag("project-create").assertHeightIsAtLeast(48.dp)
+        assertTrue(create.right - create.left < (root.right - root.left) * 0.5f)
+        assertTrue(create.top.value < back.bottom.value && create.bottom.value > back.top.value)
+    }
+
+    @Test
+    fun summaryProgressUsesServerRateAndCounts() {
+        val repo =
+            FakeWorkspaceRepository(
+                projects =
+                    listOf(
+                        project(
+                            "p1",
+                            "Mixed",
+                            summary =
+                                ProjectSummary(
+                                    totalTasks = 4,
+                                    completedTasks = 1,
+                                    givenUpTasks = 1,
+                                    canComplete = true,
+                                    completionRate = 50,
+                                ),
+                        ),
+                    ),
+            )
+        val viewModel = ProjectsViewModel(repo, SavedStateHandle())
+        setScreen(viewModel)
+
+        composeRule
+            .onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.5f, 0f..1f)), useUnmergedTree = true)
+            .assertIsDisplayed()
+        composeRule
+            .onNodeWithText(context.getString(R.string.projects_completion_rate, 50))
+            .assertIsDisplayed()
+        composeRule
+            .onNodeWithText("1/4", substring = true, useUnmergedTree = true)
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun staleSummaryDisablesCompleteAndReopen() {
+        val repo =
+            FakeWorkspaceRepository(
+                projects =
+                    listOf(
+                        project(
+                            "p1",
+                            "Launch",
+                            summary = ProjectSummary(totalTasks = 2, completedTasks = 2, canComplete = true),
+                        ),
+                    ),
+            ).apply {
+                onRefreshParents = { AppResult.Success(Unit) }
+                setSnapshotMeta { it.copy(stale = true) }
+            }
+        val viewModel = ProjectsViewModel(repo, SavedStateHandle())
+        setScreen(viewModel)
+
+        composeRule.onNodeWithTag("project-stale").assertIsDisplayed()
+        composeRule.onNodeWithTag("project-complete").assertIsNotEnabled()
+        assertTrue(repo.parentMutations.isEmpty())
+    }
 
     @Test
     fun summaryShowsFiftyPercentAndCompleteEnabledWhenQualifying() {
@@ -123,10 +209,12 @@ class ProjectsScreenTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("project-name").performTextInput("Launch")
         composeRule.onNodeWithTag("project-color").performTextInput("blue")
-        composeRule.onNodeWithTag("project-editor-save").performClick()
+        composeRule.onNodeWithTag(
+            "project-editor-save",
+        ).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("project-color-error").assertIsDisplayed()
+        composeRule.onNodeWithTag("project-color-error").performScrollTo().assertIsDisplayed()
         assertTrue(repo.parentMutations.isEmpty())
         composeRule.onNodeWithTag("project-editor").assertIsDisplayed()
     }
@@ -142,7 +230,9 @@ class ProjectsScreenTest {
         composeRule.onNodeWithTag("project-name").performTextInput("Launch")
         composeRule.onNodeWithTag("project-color").performTextInput("#336699")
         composeRule.onNodeWithTag("project-description").performTextInput("Q1")
-        composeRule.onNodeWithTag("project-editor-save").performClick()
+        composeRule.onNodeWithTag(
+            "project-editor-save",
+        ).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("project-row-p1", useUnmergedTree = true)
@@ -159,7 +249,9 @@ class ProjectsScreenTest {
         composeRule.onNodeWithTag("project-create").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("project-name").performTextInput("Launch")
-        composeRule.onNodeWithTag("project-editor-save").performClick()
+        composeRule.onNodeWithTag(
+            "project-editor-save",
+        ).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("project-name-error").assertIsDisplayed()
@@ -196,9 +288,7 @@ class ProjectsScreenTest {
         composeRule.onNodeWithTag("project-description").performTextInput("Draft description")
         composeRule
             .onNodeWithTag("project-editor-save")
-            .performScrollTo()
-            .assertIsDisplayed()
-            .performClick()
+            .assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
 
         composeRule
@@ -215,9 +305,7 @@ class ProjectsScreenTest {
 
         composeRule
             .onNodeWithTag("project-editor-save")
-            .performScrollTo()
-            .assertIsDisplayed()
-            .performClick()
+            .assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("project-editor").assertDoesNotExist()
@@ -266,7 +354,9 @@ class ProjectsScreenTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("project-color").performTextClearance()
         composeRule.onNodeWithTag("project-color").performTextInput("#445566")
-        composeRule.onNodeWithTag("project-editor-save").performClick()
+        composeRule.onNodeWithTag(
+            "project-editor-save",
+        ).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
         assertEquals("#445566", repo.projectsState.value.single().color)
 

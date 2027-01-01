@@ -4,6 +4,7 @@
     <string name="category_back">Back</string>
     <string name="category_detail_back">Back to categories</string>
     <string name="category_create">New category</string>
+    <string name="category_create_short">New</string>
     <string name="category_retry">Retry</string>
     <string name="category_loading">Loading categories…</string>
     <string name="category_empty_title">No categories yet</string>

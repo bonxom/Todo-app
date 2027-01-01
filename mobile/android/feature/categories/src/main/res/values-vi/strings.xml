@@ -4,6 +4,7 @@
     <string name="category_back">Quay lại</string>
     <string name="category_detail_back">Quay lại danh mục</string>
     <string name="category_create">Danh mục mới</string>
+    <string name="category_create_short">Mới</string>
     <string name="category_retry">Thử lại</string>
     <string name="category_loading">Đang tải danh mục…</string>
     <string name="category_empty_title">Chưa có danh mục</string>
