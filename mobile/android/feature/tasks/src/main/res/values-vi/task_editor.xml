@@ -5,6 +5,7 @@
     <string name="task_editor_title_edit">Chỉnh sửa công việc</string>
     <string name="task_editor_back">Quay lại</string>
     <string name="task_editor_save">Lưu</string>
+    <string name="task_editor_create">Tạo công việc</string>
     <string name="task_editor_saving">Đang lưu…</string>
     <string name="task_editor_cancel">Hủy</string>
     <string name="task_editor_retry">Thử lại</string>
@@ -22,9 +23,11 @@
     <string name="task_editor_description_placeholder">Thêm chi tiết (không bắt buộc)</string>
     <string name="task_editor_priority_label">Độ ưu tiên</string>
     <string name="task_editor_category_label">Danh mục</string>
+    <string name="task_editor_select_category_title">Chọn danh mục</string>
     <string name="task_editor_category_none">Không có danh mục</string>
     <string name="task_editor_category_empty">Không có danh mục khả dụng</string>
     <string name="task_editor_project_label">Dự án</string>
+    <string name="task_editor_select_project_title">Chọn dự án</string>
     <string name="task_editor_project_none">Không có dự án</string>
     <string name="task_editor_project_empty">Không có dự án đang hoạt động</string>
     <string name="task_editor_start_label">Bắt đầu</string>
@@ -32,6 +35,10 @@
     <string name="task_editor_date_not_set">Chưa đặt</string>
     <string name="task_editor_pick_date_time">Chọn ngày &amp; giờ</string>
     <string name="task_editor_clear_date">Xóa</string>
+    <string name="task_editor_pick_start">Chọn ngày &amp; giờ bắt đầu</string>
+    <string name="task_editor_clear_start">Xóa ngày bắt đầu</string>
+    <string name="task_editor_pick_due">Chọn ngày &amp; giờ hạn</string>
+    <string name="task_editor_clear_due">Xóa ngày hạn</string>
     <string name="task_editor_pick_date_title">Chọn ngày</string>
     <string name="task_editor_pick_time_title">Chọn giờ</string>
     <string name="task_editor_confirm">Xác nhận</string>

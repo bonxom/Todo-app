@@ -1,8 +1,10 @@
 package click.orbittodo.android.feature.tasks
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -10,19 +12,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,9 +26,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -44,12 +43,19 @@ import androidx.lifecycle.viewModelScope
 import click.orbittodo.android.core.common.AppResult
 import click.orbittodo.android.core.data.repository.Snapshot
 import click.orbittodo.android.core.data.repository.WorkspaceRepository
+import click.orbittodo.android.core.designsystem.component.OrbitAlertDialog
 import click.orbittodo.android.core.designsystem.component.OrbitBannerTone
+import click.orbittodo.android.core.designsystem.component.OrbitColorDot
 import click.orbittodo.android.core.designsystem.component.OrbitDangerButton
+import click.orbittodo.android.core.designsystem.component.OrbitGlassPanel
+import click.orbittodo.android.core.designsystem.component.OrbitHairlineDivider
+import click.orbittodo.android.core.designsystem.component.OrbitIcons
 import click.orbittodo.android.core.designsystem.component.OrbitPrimaryButton
+import click.orbittodo.android.core.designsystem.component.OrbitPriorityIndicator
 import click.orbittodo.android.core.designsystem.component.OrbitSecondaryButton
 import click.orbittodo.android.core.designsystem.component.OrbitStatusBanner
-import click.orbittodo.android.core.designsystem.component.OrbitSurfaceCard
+import click.orbittodo.android.core.designsystem.component.OrbitStatusPill
+import click.orbittodo.android.core.designsystem.theme.OrbitSpacing
 import click.orbittodo.android.core.designsystem.theme.OrbitTheme
 import click.orbittodo.android.core.model.Category
 import click.orbittodo.android.core.model.OrbitError
@@ -62,8 +68,14 @@ import click.orbittodo.android.core.model.allowedActions
 import click.orbittodo.android.core.ui.error.toLocalizedMessage
 import click.orbittodo.android.core.ui.state.OrbitFullScreenError
 import click.orbittodo.android.core.ui.state.OrbitFullScreenLoading
+import click.orbittodo.android.core.ui.workspace.OrbitCompactHeader
 import click.orbittodo.android.core.ui.workspace.WorkspaceNotice
 import click.orbittodo.android.core.ui.workspace.labelRes
+import click.orbittodo.android.core.ui.workspace.localizedCategoryName
+import click.orbittodo.android.core.ui.workspace.parseProjectColor
+import click.orbittodo.android.core.ui.workspace.priorityColor
+import click.orbittodo.android.core.ui.workspace.statusColor
+import click.orbittodo.android.core.ui.workspace.statusIcon
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -75,6 +87,16 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import javax.inject.Inject
+
+private val MetadataIconSize = 16.dp
+private val MetadataIconTopOffset = 2.dp
+private val MissingIconSize = 32.dp
+private val ProjectDotSize = 8.dp
+private val CompactActionButtonPadding =
+    PaddingValues(
+        horizontal = OrbitSpacing.md,
+        vertical = OrbitSpacing.sm,
+    )
 
 internal data class TaskDetailUiState(
     val task: Task? = null,
@@ -90,6 +112,7 @@ internal data class TaskDetailUiState(
     val showDeleteDialog: Boolean = false,
     val error: OrbitError? = null,
     val conflict: Boolean = false,
+    val projectColor: String? = null,
 )
 
 @HiltViewModel
@@ -215,6 +238,7 @@ internal class TaskDetailViewModel
                 it.copy(
                     categoryName = categoryLabel(task.categoryId),
                     projectName = projectLabel(task.projectId),
+                    projectColor = projectColor(task.projectId),
                 )
             }
         }
@@ -227,6 +251,11 @@ internal class TaskDetailViewModel
         private fun projectLabel(projectId: String?): String? {
             val id = projectId ?: return null
             return projects.firstOrNull { it.id == id }?.name
+        }
+
+        private fun projectColor(projectId: String?): String? {
+            val id = projectId ?: return null
+            return projects.firstOrNull { it.id == id }?.color
         }
 
         private fun observeTask() {
@@ -255,6 +284,7 @@ internal class TaskDetailViewModel
                         syncedAt = snapshot.syncedAt,
                         categoryName = categoryLabel(task.categoryId),
                         projectName = projectLabel(task.projectId),
+                        projectColor = projectColor(task.projectId),
                     )
                 }
                 return
@@ -366,7 +396,6 @@ internal fun TaskDetailScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TaskDetailContent(
     state: TaskDetailUiState,
@@ -384,24 +413,15 @@ internal fun TaskDetailContent(
     }
     Scaffold(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentColor = OrbitTheme.v2Colors.ink,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text(text = stringResource(R.string.task_editor_detail_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = stringResource(R.string.task_editor_back),
-                        )
-                    }
-                },
-                windowInsets = WindowInsets(0, 0, 0, 0),
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
+            OrbitCompactHeader(
+                title = stringResource(R.string.task_editor_detail_title),
+                onBack = onBack,
+                backContentDescription = stringResource(R.string.task_editor_back),
+                modifier = Modifier.padding(horizontal = OrbitSpacing.xs),
             )
         },
     ) { padding ->
@@ -428,7 +448,7 @@ internal fun TaskDetailContent(
                 )
             }
             state.task != null -> {
-                DetailList(
+                DetailBody(
                     state = state,
                     onEdit = onEdit,
                     onAction = onAction,
@@ -446,29 +466,17 @@ private fun DeleteTaskDialog(
     onDismissDelete: () -> Unit,
     onConfirmDelete: () -> Unit,
 ) {
-    AlertDialog(
+    OrbitAlertDialog(
         onDismissRequest = onDismissDelete,
-        title = { Text(text = stringResource(R.string.task_editor_delete_title)) },
-        text = { Text(text = stringResource(R.string.task_editor_delete_message)) },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirmDelete,
-                modifier = Modifier.testTag("task-delete-confirm"),
-            ) {
-                Text(
-                    text = stringResource(R.string.task_editor_delete_confirm),
-                    color = OrbitTheme.semanticColors.danger,
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismissDelete,
-                modifier = Modifier.testTag("task-delete-cancel"),
-            ) {
-                Text(text = stringResource(R.string.task_editor_delete_cancel))
-            }
-        },
+        title = stringResource(R.string.task_editor_delete_title),
+        message = stringResource(R.string.task_editor_delete_message),
+        confirmLabel = stringResource(R.string.task_editor_delete_confirm),
+        onConfirm = onConfirmDelete,
+        dismissLabel = stringResource(R.string.task_editor_delete_cancel),
+        onDismiss = onDismissDelete,
+        destructive = true,
+        confirmModifier = Modifier.testTag("task-delete-confirm"),
+        dismissModifier = Modifier.testTag("task-delete-cancel"),
     )
 }
 
@@ -477,34 +485,48 @@ private fun MissingState(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val v2Colors = OrbitTheme.v2Colors
     Column(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(20.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(OrbitSpacing.lg),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        OrbitSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = stringResource(R.string.task_editor_detail_missing),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.testTag("task-detail-missing"),
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            OrbitSecondaryButton(
-                text = stringResource(R.string.task_editor_back),
-                onClick = onBack,
+        OrbitGlassPanel(modifier = Modifier.fillMaxWidth()) {
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-            )
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(OrbitSpacing.md),
+            ) {
+                Icon(
+                    imageVector = OrbitIcons.AlertTriangle,
+                    contentDescription = null,
+                    tint = OrbitTheme.semanticColors.givenUp,
+                    modifier = Modifier.size(MissingIconSize),
+                )
+                Text(
+                    text = stringResource(R.string.task_editor_detail_missing),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = v2Colors.ink,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("task-detail-missing"),
+                )
+                OrbitSecondaryButton(
+                    text = stringResource(R.string.task_editor_back),
+                    onClick = onBack,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DetailList(
+private fun DetailBody(
     state: TaskDetailUiState,
     onEdit: () -> Unit,
     onAction: (TaskAction) -> Unit,
@@ -513,107 +535,130 @@ private fun DetailList(
     modifier: Modifier = Modifier,
 ) {
     val task = state.task ?: return
-    LazyColumn(
+    val v2Colors = OrbitTheme.v2Colors
+    val resolvedCategoryValue =
+        state.categoryName?.let { localizedCategoryName(it) }
+            ?: task.categoryId?.let { stringResource(R.string.task_editor_detail_unknown_category) }
+            ?: stringResource(R.string.task_editor_category_none)
+    val resolvedProjectValue =
+        state.projectName
+            ?: task.projectId?.let { stringResource(R.string.task_editor_detail_unknown_project) }
+            ?: stringResource(R.string.task_editor_project_none)
+    val resolvedProjectDot =
+        if (task.projectId != null && state.projectName != null) {
+            parseProjectColor(state.projectColor) ?: v2Colors.accent
+        } else {
+            null
+        }
+
+    Column(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    start = OrbitSpacing.lg,
+                    top = OrbitSpacing.xs,
+                    end = OrbitSpacing.lg,
+                    bottom = OrbitSpacing.lg,
+                ),
+        verticalArrangement = Arrangement.spacedBy(OrbitSpacing.md),
     ) {
         if (!state.isOnline || state.stale) {
-            item {
-                WorkspaceNotice(
-                    online = state.isOnline,
-                    stale = state.stale,
-                    syncedAt = state.syncedAt,
-                    modifier = Modifier.testTag("task-detail-offline"),
-                )
-            }
+            WorkspaceNotice(
+                online = state.isOnline,
+                stale = state.stale,
+                syncedAt = state.syncedAt,
+                modifier = Modifier.testTag("task-detail-offline"),
+            )
         }
         state.error?.let { error ->
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OrbitStatusBanner(
-                        message = error.toLocalizedMessage(),
-                        tone = OrbitBannerTone.ERROR,
-                        modifier = Modifier.testTag("task-detail-error"),
-                    )
-                    OrbitSecondaryButton(
-                        text = stringResource(R.string.task_editor_retry),
-                        onClick = onRefresh,
-                        modifier = Modifier.testTag("task-detail-retry"),
-                    )
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(OrbitSpacing.sm)) {
+                OrbitStatusBanner(
+                    message = error.toLocalizedMessage(),
+                    tone = OrbitBannerTone.ERROR,
+                    modifier = Modifier.testTag("task-detail-error"),
+                )
+                OrbitSecondaryButton(
+                    text = stringResource(R.string.task_editor_retry),
+                    onClick = onRefresh,
+                    modifier = Modifier.testTag("task-detail-retry"),
+                )
             }
         }
-        item {
-            OrbitSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = task.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.testTag("task-detail-title"),
+        OrbitGlassPanel(
+            modifier = Modifier.fillMaxWidth(),
+            padding = OrbitSpacing.md,
+        ) {
+            Text(
+                text = task.title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = v2Colors.ink,
+                modifier = Modifier.testTag("task-detail-title"),
+            )
+            Spacer(modifier = Modifier.height(OrbitSpacing.xs))
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(OrbitSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(OrbitSpacing.xs),
+            ) {
+                OrbitStatusPill(
+                    text = stringResource(task.status.labelRes()),
+                    color = task.status.statusColor(),
+                    icon = task.status.statusIcon(),
+                    modifier = Modifier.align(Alignment.CenterVertically),
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(task.status.labelRes()),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(task.priority.labelRes()),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                val description = task.description
-                if (!description.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.testTag("task-detail-description"),
-                    )
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                DetailRow(
+                OrbitPriorityIndicator(
+                    text = stringResource(task.priority.labelRes()),
+                    color = task.priority.priorityColor(),
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                )
+            }
+            val description = task.description
+            if (!description.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(OrbitSpacing.sm))
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = v2Colors.ink,
+                    modifier = Modifier.testTag("task-detail-description"),
+                )
+            }
+            Spacer(modifier = Modifier.height(OrbitSpacing.sm))
+            OrbitHairlineDivider()
+            Spacer(modifier = Modifier.height(OrbitSpacing.sm))
+            Column(verticalArrangement = Arrangement.spacedBy(OrbitSpacing.xs)) {
+                DetailMetadataRow(
+                    icon = OrbitIcons.Tag,
                     label = stringResource(R.string.task_editor_detail_category),
-                    value =
-                        state.categoryName
-                            ?: task.categoryId?.let { stringResource(R.string.task_editor_detail_unknown_category) }
-                            ?: stringResource(R.string.task_editor_category_none),
+                    value = resolvedCategoryValue,
                     modifier = Modifier.testTag("task-detail-category"),
                 )
-                DetailRow(
+                DetailMetadataRow(
+                    icon = OrbitIcons.Folder,
                     label = stringResource(R.string.task_editor_detail_project),
-                    value =
-                        state.projectName
-                            ?: task.projectId?.let { stringResource(R.string.task_editor_detail_unknown_project) }
-                            ?: stringResource(R.string.task_editor_project_none),
+                    value = resolvedProjectValue,
+                    leadingDotColor = resolvedProjectDot,
                     modifier = Modifier.testTag("task-detail-project"),
                 )
-                DetailRow(
+                DetailMetadataRow(
+                    icon = OrbitIcons.Clock,
                     label = stringResource(R.string.task_editor_detail_start),
                     value = formatDateTime(task.startDate) ?: stringResource(R.string.task_editor_date_not_set),
                     modifier = Modifier.testTag("task-detail-start"),
                 )
-                DetailRow(
+                DetailMetadataRow(
+                    icon = OrbitIcons.Calendar,
                     label = stringResource(R.string.task_editor_detail_due),
                     value = formatDateTime(task.dueDate) ?: stringResource(R.string.task_editor_date_not_set),
                     modifier = Modifier.testTag("task-detail-due"),
                 )
             }
-        }
-        item {
-            ActionCard(
+            Spacer(modifier = Modifier.height(OrbitSpacing.sm))
+            OrbitHairlineDivider()
+            Spacer(modifier = Modifier.height(OrbitSpacing.sm))
+            DetailActionHierarchy(
                 task = task,
                 isOnline = state.isOnline,
                 isBusy = state.isBusy,
@@ -622,38 +667,67 @@ private fun DetailList(
                 onRequestDelete = onRequestDelete,
             )
         }
-        item { Spacer(modifier = Modifier.height(8.dp)) }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DetailRow(
+private fun DetailMetadataRow(
+    icon: ImageVector,
     label: String,
     value: String,
     modifier: Modifier = Modifier,
+    leadingDotColor: Color? = null,
 ) {
+    val v2Colors = OrbitTheme.v2Colors
     Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(OrbitSpacing.sm),
+        verticalAlignment = Alignment.Top,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = v2Colors.muted,
+            modifier =
+                Modifier
+                    .padding(top = MetadataIconTopOffset)
+                    .size(MetadataIconSize),
         )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        FlowRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(OrbitSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(OrbitSpacing.xs),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = v2Colors.muted,
+                modifier = Modifier.align(Alignment.CenterVertically),
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(OrbitSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.align(Alignment.CenterVertically),
+            ) {
+                if (leadingDotColor != null) {
+                    OrbitColorDot(
+                        color = leadingDotColor,
+                        size = ProjectDotSize,
+                    )
+                }
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = v2Colors.ink,
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun ActionCard(
+private fun DetailActionHierarchy(
     task: Task,
     isOnline: Boolean,
     isBusy: Boolean,
@@ -663,102 +737,102 @@ private fun ActionCard(
 ) {
     val actions = allowedActions(task.status)
     val enabled = isOnline && !isBusy
-    OrbitSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            if (TaskAction.Start in actions) {
-                ActionButton(
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(OrbitSpacing.sm),
+    ) {
+        when {
+            TaskAction.Start in actions -> {
+                OrbitPrimaryButton(
                     text = stringResource(R.string.task_editor_action_start),
-                    enabled = enabled,
                     onClick = { onAction(TaskAction.Start) },
-                    tag = "task-start",
-                    primary = true,
+                    enabled = enabled,
+                    leadingIcon = OrbitIcons.Play,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .testTag("task-start"),
                 )
             }
-            if (TaskAction.Finish in actions) {
-                ActionButton(
+            TaskAction.Finish in actions -> {
+                OrbitPrimaryButton(
                     text = stringResource(R.string.task_editor_action_finish),
-                    enabled = enabled,
                     onClick = { onAction(TaskAction.Finish) },
-                    tag = "task-finish",
-                    primary = true,
-                )
-            }
-            if (TaskAction.GiveUp in actions) {
-                ActionButton(
-                    text = stringResource(R.string.task_editor_action_give_up),
                     enabled = enabled,
-                    onClick = { onAction(TaskAction.GiveUp) },
-                    tag = "task-give-up",
-                    primary = false,
+                    leadingIcon = OrbitIcons.Check,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .testTag("task-finish"),
                 )
             }
-            if (TaskAction.Restore in actions) {
-                ActionButton(
+            TaskAction.Restore in actions -> {
+                OrbitPrimaryButton(
                     text = stringResource(R.string.task_editor_action_restore),
-                    enabled = enabled,
                     onClick = { onAction(TaskAction.Restore) },
-                    tag = "task-restore",
-                    primary = true,
+                    enabled = enabled,
+                    leadingIcon = OrbitIcons.Refresh,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .testTag("task-restore"),
                 )
             }
         }
-        Spacer(modifier = Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            OrbitPrimaryButton(
+
+        if (TaskAction.GiveUp in actions) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(OrbitSpacing.sm),
+            ) {
+                OrbitSecondaryButton(
+                    text = stringResource(R.string.task_editor_action_give_up),
+                    onClick = { onAction(TaskAction.GiveUp) },
+                    enabled = enabled,
+                    leadingIcon = OrbitIcons.CircleX,
+                    contentPadding = CompactActionButtonPadding,
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .testTag("task-give-up"),
+                )
+                OrbitSecondaryButton(
+                    text = stringResource(R.string.task_editor_edit_action),
+                    onClick = onEdit,
+                    enabled = enabled,
+                    leadingIcon = OrbitIcons.Pencil,
+                    contentPadding = CompactActionButtonPadding,
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .testTag("task-detail-edit"),
+                )
+            }
+        } else {
+            OrbitSecondaryButton(
                 text = stringResource(R.string.task_editor_edit_action),
                 onClick = onEdit,
                 enabled = enabled,
+                leadingIcon = OrbitIcons.Pencil,
                 modifier =
                     Modifier
-                        .weight(1f)
+                        .fillMaxWidth()
                         .testTag("task-detail-edit"),
             )
-            OrbitDangerButton(
-                text = stringResource(R.string.task_editor_delete_action),
-                onClick = onRequestDelete,
-                enabled = enabled,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .testTag("task-detail-delete"),
-            )
         }
-    }
-}
 
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.ActionButton(
-    text: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    tag: String,
-    primary: Boolean,
-) {
-    if (primary) {
-        OrbitPrimaryButton(
-            text = text,
-            onClick = onClick,
+        OrbitHairlineDivider()
+
+        OrbitDangerButton(
+            text = stringResource(R.string.task_editor_delete_action),
+            onClick = onRequestDelete,
             enabled = enabled,
+            leadingIcon = OrbitIcons.Trash,
             modifier =
                 Modifier
-                    .weight(1f)
-                    .testTag(tag),
-        )
-    } else {
-        OrbitSecondaryButton(
-            text = text,
-            onClick = onClick,
-            enabled = enabled,
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .testTag(tag),
+                    .fillMaxWidth()
+                    .testTag("task-detail-delete"),
         )
     }
 }
