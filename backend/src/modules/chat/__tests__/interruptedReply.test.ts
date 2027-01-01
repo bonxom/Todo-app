@@ -5,16 +5,38 @@ import { interruptedReply } from "../utils/interruptedReply.js";
 import { resultFor, turnMessages } from "../utils/conversationView.js";
 import { INTERRUPTED_REPLY } from "../agent/constants/agent.js";
 
-const { chat, finish, checkpoint } = vi.hoisted(() => ({
+const {
+  chat,
+  finish,
+  checkpoint,
+  historyPage,
+  readContextSummary,
+  clearStaleContextSummary,
+  saveContextSummary,
+  active,
+} = vi.hoisted(() => ({
   chat: vi.fn(),
   finish: vi.fn(),
   checkpoint: vi.fn(),
+  historyPage: vi.fn(async () => []),
+  readContextSummary: vi.fn(async () => null),
+  clearStaleContextSummary: vi.fn(async () => true),
+  saveContextSummary: vi.fn(async () => true),
+  active: vi.fn(async () => null),
 }));
 vi.mock("../agent/services/agentService.js", () => ({
   agentService: { chatWithMcp: chat },
 }));
 vi.mock("../streaming/repositories/chatTurnRepository.js", () => ({
-  chatTurnRepository: { turns: async () => [], checkpoint, finish },
+  chatTurnRepository: {
+    historyPage,
+    readContextSummary,
+    clearStaleContextSummary,
+    saveContextSummary,
+    active,
+    checkpoint,
+    finish,
+  },
 }));
 import { runConversationTurn } from "../conversations/services/conversationTurnService.js";
 

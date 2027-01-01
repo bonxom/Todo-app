@@ -90,4 +90,10 @@ export const AI_ERROR = {
     message: "Invalid conversation cursor",
     statusCode: 400,
   },
+  CONTEXT_LENGTH_EXCEEDED: {
+    code: "AI_0018",
+    message:
+      "The conversation is too long for the AI model. Shorten your message or start a new conversation.",
+    statusCode: 502,
+  },
 } as const satisfies Record<string, ErrorDefinition>;

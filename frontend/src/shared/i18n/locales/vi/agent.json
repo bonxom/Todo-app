@@ -695,6 +695,7 @@
     "empty_response": "Dịch vụ AI trả về phản hồi trống.",
     "stream_unsupported": "Nhà cung cấp AI không hỗ trợ truyền trực tiếp.",
     "output_limit_exceeded": "Phản hồi vượt giới hạn kích thước trước khi hoàn tất.",
+    "context_length_exceeded": "Cuộc trò chuyện này quá dài so với mô hình AI. Hãy rút ngắn tin nhắn hoặc bắt đầu cuộc trò chuyện mới.",
     "config_missing": "Thiếu cấu hình dịch vụ AI.",
     "process_restarted": "Bị gián đoạn do máy chủ khởi động lại trước khi hoàn tất.",
     "process_shutdown": "Bị gián đoạn trước khi hoàn tất.",

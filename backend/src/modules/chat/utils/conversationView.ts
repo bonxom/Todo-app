@@ -15,6 +15,7 @@ import { publicSuggestedReplies } from "../agent/services/agentSuggestedReplySer
 import type { SuggestedReplies } from "../types/ISuggestedReplies.js";
 import { AppError } from "../../../shared/errors/AppError.js";
 import { AI_ERROR } from "../../../shared/errors/definitions/aiErrors.js";
+import { isContextLengthExceededError } from "../../../shared/libs/aiProvider.js";
 import { AI_QUOTA_ERROR } from "../../../shared/errors/definitions/quotaErrors.js";
 
 const SAFE_TERMINAL_REASONS = new Set([
@@ -32,6 +33,7 @@ const SAFE_TERMINAL_REASONS = new Set([
   "config_missing",
   "AI_QUOTA_EXCEEDED",
   "AI_QUOTA_UNAVAILABLE",
+  "context_length_exceeded",
   "unknown_error",
 ]);
 
@@ -43,6 +45,7 @@ export function sanitizeTerminalReason(reason?: string): string | undefined {
 }
 
 export function terminalReasonFromError(err: unknown): string {
+  if (isContextLengthExceededError(err)) return "context_length_exceeded";
   if (err instanceof AppError) {
     switch (err.code) {
       case AI_ERROR.PROVIDER_TIMEOUT.code:

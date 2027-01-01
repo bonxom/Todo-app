@@ -5,6 +5,11 @@ import { isExternalConnectorTool } from "../../integrations/index.js";
 import type { FailureCode } from "../../attachments/index.js";
 import { summarizeHistoryTurn } from "./historySummary.js";
 import { compactHistoryTools } from "./historyToolReceipts.js";
+import {
+  estimateRequestTokens,
+  estimateTextTokens,
+  stage,
+} from "./contextTokens.js";
 
 const COMPACTED_EXTERNAL_SUMMARY =
   "External content omitted from prior turn history; re-read if needed.";
@@ -312,10 +317,11 @@ export type HistoryMetrics = {
   droppedTurns: number;
   inputChars: number;
   outputChars: number;
+  truncatedAssistantMessages: number;
+  estimatedHistoryTokens: number;
+  hasPersistedSummary: number;
 };
 
-const HISTORY_LIMIT = 60_000;
-const EXTRACTION_THRESHOLD = 48_000;
 const FAILURE_STATUSES: Record<string, true> = {
   failed: true,
   cancelled: true,
@@ -324,12 +330,27 @@ const FAILURE_STATUSES: Record<string, true> = {
 };
 const UNKNOWN_OUTCOME =
   "Execution outcome unknown due to interruption. Read current data before acting; do not automatically repeat this write.";
+const OMISSION_MARKER =
+  "\n\n[... nội dung ở giữa đã được cắt bớt để tiết kiệm ngữ cảnh ...]\n\n";
+const TRIM_HEAD_BYTES = 700;
+const TRIM_TAIL_BYTES = 3_500;
+const TRIM_TOKEN_THRESHOLD = 1_500;
 
-type HistoryTurn = {
+export type HistoryTurn = {
   messages: ChatCompletionMessageParam[];
   status?: string;
   response?: string;
   userInput?: string;
+  inputChars?: number;
+};
+
+export type PreparedTurn = {
+  sequence: number;
+  messages: ChatCompletionMessageParam[];
+  preserved: boolean;
+  estimatedTokens: number;
+  status?: string;
+  inputChars?: number;
 };
 
 function historyChars(messages: ChatCompletionMessageParam[]): number {
@@ -430,8 +451,28 @@ function hasMeaningfulText(
   });
 }
 
+function hasHistoryToolTrace(messages: ChatCompletionMessageParam[]): boolean {
+  return messages.some(
+    (message) =>
+      message.role === "tool" ||
+      (message.role === "assistant" && (message.tool_calls?.length ?? 0) > 0),
+  );
+}
+
+function omitAssistantReasoning(
+  message: ChatCompletionMessageParam,
+): ChatCompletionMessageParam {
+  if (message.role !== "assistant" || !("reasoning_content" in message)) {
+    return message;
+  }
+  const { reasoning_content: _reasoning, ...rest } = message;
+  return rest;
+}
+
 function sanitizeHistoryTurn(turn: HistoryTurn): ChatCompletionMessageParam[] {
-  const source = compactDocumentMessages(turn.messages);
+  const source = compactDocumentMessages(turn.messages).map(
+    omitAssistantReasoning,
+  );
   const loaderCallIds = new Set<string>();
   const externalCallMeta = new Map<string, string>();
   for (const message of source) {
@@ -528,9 +569,103 @@ function sanitizeHistoryTurn(turn: HistoryTurn): ChatCompletionMessageParam[] {
   return compactHistoryTools(paired);
 }
 
-type KeptTurn = {
+export function trimAssistant(text: string): string {
+  if (estimateTextTokens(text) <= TRIM_TOKEN_THRESHOLD) return text;
+  const codePoints = Array.from(text);
+  let head = "";
+  let headBytes = 0;
+  for (const character of codePoints) {
+    const bytes = Buffer.byteLength(character, "utf8");
+    if (headBytes + bytes > TRIM_HEAD_BYTES) break;
+    head += character;
+    headBytes += bytes;
+  }
+  let tail = "";
+  let tailBytes = 0;
+  for (let index = codePoints.length - 1; index >= 0; index--) {
+    const character = codePoints[index];
+    const bytes = Buffer.byteLength(character, "utf8");
+    if (tailBytes + bytes > TRIM_TAIL_BYTES) break;
+    tail = character + tail;
+    tailBytes += bytes;
+  }
+  return head + OMISSION_MARKER + tail;
+}
+
+function trimAssistantMessagesWithCount(
+  messages: ChatCompletionMessageParam[],
+): { messages: ChatCompletionMessageParam[]; truncated: number } {
+  let truncated = 0;
+  const trimmed = messages.map((message) => {
+    if (message.role !== "assistant") return message;
+    if (typeof message.content === "string") {
+      const next = trimAssistant(message.content);
+      if (next === message.content) return message;
+      truncated += 1;
+      return { ...message, content: next };
+    }
+    if (!Array.isArray(message.content)) return message;
+    let changed = false;
+    const content = message.content.map((part) => {
+      if (!part || typeof part !== "object") return part;
+      if (!("type" in part) || part.type !== "text") return part;
+      if (!("text" in part) || typeof part.text !== "string") return part;
+      const next = trimAssistant(part.text);
+      if (next === part.text) return part;
+      changed = true;
+      return { ...part, text: next };
+    });
+    if (!changed) return message;
+    truncated += 1;
+    return { ...message, content };
+  });
+  return { messages: trimmed, truncated };
+}
+
+export function trimAssistantMessages(
+  messages: ChatCompletionMessageParam[],
+): ChatCompletionMessageParam[] {
+  return trimAssistantMessagesWithCount(messages).messages;
+}
+
+export function prepareContextTurn(
+  turn: HistoryTurn & { sequence: number },
+  preserved = false,
+): PreparedTurn {
+  const base = {
+    sequence: turn.sequence,
+    preserved,
+    status: turn.status,
+    inputChars:
+      typeof turn.inputChars === "number"
+        ? turn.inputChars
+        : historyChars(turn.messages),
+  };
+  if (turn.status === "awaiting_user" && !preserved) {
+    return { ...base, messages: [], estimatedTokens: 0 };
+  }
+  const messages = sanitizeHistoryTurn(turn);
+  const meaningful = hasMeaningfulText(messages, turn);
+  if (
+    messages.length === 0 ||
+    (!meaningful && !hasHistoryToolTrace(messages))
+  ) {
+    return { ...base, messages: [], estimatedTokens: 0 };
+  }
+  return {
+    ...base,
+    messages,
+    estimatedTokens: estimateTextTokens(JSON.stringify(messages)),
+  };
+}
+
+type PreparedHistoryEntry = {
+  turn: HistoryTurn;
   messages: ChatCompletionMessageParam[];
-  size: number;
+  meaningful: boolean;
+  keepable: boolean;
+  eligible: boolean;
+  preserved: boolean;
 };
 
 // Preserve complete turn boundaries and valid assistant/tool pairs. An interrupted
@@ -539,95 +674,136 @@ export function prepareHistory(
   turns: HistoryTurn[],
   preserveNewest = false,
   onMetrics?: (metrics: HistoryMetrics) => void,
+  options?: { input?: number },
 ): ChatCompletionMessageParam[] {
   let inputChars = 0;
   if (onMetrics) {
     for (const turn of turns) inputChars += historyChars(turn.messages);
   }
-  const kept: KeptTurn[] = [];
-  let outputChars = JSON.stringify([]).length;
-  let summarizedTurns = 0;
   let eligibleTurns = 0;
-  let firstMeaningfulKept = false;
-  const combined = (size: number) =>
-    outputChars + size - (kept.length === 0 ? 2 : 1);
-  const prepend = (
-    messages: ChatCompletionMessageParam[],
-    size: number,
-    meaningful: boolean,
-  ) => {
-    outputChars = combined(size);
-    kept.unshift({ messages, size });
-    if (meaningful) firstMeaningfulKept = true;
-  };
-  for (const turn of turns) {
-    if (turn.status === "awaiting_user") continue;
+  const entries: PreparedHistoryEntry[] = turns.map((turn) => {
+    if (turn.status === "awaiting_user") {
+      return {
+        turn,
+        messages: [],
+        meaningful: false,
+        keepable: false,
+        eligible: false,
+        preserved: false,
+      };
+    }
     eligibleTurns += 1;
-    const sanitized = sanitizeHistoryTurn(turn);
-    const meaningful = hasMeaningfulText(sanitized, turn);
-    if (preserveNewest && eligibleTurns === 1) {
-      if (sanitized.length === 0) continue;
-      prepend(sanitized, historyChars(sanitized), meaningful);
-      continue;
-    }
-    if (
-      !meaningful &&
-      !sanitized.some(
-        (message) =>
-          message.role === "tool" ||
-          (message.role === "assistant" &&
-            (message.tool_calls?.length ?? 0) > 0),
-      )
-    ) {
-      continue;
-    }
-    const first = meaningful && !firstMeaningfulKept;
-    const sanitizedSize = historyChars(sanitized);
-    const fullLength = combined(sanitizedSize);
-    const fitsFull = sanitized.length > 0 && fullLength <= HISTORY_LIMIT;
-    if (
-      fitsFull &&
-      (!meaningful ||
-        !firstMeaningfulKept ||
-        outputChars < EXTRACTION_THRESHOLD)
-    ) {
-      prepend(sanitized, sanitizedSize, meaningful);
-      continue;
-    }
-    if (!meaningful) continue;
-    const summary = summarizeHistoryTurn({
-      messages: sanitized,
-      userInput: turn.userInput,
-      response: turn.response,
-      status: turn.status,
-    });
-    const canSummarize = first ? summary.length > 0 : summary.length === 2;
-    if (!canSummarize) {
-      if (fitsFull) prepend(sanitized, sanitizedSize, true);
-      continue;
-    }
-    const summarySize = historyChars(summary);
-    if (first && !preserveNewest) {
-      // All turns kept before the first meaningful summary are tool-only.
-      while (kept.length && combined(summarySize) > HISTORY_LIMIT) {
-        const dropped = kept.pop()!;
-        outputChars -= dropped.size - (kept.length === 0 ? 2 : 1);
+    const preserved = preserveNewest && eligibleTurns === 1;
+    const prepared = prepareContextTurn(
+      { ...turn, sequence: eligibleTurns },
+      preserved,
+    );
+    const messages = prepared.messages;
+    return {
+      turn,
+      messages,
+      meaningful: hasMeaningfulText(messages, turn),
+      keepable: messages.length > 0,
+      eligible: true,
+      preserved,
+    };
+  });
+  const fullMessages = entries
+    .filter((entry) => entry.keepable)
+    .map((entry) => entry.messages)
+    .reverse()
+    .flat();
+  const inputBudget =
+    typeof options?.input === "number" && Number.isFinite(options.input)
+      ? options.input
+      : Number.POSITIVE_INFINITY;
+  const currentStage = Number.isFinite(inputBudget)
+    ? stage(estimateRequestTokens(fullMessages, []), inputBudget, 0.75)
+    : "full";
+
+  let history: ChatCompletionMessageParam[];
+  let summarizedTurns = 0;
+  let truncatedAssistantMessages = 0;
+  let includedTurns: number;
+
+  if (currentStage === "full") {
+    const kept = entries.filter((entry) => entry.keepable);
+    includedTurns = kept.length;
+    history = kept
+      .map((entry) => entry.messages)
+      .reverse()
+      .flat();
+  } else if (currentStage === "trim") {
+    const kept: ChatCompletionMessageParam[][] = [];
+    for (const entry of entries) {
+      if (!entry.eligible || !entry.keepable) continue;
+      const recent = kept.length < 4;
+      if (entry.preserved || recent) {
+        kept.push(entry.messages);
+        continue;
       }
+      const trimmed = trimAssistantMessagesWithCount(entry.messages);
+      truncatedAssistantMessages += trimmed.truncated;
+      kept.push(trimmed.messages);
     }
-    const summaryLength = combined(summarySize);
-    if (summaryLength <= HISTORY_LIMIT) {
-      prepend(summary, summarySize, true);
+    includedTurns = kept.length;
+    history = kept.reverse().flat();
+  } else {
+    // Temporary extractive fallback under fold/emergency pressure. Persistent
+    // structured memory is handled by the context controller.
+    const kept: ChatCompletionMessageParam[][] = [];
+    const combinedTokens = (candidate: ChatCompletionMessageParam[]) =>
+      estimateRequestTokens([...kept.flat(), ...candidate], []);
+    let firstMeaningfulKept = false;
+    for (const entry of entries) {
+      if (!entry.eligible || !entry.keepable) continue;
+      const messages = entry.messages;
+      const firstMeaningful = entry.meaningful && !firstMeaningfulKept;
+      const fitsFull =
+        messages.length > 0 && combinedTokens(messages) <= inputBudget;
+      if (entry.preserved) {
+        kept.push(messages);
+        if (entry.meaningful) firstMeaningfulKept = true;
+        continue;
+      }
+      if (!entry.meaningful) {
+        if (fitsFull) kept.push(messages);
+        continue;
+      }
+      if (fitsFull) {
+        kept.push(messages);
+        firstMeaningfulKept = true;
+        continue;
+      }
+      const summary = summarizeHistoryTurn({
+        messages,
+        userInput: entry.turn.userInput,
+        response: entry.turn.response,
+        status: entry.turn.status,
+      });
+      const canSummarize = firstMeaningful
+        ? summary.length > 0
+        : summary.length === 2;
+      if (!canSummarize) continue;
+      kept.push(summary);
       summarizedTurns += 1;
+      firstMeaningfulKept = true;
     }
+    includedTurns = kept.length;
+    history = kept.reverse().flat();
   }
-  const history = kept.flatMap((entry) => entry.messages);
+
+  const serializedHistory = JSON.stringify(history);
   const metrics: HistoryMetrics = {
     inputTurns: turns.length,
-    includedTurns: kept.length,
+    includedTurns,
     summarizedTurns,
-    droppedTurns: eligibleTurns - kept.length,
+    droppedTurns: Math.max(0, eligibleTurns - includedTurns),
     inputChars,
-    outputChars,
+    outputChars: serializedHistory.length,
+    truncatedAssistantMessages,
+    estimatedHistoryTokens: estimateTextTokens(serializedHistory),
+    hasPersistedSummary: 0,
   };
   if (onMetrics) onMetrics(metrics);
   return history;

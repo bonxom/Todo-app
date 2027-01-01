@@ -196,6 +196,121 @@ describe("history tool receipts", () => {
     ).not.toContain("PRIVATE_");
   });
 
+  it("compacts project and category write successes to exact resource IDs only", () => {
+    const writes: Step[] = [
+      [
+        "project-create",
+        "orbit_create_project",
+        { data: { name: "Thesis" } },
+        mcp({ resource: project() }),
+      ],
+      [
+        "project-update",
+        "orbit_update_project",
+        { id: PROJECT_ID, changes: { name: "Renamed" } },
+        mcp({ resource: project({ name: "Renamed" }) }),
+      ],
+      [
+        "project-delete",
+        "orbit_delete_project",
+        { id: PROJECT_ID },
+        mcp({ resource: project(), deleted: true }),
+      ],
+      [
+        "category-create",
+        "orbit_create_category",
+        { data: { name: "Study" } },
+        mcp({ resource: category() }),
+      ],
+      [
+        "category-update",
+        "orbit_update_category",
+        { id: CATEGORY_ID, changes: { name: "Renamed" } },
+        mcp({ resource: category({ name: "Renamed" }) }),
+      ],
+      [
+        "category-delete",
+        "orbit_delete_category",
+        { id: CATEGORY_ID },
+        mcp({ resource: category(), deleted: true }),
+      ],
+    ];
+    const history = runSteps(writes);
+    for (const [id, name, args] of writes) {
+      const value = receipt(history, id);
+      const expectedId = name.includes("project") ? PROJECT_ID : CATEGORY_ID;
+      expect(value).toMatchObject({
+        compacted: true,
+        tool: name,
+        status: "succeeded",
+      });
+      const expectedStructured = name.includes("delete")
+        ? [
+            { resource: { id: expectedId } },
+            { resource: { id: expectedId }, deleted: true },
+          ]
+        : [{ resource: { id: expectedId } }];
+      expect(expectedStructured).toContainEqual(value.structuredContent);
+      const text = JSON.stringify(value);
+      expect(text).not.toContain("PRIVATE_");
+      expect(text).not.toContain("Thesis");
+      expect(text).not.toContain("Study");
+      expect(text).not.toContain("Renamed");
+      expect(text).not.toContain("#14675f");
+      expect(rawArgs(history, id)).toBe(JSON.stringify(args));
+    }
+  });
+
+  it("does not confirm failed, preview or partial project and category writes", () => {
+    const cases = [
+      [
+        "project-failed",
+        "orbit_create_project",
+        { ...mcp({ resource: project() }), ...mcpError("NAME_EXISTED") },
+      ],
+      [
+        "category-failed",
+        "orbit_update_category",
+        { ...mcp({ resource: category() }), ok: false },
+      ],
+      [
+        "project-preview",
+        "orbit_update_project",
+        mcp({
+          status: "preview",
+          executed: false,
+          resource: project({ name: "Renamed" }),
+        }),
+      ],
+      [
+        "category-preview",
+        "orbit_delete_category",
+        { status: "preview", executed: false, resource: category() },
+      ],
+      [
+        "project-partial",
+        "orbit_create_project",
+        mcp({ outcome: "partial", resource: project() }),
+      ],
+      [
+        "category-partial",
+        "orbit_delete_category",
+        mcp({ outcome: "partial", resource: category(), deleted: true }),
+      ],
+    ] as const;
+    const history = runSteps(
+      cases.map(([id, name, result]): Step => [id, name, {}, result]),
+    );
+    for (const [id] of cases) {
+      const value = receipt(history, id);
+      expect(value.status, id).not.toBe("succeeded");
+      const text = JSON.stringify(value);
+      expect(text, id).not.toContain(PROJECT_ID);
+      expect(text, id).not.toContain(CATEGORY_ID);
+      expect(text, id).not.toContain("PRIVATE_");
+    }
+  });
+
   it("keeps nine creates when duplicated MCP results exceed the turn budget", () => {
     const request = user("Create nine chapter tasks");
     const answer = {
