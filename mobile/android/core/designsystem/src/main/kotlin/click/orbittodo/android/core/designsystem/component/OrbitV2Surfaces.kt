@@ -23,6 +23,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
@@ -190,12 +192,11 @@ fun OrbitGlassPanel(
     val shape = RoundedCornerShape(OrbitRadius.card)
 
     Surface(
-        modifier = modifier,
+        modifier = modifier.glassEdge(shape, v2Colors.border, solidFallback),
         shape = shape,
         color = orbitGlassFill(solidFallback = solidFallback, colors = v2Colors),
         contentColor = v2Colors.ink,
         tonalElevation = OrbitElevation.none,
-        shadowElevation = if (solidFallback) OrbitElevation.none else OrbitElevation.sm,
         border = BorderStroke(width = HairlineWidth, color = orbitSurfaceBorder(solidFallback, v2Colors)),
     ) {
         Column(
@@ -218,12 +219,11 @@ fun OrbitShellSurface(
     val solidFallback = LocalOrbitSolidSurface.current
 
     Surface(
-        modifier = modifier,
+        modifier = modifier.glassEdge(shape, v2Colors.border, solidFallback),
         shape = shape,
         color = orbitShellFill(solidFallback = solidFallback, colors = v2Colors),
         contentColor = v2Colors.ink,
         tonalElevation = OrbitElevation.none,
-        shadowElevation = if (solidFallback) OrbitElevation.none else OrbitElevation.md,
         border = BorderStroke(width = HairlineWidth, color = orbitSurfaceBorder(solidFallback, v2Colors)),
     ) {
         Box(
@@ -270,3 +270,23 @@ private fun Modifier.topEdgeHighlight(
             }
         }
     }
+
+// Platform elevation casts a dark inner rectangle through translucent panels on some GPUs.
+private fun Modifier.glassEdge(
+    shape: Shape,
+    color: Color,
+    solid: Boolean,
+): Modifier {
+    if (solid) return this
+    return drawWithCache {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val rim = Stroke(width = OrbitElevation.sm.toPx())
+        val halo = Stroke(width = OrbitElevation.md.toPx())
+        val edge = color.copy(alpha = color.alpha * HALF)
+        val outer = edge.copy(alpha = edge.alpha * HALF)
+        onDrawBehind {
+            drawOutline(outline, outer, style = halo)
+            drawOutline(outline, edge, style = rim)
+        }
+    }
+}

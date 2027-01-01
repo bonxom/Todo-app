@@ -40,6 +40,7 @@ import click.orbittodo.android.feature.tasks.navigation.TasksRoute
 import click.orbittodo.android.navigation.MainShellScreen
 import click.orbittodo.android.navigation.OrbitWorkspaceGraphs
 import click.orbittodo.android.navigation.shouldShowTabBar
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -162,6 +163,7 @@ class MainShellScreenTest {
     }
 
     @Test
+    @Config(sdk = [34], qualifiers = "en-w320dp-h680dp")
     fun measuredBottomBarClearanceKeepsLastScrolledItemAboveFloatingBarAtLargeFont() {
         val scrollableGraphs =
             OrbitWorkspaceGraphs(
@@ -207,6 +209,10 @@ class MainShellScreenTest {
                 .assertIsDisplayed()
                 .assertHeightIsAtLeast(48.dp)
         }
+
+        val calendar = composeRule.onNodeWithText(context.getString(UiR.string.nav_calendar), useUnmergedTree = true)
+        val tasks = composeRule.onNodeWithText(context.getString(UiR.string.nav_tasks), useUnmergedTree = true)
+        assertEquals(tasks.fetchSemanticsNode().size.height, calendar.fetchSemanticsNode().size.height)
 
         composeRule
             .onNode(hasScrollAction())

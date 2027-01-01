@@ -76,8 +76,8 @@ val OrbitTypography =
             TextStyle(
                 fontFamily = FontFamily.SansSerif,
                 fontWeight = FontWeight.Medium,
-                fontSize = 11.sp,
+                fontSize = 10.sp,
                 lineHeight = 14.sp,
-                letterSpacing = 0.3.sp,
+                letterSpacing = 0.sp,
             ),
     )

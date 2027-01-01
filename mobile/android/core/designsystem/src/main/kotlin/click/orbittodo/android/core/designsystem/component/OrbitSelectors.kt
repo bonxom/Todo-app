@@ -47,7 +47,6 @@ private val ChipIconSize = 16.dp
 private const val DISABLED_CONTAINER_ALPHA = 0.55f
 private const val DISABLED_BORDER_ALPHA = 0.5f
 private const val DISABLED_CONTENT_ALPHA = 0.6f
-private const val SEGMENTED_MAX_LINES = 2
 
 @Composable
 fun <T> OrbitSegmentedControl(
@@ -112,7 +111,7 @@ fun <T> OrbitSegmentedControl(
                     Box(
                         modifier =
                             Modifier.padding(
-                                horizontal = OrbitSpacing.sm,
+                                horizontal = OrbitSpacing.xs,
                                 vertical = OrbitSpacing.xs,
                             ),
                         contentAlignment = Alignment.Center,
@@ -121,9 +120,7 @@ fun <T> OrbitSegmentedControl(
                             text = segmentLabel,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            maxLines = SEGMENTED_MAX_LINES,
                             softWrap = true,
-                            overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
                         )
                     }

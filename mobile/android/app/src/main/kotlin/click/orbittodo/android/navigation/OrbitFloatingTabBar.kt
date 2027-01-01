@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +53,7 @@ private val TabItemHorizontalPadding = 2.dp
 private val TabItemVerticalPadding = 6.dp
 private val TabContentSpacing = 3.dp
 private val TabIconSize = 20.dp
+private const val LARGE_FONT_SCALE = 1.3f
 private const val ACTIVE_TAB_CONTAINER_ALPHA = 0.13f
 
 internal data class OrbitTabItem(
@@ -68,32 +70,34 @@ internal fun OrbitFloatingTabBar(
     onSelectTab: (OrbitTabItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(
-                    horizontal = OrbitSpacing.lg,
+                    horizontal = if (largeText) OrbitSpacing.xs else OrbitSpacing.md,
                     vertical = FloatingBarVerticalMargin,
                 ),
     ) {
         OrbitShellSurface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(OrbitRadius.pill),
+            shape = RoundedCornerShape(OrbitRadius.card),
         ) {
             BoxWithConstraints(
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .padding(
-                            horizontal = OrbitSpacing.sm,
+                            horizontal = if (largeText) OrbitSpacing.xs else OrbitSpacing.sm,
                             vertical = ShellInnerVerticalPadding,
                         ),
             ) {
+                val itemGap = if (largeText) 0.dp else TabItemSpacing
                 val minRequiredWidth =
                     MinTabTargetSize * tabs.size +
-                        TabItemSpacing * (tabs.size - 1).coerceAtLeast(0)
+                        itemGap * (tabs.size - 1).coerceAtLeast(0)
                 if (maxWidth < minRequiredWidth) {
                     ScrollableFloatingTabRow(
                         tabs = tabs,
@@ -106,7 +110,7 @@ internal fun OrbitFloatingTabBar(
                             Modifier
                                 .fillMaxWidth()
                                 .selectableGroup(),
-                        horizontalArrangement = Arrangement.spacedBy(TabItemSpacing),
+                        horizontalArrangement = Arrangement.spacedBy(itemGap),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         tabs.forEachIndexed { index, tab ->
@@ -184,6 +188,7 @@ private fun OrbitFloatingTabItem(
 ) {
     val v2Colors = OrbitTheme.v2Colors
     val label = stringResource(tab.labelRes)
+    val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
     val contentColor = if (selected) v2Colors.accent else v2Colors.muted
     val containerColor =
         if (selected) {
@@ -196,14 +201,14 @@ private fun OrbitFloatingTabItem(
         modifier =
             modifier
                 .defaultMinSize(minWidth = MinTabTargetSize, minHeight = MinTabTargetSize)
-                .clip(RoundedCornerShape(OrbitRadius.pill))
+                .clip(RoundedCornerShape(OrbitSpacing.lg))
                 .background(containerColor)
                 .selectable(
                     selected = selected,
                     onClick = onClick,
                     role = Role.Tab,
                 ).padding(
-                    horizontal = TabItemHorizontalPadding,
+                    horizontal = if (largeText) 0.dp else TabItemHorizontalPadding,
                     vertical = TabItemVerticalPadding,
                 ),
         horizontalAlignment = Alignment.CenterHorizontally,
