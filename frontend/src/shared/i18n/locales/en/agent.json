@@ -695,6 +695,7 @@
     "empty_response": "The AI service returned an empty response.",
     "stream_unsupported": "Live streaming is unavailable for this provider.",
     "output_limit_exceeded": "The reply reached the output size limit before finishing.",
+    "context_length_exceeded": "This conversation is too long for the AI model. Shorten your message or start a new conversation.",
     "config_missing": "AI service configuration is missing.",
     "process_restarted": "Interrupted by a server restart before finishing.",
     "process_shutdown": "Interrupted before finishing.",

@@ -1,6 +1,14 @@
 import mongoose from "mongoose";
+import { OpenAI } from "openai";
 import { describe, expect, it } from "vitest";
-import { turnMessages } from "../utils/conversationView.js";
+import { AppError } from "../../../shared/errors/AppError.js";
+import { AI_ERROR } from "../../../shared/errors/definitions/aiErrors.js";
+import {
+  resultFor,
+  sanitizeTerminalReason,
+  terminalReasonFromError,
+  turnMessages,
+} from "../utils/conversationView.js";
 import type { ChatTurn } from "../types/IChatTurn.js";
 
 function makeTurn(overrides: Partial<ChatTurn> = {}): ChatTurn {
@@ -229,5 +237,111 @@ describe("turnMessages", () => {
     const bot = msgs.find((m) => m.sender === "bot") as
       { text?: string } | undefined;
     expect(bot?.text).toContain("Phần trả lời bị gián đoạn");
+  });
+});
+
+function sdkContextError(
+  status: number,
+  body: { code?: string; message?: string } = {
+    code: "context_length_exceeded",
+    message: "This model's maximum context length is 128000 tokens",
+  },
+): InstanceType<typeof OpenAI.APIError> {
+  return OpenAI.APIError.generate(
+    status,
+    { error: body },
+    undefined,
+    new Headers(),
+  );
+}
+
+describe("terminalReason context length mapping", () => {
+  it("allows only the safe context_length_exceeded terminal reason", () => {
+    expect(sanitizeTerminalReason("context_length_exceeded")).toBe(
+      "context_length_exceeded",
+    );
+    expect(sanitizeTerminalReason("  context_length_exceeded  ")).toBe(
+      "context_length_exceeded",
+    );
+    expect(
+      sanitizeTerminalReason(
+        "OpenAI 400 maximum context length exceeded secret=xyz",
+      ),
+    ).toBe("unknown_error");
+  });
+
+  it("maps classified and wrapped SDK context overflows to context_length_exceeded", () => {
+    const sdk = sdkContextError(400);
+
+    expect(
+      terminalReasonFromError(new AppError(AI_ERROR.CONTEXT_LENGTH_EXCEEDED)),
+    ).toBe("context_length_exceeded");
+    expect(terminalReasonFromError(sdk)).toBe("context_length_exceeded");
+    expect(
+      terminalReasonFromError(new Error("gateway failed", { cause: sdk })),
+    ).toBe("context_length_exceeded");
+    expect(
+      terminalReasonFromError(
+        new AppError(AI_ERROR.PROVIDER_ERROR, { cause: sdk }),
+      ),
+    ).toBe("context_length_exceeded");
+    expect(terminalReasonFromError(sdkContextError(413))).toBe(
+      "context_length_exceeded",
+    );
+    expect(
+      terminalReasonFromError(
+        sdkContextError(422, {
+          message: "prompt too long",
+        }),
+      ),
+    ).toBe("context_length_exceeded");
+  });
+
+  it("does not map excluded provider failures to context_length_exceeded", () => {
+    const rateLimit = sdkContextError(429);
+    expect(terminalReasonFromError(rateLimit)).toBe("unknown_error");
+    expect(
+      terminalReasonFromError(
+        new AppError(AI_ERROR.PROVIDER_ERROR, { cause: rateLimit }),
+      ),
+    ).toBe("provider_error");
+
+    expect(
+      terminalReasonFromError(
+        sdkContextError(500, {
+          code: "context_length_exceeded",
+          message: "maximum context length",
+        }),
+      ),
+    ).toBe("unknown_error");
+    expect(
+      terminalReasonFromError(
+        sdkContextError(400, { message: "invalid request payload" }),
+      ),
+    ).toBe("unknown_error");
+    expect(
+      terminalReasonFromError(new OpenAI.APIConnectionTimeoutError()),
+    ).toBe("unknown_error");
+    expect(
+      terminalReasonFromError(new AppError(AI_ERROR.PROVIDER_TIMEOUT)),
+    ).toBe("provider_timeout");
+  });
+
+  it("projects context_length_exceeded on failed turns without leaking provider details", () => {
+    const turn = makeTurn({
+      status: "failed",
+      terminalReason: "context_length_exceeded",
+      response: "",
+    });
+
+    const bot = turnMessages(turn).find((m) => m.sender === "bot") as
+      | { turnStatus?: string; terminalReason?: string; text?: string }
+      | undefined;
+    expect(bot?.turnStatus).toBe("failed");
+    expect(bot?.terminalReason).toBe("context_length_exceeded");
+
+    const res = resultFor(turn);
+    expect(res.status).toBe("failed");
+    expect(res.terminalReason).toBe("context_length_exceeded");
   });
 });

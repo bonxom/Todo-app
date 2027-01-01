@@ -94,7 +94,8 @@ function expectReceipt(
   expect(receipt.summary).toMatch(/re-?read/i);
   return receipt;
 }
-it("bounds context by whole turns and restores chronological order", () => {
+it("preserves whole turns below pressure and restores chronological order", () => {
+  const largeRequest = "x".repeat(60000);
   const result = prepareHistory([
     {
       messages: [
@@ -103,9 +104,14 @@ it("bounds context by whole turns and restores chronological order", () => {
       ],
     },
     { messages: [{ role: "user", content: "old" }] },
-    { messages: [{ role: "user", content: "x".repeat(60000) }] },
+    { messages: [{ role: "user", content: largeRequest }] },
   ]);
-  expect(result.map((m) => m.content)).toEqual(["old", "new", "reply"]);
+  expect(result.map((m) => m.content)).toEqual([
+    largeRequest,
+    "old",
+    "new",
+    "reply",
+  ]);
 });
 
 it("compacts old successful loader results before the history limit without mutating stored turns", () => {
@@ -738,7 +744,7 @@ it("applies document, skill and external compaction together in prepared history
   expect(turns).toEqual(before);
 });
 
-it("compacts large legacy payloads before cutoff and in preserveNewest history", async () => {
+it("sanitizes large legacy payloads before history replay and in preserveNewest history", async () => {
   const legacyTurns = [
     {
       status: "completed",
@@ -823,7 +829,11 @@ it("compacts large legacy payloads before cutoff and in preserveNewest history",
   ];
   const proposalBefore = structuredClone(proposalTurns);
   const proposalHistory = prepareHistory(proposalTurns, true);
-  expect(proposalHistory).toHaveLength(7);
+  expect(proposalHistory).toHaveLength(8);
+  expect(proposalHistory[0]).toEqual({
+    role: "user",
+    content: "Earlier question",
+  });
   expectReceipt(proposalHistory, "search", {
     tool: "search_attachment",
     status: "succeeded",
@@ -839,11 +849,11 @@ it("compacts large legacy payloads before cutoff and in preserveNewest history",
   expect(argsOf(proposalHistory, "search")).toEqual({
     attachmentId: DOCUMENT_ID,
   });
-  expect(proposalHistory[4]).toMatchObject({
+  expect(proposalHistory[5]).toMatchObject({
     role: "assistant",
     tool_calls: [expect.objectContaining({ id: "propose-1" })],
   });
-  expect(proposalHistory[6]).toEqual({
+  expect(proposalHistory[7]).toEqual({
     role: "assistant",
     content: giantSummary,
   });

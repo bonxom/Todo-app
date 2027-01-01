@@ -7,6 +7,14 @@ const TASK_WRITE_TOOLS: Record<string, true> = {
   orbit_delete_task: true,
 };
 const WORKSPACE_TOOL = "orbit_apply_workspace";
+const RESOURCE_WRITE_TOOLS: Record<string, { isDelete: boolean }> = {
+  orbit_create_project: { isDelete: false },
+  orbit_update_project: { isDelete: false },
+  orbit_delete_project: { isDelete: true },
+  orbit_create_category: { isDelete: false },
+  orbit_update_category: { isDelete: false },
+  orbit_delete_category: { isDelete: true },
+};
 const READ_TOOLS: Record<string, true> = {
   orbit_list_tasks: true,
   orbit_get_task: true,
@@ -75,6 +83,7 @@ type PayloadInspection = {
 function isManagedTool(tool: string): boolean {
   return (
     Object.hasOwn(TASK_WRITE_TOOLS, tool) ||
+    Object.hasOwn(RESOURCE_WRITE_TOOLS, tool) ||
     Object.hasOwn(READ_TOOLS, tool) ||
     tool === WORKSPACE_TOOL
   );
@@ -195,6 +204,52 @@ function taskWriteReceipt(tool: string, parsed: Parsed): Parsed {
     structuredContent: {
       task,
       ...(tool === "orbit_delete_task" ? { deleted: true } : {}),
+    },
+  };
+}
+
+function resourceWriteReceipt(tool: string, parsed: Parsed): Parsed {
+  const rule = RESOURCE_WRITE_TOOLS[tool];
+  if (!rule) return unknownReceipt(tool);
+  const structured = record(parsed.structuredContent);
+  if (!structured) return unknownReceipt(tool);
+  for (const value of [parsed, structured]) {
+    if (value.status !== undefined && value.status !== "succeeded") {
+      return unknownReceipt(tool);
+    }
+    if (value.outcome !== undefined && value.outcome !== "succeeded") {
+      return unknownReceipt(tool);
+    }
+    if (value.executed !== undefined && value.executed !== true) {
+      return unknownReceipt(tool);
+    }
+  }
+  const resource = record(structured.resource);
+  const id = resourceId(resource?.id);
+  if (!id) return unknownReceipt(tool);
+  const deleted = structured.deleted;
+  const topDeleted = parsed.deleted;
+  if (
+    (deleted !== undefined && typeof deleted !== "boolean") ||
+    (topDeleted !== undefined && typeof topDeleted !== "boolean") ||
+    (deleted !== undefined &&
+      topDeleted !== undefined &&
+      deleted !== topDeleted)
+  ) {
+    return unknownReceipt(tool);
+  }
+  if (rule.isDelete) {
+    if (deleted !== true) return unknownReceipt(tool);
+  } else if (deleted === true || topDeleted === true) {
+    return unknownReceipt(tool);
+  }
+  return {
+    compacted: true,
+    tool,
+    status: "succeeded",
+    structuredContent: {
+      resource: { id },
+      ...(rule.isDelete ? { deleted: true } : {}),
     },
   };
 }
@@ -391,9 +446,13 @@ function receiptFor(
   if (Object.hasOwn(READ_TOOLS, tool)) {
     return readReceipt(tool, parsed, seenReads, callId);
   }
-  return Object.hasOwn(TASK_WRITE_TOOLS, tool)
-    ? taskWriteReceipt(tool, parsed)
-    : workspaceReceipt(tool, parsed);
+  if (Object.hasOwn(TASK_WRITE_TOOLS, tool)) {
+    return taskWriteReceipt(tool, parsed);
+  }
+  if (Object.hasOwn(RESOURCE_WRITE_TOOLS, tool)) {
+    return resourceWriteReceipt(tool, parsed);
+  }
+  return workspaceReceipt(tool, parsed);
 }
 
 // Replace bulky tool results with bounded, allowlisted receipts without touching

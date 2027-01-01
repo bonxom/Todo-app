@@ -17,6 +17,7 @@ import type { ProposalItem } from "../../../a2ui/index.js";
 import type { AgentActivity } from "../../types/IAgentActivity.js";
 import { agentService } from "../../agent/services/agentService.js";
 import { chatTurnRepository as repository } from "../../streaming/repositories/chatTurnRepository.js";
+import type { ConversationContextSummary } from "../models/conversation.model.js";
 import { interruptedReply } from "../../utils/interruptedReply.js";
 import { AppError } from "../../../../shared/errors/AppError.js";
 import { assertCurrentSession } from "../../../users/index.js";
@@ -24,9 +25,8 @@ import { AI_ERROR } from "../../../../shared/errors/definitions/aiErrors.js";
 import { AI_QUOTA_ERROR } from "../../../../shared/errors/definitions/quotaErrors.js";
 import { TASK_PROPOSAL_ERROR } from "../../../a2ui/index.js";
 import {
-  prepareHistory,
+  prepareContextTurn,
   resolveProposalTool,
-  type HistoryMetrics,
 } from "../../utils/agentMessages.js";
 import { resultFor } from "../../utils/conversationView.js";
 import {
@@ -55,12 +55,20 @@ import type { TurnOutcome, TurnSnapshot } from "../../types/IChatStream.js";
 import { publicInteraction } from "../../utils/conversationView.js";
 import { projectQueries } from "../../../projects/index.js";
 import type { TurnExecution } from "../../streaming/services/chatRunService.js";
+import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.js";
 
-const HISTORY_WINDOW = 20;
+const HISTORY_PAGE_SIZE = 200;
 const MAX_EARLIER_DOCUMENTS = 8;
 
-const logHistoryMetrics = (metrics: HistoryMetrics) =>
-  console.info({ event: "agent_history_metrics", ...metrics });
+type StoredHistoryTurn = {
+  _id: string;
+  sequence: number;
+  status?: ChatTurn["status"];
+  response?: string;
+  userInput?: string;
+  messages: ChatCompletionMessageParam[];
+  attachments?: ChatTurn["attachments"];
+};
 
 export async function runConversationTurn(
   turn: ChatTurn,
@@ -197,35 +205,125 @@ export async function runConversationTurn(
         suggestedReplies: null,
       });
     }
-    const previous = await repository.turns(
-      String(context.user._id),
-      turn.conversationId,
-      turn.sequence,
-      HISTORY_WINDOW,
-    );
+    const userId = String(context.user._id);
+    const turnSequence = turn.sequence ?? 1;
     const resolution = turn.proposalResolution;
-    const source = resolution
-      ? (previous.find((entry) => entry._id === resolution.sourceTurnId) ??
-        (await repository.active(
-          String(context.user._id),
+    const hasPriorHistory = turnSequence > 1;
+    let contextSummary: ConversationContextSummary | null = null;
+    if (hasPriorHistory) {
+      contextSummary = await repository.readContextSummary(
+        userId,
+        turn.conversationId,
+      );
+      if (contextSummary && contextSummary.upToSequence >= turnSequence) {
+        const cleared = await repository.clearStaleContextSummary(
+          userId,
+          turn.conversationId,
+          turn._id,
+          turn.executionToken,
+          contextSummary.upToSequence,
+        );
+        if (!cleared) throw new AppError(AI_ERROR.PROVIDER_TIMEOUT);
+        contextSummary = null;
+      }
+    }
+    const historyCursor = contextSummary?.upToSequence ?? 0;
+    const hasImageAttachment = (files?: ChatTurn["attachments"]) =>
+      (files ?? []).some((file) => file.mimeType.startsWith("image/"));
+    let firstPage: StoredHistoryTurn[] = [];
+    let firstPageFailed = false;
+    if (hasPriorHistory) {
+      try {
+        firstPage = await repository.historyPage(
+          userId,
+          turn.conversationId,
+          historyCursor,
+          turnSequence,
+        );
+      } catch {
+        firstPageFailed = true;
+      }
+    }
+    let source: StoredHistoryTurn | undefined;
+    if (resolution) {
+      source =
+        firstPage.find((entry) => entry._id === resolution.sourceTurnId) ??
+        ((await repository.active(
+          userId,
           turn.conversationId,
           resolution.sourceTurnId,
-        )))
-      : undefined;
-    const history =
+        )) as StoredHistoryTurn | null) ??
+        undefined;
+    }
+    const sourceTurn =
       source && resolution
-        ? prepareHistory(
-            [
-              {
-                ...source,
-                messages: resolveProposalTool(source.messages, resolution),
-              },
-              ...previous.filter((entry) => entry._id !== source._id),
-            ],
+        ? prepareContextTurn(
+            {
+              ...source,
+              messages: resolveProposalTool(source.messages, resolution),
+            },
             true,
-            logHistoryMetrics,
           )
-        : prepareHistory(previous, false, logHistoryMetrics);
+        : undefined;
+    const firstPageLoaded = firstPage.length;
+    const loadedAttachments: AttachmentView[] = [];
+    let loadedHasImage = false;
+    for (let index = firstPage.length - 1; index >= 0; index -= 1) {
+      const entry = firstPage[index];
+      if (!entry) continue;
+      if (hasImageAttachment(entry.attachments)) loadedHasImage = true;
+      if (entry.attachments) loadedAttachments.push(...entry.attachments);
+    }
+    const history = (async function* (initialPage: StoredHistoryTurn[]) {
+      let sourceDelivered = false;
+      const emitSource = function* () {
+        if (sourceTurn && !sourceDelivered) {
+          sourceDelivered = true;
+          yield sourceTurn;
+        }
+      };
+      if (!firstPageFailed) {
+        let page = initialPage;
+        let loaded = initialPage.length;
+        let lastSequence = historyCursor;
+        for (;;) {
+          for (const entry of page) {
+            if (source && entry._id === source._id) {
+              yield* emitSource();
+              lastSequence = Math.max(lastSequence, entry.sequence);
+              continue;
+            }
+            if (
+              sourceTurn &&
+              !sourceDelivered &&
+              sourceTurn.sequence <= entry.sequence
+            ) {
+              yield* emitSource();
+            }
+            yield prepareContextTurn(entry, false);
+            lastSequence = Math.max(lastSequence, entry.sequence);
+          }
+          if (loaded < HISTORY_PAGE_SIZE) break;
+          try {
+            const nextPage = await repository.historyPage(
+              userId,
+              turn.conversationId,
+              lastSequence,
+              turnSequence,
+            );
+            loaded = nextPage.length;
+            if (nextPage.length === 0) break;
+            const lastNext = nextPage[nextPage.length - 1]?.sequence ?? 0;
+            if (lastNext <= lastSequence) break;
+            page = nextPage;
+          } catch {
+            break;
+          }
+        }
+      }
+      yield* emitSource();
+    })(firstPage);
+    firstPage = [];
     let projectContext: { id: string; name: string } | null = null;
     if (turn.contextProjectId) {
       const project = await projectQueries.findOwnedById(
@@ -239,10 +337,7 @@ export async function runConversationTurn(
         };
       }
     }
-    const hasImageAttachment = (files?: ChatTurn["attachments"]) =>
-      (files ?? []).some((file) => file.mimeType.startsWith("image/"));
     const attachments = turn.attachments ?? [];
-    const userId = String(context.user._id);
     const currentIds = new Set(attachments.map((file) => file.id));
     const currentDocumentIds = Array.from(
       new Set(
@@ -260,35 +355,23 @@ export async function runConversationTurn(
       seenEarlierIds.add(file.id);
       earlierDocuments.push(file);
     };
-    for (const prev of previous) {
-      for (const file of prev.attachments ?? []) includeEarlierDocument(file);
-      if (earlierDocuments.length >= MAX_EARLIER_DOCUMENTS) break;
-    }
-    const fallbackDocuments: AttachmentView[] = [];
-    if (
-      previous.length === HISTORY_WINDOW &&
-      earlierDocuments.length < MAX_EARLIER_DOCUMENTS
-    ) {
+    const mayHaveOlderAttachments =
+      Boolean(contextSummary) ||
+      firstPageLoaded >= HISTORY_PAGE_SIZE ||
+      firstPageFailed;
+    if (mayHaveOlderAttachments) {
       const recentDocuments = await attachmentQueries.recentDocuments(
         userId,
         turn.conversationId,
-        Array.from(
-          new Set([...currentIds, ...earlierDocuments.map((file) => file.id)]),
-        ),
-        MAX_EARLIER_DOCUMENTS - earlierDocuments.length,
+        Array.from(currentIds),
+        MAX_EARLIER_DOCUMENTS,
       );
-      for (const file of recentDocuments) {
-        const before = earlierDocuments.length;
-        includeEarlierDocument(file);
-        if (earlierDocuments.length > before) fallbackDocuments.push(file);
-      }
+      for (const file of recentDocuments) includeEarlierDocument(file);
     }
-    const metadataPrevious = fallbackDocuments.length
-      ? [
-          ...previous,
-          ...fallbackDocuments.map((file) => ({ attachments: [file] })),
-        ]
-      : previous;
+    for (const file of loadedAttachments) includeEarlierDocument(file);
+    const metadataPrevious = earlierDocuments.map((file) => ({
+      attachments: [file],
+    }));
     const attachmentContext = attachmentVisionService.formatAttachmentMetadata(
       attachments,
       metadataPrevious,
@@ -299,10 +382,11 @@ export async function runConversationTurn(
         ...earlierDocuments.map((file) => file.id),
       ]),
     );
+    const currentOrLoadedImages =
+      hasImageAttachment(attachments) || loadedHasImage;
     const hasConversationImages =
-      hasImageAttachment(attachments) ||
-      previous.some((prev) => hasImageAttachment(prev.attachments)) ||
-      (previous.length >= HISTORY_WINDOW &&
+      currentOrLoadedImages ||
+      (mayHaveOlderAttachments &&
         (await attachmentQueries.hasAttachedImage(
           userId,
           turn.conversationId,
@@ -381,7 +465,19 @@ export async function runConversationTurn(
         confirmedProposals,
         cancelledProposals,
         uiActionOutcomes,
-        history,
+        contextHistory: {
+          summary: contextSummary,
+          turns: history,
+          save: (expectedCursor, next) =>
+            repository.saveContextSummary(
+              userId,
+              turn.conversationId,
+              turn._id,
+              turn.executionToken,
+              expectedCursor,
+              next,
+            ),
+        },
         proposalResolution: resolution,
         documentProposalGuard:
           source?.messages.some(

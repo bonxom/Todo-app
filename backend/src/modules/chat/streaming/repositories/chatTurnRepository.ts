@@ -7,7 +7,9 @@ import { createAgentTimeContext } from "../../utils/agentTimeContext.js";
 import type { AttachmentView } from "../../../attachments/index.js";
 import mongoose from "mongoose";
 import { createHash, randomUUID } from "node:crypto";
-import Conversation from "../../conversations/models/conversation.model.js";
+import Conversation, {
+  type ConversationContextSummary,
+} from "../../conversations/models/conversation.model.js";
 import ChatTurn from "../models/ChatTurn.js";
 import ChatRunSlot from "../models/ChatRunSlot.js";
 import ChatTurnEvent from "../models/ChatTurnEvent.js";
@@ -57,6 +59,72 @@ const selectionKey = (s?: InteractionSelection) =>
     s?.customAnswer ?? null,
     s?.cancel ?? false,
   ]);
+const HISTORY_PAGE_SIZE = 200;
+
+const liveConversationCasFilter = (
+  userId: string,
+  conversationId: string,
+  turnId: string,
+  now: Date,
+  expectedCursor: number,
+) => ({
+  _id: conversationId,
+  userId,
+  activeTurn: turnId,
+  busyUntil: { $gt: now },
+  ...(expectedCursor > 0
+    ? { "contextSummary.upToSequence": expectedCursor }
+    : {
+        $or: [{ contextSummary: { $exists: false } }, { contextSummary: null }],
+      }),
+});
+
+const clearCoveredSummary = async (
+  conversation: {
+    _id: string;
+    userId: mongoose.Types.ObjectId;
+    contextSummary?: ConversationContextSummary | null;
+  } | null,
+  sequence: number,
+  session: mongoose.ClientSession,
+) => {
+  if (
+    !conversation?.contextSummary ||
+    conversation.contextSummary.upToSequence < sequence
+  )
+    return;
+  await Conversation.updateOne(
+    {
+      _id: conversation._id,
+      userId: conversation.userId,
+      "contextSummary.upToSequence": { $gte: sequence },
+    },
+    { $set: { contextSummary: null } },
+    { session },
+  );
+};
+
+const liveTurnFence = async (
+  userId: string,
+  conversationId: string,
+  turnId: string,
+  executionToken: string,
+  session: mongoose.ClientSession,
+) => {
+  const now = new Date();
+  const turn = await ChatTurn.findOne({
+    _id: turnId,
+    userId,
+    conversationId,
+    status: "processing",
+    executionToken,
+    expiresAt: { $gt: now },
+  })
+    .select({ _id: 1, sequence: 1 })
+    .session(session);
+  return turn ? { turn, now } : null;
+};
+
 const pendingMenuQuery = (userId: string, conversationId: string) =>
   ChatTurn.findOne({
     userId,
@@ -78,6 +146,105 @@ export const chatTurnRepository = {
       .sort({ sequence: -1 })
       .limit(limit)
       .lean(),
+  historyPage: (
+    userId: string,
+    conversationId: string,
+    after: number,
+    before: number,
+  ) =>
+    ChatTurn.find({
+      userId,
+      conversationId,
+      sequence: { $gt: after, $lt: before },
+    })
+      .select(
+        "_id conversationId userId sequence status userInput response messages attachments proposalId proposalResolution contextProjectId",
+      )
+      .sort({ sequence: 1 })
+      .limit(HISTORY_PAGE_SIZE)
+      .lean(),
+  async readContextSummary(
+    userId: string,
+    conversationId: string,
+  ): Promise<ConversationContextSummary | null> {
+    const conversation = await Conversation.findOne({
+      _id: conversationId,
+      userId,
+    })
+      .select("+contextSummary")
+      .lean();
+    return conversation?.contextSummary ?? null;
+  },
+  async clearStaleContextSummary(
+    userId: string,
+    conversationId: string,
+    turnId: string,
+    executionToken: string,
+    expectedCursor: number,
+  ): Promise<boolean> {
+    return mongoose.connection.transaction(async (session) => {
+      const fence = await liveTurnFence(
+        userId,
+        conversationId,
+        turnId,
+        executionToken,
+        session,
+      );
+      if (!fence || expectedCursor < fence.turn.sequence) return false;
+      const result = await Conversation.updateOne(
+        liveConversationCasFilter(
+          userId,
+          conversationId,
+          turnId,
+          fence.now,
+          expectedCursor,
+        ),
+        { $set: { contextSummary: null } },
+        { session },
+      );
+      return result.matchedCount === 1;
+    });
+  },
+  async saveContextSummary(
+    userId: string,
+    conversationId: string,
+    turnId: string,
+    executionToken: string,
+    expectedCursor: number,
+    next: ConversationContextSummary,
+  ): Promise<boolean> {
+    return mongoose.connection.transaction(async (session) => {
+      const fence = await liveTurnFence(
+        userId,
+        conversationId,
+        turnId,
+        executionToken,
+        session,
+      );
+      if (!fence) return false;
+      if (
+        next.upToSequence <= expectedCursor ||
+        next.upToSequence >= fence.turn.sequence
+      )
+        return false;
+      const summary = {
+        ...next,
+        updatedAt: next.updatedAt ?? fence.now,
+      };
+      const result = await Conversation.updateOne(
+        liveConversationCasFilter(
+          userId,
+          conversationId,
+          turnId,
+          fence.now,
+          expectedCursor,
+        ),
+        { $set: { contextSummary: summary } },
+        { session },
+      );
+      return result.matchedCount === 1;
+    });
+  },
   active: (
     userId: string,
     conversationId: string,
@@ -459,7 +626,7 @@ export const chatTurnRepository = {
             busyUntil: expiresAt,
           },
         },
-        { new: true, session },
+        { new: true, session, select: "+contextSummary" },
       );
       if (!conversation) {
         const exists = await Conversation.exists({
@@ -470,6 +637,7 @@ export const chatTurnRepository = {
           exists ? AI_ERROR.CONVERSATION_BUSY : AI_ERROR.CONVERSATION_NOT_FOUND,
         );
       }
+      await clearCoveredSummary(conversation, target.sequence, session);
 
       const preservedAttachments = (target.attachments ?? []).map((file) => ({
         id: file.id,
@@ -672,7 +840,7 @@ export const chatTurnRepository = {
           },
           $inc: { executionRevision: 1 },
         },
-        { new: true, session },
+        { new: true, session, select: "+contextSummary" },
       );
       if (!conversation) {
         const exists = await Conversation.exists({
@@ -683,6 +851,7 @@ export const chatTurnRepository = {
           exists ? AI_ERROR.CONVERSATION_BUSY : AI_ERROR.CONVERSATION_NOT_FOUND,
         );
       }
+      await clearCoveredSummary(conversation, target.sequence, session);
 
       const truncatedTurns = await ChatTurn.find({
         userId,

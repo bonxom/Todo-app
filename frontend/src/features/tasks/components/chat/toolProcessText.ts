@@ -27,6 +27,7 @@ const SAFE_TERMINAL_REASON_KEYS = new Set([
   "empty_response",
   "stream_unsupported",
   "output_limit_exceeded",
+  "context_length_exceeded",
   "config_missing",
   "unknown_error",
 ]);

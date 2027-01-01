@@ -33,6 +33,8 @@ import type { PersonalSkillSnapshot } from "../../skills/index.js";
 import type { ChatEventInput } from "./IChatStream.js";
 import type { StoredReply } from "./IReplyBlock.js";
 import type { DurableChatEventWriter } from "../streaming/services/durableChatEventWriter.js";
+import type { ConversationContextSummary } from "../conversations/models/conversation.model.js";
+import type { PreparedTurn } from "../utils/agentMessages.js";
 
 export type AgentStreamHooks = {
   signal: AbortSignal;
@@ -90,6 +92,14 @@ export interface AgentMemory {
   >;
   replyRevision?: number;
   history?: ChatCompletionMessageParam[];
+  contextHistory?: {
+    summary: ConversationContextSummary | null;
+    turns: AsyncIterable<PreparedTurn>;
+    save: (
+      expectedCursor: number,
+      next: ConversationContextSummary,
+    ) => Promise<boolean>;
+  };
   personalSnapshot?: PersonalSkillSnapshot;
   stream?: AgentStreamHooks;
   onSkillsRead?: (skills: SkillReadMetadata[]) => void;
