@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_mode_month">Month</string>
+    <string name="calendar_mode_week">Week</string>
+    <string name="calendar_mode_timeline">Timeline</string>
+    <string name="calendar_previous_period">Previous period</string>
+    <string name="calendar_next_period">Next period</string>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_refresh">Refresh</string>
+    <string name="calendar_add_task">Add task</string>
+    <string name="calendar_selected_day">Selected day</string>
+    <plurals name="calendar_tasks_count">
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
+    </plurals>
+    <string name="calendar_empty_day">No tasks scheduled for this day.</string>
+    <string name="calendar_empty_day_hint">Pick a day and add a task to fill it.</string>
+    <string name="calendar_move_task">Reschedule</string>
+    <string name="calendar_move_task_title">Reschedule task</string>
+    <string name="calendar_offline_disabled">You are offline. Rescheduling is disabled until you reconnect.</string>
+    <string name="calendar_move_date">New date</string>
+    <string name="calendar_move_apply">Move</string>
+    <string name="calendar_edit_task">Edit date and time</string>
+    <string name="calendar_cancel">Cancel</string>
+    <string name="calendar_dismiss">Dismiss</string>
+    <string name="calendar_retry">Retry</string>
+    <string name="calendar_incomplete_title">Some tasks may be missing</string>
+    <string name="calendar_incomplete_message">This calendar did not load completely. Retry to see every task.</string>
+    <string name="calendar_loading">Loading calendar…</string>
+    <string name="calendar_move_error_title">Could not move task</string>
+    <string name="calendar_dst_gap_error">That time does not exist in this time zone. Pick another time.</string>
+    <string name="calendar_day_selected_description">%1$s, selected, %2$s</string>
+    <string name="calendar_day_description">%1$s, %2$s</string>
+    <string name="calendar_day_today_description">%1$s, today, %2$s</string>
+    <string name="calendar_day_today_selected_description">%1$s, today, selected, %2$s</string>
+    <string name="calendar_pick_date">Pick a date</string>
+    <string name="calendar_date_confirm">OK</string>
+    <string name="calendar_no_tasks_timeline">No scheduled tasks in this period.</string>
+</resources>

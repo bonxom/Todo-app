@@ -30,9 +30,14 @@ abstract class DatabaseModule {
                 context,
                 OrbitDatabase::class.java,
                 DATABASE_NAME,
-            ).build()
+            )
+                .addMigrations(MIGRATION_1_2)
+                .build()
 
         @Provides
         fun provideSyncMetadataDao(database: OrbitDatabase): SyncMetadataDao = database.syncMetadataDao()
+
+        @Provides
+        fun provideWorkspaceDao(database: OrbitDatabase): WorkspaceDao = database.workspaceDao()
     }
 }

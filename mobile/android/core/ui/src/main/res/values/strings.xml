@@ -66,13 +66,22 @@
     <string name="nav_stats">Stats</string>
     <string name="nav_settings">Settings</string>
 
+    <!-- Workspace shared UI -->
+    <string name="workspace_status_pending">Pending</string>
+    <string name="workspace_status_in_progress">In progress</string>
+    <string name="workspace_status_completed">Completed</string>
+    <string name="workspace_status_given_up">Given up</string>
+    <string name="workspace_priority_low">Low</string>
+    <string name="workspace_priority_medium">Medium</string>
+    <string name="workspace_priority_high">High</string>
+    <string name="workspace_due_format">Due %1$s</string>
+    <string name="workspace_pending_sync">Saving…</string>
+    <string name="workspace_offline_no_sync">No internet connection. Changes are disabled.</string>
+    <string name="workspace_offline_with_sync">No internet connection. Showing saved data from %1$s. Changes are disabled.</string>
+    <string name="workspace_stale_no_sync">Showing saved data. Pull to refresh when you are back online.</string>
+    <string name="workspace_stale_with_sync">Showing saved data · Last synced %1$s</string>
+
     <!-- Milestone placeholders -->
-    <string name="milestone_tasks_title">Tasks</string>
-    <string name="milestone_tasks_tag">M1</string>
-    <string name="milestone_tasks_description">Categories, projects, priorities, and offline-ready task management arrive in Milestone M1.</string>
-    <string name="milestone_calendar_title">Calendar</string>
-    <string name="milestone_calendar_tag">M1</string>
-    <string name="milestone_calendar_description">Month and agenda schedule views synchronized with your Orbit tasks arrive in Milestone M1.</string>
     <string name="milestone_ai_chat_title">AI Chat</string>
     <string name="milestone_ai_chat_tag">M2</string>
     <string name="milestone_ai_chat_description">Streaming AI assistant conversations, attachments, and personal skills arrive in Milestone M2.</string>
@@ -145,4 +154,34 @@
     <string name="error_quota_exceeded_retry_after">Too many requests. Please try again in %1$d seconds.</string>
     <string name="error_server_generic">Something went wrong on the server. Please try again later.</string>
     <string name="error_unknown">An unexpected error occurred. Please try again.</string>
+
+    <!-- Workspace errors -->
+    <string name="error_task_not_found">This task could not be found. It may have been deleted.</string>
+    <string name="error_task_access_denied">You do not have access to this task.</string>
+    <string name="error_task_status_invalid">This task cannot be updated in its current state. Refresh and try again.</string>
+    <string name="error_task_already_completed">This task is already completed.</string>
+    <string name="error_task_category_not_found">The selected category is no longer available.</string>
+    <string name="error_task_project_not_found">The selected project is no longer available.</string>
+    <string name="error_task_project_completed">Completed projects cannot be assigned to tasks.</string>
+    <string name="error_task_cannot_start">Only pending tasks can be started.</string>
+    <string name="error_task_cannot_give_up">Only in-progress tasks can be given up.</string>
+    <string name="error_task_cannot_finish">Only in-progress tasks can be finished.</string>
+    <string name="error_task_no_fields_to_update">There are no task changes to save.</string>
+    <string name="error_task_conflict">This task changed since you opened it. Refresh and try again.</string>
+    <string name="error_category_not_found">This category could not be found. It may have been deleted.</string>
+    <string name="error_category_name_existed">A category with this name already exists.</string>
+    <string name="error_category_access_denied">You do not have access to this category.</string>
+    <string name="error_category_uncategorized_immutable">The Uncategorized category cannot be changed.</string>
+    <string name="error_category_no_fields_to_update">There are no category changes to save.</string>
+    <string name="error_category_default_unavailable">The default category is unavailable. Please try again.</string>
+    <string name="error_category_conflict">This category still has tasks that could not be updated. Refresh and try again.</string>
+    <string name="error_project_not_found">This project could not be found. It may have been deleted.</string>
+    <string name="error_project_name_existed">A project with this name already exists.</string>
+    <string name="error_project_access_denied">You do not have access to this project.</string>
+    <string name="error_project_already_completed">This project is already completed.</string>
+    <string name="error_project_cannot_be_completed">This project cannot be completed until it has tasks and all of them are completed or given up.</string>
+    <string name="error_project_status_invalid">This project status cannot be changed. Refresh and try again.</string>
+    <string name="error_project_no_fields_to_update">There are no project changes to save.</string>
+    <string name="error_project_conflict">This project still has tasks that could not be updated. Refresh and try again.</string>
+    <string name="error_invalid_payload">Some details are invalid. Please check your input and try again.</string>
 </resources>

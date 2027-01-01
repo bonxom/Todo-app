@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_title">Danh mục</string>
+    <string name="category_back">Quay lại</string>
+    <string name="category_detail_back">Quay lại danh mục</string>
+    <string name="category_create">Danh mục mới</string>
+    <string name="category_retry">Thử lại</string>
+    <string name="category_loading">Đang tải danh mục…</string>
+    <string name="category_empty_title">Chưa có danh mục</string>
+    <string name="category_empty_body">Tạo danh mục để nhóm các công việc liên quan.</string>
+    <string name="category_error_title">Không thể tải danh mục</string>
+    <string name="category_default_name">Chưa phân loại</string>
+    <string name="category_default_badge">Được bảo vệ</string>
+    <string name="category_protected_note">Chưa phân loại được bảo vệ, không thể sửa hoặc xóa.</string>
+    <string name="category_edit">Sửa</string>
+    <string name="category_delete">Xóa</string>
+    <string name="category_delete_dialog_title">Xóa danh mục?</string>
+    <string name="category_delete_dialog_message">Xóa danh mục này sẽ chuyển các công việc sang Chưa phân loại. Công việc không bị xóa.</string>
+    <string name="category_delete_confirm">Xóa danh mục</string>
+    <string name="category_cancel">Hủy</string>
+    <string name="category_discard_title">Bỏ thay đổi?</string>
+    <string name="category_discard_message">Các thay đổi danh mục chưa lưu sẽ bị mất.</string>
+    <string name="category_discard_confirm">Bỏ thay đổi</string>
+    <string name="category_linked_tasks">Công việc liên kết</string>
+    <string name="category_linked_empty">Danh mục này chưa có công việc nào.</string>
+    <string name="category_linked_error">Không thể tải công việc liên kết.</string>
+    <string name="category_load_more">Tải thêm</string>
+    <string name="category_loading_more">Đang tải thêm…</string>
+    <string name="category_create_task">Thêm công việc vào danh mục</string>
+    <string name="category_editor_create_title">Tạo danh mục</string>
+    <string name="category_editor_edit_title">Sửa danh mục</string>
+    <string name="category_field_name">Tên</string>
+    <string name="category_field_description">Mô tả</string>
+    <string name="category_save">Lưu</string>
+    <string name="category_name_required">Vui lòng nhập tên danh mục.</string>
+    <string name="category_name_too_long">Tên danh mục tối đa 100 ký tự.</string>
+    <string name="category_description_too_long">Mô tả tối đa 500 ký tự.</string>
+    <string name="category_name_exists">Đã có danh mục cùng tên.</string>
+    <string name="category_offline_message">Không có kết nối mạng. Đang hiển thị danh mục đã lưu. Không thể thay đổi.</string>
+    <string name="category_synced_at">Đồng bộ lần cuối: %1$s</string>
+    <string name="category_not_found">Danh mục này không còn tồn tại.</string>
+</resources>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects_title">Projects</string>
+    <string name="projects_back">Back</string>
+    <string name="projects_detail_back">Back to projects</string>
+    <string name="projects_create">New project</string>
+    <string name="projects_retry">Retry</string>
+    <string name="projects_loading">Loading projects…</string>
+    <string name="projects_empty_title">No projects yet</string>
+    <string name="projects_empty_body">Create a project to group related tasks and track progress.</string>
+    <string name="projects_error_title">Could not load projects</string>
+    <string name="projects_not_found">This project is no longer available.</string>
+    <string name="projects_edit">Edit</string>
+    <string name="projects_delete">Delete</string>
+    <string name="projects_complete">Complete</string>
+    <string name="projects_reopen">Reopen</string>
+    <string name="projects_completion_rate">%1$d%%</string>
+    <string name="projects_summary_counts">Completed %1$d · In progress %2$d · Pending %3$d · Given up %4$d · Total %5$d</string>
+    <string name="projects_status_active">Active</string>
+    <string name="projects_status_completed">Completed</string>
+    <string name="projects_color_swatch">Project color %1$s</string>
+    <string name="projects_delete_dialog_title">Delete project?</string>
+    <string name="projects_delete_dialog_message">Deleting this project unlinks its tasks. Tasks are not deleted.</string>
+    <string name="projects_delete_confirm">Delete project</string>
+    <string name="projects_cancel">Cancel</string>
+    <string name="projects_save">Save</string>
+    <string name="projects_discard_title">Discard changes?</string>
+    <string name="projects_discard_message">Your unsaved project changes will be lost.</string>
+    <string name="projects_discard_confirm">Discard</string>
+    <string name="projects_linked_tasks">Linked tasks</string>
+    <string name="projects_linked_empty">No tasks in this project yet.</string>
+    <string name="projects_linked_error">Could not load linked tasks.</string>
+    <string name="projects_load_more">Load more</string>
+    <string name="projects_create_task">Add task to project</string>
+    <string name="projects_editor_create_title">Create project</string>
+    <string name="projects_editor_edit_title">Edit project</string>
+    <string name="projects_field_name">Name</string>
+    <string name="projects_field_description">Description</string>
+    <string name="projects_field_color">Color</string>
+    <string name="projects_color_hint">Use a hex color such as #336699. Leave blank for no color.</string>
+    <string name="projects_color_invalid">Enter a color as #RRGGBB.</string>
+    <string name="projects_name_required">Enter a project name.</string>
+    <string name="projects_name_too_long">Project name must be 100 characters or fewer.</string>
+    <string name="projects_description_too_long">Description must be 500 characters or fewer.</string>
+    <string name="projects_name_duplicate">A project with this name already exists.</string>
+</resources>

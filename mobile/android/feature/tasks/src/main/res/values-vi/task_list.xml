@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tasks_list_title">Công việc</string>
+    <string name="tasks_list_search_placeholder">Tìm công việc</string>
+    <string name="tasks_list_status_label">Trạng thái</string>
+    <string name="tasks_list_project_label">Dự án</string>
+    <string name="tasks_list_filter_all">Tất cả</string>
+    <string name="tasks_list_project_standalone">Không thuộc dự án</string>
+    <string name="tasks_list_clear_filters">Xóa bộ lọc</string>
+    <string name="tasks_list_create_task">Tạo công việc</string>
+    <string name="tasks_list_manage">Quản lý</string>
+    <string name="tasks_list_manage_categories">Quản lý danh mục</string>
+    <string name="tasks_list_manage_projects">Quản lý dự án</string>
+    <string name="tasks_list_loading">Đang tải công việc…</string>
+    <string name="tasks_list_loading_more">Đang tải thêm…</string>
+    <string name="tasks_list_load_more">Tải thêm</string>
+    <string name="tasks_list_error_title">Không thể tải công việc</string>
+    <string name="tasks_list_refresh_error_title">Không thể làm mới công việc</string>
+    <string name="tasks_list_retry">Thử lại</string>
+    <string name="tasks_list_empty_title">Chưa có công việc</string>
+    <string name="tasks_list_empty_body">Tạo một công việc để bắt đầu sắp xếp công việc của bạn.</string>
+    <string name="tasks_list_no_matches_title">Không có công việc phù hợp</string>
+    <string name="tasks_list_no_matches_body">Hãy thử xóa bộ lọc hoặc tìm kiếm nội dung khác.</string>
+    <string name="tasks_list_reset_filters">Đặt lại bộ lọc</string>
+</resources>

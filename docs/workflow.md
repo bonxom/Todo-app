@@ -6,6 +6,8 @@ Read this before implementing any new feature or deciding how to verify a change
 
 Every new feature, including a small one, follows this order.
 
+For native mobile milestones, use the [mobile workflow](../mobile/docs/README.md#workflow) for document paths and native verification. The paths below are for web/backend work. Cross-platform changes keep one primary spec and plan, link them from the affected guides, and verify every affected platform.
+
 1. **Brainstorm.** Clarify the goal, scope, constraints, and edge cases. Compare approaches and settle on a design.
 2. **Write the spec.** Use `docs/superpowers/specs/YYYY-MM-DD-<feature>.md`. Cover expected behavior, acceptance criteria, non-goals, affected API/data/UI contracts, error handling, and testable edge cases.
 3. **Write the plan.** Use `docs/superpowers/plans/YYYY-MM-DD-<feature>.md` and reference the spec. List ordered tasks, affected files, test cases, and verification commands. Complete both documents before implementation.
@@ -21,13 +23,13 @@ Small, unambiguous maintenance or documentation edits can use checks appropriate
 
 ### When testing counts as passed
 
-The agent delivering an application change must personally run Playwright against the app in a browser and observe the expected outcome for each affected flow. Run the relevant Playwright specs or drive the browser directly with Playwright. For a backend change with a browser consumer, use the affected UI flow against the changed API.
+ For changes with a browser consumer, personally run Playwright against the app in a browser and observe the expected outcome for each affected flow. Run the relevant Playwright specs or drive the browser directly with Playwright. For a backend change with a browser consumer, use the affected UI flow against the changed API. Native-only changes require the corresponding emulator/device checks instead of Playwright.
 
-Report Vitest and integration results individually. The overall test status is **passed** only when all required tests pass and the agent has observed the required Playwright browser checks passing. If a required test fails, report testing as **failed**. If a required browser check is blocked or skipped, report browser verification as **incomplete** and name the affected flow and the reason.
+ Report automated suites individually. The overall test status is **passed** only when all required tests pass and the agent has observed the required browser or native device checks passing for every affected platform. If a required test fails, report testing as **failed**. If a required live check is blocked or skipped, report verification as **incomplete** and name the affected flow and the reason.
 
 ### Commands
 
-Run commands from the relevant package directory. For normal code changes, the repository baseline is:
+ Run commands from the relevant package directory. For Android-only changes use the [Android verification commands](../mobile/docs/android/local-development.md#5-gradle-commands-run-from-mobileandroid). For web/backend code changes, the repository baseline is:
 
 ```bash
 (cd backend && pnpm run build && pnpm test)

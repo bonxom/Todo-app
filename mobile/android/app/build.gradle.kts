@@ -61,6 +61,10 @@ android {
 dependencies {
     implementation(projects.feature.auth)
     implementation(projects.feature.profile)
+    implementation(projects.feature.tasks)
+    implementation(projects.feature.calendar)
+    implementation(projects.feature.categories)
+    implementation(projects.feature.projects)
 
     implementation(projects.core.ui)
     implementation(projects.core.designsystem)

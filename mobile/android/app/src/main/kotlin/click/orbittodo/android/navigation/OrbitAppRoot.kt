@@ -1,6 +1,7 @@
 package click.orbittodo.android.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
@@ -19,6 +20,7 @@ fun OrbitAppRoot(
     onSignOutFromBootstrap: () -> Unit,
     modifier: Modifier = Modifier,
     authContent: (@Composable (UnauthenticatedReason) -> Unit)? = null,
+    workspaceGraphs: OrbitWorkspaceGraphs = OrbitWorkspaceGraphs.default(),
     settingsContent: (
         @Composable (
             onOpenAdminConsole: () -> Unit,
@@ -73,12 +75,15 @@ fun OrbitAppRoot(
         }
 
         is SessionState.Authenticated -> {
-            MainShellScreen(
-                user = sessionState.user,
-                appVersionLabel = appVersionLabel,
-                modifier = modifier,
-                settingsContent = settingsContent,
-            )
+            key(sessionState.user.id, sessionState.sessionRevision) {
+                MainShellScreen(
+                    user = sessionState.user,
+                    appVersionLabel = appVersionLabel,
+                    workspaceGraphs = workspaceGraphs,
+                    modifier = modifier,
+                    settingsContent = settingsContent,
+                )
+            }
         }
     }
 }

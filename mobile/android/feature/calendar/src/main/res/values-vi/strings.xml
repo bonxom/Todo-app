@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Lịch</string>
+    <string name="calendar_mode_month">Tháng</string>
+    <string name="calendar_mode_week">Tuần</string>
+    <string name="calendar_mode_timeline">Dòng thời gian</string>
+    <string name="calendar_previous_period">Kỳ trước</string>
+    <string name="calendar_next_period">Kỳ sau</string>
+    <string name="calendar_today">Hôm nay</string>
+    <string name="calendar_refresh">Làm mới</string>
+    <string name="calendar_add_task">Thêm công việc</string>
+    <string name="calendar_selected_day">Ngày đã chọn</string>
+    <plurals name="calendar_tasks_count">
+        <item quantity="other">%1$d công việc</item>
+    </plurals>
+    <string name="calendar_empty_day">Không có công việc nào trong ngày này.</string>
+    <string name="calendar_empty_day_hint">Chọn một ngày và thêm công việc để lấp đầy lịch.</string>
+    <string name="calendar_move_task">Dời lịch</string>
+    <string name="calendar_move_task_title">Dời lịch công việc</string>
+    <string name="calendar_offline_disabled">Bạn đang ngoại tuyến. Không thể dời lịch cho đến khi có mạng trở lại.</string>
+    <string name="calendar_move_date">Ngày mới</string>
+    <string name="calendar_move_apply">Dời lịch</string>
+    <string name="calendar_edit_task">Chỉnh ngày và giờ</string>
+    <string name="calendar_cancel">Hủy</string>
+    <string name="calendar_dismiss">Đóng</string>
+    <string name="calendar_retry">Thử lại</string>
+    <string name="calendar_incomplete_title">Một số công việc có thể bị thiếu</string>
+    <string name="calendar_incomplete_message">Lịch này chưa tải đầy đủ. Hãy thử lại để xem toàn bộ công việc.</string>
+    <string name="calendar_loading">Đang tải lịch…</string>
+    <string name="calendar_move_error_title">Không thể dời lịch công việc</string>
+    <string name="calendar_dst_gap_error">Giờ này không tồn tại trong múi giờ này. Hãy chọn giờ khác.</string>
+    <string name="calendar_day_selected_description">%1$s, đã chọn, %2$s</string>
+    <string name="calendar_day_description">%1$s, %2$s</string>
+    <string name="calendar_day_today_description">%1$s, hôm nay, %2$s</string>
+    <string name="calendar_day_today_selected_description">%1$s, hôm nay, đã chọn, %2$s</string>
+    <string name="calendar_pick_date">Chọn ngày</string>
+    <string name="calendar_date_confirm">Xong</string>
+    <string name="calendar_no_tasks_timeline">Không có công việc nào trong kỳ này.</string>
+</resources>

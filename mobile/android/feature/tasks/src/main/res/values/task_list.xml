@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tasks_list_title">Tasks</string>
+    <string name="tasks_list_search_placeholder">Search tasks</string>
+    <string name="tasks_list_status_label">Status</string>
+    <string name="tasks_list_project_label">Project</string>
+    <string name="tasks_list_filter_all">All</string>
+    <string name="tasks_list_project_standalone">Standalone</string>
+    <string name="tasks_list_clear_filters">Clear filters</string>
+    <string name="tasks_list_create_task">Create task</string>
+    <string name="tasks_list_manage">Manage</string>
+    <string name="tasks_list_manage_categories">Manage categories</string>
+    <string name="tasks_list_manage_projects">Manage projects</string>
+    <string name="tasks_list_loading">Loading tasks…</string>
+    <string name="tasks_list_loading_more">Loading more…</string>
+    <string name="tasks_list_load_more">Load more</string>
+    <string name="tasks_list_error_title">Could not load tasks</string>
+    <string name="tasks_list_refresh_error_title">Could not refresh tasks</string>
+    <string name="tasks_list_retry">Retry</string>
+    <string name="tasks_list_empty_title">No tasks yet</string>
+    <string name="tasks_list_empty_body">Create a task to start organizing your work.</string>
+    <string name="tasks_list_no_matches_title">No matching tasks</string>
+    <string name="tasks_list_no_matches_body">Try clearing a filter or searching for something else.</string>
+    <string name="tasks_list_reset_filters">Reset filters</string>
+</resources>
