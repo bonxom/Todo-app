@@ -34,6 +34,7 @@ This directory holds architecture guides, roadmaps, design specs, implementation
 | M1 Core Workspace verification review | [M1 Verification Review](superpowers/reviews/2026-12-31-android-m1-review.md) |
 | M1.5 V2 UI alignment design (before M2) | [M1.5 V2 UI Alignment Spec](superpowers/specs/2027-01-01-android-m1.5-v2-ui-alignment-design.md) |
 | M1.5 V2 UI alignment implementation plan | [M1.5 V2 UI Alignment Plan](superpowers/plans/2027-01-01-android-m1.5-v2-ui-alignment.md) |
+| M1.5 visual comparisons and test results | [M1.5 verification](superpowers/reviews/2027-01-01-android-m1.5-v2-ui-alignment-review.md) |
 | Backend API & domain invariants | [Backend Architecture](../../docs/architecture/backend.md) |
 | Shared Orbit UI/UX design principles | [Orbit UI/UX Guide](../../docs/design/ui-ux.md) |
 | Mandatory feature development workflow | [Development Workflow](../../docs/workflow.md) |
