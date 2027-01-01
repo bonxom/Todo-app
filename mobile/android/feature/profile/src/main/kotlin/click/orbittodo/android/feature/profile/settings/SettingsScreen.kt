@@ -1,12 +1,11 @@
 package click.orbittodo.android.feature.profile.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,24 +14,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.AdminPanelSettings
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.PersonOutline
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,28 +29,49 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import click.orbittodo.android.core.designsystem.component.OrbitAlertDialog
 import click.orbittodo.android.core.designsystem.component.OrbitBannerTone
 import click.orbittodo.android.core.designsystem.component.OrbitDangerButton
+import click.orbittodo.android.core.designsystem.component.OrbitGlassPanel
+import click.orbittodo.android.core.designsystem.component.OrbitHairlineDivider
+import click.orbittodo.android.core.designsystem.component.OrbitIcons
 import click.orbittodo.android.core.designsystem.component.OrbitSecondaryButton
+import click.orbittodo.android.core.designsystem.component.OrbitSegmentedControl
 import click.orbittodo.android.core.designsystem.component.OrbitStatusBanner
-import click.orbittodo.android.core.designsystem.component.OrbitSurfaceCard
+import click.orbittodo.android.core.designsystem.component.OrbitStatusPill
+import click.orbittodo.android.core.designsystem.theme.OrbitRadius
+import click.orbittodo.android.core.designsystem.theme.OrbitSpacing
 import click.orbittodo.android.core.designsystem.theme.OrbitTheme
 import click.orbittodo.android.core.model.AppLanguage
 import click.orbittodo.android.core.model.ThemeMode
 import click.orbittodo.android.core.model.User
 import click.orbittodo.android.core.ui.error.toLocalizedMessage
+import click.orbittodo.android.core.ui.workspace.OrbitCompactHeader
 import coil3.compose.AsyncImage
 import click.orbittodo.android.core.ui.R as UiR
 
-private val BadgeShape = RoundedCornerShape(999.dp)
+private val AvatarSize = 56.dp
+private val AvatarBorderWidth = 1.dp
+private val ActionRowMinHeight = 56.dp
+private val ActionIconSize = 20.dp
+private val SectionIconSize = 18.dp
+private val ActionTextSpacing = 2.dp
+private const val PROFILE_TEXT_MAX_LINES = 2
+private const val DISABLED_CONTENT_ALPHA = 0.6f
 
 @Composable
 internal fun SettingsScreen(
@@ -109,23 +118,17 @@ internal fun SettingsContent(
     val isBusy = state.isSigningOut || state.isDeletingAccount
 
     if (state.showDeleteConfirmDialog && user?.canSelfDelete == true) {
-        AlertDialog(
+        OrbitAlertDialog(
             onDismissRequest = onDismissDeleteDialog,
-            title = { Text(text = stringResource(UiR.string.delete_account_dialog_title)) },
-            text = { Text(text = stringResource(UiR.string.delete_account_dialog_message)) },
-            confirmButton = {
-                TextButton(onClick = onConfirmDeleteAccount) {
-                    Text(
-                        text = stringResource(UiR.string.delete_account_dialog_confirm),
-                        color = OrbitTheme.semanticColors.danger,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissDeleteDialog) {
-                    Text(text = stringResource(UiR.string.action_cancel))
-                }
-            },
+            title = stringResource(UiR.string.delete_account_dialog_title),
+            message = stringResource(UiR.string.delete_account_dialog_message),
+            confirmLabel = stringResource(UiR.string.delete_account_dialog_confirm),
+            onConfirm = onConfirmDeleteAccount,
+            dismissLabel = stringResource(UiR.string.action_cancel),
+            onDismiss = onDismissDeleteDialog,
+            destructive = true,
+            confirmEnabled = !isBusy,
+            confirmLoading = state.isDeletingAccount,
         )
     }
 
@@ -133,16 +136,12 @@ internal fun SettingsContent(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = OrbitSpacing.lg, vertical = OrbitSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(OrbitSpacing.lg),
     ) {
-        Text(
-            text = stringResource(UiR.string.settings_title),
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
+        OrbitCompactHeader(
+            title = stringResource(UiR.string.settings_title),
         )
 
         state.bannerError?.let { error ->
@@ -153,33 +152,16 @@ internal fun SettingsContent(
         }
 
         if (user != null) {
-            ProfileHeaderCard(user = user)
+            ProfileHeaderPanel(user = user)
         }
 
-        SettingsSectionLabel(text = stringResource(UiR.string.settings_section_account))
-        OrbitSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-            SettingsActionRow(
-                icon = Icons.Outlined.PersonOutline,
-                title = stringResource(UiR.string.settings_edit_profile),
-                subtitle = stringResource(UiR.string.settings_edit_profile_subtitle),
-                enabled = !isBusy,
-                onClick = onNavigateToEditProfile,
-            )
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 8.dp),
-                color = OrbitTheme.semanticColors.borderSubtle,
-            )
-            SettingsActionRow(
-                icon = Icons.Outlined.Lock,
-                title = stringResource(UiR.string.settings_change_password),
-                subtitle = stringResource(UiR.string.settings_change_password_subtitle),
-                enabled = !isBusy,
-                onClick = onNavigateToChangePassword,
-            )
-        }
+        AccountPanel(
+            isBusy = isBusy,
+            onNavigateToEditProfile = onNavigateToEditProfile,
+            onNavigateToChangePassword = onNavigateToChangePassword,
+        )
 
-        SettingsSectionLabel(text = stringResource(UiR.string.settings_section_appearance))
-        AppearanceCard(
+        AppearancePanel(
             selectedTheme = state.preferences.themeMode,
             selectedLanguage = state.preferences.language,
             onThemeModeSelected = onThemeModeSelected,
@@ -187,112 +169,68 @@ internal fun SettingsContent(
         )
 
         if (user?.isAdmin == true) {
-            SettingsSectionLabel(text = stringResource(UiR.string.settings_section_admin))
-            OrbitSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                SettingsActionRow(
-                    icon = Icons.Outlined.AdminPanelSettings,
-                    title = stringResource(UiR.string.settings_admin_console),
-                    subtitle = stringResource(UiR.string.settings_admin_console_subtitle),
-                    enabled = !isBusy,
-                    onClick = onOpenAdminConsole,
-                )
-            }
-        }
-
-        if (user?.canSelfDelete == true) {
-            SettingsSectionLabel(text = stringResource(UiR.string.settings_section_danger))
-            OrbitSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(UiR.string.settings_delete_account_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                OrbitDangerButton(
-                    text = stringResource(UiR.string.settings_delete_account),
-                    onClick = onRequestDeleteAccount,
-                    enabled = !state.isSigningOut,
-                    isLoading = state.isDeletingAccount,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-
-        OrbitSecondaryButton(
-            text = stringResource(UiR.string.action_sign_out),
-            onClick = onLogout,
-            enabled = !isBusy,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        SettingsSectionLabel(text = stringResource(UiR.string.settings_section_about))
-        OrbitSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = appVersionLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            AdminPanel(
+                isBusy = isBusy,
+                onOpenAdminConsole = onOpenAdminConsole,
             )
         }
+
+        DangerZonePanel(
+            canSelfDelete = user?.canSelfDelete == true,
+            isSigningOut = state.isSigningOut,
+            isDeletingAccount = state.isDeletingAccount,
+            onLogout = onLogout,
+            onRequestDeleteAccount = onRequestDeleteAccount,
+        )
+
+        SettingsVersionFooter(appVersionLabel = appVersionLabel)
     }
 }
 
 @Composable
-private fun ProfileHeaderCard(user: User) {
-    OrbitSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+private fun ProfileHeaderPanel(user: User) {
+    val v2Colors = OrbitTheme.v2Colors
+    val semanticColors = OrbitTheme.semanticColors
+
+    OrbitGlassPanel(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(OrbitSpacing.lg),
         ) {
             UserAvatar(name = user.name, avatarUrl = user.avatarUrl)
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(OrbitSpacing.xs),
             ) {
                 Text(
                     text = user.name,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    fontWeight = FontWeight.SemiBold,
+                    color = v2Colors.ink,
+                    maxLines = PROFILE_TEXT_MAX_LINES,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = user.email,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    color = v2Colors.muted,
+                    maxLines = PROFILE_TEXT_MAX_LINES,
                     overflow = TextOverflow.Ellipsis,
                 )
-                val roleLabel =
-                    if (user.isAdmin) {
-                        stringResource(UiR.string.settings_role_admin)
-                    } else {
-                        stringResource(UiR.string.settings_role_user)
-                    }
-                val badgeColor =
-                    if (user.isAdmin) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    }
-                val badgeTextColor =
-                    if (user.isAdmin) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                Surface(
-                    shape = BadgeShape,
-                    color = badgeColor,
-                ) {
-                    Text(
-                        text = roleLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = badgeTextColor,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
-                }
+                Spacer(modifier = Modifier.height(ActionTextSpacing))
+                OrbitStatusPill(
+                    text =
+                        stringResource(
+                            if (user.isAdmin) {
+                                UiR.string.settings_role_admin
+                            } else {
+                                UiR.string.settings_role_user
+                            },
+                        ),
+                    color = if (user.isAdmin) v2Colors.accent else semanticColors.inProgress,
+                    icon = if (user.isAdmin) OrbitIcons.ShieldCheck else OrbitIcons.User,
+                )
             }
         }
     }
@@ -309,9 +247,14 @@ private fun UserAvatar(
     Box(
         modifier =
             Modifier
-                .size(56.dp)
+                .size(AvatarSize)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .border(
+                    width = AvatarBorderWidth,
+                    color = OrbitTheme.v2Colors.border,
+                    shape = CircleShape,
+                ),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -319,11 +262,12 @@ private fun UserAvatar(
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
             fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clearAndSetSemantics {},
         )
         if (avatarUrl.isNotBlank() && !imageLoadFailed) {
             AsyncImage(
                 model = avatarUrl,
-                contentDescription = name,
+                contentDescription = null,
                 contentScale = ContentScale.Crop,
                 onError = { imageLoadFailed = true },
                 modifier = Modifier.matchParentSize(),
@@ -332,79 +276,196 @@ private fun UserAvatar(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AppearanceCard(
+private fun AccountPanel(
+    isBusy: Boolean,
+    onNavigateToEditProfile: () -> Unit,
+    onNavigateToChangePassword: () -> Unit,
+) {
+    OrbitGlassPanel(modifier = Modifier.fillMaxWidth()) {
+        SettingsPanelHeading(text = stringResource(UiR.string.settings_section_account))
+        Spacer(modifier = Modifier.height(OrbitSpacing.sm))
+        SettingsActionRow(
+            icon = OrbitIcons.User,
+            title = stringResource(UiR.string.settings_edit_profile),
+            subtitle = stringResource(UiR.string.settings_edit_profile_subtitle),
+            enabled = !isBusy,
+            onClick = onNavigateToEditProfile,
+        )
+        OrbitHairlineDivider(modifier = Modifier.padding(vertical = OrbitSpacing.xs))
+        SettingsActionRow(
+            icon = OrbitIcons.Lock,
+            title = stringResource(UiR.string.settings_change_password),
+            subtitle = stringResource(UiR.string.settings_change_password_subtitle),
+            enabled = !isBusy,
+            onClick = onNavigateToChangePassword,
+        )
+    }
+}
+
+@Composable
+private fun AppearancePanel(
     selectedTheme: ThemeMode,
     selectedLanguage: AppLanguage,
     onThemeModeSelected: (ThemeMode) -> Unit,
     onLanguageSelected: (AppLanguage) -> Unit,
 ) {
-    OrbitSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
+    val themeIcon = if (selectedTheme == ThemeMode.DARK) OrbitIcons.Moon else OrbitIcons.Sun
+
+    OrbitGlassPanel(modifier = Modifier.fillMaxWidth()) {
+        SettingsPanelHeading(text = stringResource(UiR.string.settings_section_appearance))
+        Spacer(modifier = Modifier.height(OrbitSpacing.md))
+
+        AppearanceSubsectionLabel(
+            icon = themeIcon,
             text = stringResource(UiR.string.settings_theme_label),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
         )
-        Spacer(modifier = Modifier.height(8.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            FilterChip(
-                selected = selectedTheme == ThemeMode.SYSTEM,
-                onClick = { onThemeModeSelected(ThemeMode.SYSTEM) },
-                label = { Text(text = stringResource(UiR.string.settings_theme_system)) },
-                modifier = Modifier.heightIn(min = 48.dp),
-            )
-            FilterChip(
-                selected = selectedTheme == ThemeMode.LIGHT,
-                onClick = { onThemeModeSelected(ThemeMode.LIGHT) },
-                label = { Text(text = stringResource(UiR.string.settings_theme_light)) },
-                modifier = Modifier.heightIn(min = 48.dp),
-            )
-            FilterChip(
-                selected = selectedTheme == ThemeMode.DARK,
-                onClick = { onThemeModeSelected(ThemeMode.DARK) },
-                label = { Text(text = stringResource(UiR.string.settings_theme_dark)) },
-                modifier = Modifier.heightIn(min = 48.dp),
-            )
-        }
-
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = 12.dp),
-            color = OrbitTheme.semanticColors.borderSubtle,
+        Spacer(modifier = Modifier.height(OrbitSpacing.sm))
+        OrbitSegmentedControl(
+            options = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK),
+            selected = selectedTheme,
+            onSelected = onThemeModeSelected,
+            label = { mode ->
+                when (mode) {
+                    ThemeMode.SYSTEM -> stringResource(UiR.string.settings_theme_system)
+                    ThemeMode.LIGHT -> stringResource(UiR.string.settings_theme_light)
+                    ThemeMode.DARK -> stringResource(UiR.string.settings_theme_dark)
+                }
+            },
         )
 
-        Text(
+        OrbitHairlineDivider(modifier = Modifier.padding(vertical = OrbitSpacing.md))
+
+        AppearanceSubsectionLabel(
+            icon = OrbitIcons.Languages,
             text = stringResource(UiR.string.settings_language_label),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
         )
-        Spacer(modifier = Modifier.height(8.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            FilterChip(
-                selected = selectedLanguage == AppLanguage.SYSTEM,
-                onClick = { onLanguageSelected(AppLanguage.SYSTEM) },
-                label = { Text(text = stringResource(UiR.string.settings_language_system)) },
-                modifier = Modifier.heightIn(min = 48.dp),
+        Spacer(modifier = Modifier.height(OrbitSpacing.sm))
+        OrbitSegmentedControl(
+            options = listOf(AppLanguage.SYSTEM, AppLanguage.EN, AppLanguage.VI),
+            selected = selectedLanguage,
+            onSelected = onLanguageSelected,
+            label = { language ->
+                when (language) {
+                    AppLanguage.SYSTEM -> stringResource(UiR.string.settings_language_system)
+                    AppLanguage.EN -> stringResource(UiR.string.settings_language_en)
+                    AppLanguage.VI -> stringResource(UiR.string.settings_language_vi)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun AppearanceSubsectionLabel(
+    icon: ImageVector,
+    text: String,
+) {
+    val v2Colors = OrbitTheme.v2Colors
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(OrbitSpacing.sm),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = v2Colors.accent,
+            modifier = Modifier.size(SectionIconSize),
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall,
+            color = v2Colors.ink,
+        )
+    }
+}
+
+@Composable
+private fun AdminPanel(
+    isBusy: Boolean,
+    onOpenAdminConsole: () -> Unit,
+) {
+    OrbitGlassPanel(modifier = Modifier.fillMaxWidth()) {
+        SettingsPanelHeading(text = stringResource(UiR.string.settings_section_admin))
+        Spacer(modifier = Modifier.height(OrbitSpacing.sm))
+        SettingsActionRow(
+            icon = OrbitIcons.Shield,
+            title = stringResource(UiR.string.settings_admin_console),
+            subtitle = stringResource(UiR.string.settings_admin_console_subtitle),
+            enabled = !isBusy,
+            onClick = onOpenAdminConsole,
+        )
+    }
+}
+
+@Composable
+private fun DangerZonePanel(
+    canSelfDelete: Boolean,
+    isSigningOut: Boolean,
+    isDeletingAccount: Boolean,
+    onLogout: () -> Unit,
+    onRequestDeleteAccount: () -> Unit,
+) {
+    val v2Colors = OrbitTheme.v2Colors
+    val isBusy = isSigningOut || isDeletingAccount
+
+    OrbitGlassPanel(modifier = Modifier.fillMaxWidth()) {
+        SettingsPanelHeading(
+            text = stringResource(UiR.string.settings_section_danger),
+            color = OrbitTheme.semanticColors.danger,
+        )
+        Spacer(modifier = Modifier.height(OrbitSpacing.md))
+        OrbitSecondaryButton(
+            text = stringResource(UiR.string.action_sign_out),
+            onClick = onLogout,
+            enabled = !isBusy,
+            isLoading = isSigningOut,
+            leadingIcon = OrbitIcons.LogOut,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (canSelfDelete) {
+            OrbitHairlineDivider(modifier = Modifier.padding(vertical = OrbitSpacing.md))
+            Text(
+                text = stringResource(UiR.string.settings_delete_account_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = v2Colors.muted,
             )
-            FilterChip(
-                selected = selectedLanguage == AppLanguage.EN,
-                onClick = { onLanguageSelected(AppLanguage.EN) },
-                label = { Text(text = stringResource(UiR.string.settings_language_en)) },
-                modifier = Modifier.heightIn(min = 48.dp),
-            )
-            FilterChip(
-                selected = selectedLanguage == AppLanguage.VI,
-                onClick = { onLanguageSelected(AppLanguage.VI) },
-                label = { Text(text = stringResource(UiR.string.settings_language_vi)) },
-                modifier = Modifier.heightIn(min = 48.dp),
+            Spacer(modifier = Modifier.height(OrbitSpacing.md))
+            OrbitDangerButton(
+                text = stringResource(UiR.string.settings_delete_account),
+                onClick = onRequestDeleteAccount,
+                enabled = !isSigningOut,
+                isLoading = isDeletingAccount,
+                leadingIcon = OrbitIcons.Trash,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
+
+@Composable
+private fun SettingsVersionFooter(appVersionLabel: String) {
+    val v2Colors = OrbitTheme.v2Colors
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = OrbitSpacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(OrbitSpacing.xs),
+    ) {
+        Text(
+            text = stringResource(UiR.string.settings_section_about),
+            style = MaterialTheme.typography.labelMedium,
+            color = v2Colors.muted,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = appVersionLabel,
+            style = MaterialTheme.typography.bodySmall,
+            color = v2Colors.muted,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -416,52 +477,67 @@ private fun SettingsActionRow(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val v2Colors = OrbitTheme.v2Colors
+    val rowShape = RoundedCornerShape(OrbitRadius.control)
+    val iconTint = if (enabled) v2Colors.accent else v2Colors.muted.copy(alpha = DISABLED_CONTENT_ALPHA)
+    val titleColor = if (enabled) v2Colors.ink else v2Colors.muted.copy(alpha = DISABLED_CONTENT_ALPHA)
+    val subtitleColor = if (enabled) v2Colors.muted else v2Colors.muted.copy(alpha = DISABLED_CONTENT_ALPHA)
+
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .clickable(enabled = enabled, onClick = onClick)
-                .padding(vertical = 6.dp),
+                .heightIn(min = ActionRowMinHeight)
+                .clip(rowShape)
+                .clickable(
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                ).padding(vertical = OrbitSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(OrbitSpacing.md),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(22.dp),
+            tint = iconTint,
+            modifier = Modifier.size(ActionIconSize),
         )
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(ActionTextSpacing),
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleMedium,
+                color = titleColor,
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+                color = subtitleColor,
             )
         }
         Icon(
-            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            imageVector = OrbitIcons.ChevronRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = subtitleColor,
+            modifier = Modifier.size(ActionIconSize),
         )
     }
 }
 
 @Composable
-private fun SettingsSectionLabel(text: String) {
+private fun SettingsPanelHeading(
+    text: String,
+    color: Color = OrbitTheme.v2Colors.muted,
+) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 4.dp),
+        fontWeight = FontWeight.SemiBold,
+        color = color,
+        modifier = Modifier.semantics { heading() },
     )
 }
 

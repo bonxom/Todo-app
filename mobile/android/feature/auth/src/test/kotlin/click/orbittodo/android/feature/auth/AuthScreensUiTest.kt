@@ -1,12 +1,15 @@
 package click.orbittodo.android.feature.auth
 
 import android.content.Context
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import click.orbittodo.android.core.designsystem.theme.OrbitTheme
 import click.orbittodo.android.core.model.OrbitError
@@ -33,6 +36,96 @@ class AuthScreensUiTest {
 
     private val context: Context
         get() = ApplicationProvider.getApplicationContext()
+
+    @Test
+    fun loginScreenShowsOrbitBrandWordmarkAboveHeading() {
+        composeRule.setContent {
+            OrbitTheme(darkTheme = false) {
+                LoginContent(
+                    state = LoginUiState(),
+                    unauthenticatedReason = UnauthenticatedReason.NONE,
+                    onEmailChange = {},
+                    onPasswordChange = {},
+                    onTogglePasswordVisibility = {},
+                    onSubmit = {},
+                    onNavigateToRegister = {},
+                )
+            }
+        }
+
+        val wordmark = composeRule.onNodeWithText(context.getString(UiR.string.app_name))
+        wordmark.assertIsDisplayed()
+        val heading =
+            composeRule
+                .onNodeWithText(context.getString(UiR.string.auth_login_title))
+                .assertIsDisplayed()
+        val wordmarkTop = wordmark.fetchSemanticsNode().boundsInRoot.top
+        val headingTop = heading.fetchSemanticsNode().boundsInRoot.top
+        assertTrue(
+            "Orbit wordmark ($wordmarkTop) should sit above the login heading ($headingTop)",
+            wordmarkTop <= headingTop,
+        )
+    }
+
+    @Test
+    fun registerScreenShowsOrbitBrandWordmarkAboveHeading() {
+        composeRule.setContent {
+            OrbitTheme(darkTheme = false) {
+                RegisterContent(
+                    state = RegisterUiState(),
+                    onNameChange = {},
+                    onEmailChange = {},
+                    onPasswordChange = {},
+                    onDobSelected = {},
+                    onNationalityChange = {},
+                    onTogglePasswordVisibility = {},
+                    onSubmit = {},
+                    onNavigateToLogin = {},
+                )
+            }
+        }
+
+        val wordmark = composeRule.onNodeWithText(context.getString(UiR.string.app_name))
+        wordmark.assertIsDisplayed()
+        val heading =
+            composeRule
+                .onNodeWithText(context.getString(UiR.string.auth_register_title))
+                .assertIsDisplayed()
+        val wordmarkTop = wordmark.fetchSemanticsNode().boundsInRoot.top
+        val headingTop = heading.fetchSemanticsNode().boundsInRoot.top
+        assertTrue(
+            "Orbit wordmark ($wordmarkTop) should sit above the register heading ($headingTop)",
+            wordmarkTop <= headingTop,
+        )
+    }
+
+    @Test
+    fun bootstrapErrorRecoveryControlsMeetMinimumTouchTargets() {
+        composeRule.setContent {
+            OrbitTheme(darkTheme = false) {
+                OrbitBootstrapScreen(
+                    isChecking = false,
+                    error = OrbitError.Network("Offline"),
+                    onRetry = {},
+                    onSignOut = {},
+                )
+            }
+        }
+
+        composeRule
+            .onNodeWithText(context.getString(UiR.string.bootstrap_error_title))
+            .assertIsDisplayed()
+        composeRule
+            .onNodeWithText(context.getString(UiR.string.action_retry))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+        composeRule
+            .onNodeWithText(context.getString(UiR.string.action_sign_out))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+    }
 
     @Test
     fun loginScreenShowsRevokedSessionBannerWhenReasonIsSessionRevoked() {
